@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Get,
+  Patch,
   Body,
   UseGuards,
   HttpCode,
@@ -11,6 +12,7 @@ import {
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { SubmitFichaRegistroDto } from './dto/submit-ficha-registro.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 interface AuthenticatedRequest extends Request {
@@ -52,6 +54,21 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   getMe(@Request() req: AuthenticatedRequest) {
     return this.authService.getMe(req.user.id);
+  }
+
+  /**
+   * PATCH /api/auth/me/ficha-registro
+   * Header: Authorization: Bearer <token>
+   * Body: { ...campos de la ficha } — se guarda tal cual en ficha_registro_data.
+   * Ficha de registro GENERAL de la cuenta (no ligada a una certificación en
+   * particular): se llena una sola vez, justo después de crear la cuenta.
+   * Response: SafeUser (ya con ficha_registro_submitted_at actualizado)
+   */
+  @Patch('me/ficha-registro')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  submitFichaRegistro(@Body() dto: SubmitFichaRegistroDto, @Request() req: AuthenticatedRequest) {
+    return this.authService.submitFichaRegistro(req.user.id, dto.form_data);
   }
 
   /**

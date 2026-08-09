@@ -34,6 +34,11 @@ export interface DbUser {
   refresh_token_hash: string | null;
   created_at: string;
   updated_at: string;
+  // Ficha de Registro general de la cuenta (no ligada a una inscripción
+  // particular) — se llena una sola vez tras crear la cuenta.
+  ficha_registro_data: Record<string, unknown> | null;
+  ficha_registro_submitted_at: string | null;
+  terms_accepted_at: string | null;
 }
 
 export type SafeUser = Omit<DbUser, 'password_hash' | 'refresh_token_hash'>;
@@ -140,6 +145,29 @@ export class AuthService {
 
     if (error || !user) {
       throw new NotFoundException('Usuario no encontrado.');
+    }
+
+    return this.sanitizeUser(user);
+  }
+
+  // ─── Ficha de Registro general (una sola vez por cuenta) ──────────────────
+
+  async submitFichaRegistro(userId: string, formData: Record<string, unknown>): Promise<SafeUser> {
+    const now = new Date().toISOString();
+    const { data: user, error } = await this.supabaseService.admin
+      .from('users')
+      .update({
+        ficha_registro_data: formData,
+        ficha_registro_submitted_at: now,
+        terms_accepted_at: now,
+        updated_at: now,
+      })
+      .eq('id', userId)
+      .select('*')
+      .single<DbUser>();
+
+    if (error || !user) {
+      throw new InternalServerErrorException('No se pudo guardar la ficha de registro: ' + (error?.message ?? ''));
     }
 
     return this.sanitizeUser(user);
