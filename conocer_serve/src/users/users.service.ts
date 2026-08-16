@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { SafeUser, DbUser } from '../auth/auth.service';
@@ -152,6 +153,50 @@ export class UsersService {
       metadata: { new_role: role },
     });
     return data;
+  }
+
+  // ─── Restablecer contraseña (solo SUPER_ADMIN) ─────────────────────────────
+  //
+  // Nota: las contraseñas se guardan como hash bcrypt (irreversible), así que
+  // no es posible "recuperar" la contraseña original de nadie — lo que sí se
+  // puede (y es la práctica estándar) es que un SUPER_ADMIN la RESTABLEZCA a
+  // una nueva, forzando además el cierre de sesión del usuario afectado.
+
+  private readonly SALT_ROUNDS = 12;
+
+  async resetPassword(
+    id: string,
+    newPassword: string,
+    requester: JwtUser,
+  ): Promise<{ message: string }> {
+    if (requester.role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException('Solo un SUPER_ADMIN puede restablecer contraseñas.');
+    }
+
+    const password_hash = await bcrypt.hash(newPassword, this.SALT_ROUNDS);
+
+    const { data, error } = await this.supabaseService.admin
+      .from('users')
+      .update({
+        password_hash,
+        refresh_token_hash: null, // fuerza a cerrar sesión en todos sus dispositivos
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+      .select('id')
+      .single();
+
+    if (error || !data) throw new NotFoundException('Usuario no encontrado.');
+
+    await this.auditLogs.log({
+      user_id: requester.id,
+      institution_id: requester.institution_id,
+      action: 'PASSWORD_RESET_BY_ADMIN',
+      entity: 'users',
+      entityid: id,
+    });
+
+    return { message: 'Contraseña restablecida correctamente.' };
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────

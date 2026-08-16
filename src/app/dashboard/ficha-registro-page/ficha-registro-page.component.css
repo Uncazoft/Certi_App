@@ -265,6 +265,13 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
 .fr-radio-opt input,
 .fr-check-opt input { accent-color: #667eea; cursor: pointer; width: 16px; height: 16px; }
 
+.fr-terms-text {
+  font-size: 0.85rem;
+  color: #64748b;
+  line-height: 1.5;
+  margin: 0 0 0.75rem;
+}
+
 /* ── Firma digital ──────────────────────────────────────────────────────── */
 .fr-sig-hint {
   display: flex;

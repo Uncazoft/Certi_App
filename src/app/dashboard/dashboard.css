@@ -308,6 +308,17 @@
 .success-toast { display: flex; align-items: center; gap: 0.5rem; background: rgba(45, 212, 191, 0.1); border: 1px solid rgba(45, 212, 191, 0.3); color: #0d9488; font-size: 0.875rem; font-weight: 600; padding: 0.875rem 1.25rem; border-radius: 12px; margin-bottom: 1.5rem; animation: fadeIn 0.3s ease; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
+/* Aviso: Ficha de Registro pendiente (tab Inicio, rol OPERADOR) */
+.fr-home-notice {
+  display: flex; align-items: flex-start; gap: 0.875rem;
+  background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+}
+.fr-home-notice-icon { font-size: 1.25rem; line-height: 1; }
+.fr-home-notice-body { flex: 1; min-width: 0; }
+.fr-home-notice-body strong { display: block; font-size: 0.95rem; color: #92400e; margin-bottom: 0.25rem; }
+.fr-home-notice-body p { margin: 0 0 0.75rem; font-size: 0.8rem; color: #78716c; }
+
 /* Botón chico genérico (usado en varias tablas de esta vista) */
 .btn-small {
   background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;

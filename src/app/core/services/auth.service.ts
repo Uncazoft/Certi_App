@@ -23,6 +23,9 @@ export interface User {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  // Ficha de Registro general de la cuenta (no ligada a una certificación en
+  // particular) — se llena una sola vez, justo después de crear la cuenta.
+  ficha_registro_submitted_at?: string | null;
 }
 
 interface AuthResponse {
@@ -206,6 +209,37 @@ export class AuthService {
     if (!token || !this.canManageUsers()) return false;
     try {
       await firstValueFrom(this.api.patch(`/users/${userId}/role`, { role }, token));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // ─── Ficha de Registro general (una sola vez por cuenta) ──────────────────
+
+  async submitFichaRegistro(formData: Record<string, any>): Promise<boolean> {
+    const token = this.getToken();
+    if (!token) return false;
+    try {
+      const user = await firstValueFrom(
+        this.api.patch<User>('/auth/me/ficha-registro', { form_data: formData }, token)
+      );
+      this.saveSession(user);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // ─── Restablecer contraseña de otro usuario (solo SUPER_ADMIN) ────────────
+
+  async resetUserPassword(userId: string, newPassword: string): Promise<boolean> {
+    const token = this.getToken();
+    if (!token || !this.isSuperAdmin()) return false;
+    try {
+      await firstValueFrom(
+        this.api.patch(`/users/${userId}/reset-password`, { new_password: newPassword }, token)
+      );
       return true;
     } catch {
       return false;

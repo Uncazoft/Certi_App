@@ -340,6 +340,35 @@ export class DashboardComponent implements OnInit {
     if (ok) await this.loadUsers();
   }
 
+  // ─── Restablecer contraseña (solo SUPER_ADMIN) ───────────────────────────
+  // Nota: las contraseñas se guardan como hash (bcrypt) y no se pueden
+  // "recuperar" — esto genera una nueva contraseña temporal y cierra la
+  // sesión activa del usuario en todos sus dispositivos.
+
+  private generateTempPassword(): string {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    let pwd = '';
+    for (let i = 0; i < 12; i++) pwd += chars[Math.floor(Math.random() * chars.length)];
+    return pwd;
+  }
+
+  async resetPassword(userId: string, fullName: string) {
+    const confirmed = confirm(
+      `Se generará una nueva contraseña temporal para "${fullName}" y se cerrará su sesión activa en todos sus dispositivos. ¿Continuar?`
+    );
+    if (!confirmed) return;
+
+    const newPassword = this.generateTempPassword();
+    const ok = await this.auth.resetUserPassword(userId, newPassword);
+    if (ok) {
+      alert(`Nueva contraseña temporal para ${fullName}:\n\n${newPassword}\n\nCompártela de forma segura — no se volverá a mostrar.`);
+      this.actionSuccess.set(`Contraseña restablecida para ${fullName}.`);
+      setTimeout(() => this.actionSuccess.set(''), 3000);
+    } else {
+      alert('No se pudo restablecer la contraseña. Intenta de nuevo.');
+    }
+  }
+
   setTab(tab: string) {
     this.activeTab.set(tab);
     this.mobileMenuOpen.set(false);

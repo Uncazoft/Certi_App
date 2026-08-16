@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { id: string; email: string; role: string; institution_id: string | null };
@@ -84,5 +85,23 @@ export class UsersController {
     @Request() req: AuthenticatedRequest,
   ) {
     return this.usersService.changeRole(id, role, req.user);
+  }
+
+  /**
+   * PATCH /api/users/:id/reset-password
+   * Restablece la contraseña de otro usuario. Solo SUPER_ADMIN.
+   * Body: { new_password: string }
+   * Nota: no existe forma de "recuperar" la contraseña original (se guarda
+   * como hash bcrypt, irreversible) — esto la reemplaza por una nueva y
+   * cierra la sesión activa del usuario afectado en todos sus dispositivos.
+   */
+  @Patch(':id/reset-password')
+  @HttpCode(HttpStatus.OK)
+  resetPassword(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ResetPasswordDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.usersService.resetPassword(id, dto.new_password, req.user);
   }
 }

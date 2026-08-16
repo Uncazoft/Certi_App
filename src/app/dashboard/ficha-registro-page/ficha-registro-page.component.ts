@@ -5,9 +5,14 @@ import {
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
-import { EnrollmentFormsService } from '../../core/services/enrollment-forms.service';
-import { ParticipantsService } from '../../core/services/participants.service';
 
+/**
+ * Ficha de Registro GENERAL de la cuenta — se llena una sola vez, justo
+ * después de crear la cuenta. No está ligada a ninguna
+ * certificación/inscripción en particular (por eso no incluye una sección
+ * "Estándar de Competencia"): los datos se guardan directo en el usuario
+ * (`users.ficha_registro_data`) vía `AuthService.submitFichaRegistro`.
+ */
 @Component({
   selector: 'app-ficha-registro-page',
   standalone: true,
@@ -16,21 +21,17 @@ import { ParticipantsService } from '../../core/services/participants.service';
   styleUrl: './ficha-registro-page.component.css',
 })
 export class FichaRegistroPageComponent implements OnInit, OnDestroy {
-  private readonly fb       = inject(FormBuilder);
-  private readonly auth     = inject(AuthService);
-  private readonly frmsSvc  = inject(EnrollmentFormsService);
-  private readonly partSvc  = inject(ParticipantsService);
+  private readonly fb   = inject(FormBuilder);
+  private readonly auth = inject(AuthService);
 
   /** Emite cuando el formulario fue guardado con éxito */
   saved = output<void>();
 
   // ─── State ───────────────────────────────────────────────────────────────
-  loading       = signal(false);
-  toast         = signal('');
-  toastType     = signal<'success' | 'error' | 'info'>('info');
-  submitted     = signal(false);
-  enrollmentId  = signal<string | null>(null);
-  loadingEnroll = signal(true);
+  loading   = signal(false);
+  toast     = signal('');
+  toastType = signal<'success' | 'error' | 'info'>('info');
+  submitted = signal(false);
 
   // ─── Canvas de firma ────────────────────────────────────────────────────
   @ViewChild('sigCanvas') sigCanvas!: ElementRef<HTMLCanvasElement>;
@@ -50,12 +51,12 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
 
   // ─── Secciones colapsables ───────────────────────────────────────────────
   sections = signal({
-    estandar:      true,
     personales:    true,
     domicilio:     false,
     contacto:      false,
     renap:         false,
     complementaria:false,
+    terminos:      false,
     firma:         false,
   });
 
@@ -63,7 +64,6 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
   ngOnInit() {
     const user = this.auth.currentUser();
     this.buildForm(user?.full_name ?? '', user?.email ?? '', user?.phone ?? '');
-    this.loadFirstEnrollment();
   }
 
   ngOnDestroy() {
@@ -72,10 +72,6 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
 
   private buildForm(name: string, email: string, phone: string) {
     this.form = this.fb.group({
-      // Estándar
-      estandarCompetencia: ['', Validators.required],
-      estandarCodigo:      ['', Validators.required],
-      fechaRegistro:       [new Date().toISOString().slice(0, 10), Validators.required],
       // Datos personales
       nombreCompleto:  [name,  Validators.required],
       lugarNacimiento: ['',    Validators.required],
@@ -114,35 +110,13 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
       observaciones:        [''],
       cuentaCertificacion:  ['', Validators.required],
       cualesCertificaciones:[''],
+      // Términos y condiciones
+      terminosAceptados: [false, Validators.requiredTrue],
     });
   }
 
-  private async loadFirstEnrollment() {
-    this.loadingEnroll.set(true);
-    const user = this.auth.currentUser();
-    if (!user?.email) { this.loadingEnroll.set(false); return; }
-
-    try {
-      const parts = await this.partSvc.getParticipants(user.email);
-      const me = parts.find(p => p.email === user.email || p.user_id === user.id) ?? parts[0];
-      if (me) {
-        const enrs = await this.partSvc.getEnrollments(undefined, me.id);
-        if (enrs.length > 0) {
-          this.enrollmentId.set(enrs[0].id);
-          // Pre-llenar código/nombre del estándar desde la inscripción
-          const e = enrs[0] as any;
-          const courseName = e.groups?.courses?.name ?? '';
-          const courseCode = e.groups?.courses?.code ?? '';
-          if (courseName) this.form.patchValue({ estandarCompetencia: courseName });
-          if (courseCode) this.form.patchValue({ estandarCodigo: courseCode });
-        }
-      }
-    } catch { /* silently ignore */ }
-    this.loadingEnroll.set(false);
-  }
-
   // ─── Secciones ─────────────────────────────────────────────────────────
-  toggleSection(key: 'estandar' | 'personales' | 'domicilio' | 'contacto' | 'renap' | 'complementaria' | 'firma') {
+  toggleSection(key: 'personales' | 'domicilio' | 'contacto' | 'renap' | 'complementaria' | 'terminos' | 'firma') {
     this.sections.update(s => ({ ...s, [key]: !s[key] }));
     // Inicializar canvas si se abre la sección de firma
     if (key === 'firma' && !this.sections()[key]) {
@@ -232,12 +206,12 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
       this.showToast('⚠️ Completa todos los campos obligatorios antes de continuar.', 'error');
       // Abrir todas las secciones para que el usuario vea los errores
       this.sections.set({
-        estandar:      true,
         personales:    true,
         domicilio:     true,
         contacto:      true,
         renap:         true,
         complementaria:true,
+        terminos:      true,
         firma:         true,
       });
       return;
@@ -250,18 +224,12 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const eid = this.enrollmentId();
-    if (!eid) {
-      this.showToast('⚠️ No tienes una inscripción activa. Solicita una inscripción primero.', 'error');
-      return;
-    }
-
     this.loading.set(true);
     const formData = { ...this.form.value, firma: this.firmaBase64() };
-    const result = await this.frmsSvc.upsert(eid, 'ficha_registro', formData);
+    const ok = await this.auth.submitFichaRegistro(formData);
     this.loading.set(false);
 
-    if (result) {
+    if (ok) {
       this.submitted.set(true);
       this.showToast('✅ ¡Ficha de Registro enviada exitosamente!', 'success');
       setTimeout(() => this.saved.emit(), 2000);

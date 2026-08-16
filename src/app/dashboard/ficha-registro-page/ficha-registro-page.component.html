@@ -22,7 +22,7 @@
       </div>
       <div>
         <h1 class="fr-hero-title">Ficha de Registro</h1>
-        <p class="fr-hero-sub">Completa tu información para el proceso de certificación CONOCER</p>
+        <p class="fr-hero-sub">Completa tu información para terminar de configurar tu cuenta CONOCER</p>
       </div>
     </div>
     <div class="fr-hero-user">
@@ -33,24 +33,6 @@
       </div>
     </div>
   </div>
-
-  <!-- ── Aviso sin inscripción ──────────────────────────────────── -->
-  @if (!loadingEnroll() && !enrollmentId()) {
-    <div class="fr-notice warning">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-        <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-      </svg>
-      <span>No tienes una inscripción activa. Solicita tu inscripción a un curso antes de enviar este formulario.</span>
-    </div>
-  }
-
-  @if (loadingEnroll()) {
-    <div class="fr-notice info">
-      <span class="fr-spinner-sm"></span>
-      <span>Verificando inscripción…</span>
-    </div>
-  }
 
   <!-- ── Pantalla de éxito ──────────────────────────────────────── -->
   @if (submitted()) {
@@ -63,39 +45,6 @@
 
   @if (!submitted()) {
     <form [formGroup]="form" class="fr-form" novalidate (ngSubmit)="onSubmit()">
-
-      <!-- ────────────────── SECCIÓN: ESTÁNDAR ────────────────── -->
-      <div class="fr-section" [class.open]="sections().estandar">
-        <button type="button" class="fr-section-header" (click)="toggleSection('estandar')">
-          <div class="fr-section-left">
-            <span class="fr-section-icon">📋</span>
-            <span class="fr-section-title">Estándar de Competencia</span>
-          </div>
-          <svg class="fr-chevron" [class.rotated]="sections().estandar" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        @if (sections().estandar) {
-          <div class="fr-section-body">
-            <div class="fr-grid two">
-              <div class="fr-field" [class.has-error]="invalid('estandarCompetencia')">
-                <label class="fr-label">Nombre del Estándar <span class="req">*</span></label>
-                <input class="fr-input" type="text" formControlName="estandarCompetencia"
-                       placeholder="Ej. Atención al usuario basada en la cultura del buen trato">
-                @if (invalid('estandarCompetencia')) { <span class="fr-error">Campo obligatorio</span> }
-              </div>
-              <div class="fr-field" [class.has-error]="invalid('estandarCodigo')">
-                <label class="fr-label">Código <span class="req">*</span></label>
-                <input class="fr-input" type="text" formControlName="estandarCodigo" placeholder="Ej. EC1268">
-                @if (invalid('estandarCodigo')) { <span class="fr-error">Campo obligatorio</span> }
-              </div>
-            </div>
-            <div class="fr-field fr-field-half" [class.has-error]="invalid('fechaRegistro')">
-              <label class="fr-label">Fecha de Registro <span class="req">*</span></label>
-              <input class="fr-input" type="date" formControlName="fechaRegistro">
-              @if (invalid('fechaRegistro')) { <span class="fr-error">Campo obligatorio</span> }
-            </div>
-          </div>
-        }
-      </div>
 
       <!-- ────────────────── SECCIÓN: DATOS PERSONALES ─────────── -->
       <div class="fr-section" [class.open]="sections().personales">
@@ -392,6 +341,33 @@
         }
       </div>
 
+      <!-- ────────────────── SECCIÓN: TÉRMINOS Y CONDICIONES ────── -->
+      <div class="fr-section" [class.open]="sections().terminos">
+        <button type="button" class="fr-section-header" (click)="toggleSection('terminos')">
+          <div class="fr-section-left">
+            <span class="fr-section-icon">📜</span>
+            <span class="fr-section-title">Términos y Condiciones</span>
+          </div>
+          <svg class="fr-chevron" [class.rotated]="sections().terminos" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        @if (sections().terminos) {
+          <div class="fr-section-body">
+            <p class="fr-terms-text">
+              Al aceptar, confirmas que la información proporcionada es verídica y aceptas el
+              tratamiento de tus datos personales conforme al Aviso de Privacidad de CONOCER,
+              así como los Términos y Condiciones del servicio de certificación.
+            </p>
+            <div class="fr-field" [class.has-error]="invalid('terminosAceptados')">
+              <label class="fr-check-opt">
+                <input type="checkbox" formControlName="terminosAceptados">
+                Acepto los Términos y Condiciones <span class="req">*</span>
+              </label>
+              @if (invalid('terminosAceptados')) { <span class="fr-error">Debes aceptar para continuar</span> }
+            </div>
+          </div>
+        }
+      </div>
+
       <!-- ────────────────── SECCIÓN: FIRMA DIGITAL ─────────────── -->
       <div class="fr-section" [class.open]="sections().firma">
         <button type="button" class="fr-section-header" (click)="openFirmaSection()">
@@ -432,7 +408,7 @@
         <div class="fr-submit-info">
           <span class="req">*</span> Campos obligatorios
         </div>
-        <button type="submit" class="fr-submit-btn" [disabled]="loading() || loadingEnroll()">
+        <button type="submit" class="fr-submit-btn" [disabled]="loading()">
           @if (loading()) {
             <span class="fr-spinner"></span>
             Enviando…
