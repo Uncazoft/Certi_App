@@ -45,6 +45,19 @@ export class UsersController {
   }
 
   /**
+   * GET /api/users/:id/ficha-registro
+   * Devuelve la Ficha de Registro general (llenada tras el alta de cuenta)
+   * de un usuario, para que el admin la descargue en PDF.
+   */
+  @Get(':id/ficha-registro')
+  getFichaRegistro(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.usersService.getFichaRegistro(id, req.user);
+  }
+
+  /**
    * PATCH /api/users/:id
    * Actualizar datos de un usuario
    * Body: { full_name?, phone?, role?, is_active?, institution_id? }

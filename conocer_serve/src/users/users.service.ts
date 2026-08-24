@@ -24,7 +24,7 @@ export class UsersService {
 
     let query = this.supabaseService.admin
       .from('users')
-      .select('id, institution_id, email, full_name, role, phone, is_active, created_at, updated_at')
+      .select('id, institution_id, email, full_name, role, phone, is_active, created_at, updated_at, ficha_registro_submitted_at')
       .order('created_at', { ascending: false });
 
     // ADMIN_INSTITUCION solo ve usuarios de su institución
@@ -49,6 +49,35 @@ export class UsersService {
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado.');
+    return data;
+  }
+
+  // ─── Ficha de Registro general de un usuario (para descarga en PDF) ───────
+
+  async getFichaRegistro(
+    id: string,
+    requester: JwtUser,
+  ): Promise<{
+    full_name: string;
+    ficha_registro_data: Record<string, unknown> | null;
+    ficha_registro_submitted_at: string | null;
+  }> {
+    this.requireAdmin(requester);
+
+    const { data, error } = await this.supabaseService.admin
+      .from('users')
+      .select('full_name, ficha_registro_data, ficha_registro_submitted_at')
+      .eq('id', id)
+      .single<{
+        full_name: string;
+        ficha_registro_data: Record<string, unknown> | null;
+        ficha_registro_submitted_at: string | null;
+      }>();
+
+    if (error || !data) throw new NotFoundException('Usuario no encontrado.');
+    if (!data.ficha_registro_data) {
+      throw new NotFoundException('Este usuario aún no ha llenado su Ficha de Registro.');
+    }
     return data;
   }
 

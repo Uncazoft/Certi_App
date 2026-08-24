@@ -68,6 +68,9 @@ export class AuthService {
     ['SUPER_ADMIN', 'ADMIN_INSTITUCION', 'COORDINADOR'].includes(this.currentUser()?.role ?? '')
   );
 
+  /** La ficha de registro general ya fue completada */
+  fichaRegistroCompletada = computed(() => !!this.currentUser()?.ficha_registro_submitted_at);
+
   constructor() {
     this.isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
     if (this.isBrowser) {
@@ -217,6 +220,48 @@ export class AuthService {
 
   // ─── Ficha de Registro general (una sola vez por cuenta) ──────────────────
 
+  /** Obtiene la propia Ficha de Registro del usuario autenticado (cualquier rol). */
+  async getMyFichaRegistro(): Promise<{
+    full_name: string;
+    ficha_registro_data: Record<string, any> | null;
+    ficha_registro_submitted_at: string | null;
+  } | null> {
+    const token = this.getToken();
+    if (!token) return null;
+    try {
+      return await firstValueFrom(
+        this.api.get<{
+          full_name: string;
+          ficha_registro_data: Record<string, any> | null;
+          ficha_registro_submitted_at: string | null;
+        }>('/auth/me/ficha-registro', token)
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  /** Obtiene la Ficha de Registro completa de un usuario (solo admin). */
+  async getFichaRegistro(userId: string): Promise<{
+    full_name: string;
+    ficha_registro_data: Record<string, any> | null;
+    ficha_registro_submitted_at: string | null;
+  } | null> {
+    const token = this.getToken();
+    if (!token || !this.canManageUsers()) return null;
+    try {
+      return await firstValueFrom(
+        this.api.get<{
+          full_name: string;
+          ficha_registro_data: Record<string, any> | null;
+          ficha_registro_submitted_at: string | null;
+        }>(`/users/${userId}/ficha-registro`, token)
+      );
+    } catch {
+      return null;
+    }
+  }
+
   async submitFichaRegistro(formData: Record<string, any>): Promise<boolean> {
     const token = this.getToken();
     if (!token) return false;
@@ -231,7 +276,30 @@ export class AuthService {
     }
   }
 
-  // ─── Restablecer contraseña de otro usuario (solo SUPER_ADMIN) ────────────
+  // ─── Cambio de contraseña propia ───────────────────────────────────────────────
+
+  async changeMyPassword(
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string,
+  ): Promise<{ success: boolean; message: string }> {
+    const token = this.getToken();
+    if (!token) return { success: false, message: 'No autenticado.' };
+    try {
+      const res = await firstValueFrom(
+        this.api.post<{ message: string }>(
+          '/auth/me/change-password',
+          { current_password: currentPassword, new_password: newPassword, confirm_password: confirmPassword },
+          token,
+        )
+      );
+      return { success: true, message: res.message ?? 'Contraseña actualizada correctamente.' };
+    } catch (err: unknown) {
+      return { success: false, message: this.extractError(err) };
+    }
+  }
+
+  // ─── Restablecer contraseña de otro usuario (solo SUPER_ADMIN) ──────────────────────
 
   async resetUserPassword(userId: string, newPassword: string): Promise<boolean> {
     const token = this.getToken();
