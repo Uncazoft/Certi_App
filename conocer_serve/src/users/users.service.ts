@@ -2,6 +2,9 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
+  UnauthorizedException,
+  ConflictException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -226,6 +229,74 @@ export class UsersService {
     });
 
     return { message: 'Contraseña restablecida correctamente.' };
+  }
+
+  // ─── Eliminar usuario (solo SUPER_ADMIN, requiere su propia contraseña) ───
+  //
+  // Requiere confirmación explícita en el frontend + la contraseña actual del
+  // SUPER_ADMIN que solicita la eliminación (se verifica contra su hash).
+  // No se permite auto-eliminarse. Si el usuario tiene actividad asociada
+  // (cursos, certificados, documentos, auditoría, etc.) la base de datos
+  // rechaza el borrado por integridad referencial y se informa con claridad
+  // en vez de dejarlo a medias — en ese caso conviene desactivarlo en su lugar.
+
+  async deleteUser(
+    id: string,
+    password: string,
+    requester: JwtUser,
+  ): Promise<{ message: string }> {
+    if (requester.role !== 'SUPER_ADMIN') {
+      throw new ForbiddenException('Solo un SUPER_ADMIN puede eliminar usuarios.');
+    }
+    if (id === requester.id) {
+      throw new ForbiddenException('No puedes eliminar tu propia cuenta.');
+    }
+
+    const { data: requesterRow } = await this.supabaseService.admin
+      .from('users')
+      .select('password_hash')
+      .eq('id', requester.id)
+      .single<{ password_hash: string }>();
+
+    if (!requesterRow) throw new NotFoundException('No se pudo verificar tu cuenta.');
+
+    const passwordValid = await bcrypt.compare(password, requesterRow.password_hash);
+    if (!passwordValid) {
+      throw new UnauthorizedException('Contraseña incorrecta.');
+    }
+
+    const { data: target } = await this.supabaseService.admin
+      .from('users')
+      .select('id, email, full_name, role')
+      .eq('id', id)
+      .single<{ id: string; email: string; full_name: string; role: string }>();
+
+    if (!target) throw new NotFoundException('Usuario no encontrado.');
+
+    const { error } = await this.supabaseService.admin
+      .from('users')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      if (error.code === '23503') {
+        throw new ConflictException(
+          `No se puede eliminar a "${target.full_name}" porque tiene actividad asociada en el sistema (cursos, certificados, documentos, auditoría u otros registros). Desactívalo en su lugar.`,
+        );
+      }
+      throw new InternalServerErrorException('No se pudo eliminar el usuario: ' + error.message);
+    }
+
+    await this.auditLogs.log({
+      user_id: requester.id,
+      institution_id: requester.institution_id,
+      action: 'USER_DELETED',
+      entity: 'users',
+      entityid: id,
+      metadata: { deleted_email: target.email, deleted_full_name: target.full_name, deleted_role: target.role },
+    });
+
+    return { message: `Usuario "${target.full_name}" eliminado correctamente.` };
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────

@@ -97,6 +97,13 @@ export class DashboardComponent implements OnInit {
     this.instructorCerts().some(c => c.type === 'INSTRUCTOR_CREDENTIAL' && c.status === 'vigente')
   );
 
+  // ─── Eliminar usuario (Super Admin) ───────────────────────────────────────
+  showDeleteUserModal = signal(false);
+  deletingUser = signal<User | null>(null);
+  deleteUserPassword = signal('');
+  deleteUserLoading = signal(false);
+  deleteUserError = signal('');
+
   // ─── Modal vista previa PDF ───────────────────────────────────────────────
   showPdfModal = signal(false);
   pdfModalUrl = signal<string | null>(null);
@@ -357,6 +364,31 @@ export class DashboardComponent implements OnInit {
   admins       = computed(() => this.allUsers().filter(u => u.role === 'ADMIN_INSTITUCION'));
   inactivos    = computed(() => this.allUsers().filter(u => !u.is_active));
 
+  // ─── Vista unificada "Usuarios": búsqueda + filtro por rol ────────────────
+  userSearchQuery = signal('');
+  userRoleFilter  = signal<UserRole | 'TODOS'>('TODOS');
+
+  readonly userRoleFilterOptions: { value: UserRole | 'TODOS'; label: string }[] = [
+    { value: 'TODOS',             label: 'Todos los roles' },
+    { value: 'OPERADOR',          label: 'Operador' },
+    { value: 'INSTRUCTOR',        label: 'Instructor' },
+    { value: 'COORDINADOR',       label: 'Coordinador' },
+    { value: 'ADMIN_INSTITUCION', label: 'Admin Institución' },
+    { value: 'SUPER_ADMIN',       label: 'Super Admin' },
+  ];
+
+  filteredUsers = computed(() => {
+    const query = this.userSearchQuery().trim().toLowerCase();
+    const roleFilter = this.userRoleFilter();
+    return this.allUsers().filter(u => {
+      const matchesRole = roleFilter === 'TODOS' || u.role === roleFilter;
+      const matchesQuery = !query
+        || u.full_name.toLowerCase().includes(query)
+        || u.email.toLowerCase().includes(query);
+      return matchesRole && matchesQuery;
+    });
+  });
+
   // ─── Gestión de roles ────────────────────────────────────────────────────
 
   async changeRole(userId: string, role: UserRole) {
@@ -371,6 +403,50 @@ export class DashboardComponent implements OnInit {
   async toggleActive(userId: string) {
     const ok = await this.auth.toggleUserActive(userId);
     if (ok) await this.loadUsers();
+  }
+
+  // ─── Eliminar usuario (solo SUPER_ADMIN) ─────────────────────────────────
+
+  openDeleteUserModal(u: User) {
+    this.deletingUser.set(u);
+    this.deleteUserPassword.set('');
+    this.deleteUserError.set('');
+    this.showDeleteUserModal.set(true);
+  }
+
+  closeDeleteUserModal() {
+    if (this.deleteUserLoading()) return;
+    this.showDeleteUserModal.set(false);
+    this.deletingUser.set(null);
+    this.deleteUserPassword.set('');
+    this.deleteUserError.set('');
+  }
+
+  async confirmDeleteUser() {
+    const target = this.deletingUser();
+    if (!target) return;
+
+    const password = this.deleteUserPassword().trim();
+    if (!password) {
+      this.deleteUserError.set('Ingresa tu contraseña para confirmar.');
+      return;
+    }
+
+    this.deleteUserLoading.set(true);
+    this.deleteUserError.set('');
+    const result = await this.auth.deleteUser(target.id, password);
+    this.deleteUserLoading.set(false);
+
+    if (result.success) {
+      this.showDeleteUserModal.set(false);
+      this.deletingUser.set(null);
+      this.deleteUserPassword.set('');
+      this.actionSuccess.set(result.message);
+      setTimeout(() => this.actionSuccess.set(''), 4000);
+      await this.loadUsers();
+    } else {
+      this.deleteUserError.set(result.message);
+    }
   }
 
   // ─── Restablecer contraseña (solo SUPER_ADMIN) ───────────────────────────
@@ -586,47 +662,43 @@ export class DashboardComponent implements OnInit {
 
   get navItems() {
     const role = this.role;
-    const base = [{ id: 'inicio', icon: '🏠', label: 'Inicio' }];
+    const base = [{ id: 'inicio', label: 'Inicio' }];
 
     if (role === 'OPERADOR') return [...base,
-      { id: 'ficha-registro', icon: '📋', label: 'Ficha de Registro' },
-      { id: 'perfil',         icon: '👤', label: 'Mi perfil' },
+      { id: 'ficha-registro', label: 'Ficha de Registro' },
+      { id: 'perfil',         label: 'Mi perfil' },
     ];
     if (role === 'INSTRUCTOR') return [...base,
-      { id: 'perfil',       icon: '👤', label: 'Mi perfil' },
-      { id: 'asistencia',   icon: '✅', label: 'Asistencia' },
+      { id: 'perfil',       label: 'Mi perfil' },
+      { id: 'asistencia',   label: 'Asistencia' },
     ];
     if (role === 'COORDINADOR') return [...base,
-      { id: 'usuarios',     icon: '👥', label: 'Usuarios' },
-      { id: 'cursos',       icon: '📚', label: 'Cursos' },
-      { id: 'participantes',icon: '👤', label: 'Participantes' },
-      { id: 'asistencia',   icon: '✅', label: 'Asistencia' },
-      { id: 'instructores', icon: '🎓', label: 'Instructores' },
-      { id: 'certificados', icon: '🏅', label: 'Certificados' },
+      { id: 'usuarios',     label: 'Usuarios' },
+      { id: 'cursos',       label: 'Cursos' },
+      { id: 'participantes',label: 'Participantes' },
+      { id: 'asistencia',   label: 'Asistencia' },
+      { id: 'certificados', label: 'Certificados' },
     ];
     if (role === 'ADMIN_INSTITUCION') return [...base,
-      { id: 'usuarios',     icon: '👥', label: 'Usuarios' },
-      { id: 'cursos',       icon: '📚', label: 'Cursos' },
-      { id: 'participantes',icon: '👤', label: 'Participantes' },
-      { id: 'instructores', icon: '🎓', label: 'Instructores' },
-      { id: 'certificados', icon: '🏅', label: 'Certificados' },
-      { id: 'asistencia',   icon: '✅', label: 'Asistencia' },
-      { id: 'formularios',  icon: '📝', label: 'Formularios' },
-      { id: 'reportes',     icon: '📊', label: 'Reportes' },
+      { id: 'usuarios',     label: 'Usuarios' },
+      { id: 'cursos',       label: 'Cursos' },
+      { id: 'participantes',label: 'Participantes' },
+      { id: 'certificados', label: 'Certificados' },
+      { id: 'asistencia',   label: 'Asistencia' },
+      { id: 'formularios',  label: 'Formularios' },
+      { id: 'reportes',     label: 'Reportes' },
     ];
     if (role === 'SUPER_ADMIN') return [...base,
-      { id: 'instituciones', icon: '🏛️', label: 'Instituciones' },
-      { id: 'usuarios',      icon: '👥', label: 'Todos los usuarios' },
-      { id: 'cursos',        icon: '📚', label: 'Cursos' },
-      { id: 'participantes', icon: '👤', label: 'Participantes' },
-      { id: 'instructores',  icon: '🎓', label: 'Instructores' },
-      { id: 'certificados',  icon: '🏅', label: 'Certificados' },
-      { id: 'asistencia',    icon: '✅', label: 'Asistencia' },
-      { id: 'formularios',   icon: '📝', label: 'Formularios' },
-      { id: 'admins',        icon: '🛡️', label: 'Administradores' },
-      { id: 'reportes',      icon: '📊', label: 'Reportes' },
-      { id: 'landing',       icon: '🖥️', label: 'Landing Page' },
-      { id: 'auditoria',     icon: '🕵️', label: 'Auditoría' },
+      { id: 'instituciones', label: 'Instituciones' },
+      { id: 'usuarios',      label: 'Todos los usuarios' },
+      { id: 'cursos',        label: 'Cursos' },
+      { id: 'participantes', label: 'Participantes' },
+      { id: 'certificados',  label: 'Certificados' },
+      { id: 'asistencia',    label: 'Asistencia' },
+      { id: 'formularios',   label: 'Formularios' },
+      { id: 'reportes',      label: 'Reportes' },
+      { id: 'landing',       label: 'Landing Page' },
+      { id: 'auditoria',     label: 'Auditoría' },
     ];
     return base;
   }

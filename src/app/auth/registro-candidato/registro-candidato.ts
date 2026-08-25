@@ -29,7 +29,7 @@ export class RegistroCandidatoComponent {
   form = this.fb.group({
     full_name: ['', [Validators.required, Validators.minLength(3)]],
     email:     ['', [Validators.required, Validators.email]],
-    phone:     ['', [Validators.pattern(/^\d{10}$/)]],
+    phone:     ['', [Validators.pattern(/^\d{10}$/), Validators.maxLength(10)]],
     password:  ['', [Validators.required, Validators.minLength(8)]],
     confirmarPassword: ['', Validators.required],
   }, { validators: passwordMatch });

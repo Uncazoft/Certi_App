@@ -4,10 +4,26 @@
 // pdfmake en Node.js es sincrónico y robusto.
 // ============================================================
 
+import * as fs from 'fs';
+import * as path from 'path';
+
+// ── Logos del encabezado ────────────────────────────────────────
+// Coloca aquí los archivos de imagen para que aparezcan en el PDF:
+//   conocer_serve/src/pdf/assets/logo-redconocer.png  (logo izquierdo)
+//   conocer_serve/src/pdf/assets/logo-unipoli.png     (logo derecho)
+// Mientras no existan los archivos, se reserva el espacio en blanco
+// con el mismo tamaño para no romper el layout.
+const ASSETS_DIR = path.join(__dirname, 'assets');
+const LOGO_LEFT_PATH = path.join(ASSETS_DIR, 'logo-redconocer.png');
+const LOGO_RIGHT_PATH = path.join(ASSETS_DIR, 'logo-unipoli.png');
+
 // ── Helpers ──────────────────────────────────────────────────
 
-const ch = (val: boolean): string => val ? '☑' : '☐';
-const radio = (current: string, target: string): string => current === target ? '●' : '○';
+// Nota: se evitan glíficos Unicode (☑☐●○) porque la fuente Roboto embebida
+// en pdfmake no los incluye — al faltar el glifo, pdfmake calcula mal el
+// ancho del carácter y la fila se estira a decenas de líneas fantasma.
+const ch = (val: boolean): string => val ? 'X' : '';
+const radio = (current: string, target: string): string => current === target ? '(X)' : '(  )';
 const safeVal = (v: string | undefined | null): string => v || '';
 const GRAY = '#CCCCCC';
 
@@ -29,16 +45,16 @@ const FOOTNOTES = [
 
 const styles: Record<string, any> = {
   header: { fontSize: 7, color: '#333' },
-  title: { fontSize: 13, bold: true, alignment: 'center' },
-  sectionHeader: { fontSize: 10, bold: true, margin: [0, 6, 0, 3] },
-  fieldLabel: { fontSize: 7.5, bold: true, fillColor: GRAY, margin: [2, 2, 2, 2] },
-  fieldLabelSm: { fontSize: 6.5, bold: true, fillColor: GRAY, margin: [2, 2, 2, 2] },
-  fieldValue: { fontSize: 7.5, margin: [2, 2, 2, 2] },
-  privacidadText: { fontSize: 5.5, margin: [3, 3, 3, 3] },
-  footNote: { fontSize: 5.5, margin: [0, 1, 0, 1] },
-  nota: { fontSize: 6.5, margin: [0, 4, 0, 2] },
-  confHeader: { fontSize: 9, bold: true, margin: [0, 6, 0, 4] },
-  declaracion: { fontSize: 7, margin: [0, 6, 0, 2] },
+  title: { fontSize: 12, bold: true, alignment: 'center' },
+  sectionHeader: { fontSize: 9, bold: true, margin: [0, 3, 0, 2] },
+  fieldLabel: { fontSize: 7, bold: true, fillColor: GRAY, margin: [2, 0.5, 2, 0.5] },
+  fieldLabelSm: { fontSize: 6, bold: true, fillColor: GRAY, margin: [2, 0.5, 2, 0.5] },
+  fieldValue: { fontSize: 7, margin: [2, 0.5, 2, 0.5] },
+  privacidadText: { fontSize: 5, margin: [3, 1, 3, 1] },
+  footNote: { fontSize: 4.5, margin: [0, 0, 0, 0.5] },
+  nota: { fontSize: 6, margin: [0, 2, 0, 1] },
+  confHeader: { fontSize: 8.5, bold: true, margin: [0, 3, 0, 2] },
+  declaracion: { fontSize: 6.5, margin: [0, 3, 0, 1] },
 };
 
 // ── Líneas de tabla ───────────────────────────────────────────
@@ -52,53 +68,34 @@ const thinLines = {
 
 // ── Componentes compartidos ───────────────────────────────────
 
+/**
+ * Devuelve la imagen del logo si el archivo existe en disco; si no,
+ * reserva un espacio en blanco del mismo tamaño para que el layout
+ * no se mueva cuando el logo se agregue más tarde.
+ */
+function logoSpace(imagePath: string, width: number, height: number): any {
+  if (fs.existsSync(imagePath)) {
+    return { image: imagePath, width, height };
+  }
+  return { canvas: [{ type: 'rect', x: 0, y: 0, w: width, h: height, lineWidth: 0 }] };
+}
+
 function makeHeader(): any {
   return {
     columns: [
-      {
-        stack: [
-          { text: 'red', bold: true, color: '#CC0000', fontSize: 12 },
-          { text: 'conocer', bold: true, color: '#333333', fontSize: 12 },
-          { text: 'de prestadores de servicios', fontSize: 5, color: '#555' },
-          { text: 'Entidad de Certificación y Evaluación', fontSize: 5, color: '#555' }
-        ],
-        width: '*'
-      },
-      {
-        stack: [
-          {
-            table: {
-              widths: [30, '*'],
-              body: [[
-                {
-                  canvas: [
-                    { type: 'ellipse', x: 15, y: 15, r1: 15, r2: 15, color: '#FF6600' },
-                    { type: 'ellipse', x: 15, y: 15, r1: 10, r2: 10, color: '#FFCC00' }
-                  ],
-                  border: [false, false, false, false]
-                },
-                {
-                  stack: [
-                    { text: 'UNIPOLL', bold: true, color: '#FF6600', fontSize: 11 },
-                    { text: 'Universidad Politécnica de Durango', fontSize: 5, color: '#555' }
-                  ],
-                  border: [false, false, false, false],
-                  margin: [4, 6, 0, 0]
-                }
-              ]]
-            },
-            layout: 'noBorders'
-          }
-        ],
-        width: 'auto'
-      }
+      { stack: [logoSpace(LOGO_LEFT_PATH, 58, 34)], width: 'auto' },
+      { text: '', width: '*' },
+      { stack: [logoSpace(LOGO_RIGHT_PATH, 75, 24)], width: 'auto', alignment: 'right' }
     ],
-    margin: [0, 0, 0, 6]
+    columnGap: 8,
+    margin: [0, 0, 0, 2]
   };
 }
 
+const CONTENT_WIDTH = 756; // ancho útil en horizontal (LETTER landscape 792pt - márgenes 18+18)
+
 function makeDivider(): any {
-  return { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1, lineColor: '#000' }], margin: [0, 0, 0, 4] };
+  return { canvas: [{ type: 'line', x1: 0, y1: 0, x2: CONTENT_WIDTH, y2: 0, lineWidth: 1, lineColor: '#000' }], margin: [0, 0, 0, 2] };
 }
 
 // ── Función principal ─────────────────────────────────────────
@@ -114,20 +111,20 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
 
   // En Node.js, la imagen base64 se soporta directamente
   const firmaContent: any = d.firma && typeof d.firma === 'string' && d.firma.startsWith('data:')
-    ? { image: d.firma, width: 120, height: 50, margin: [0, 2, 0, 2] }
-    : { canvas: [{ type: 'rect', x: 0, y: 0, w: 130, h: 55, lineWidth: 0.5, lineColor: '#999' }], margin: [0, 2, 0, 2] };
+    ? { image: d.firma, width: 110, height: 22, margin: [0, 1, 0, 1] }
+    : { canvas: [{ type: 'rect', x: 0, y: 0, w: 110, h: 22, lineWidth: 0.5, lineColor: '#999' }], margin: [0, 1, 0, 1] };
 
   return {
     pageSize: 'LETTER',
-    pageMargins: [40, 50, 40, 60],
+    pageOrientation: 'landscape',
+    pageMargins: [18, 10, 18, 10],
     defaultStyle: { fontSize: 8, font: 'Roboto' },
     styles,
 
     content: [
-      // ── PÁGINA 1 ──────────────────────────────────────────────
       makeHeader(),
       makeDivider(),
-      { text: 'Ficha de Registro del Candidato', style: 'title', margin: [0, 4, 0, 4] },
+      { text: 'Ficha de Registro del Candidato', style: 'title', margin: [0, 2, 0, 2] },
       makeDivider(),
 
       {
@@ -141,7 +138,7 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
           ]]
         },
         layout: thinLines,
-        margin: [0, 4, 0, 6]
+        margin: [0, 3, 0, 3]
       },
 
       { text: 'Datos Personales:', style: 'sectionHeader' },
@@ -152,36 +149,46 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
           body: [[{ text: PRIVACIDAD_INTRO, style: 'privacidadText' }]]
         },
         layout: thinLines,
-        margin: [0, 0, 0, 4]
+        margin: [0, 0, 0, 2]
       },
 
       {
         table: {
-          widths: [150, '*'],
+          widths: [210, '*'],
           body: [
             [
               {
-                rowSpan: 8,
+                rowSpan: 5,
                 stack: [
-                  { text: PRIVACIDAD_CONSENTIMIENTO, style: 'privacidadText' },
-                  { text: '\n\n\n\nNombre y Firma', fontSize: 6.5, margin: [0, 20, 0, 2] },
-                  { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 140, y2: 0, lineWidth: 0.5, lineColor: '#000' }] }
-                ],
-                margin: [3, 3, 3, 3]
+                  { text: PRIVACIDAD_CONSENTIMIENTO, fontSize: 5, margin: [3, 2, 3, 2] },
+                  { text: 'Nombre y Firma', fontSize: 5.5, margin: [3, 2, 0, 1] },
+                  { canvas: [{ type: 'line', x1: 3, y1: 0, x2: 195, y2: 0, lineWidth: 0.5, lineColor: '#000' }] }
+                ]
               },
               {
                 table: {
-                  widths: [75, '*'],
+                  widths: [90, '*'],
                   body: [
-                    [{ text: 'Nombre Completo:', style: 'fieldLabel', alignment: 'right' }, { text: safeVal(d.nombreCompleto), style: 'fieldValue' }],
-                    [{ text: 'Lugar de Nacimiento:', style: 'fieldLabel', alignment: 'right' }, { text: safeVal(d.lugarNacimiento), style: 'fieldValue' }],
-                    [{ text: 'Nacionalidad:', style: 'fieldLabel', alignment: 'right' }, { text: safeVal(d.nacionalidad) || 'Mexicana', style: 'fieldValue' }],
-                    [{ text: 'CURP:', style: 'fieldLabel', alignment: 'right' }, { text: safeVal(d.curp), style: 'fieldValue' }],
+                    [{ text: 'Nombre Completo:', style: 'fieldLabel', alignment: 'right' }, { text: safeVal(d.nombreCompleto), style: 'fieldValue' }]
                   ]
                 },
                 layout: thinLines
               }
             ],
+            [{}, {
+              table: {
+                widths: [85, '*', 55, '*', 30, '*'],
+                body: [[
+                  { text: 'Lugar de Nacimiento:', style: 'fieldLabel', alignment: 'right' },
+                  { text: safeVal(d.lugarNacimiento), style: 'fieldValue' },
+                  { text: 'Nacionalidad:', style: 'fieldLabel', alignment: 'right' },
+                  { text: safeVal(d.nacionalidad) || 'Mexicana', style: 'fieldValue' },
+                  { text: 'CURP:', style: 'fieldLabel', alignment: 'right' },
+                  { text: safeVal(d.curp).toUpperCase(), style: 'fieldValue' }
+                ]]
+              },
+              layout: thinLines
+            }],
             [{}, {
               table: {
                 widths: [40, 30, 30, 70, '*'],
@@ -195,23 +202,28 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
               },
               layout: thinLines
             }],
-            [{}, { text: 'Domicilio Particular', style: 'fieldLabel', alignment: 'center', margin: [2, 2, 2, 2] }],
             [{}, {
               table: {
-                widths: ['*', 35, 30, '*'],
+                widths: [55, '*', 35, 30, '*', '*', 65],
                 body: [
-                  [{ text: 'Calle', style: 'fieldLabel', alignment: 'center' }, { text: 'Número', style: 'fieldLabel', alignment: 'center' }, { text: 'C.P', style: 'fieldLabel', alignment: 'center' }, { text: 'Colonia', style: 'fieldLabel', alignment: 'center' }],
-                  [{ text: safeVal(d.calle), style: 'fieldValue' }, { text: safeVal(d.numero), style: 'fieldValue', alignment: 'center' }, { text: safeVal(d.cp), style: 'fieldValue', alignment: 'center' }, { text: safeVal(d.colonia), style: 'fieldValue' }]
-                ]
-              },
-              layout: thinLines
-            }],
-            [{}, {
-              table: {
-                widths: ['*', '*'],
-                body: [
-                  [{ text: 'Ciudad', style: 'fieldLabel', alignment: 'center' }, { text: 'Entidad Federativa', style: 'fieldLabel', alignment: 'center' }],
-                  [{ text: safeVal(d.ciudad), style: 'fieldValue' }, { text: safeVal(d.entidadFederativa), style: 'fieldValue' }]
+                  [
+                    { text: 'Domicilio:', style: 'fieldLabel', alignment: 'right' },
+                    { text: 'Calle', style: 'fieldLabel', alignment: 'center' },
+                    { text: 'Número', style: 'fieldLabel', alignment: 'center' },
+                    { text: 'C.P', style: 'fieldLabel', alignment: 'center' },
+                    { text: 'Colonia', style: 'fieldLabel', alignment: 'center' },
+                    { text: 'Ciudad', style: 'fieldLabel', alignment: 'center' },
+                    { text: 'Entidad Federativa', style: 'fieldLabel', alignment: 'center' }
+                  ],
+                  [
+                    { text: '' },
+                    { text: safeVal(d.calle), style: 'fieldValue' },
+                    { text: safeVal(d.numero), style: 'fieldValue', alignment: 'center' },
+                    { text: safeVal(d.cp), style: 'fieldValue', alignment: 'center' },
+                    { text: safeVal(d.colonia), style: 'fieldValue' },
+                    { text: safeVal(d.ciudad), style: 'fieldValue' },
+                    { text: safeVal(d.entidadFederativa), style: 'fieldValue' }
+                  ]
                 ]
               },
               layout: thinLines
@@ -225,35 +237,26 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
                 ]
               },
               layout: thinLines
-            }],
-            [{}, {}],
-            [{}, {}]
+            }]
           ]
         },
         layout: thinLines,
-        margin: [0, 0, 0, 6]
+        margin: [0, 0, 0, 2]
       },
-
-      // ── PÁGINA 2 ──────────────────────────────────────────────
-      { text: '', pageBreak: 'before' },
-      makeHeader(),
-      makeDivider(),
-      { text: 'Ficha de Registro del Candidato', style: 'title', margin: [0, 4, 0, 4] },
-      makeDivider(),
 
       {
         table: { widths: ['*'], body: [[{ text: PRIVACIDAD_PIE, style: 'privacidadText' }]] },
         layout: thinLines,
-        margin: [0, 0, 0, 4]
+        margin: [0, 0, 0, 1]
       },
 
       { text: 'Nota: Esta información se debe mantener en una sola hoja, la firma del candidato debe ser autógrafa y se entrega en original al CONOCER', style: 'nota' },
       { text: 'Información Confidencial:', style: 'confHeader' },
-      { text: 'Marca con una "x" en el recuadro de la respuesta elegida.', fontSize: 7, margin: [0, 0, 0, 4] },
+      { text: 'Marca con una "x" en el recuadro de la respuesta elegida.', fontSize: 6.5, margin: [0, 0, 0, 2] },
 
       {
         table: {
-          widths: [90, 12, 30, 12, '*', 12, 30, 12, '*', 50, 40, '*'],
+          widths: [90, 12, 30, 12, 30, 95, 12, 30, 12, 30, 45, '*'],
           body: [[
             { text: '¿Sabe Leer y Escribir?', style: 'fieldLabel', alignment: 'center' },
             { text: 'Sí', style: 'fieldLabelSm', alignment: 'center' },
@@ -270,12 +273,12 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
           ]]
         },
         layout: thinLines,
-        margin: [0, 0, 0, 3]
+        margin: [0, 0, 0, 2]
       },
 
       {
         table: {
-          widths: [110, 12, 30, 12, '*'],
+          widths: [110, 12, 30, 12, 30],
           body: [[
             { text: '¿Tiene algún tipo de\nDiscapacidad?', style: 'fieldLabel', alignment: 'center' },
             { text: 'Sí', style: 'fieldLabelSm', alignment: 'center' },
@@ -285,7 +288,7 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
           ]]
         },
         layout: thinLines,
-        margin: [0, 0, 0, 3]
+        margin: [0, 0, 0, 2]
       },
 
       {
@@ -308,10 +311,10 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
           ]]
         },
         layout: thinLines,
-        margin: [0, 0, 0, 3]
+        margin: [0, 0, 0, 2]
       },
 
-      { text: 'En caso de contar con alguna o algunas discapacidades márcalas con una "x", en el recuadro correspondiente.', fontSize: 6, margin: [0, 0, 0, 3] },
+      { text: 'En caso de contar con alguna o algunas discapacidades márcalas con una "x", en el recuadro correspondiente.', fontSize: 5.5, margin: [0, 0, 0, 2] },
 
       {
         table: {
@@ -319,7 +322,7 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
           body: [[{ text: '¿Qué Idioma(s) o lengua(s)\nhabla?', style: 'fieldLabel' }, { text: safeVal(d.idiomas) || 'Español', style: 'fieldValue' }]]
         },
         layout: thinLines,
-        margin: [0, 0, 0, 3]
+        margin: [0, 0, 0, 2]
       },
 
       {
@@ -336,19 +339,19 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
           ]]
         },
         layout: thinLines,
-        margin: [0, 0, 0, 3]
+        margin: [0, 0, 0, 2]
       },
 
       {
         table: {
           widths: [110, '*'],
           body: [
-            [{ text: 'Experiencia\nLaboral:', style: 'fieldLabel' }, { text: safeVal(d.experienciaLaboral), style: 'fieldValue', minHeight: 30 }],
-            [{ text: 'Observaciones:', style: 'fieldLabel' }, { text: safeVal(d.observaciones), style: 'fieldValue', minHeight: 20 }]
+            [{ text: 'Experiencia\nLaboral:', style: 'fieldLabel' }, { text: safeVal(d.experienciaLaboral), style: 'fieldValue', minHeight: 10 }],
+            [{ text: 'Observaciones:', style: 'fieldLabel' }, { text: safeVal(d.observaciones), style: 'fieldValue', minHeight: 8 }]
           ]
         },
         layout: thinLines,
-        margin: [0, 0, 0, 3]
+        margin: [0, 0, 0, 2]
       },
 
       {
@@ -365,26 +368,25 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
           ]]
         },
         layout: thinLines,
-        margin: [0, 0, 0, 10]
+        margin: [0, 0, 0, 2]
       },
 
-      { text: 'DECLARO BAJO PROTESTA DE DECIR VERDAD QUE LOS DATOS ASENTADOS EN ESTE DOCUMENTO SON CORRECTOS Y VERDADEROS.', style: 'declaracion', decoration: 'underline', bold: true, fontSize: 7 },
-      { text: 'Atentamente', fontSize: 7, margin: [0, 2, 0, 6] },
+      { text: 'DECLARO BAJO PROTESTA DE DECIR VERDAD QUE LOS DATOS ASENTADOS EN ESTE DOCUMENTO SON CORRECTOS Y VERDADEROS.', style: 'declaracion', decoration: 'underline', bold: true, fontSize: 6.5, margin: [0, 1, 0, 1] },
+      { text: 'Atentamente', fontSize: 6.5, margin: [0, 0, 0, 1] },
 
       {
         columns: [{
           stack: [
             firmaContent,
             { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 180, y2: 0, lineWidth: 0.5, lineColor: '#000' }] },
-            { text: `( ${safeVal(d.nombreCompleto)} )`, fontSize: 7, margin: [0, 2, 0, 0] },
-            { text: '( Nombre y firma del Candidato)', fontSize: 6.5 },
-            { text: 'Nota: Esta información se debe mantener en el portafolio de evidencias del candidato', bold: true, fontSize: 6, margin: [0, 4, 0, 0] }
+            { text: `( ${safeVal(d.nombreCompleto)} )`, fontSize: 6.5, margin: [0, 1, 0, 0] },
+            { text: '( Nombre y firma del Candidato)', fontSize: 6 },
+            { text: 'Nota: Esta información se debe mantener en el portafolio de evidencias del candidato', bold: true, fontSize: 5, margin: [0, 1, 0, 0] }
           ],
           width: 250
         }]
       },
 
-      { text: '\n', margin: [0, 10, 0, 0] },
       ...FOOTNOTES.map(fn => ({ text: fn, style: 'footNote' }))
     ]
   };

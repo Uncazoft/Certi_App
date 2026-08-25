@@ -74,7 +74,18 @@ export class PdfController {
       throw new NotFoundException('Este usuario no tiene una ficha de registro completada.');
     }
 
-    const pdfBuffer = await this.pdfSvc.generateFichaRegistroPdf(data.ficha_registro_data);
+    const fechaRegistro = data.ficha_registro_submitted_at
+      ? new Date(data.ficha_registro_submitted_at).toLocaleDateString('es-MX', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        })
+      : '';
+
+    const pdfBuffer = await this.pdfSvc.generateFichaRegistroPdf({
+      ...data.ficha_registro_data,
+      fechaRegistro,
+    });
 
     const safeName = (data.full_name ?? 'ficha-registro')
       .normalize('NFD')

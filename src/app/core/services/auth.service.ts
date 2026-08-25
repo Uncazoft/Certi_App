@@ -314,6 +314,22 @@ export class AuthService {
     }
   }
 
+  // ─── Eliminar usuario (solo SUPER_ADMIN, requiere su propia contraseña) ────
+
+  async deleteUser(userId: string, password: string): Promise<{ success: boolean; message: string }> {
+    const token = this.getToken();
+    if (!token) return { success: false, message: 'No autenticado.' };
+    if (!this.isSuperAdmin()) return { success: false, message: 'No tienes permisos para esta acción.' };
+    try {
+      const res = await firstValueFrom(
+        this.api.delete<{ message: string }>(`/users/${userId}`, token, { password })
+      );
+      return { success: true, message: res.message ?? 'Usuario eliminado correctamente.' };
+    } catch (err: unknown) {
+      return { success: false, message: this.extractError(err) };
+    }
+  }
+
   // ─── Logout ───────────────────────────────────────────────────────────────
 
   async logout(): Promise<void> {

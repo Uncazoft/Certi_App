@@ -54,8 +54,8 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
     personales:    true,
     domicilio:     false,
     contacto:      false,
-    renap:         false,
     complementaria:false,
+    renap:         false,
     terminos:      false,
     firma:         false,
   });
@@ -73,23 +73,24 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
   private buildForm(name: string, email: string, phone: string) {
     this.form = this.fb.group({
       // Datos personales
-      nombreCompleto:  [name,  Validators.required],
+      nombreCompleto:  [name,  [Validators.required, Validators.minLength(3)]],
       lugarNacimiento: ['',    Validators.required],
       nacionalidad:    ['Mexicana', Validators.required],
-      curp:            ['',    Validators.required],
+      curp:            ['',    [Validators.required, Validators.minLength(18), Validators.maxLength(18),
+                                Validators.pattern(/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z\d]\d$/i)]],
       genero:          ['',    Validators.required],
       fechaNacimiento: ['',    Validators.required],
       // Domicilio
       calle:             ['', Validators.required],
       numero:            ['', Validators.required],
-      cp:                ['', Validators.required],
+      cp:                ['', [Validators.required, Validators.pattern(/^\d{5}$/)]],
       colonia:           ['', Validators.required],
       ciudad:            ['', Validators.required],
       entidadFederativa: ['', Validators.required],
       // Contacto
       email:           [email, [Validators.required, Validators.email]],
-      telefono:        [phone, Validators.required],
-      telefonoCelular: [''],
+      telefono:        [phone, [Validators.required, Validators.pattern(/^\d{10}$/)]],
+      telefonoCelular: ['',    [Validators.pattern(/^\d{10}$/)]],
       // RENAP
       consentimientoRenap: ['', Validators.required],
       // Complementaria
@@ -203,7 +204,7 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
     this.form.markAllAsTouched();
 
     if (this.form.invalid) {
-      this.showToast('⚠️ Completa todos los campos obligatorios antes de continuar.', 'error');
+      this.showToast('Completa todos los campos obligatorios antes de continuar.', 'error');
       // Abrir todas las secciones para que el usuario vea los errores
       this.sections.set({
         personales:    true,
@@ -220,7 +221,7 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
     if (!this.firmaBase64()) {
       this.sections.update(s => ({ ...s, firma: true }));
       setTimeout(() => this.initCanvas(), 150);
-      this.showToast('⚠️ Dibuja tu firma antes de enviar.', 'error');
+      this.showToast('Dibuja tu firma antes de enviar.', 'error');
       return;
     }
 
@@ -231,10 +232,10 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
 
     if (ok) {
       this.submitted.set(true);
-      this.showToast('✅ ¡Ficha de Registro enviada exitosamente!', 'success');
+      this.showToast('¡Ficha de Registro enviada exitosamente!', 'success');
       setTimeout(() => this.saved.emit(), 2000);
     } else {
-      this.showToast('❌ Error al guardar. Verifica tu conexión e intenta de nuevo.', 'error');
+      this.showToast('Error al guardar. Verifica tu conexión e intenta de nuevo.', 'error');
     }
   }
 
