@@ -16,6 +16,7 @@ import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { DocumentsModule } from './documents/documents.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { LandingContentModule } from './landing-content/landing-content.module';
+import { PdfModule } from './pdf/pdf.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { LandingContentModule } from './landing-content/landing-content.module';
     DocumentsModule,
     CertificatesModule,
     LandingContentModule,
+    PdfModule,
   ],
   controllers: [AppController],
   providers: [AppService],

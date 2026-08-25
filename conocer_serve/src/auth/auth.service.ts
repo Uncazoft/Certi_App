@@ -173,6 +173,27 @@ export class AuthService {
     return this.sanitizeUser(user);
   }
 
+  // ─── Obtener propia ficha de registro (para preview PDF del propio usuario) ──────
+
+  async getMyFichaRegistro(userId: string): Promise<{
+    full_name: string;
+    ficha_registro_data: Record<string, unknown> | null;
+    ficha_registro_submitted_at: string | null;
+  }> {
+    const { data, error } = await this.supabaseService.admin
+      .from('users')
+      .select('full_name, ficha_registro_data, ficha_registro_submitted_at')
+      .eq('id', userId)
+      .single<{
+        full_name: string;
+        ficha_registro_data: Record<string, unknown> | null;
+        ficha_registro_submitted_at: string | null;
+      }>();
+
+    if (error || !data) throw new NotFoundException('Usuario no encontrado.');
+    return data;
+  }
+
   // ─── Refresh token ────────────────────────────────────────────────────────
 
   async refreshTokens(userId: string, refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {
@@ -206,6 +227,56 @@ export class AuthService {
       .eq('id', userId);
 
     return { message: 'Sesión cerrada correctamente.' };
+  }
+
+  // ─── Cambio de contraseña propia ──────────────────────────────────────────
+
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string,
+  ): Promise<{ message: string }> {
+    // Validar que nueva contraseña y confirmación coincidan
+    if (newPassword !== confirmPassword) {
+      throw new UnauthorizedException('La nueva contraseña y su confirmación no coinciden.');
+    }
+
+    // Obtener hash actual del usuario
+    const { data: user, error } = await this.supabaseService.admin
+      .from('users')
+      .select('password_hash')
+      .eq('id', userId)
+      .single<{ password_hash: string }>();
+
+    if (error || !user) {
+      throw new NotFoundException('Usuario no encontrado.');
+    }
+
+    // Verificar contraseña actual
+    const currentValid = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!currentValid) {
+      throw new UnauthorizedException('La contraseña actual es incorrecta.');
+    }
+
+    // Hashear nueva contraseña con el mismo mecanismo seguro (bcrypt, 12 rondas)
+    const password_hash = await bcrypt.hash(newPassword, this.SALT_ROUNDS);
+
+    // Actualizar en BD e invalidar refresh tokens (cierra otras sesiones)
+    const { error: updateError } = await this.supabaseService.admin
+      .from('users')
+      .update({
+        password_hash,
+        refresh_token_hash: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', userId);
+
+    if (updateError) {
+      throw new InternalServerErrorException('No se pudo actualizar la contraseña.');
+    }
+
+    return { message: 'Contraseña actualizada correctamente.' };
   }
 
   // ─── Helpers privados ─────────────────────────────────────────────────────

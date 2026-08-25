@@ -1,6 +1,7 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService, User, UserRole } from '../core/services/auth.service';
 import { LmsComponent } from './lms/lms.component';
 import { InstitutionsComponent } from './institutions/institutions.component';
@@ -16,6 +17,7 @@ import { CertificatesService, Certificate } from '../core/services/certificates.
 import { AuditLogsService, AuditLogEntry } from '../core/services/audit-logs.service';
 import { LandingEditorComponent } from './landing-editor/landing-editor.component';
 import { FichaRegistroPageComponent } from './ficha-registro-page/ficha-registro-page.component';
+import { PdfService } from '../core/services/pdf.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -43,6 +45,8 @@ export class DashboardComponent implements OnInit {
   private readonly docsSvc = inject(DocumentsService);
   private readonly certificatesSvc = inject(CertificatesService);
   private readonly auditSvc = inject(AuditLogsService);
+  private readonly pdfSvc = inject(PdfService);
+  private readonly sanitizer = inject(DomSanitizer);
   private router = inject(Router);
 
   activeTab = signal('inicio');
@@ -93,7 +97,41 @@ export class DashboardComponent implements OnInit {
     this.instructorCerts().some(c => c.type === 'INSTRUCTOR_CREDENTIAL' && c.status === 'vigente')
   );
 
+  // ─── Eliminar usuario (Super Admin) ───────────────────────────────────────
+  showDeleteUserModal = signal(false);
+  deletingUser = signal<User | null>(null);
+  deleteUserPassword = signal('');
+  deleteUserLoading = signal(false);
+  deleteUserError = signal('');
+
+  // ─── Modal vista previa PDF ───────────────────────────────────────────────
+  showPdfModal = signal(false);
+  pdfModalUrl = signal<string | null>(null);
+  pdfModalLoading = signal(false);
+  pdfModalUser = signal<User | null>(null);
+  pdfModalData = signal<Record<string, any> | null>(null);
+
+  // ─── Cambio de contraseña ─────────────────────────────────────────────────
+  changePwdCurrentPassword = signal('');
+  changePwdNew = signal('');
+  changePwdConfirm = signal('');
+  changePwdLoading = signal(false);
+  changePwdError = signal('');
+  changePwdSuccess = signal('');
+  showChangePwdForm = signal(false);
+  showCurrentPwd = signal(false);
+  showNewPwd = signal(false);
+  showConfirmPwd = signal(false);
+
+  // URL segura del PDF para el iframe (evita errores de sanitización de Angular)
+  safePdfUrl = computed<SafeResourceUrl | null>(() => {
+    const url = this.pdfModalUrl();
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  });
+
   ngOnInit() {
+    // Refrescar perfil al iniciar para tener ficha_registro_submitted_at actualizado
+    this.auth.refreshProfile();
     this.loadUsers();
     this.loadMyEnrollments();
     if (this.role === 'OPERADOR') {
@@ -229,6 +267,8 @@ export class DashboardComponent implements OnInit {
   }
 
   onFichaRegistroSaved() {
+    // Refrescar perfil para obtener ficha_registro_submitted_at actualizado
+    this.auth.refreshProfile();
     this.actionSuccess.set('✅ Ficha de Registro enviada exitosamente.');
     setTimeout(() => {
       this.actionSuccess.set('');
@@ -324,6 +364,31 @@ export class DashboardComponent implements OnInit {
   admins       = computed(() => this.allUsers().filter(u => u.role === 'ADMIN_INSTITUCION'));
   inactivos    = computed(() => this.allUsers().filter(u => !u.is_active));
 
+  // ─── Vista unificada "Usuarios": búsqueda + filtro por rol ────────────────
+  userSearchQuery = signal('');
+  userRoleFilter  = signal<UserRole | 'TODOS'>('TODOS');
+
+  readonly userRoleFilterOptions: { value: UserRole | 'TODOS'; label: string }[] = [
+    { value: 'TODOS',             label: 'Todos los roles' },
+    { value: 'OPERADOR',          label: 'Operador' },
+    { value: 'INSTRUCTOR',        label: 'Instructor' },
+    { value: 'COORDINADOR',       label: 'Coordinador' },
+    { value: 'ADMIN_INSTITUCION', label: 'Admin Institución' },
+    { value: 'SUPER_ADMIN',       label: 'Super Admin' },
+  ];
+
+  filteredUsers = computed(() => {
+    const query = this.userSearchQuery().trim().toLowerCase();
+    const roleFilter = this.userRoleFilter();
+    return this.allUsers().filter(u => {
+      const matchesRole = roleFilter === 'TODOS' || u.role === roleFilter;
+      const matchesQuery = !query
+        || u.full_name.toLowerCase().includes(query)
+        || u.email.toLowerCase().includes(query);
+      return matchesRole && matchesQuery;
+    });
+  });
+
   // ─── Gestión de roles ────────────────────────────────────────────────────
 
   async changeRole(userId: string, role: UserRole) {
@@ -338,6 +403,50 @@ export class DashboardComponent implements OnInit {
   async toggleActive(userId: string) {
     const ok = await this.auth.toggleUserActive(userId);
     if (ok) await this.loadUsers();
+  }
+
+  // ─── Eliminar usuario (solo SUPER_ADMIN) ─────────────────────────────────
+
+  openDeleteUserModal(u: User) {
+    this.deletingUser.set(u);
+    this.deleteUserPassword.set('');
+    this.deleteUserError.set('');
+    this.showDeleteUserModal.set(true);
+  }
+
+  closeDeleteUserModal() {
+    if (this.deleteUserLoading()) return;
+    this.showDeleteUserModal.set(false);
+    this.deletingUser.set(null);
+    this.deleteUserPassword.set('');
+    this.deleteUserError.set('');
+  }
+
+  async confirmDeleteUser() {
+    const target = this.deletingUser();
+    if (!target) return;
+
+    const password = this.deleteUserPassword().trim();
+    if (!password) {
+      this.deleteUserError.set('Ingresa tu contraseña para confirmar.');
+      return;
+    }
+
+    this.deleteUserLoading.set(true);
+    this.deleteUserError.set('');
+    const result = await this.auth.deleteUser(target.id, password);
+    this.deleteUserLoading.set(false);
+
+    if (result.success) {
+      this.showDeleteUserModal.set(false);
+      this.deletingUser.set(null);
+      this.deleteUserPassword.set('');
+      this.actionSuccess.set(result.message);
+      setTimeout(() => this.actionSuccess.set(''), 4000);
+      await this.loadUsers();
+    } else {
+      this.deleteUserError.set(result.message);
+    }
   }
 
   // ─── Restablecer contraseña (solo SUPER_ADMIN) ───────────────────────────
@@ -366,6 +475,149 @@ export class DashboardComponent implements OnInit {
       setTimeout(() => this.actionSuccess.set(''), 3000);
     } else {
       alert('No se pudo restablecer la contraseña. Intenta de nuevo.');
+    }
+  }
+
+  // ─── Modal de vista previa PDF (Ficha de Registro) ───────────────────────
+
+  downloadingFichaId = signal<string | null>(null);
+  pdfModalError = signal<string>('');
+
+  /** Abre el modal de preview del PDF de la Ficha de Registro de un usuario (admin) */
+  async openPdfPreview(u: User) {
+    this.pdfModalUser.set(u);
+    this.pdfModalLoading.set(true);
+    this.pdfModalData.set(null);
+    this.pdfModalError.set('');
+    this.showPdfModal.set(true);
+
+    try {
+      const token = this.auth.getToken();
+      if (!token) throw new Error('No autenticado.');
+
+      const prevUrl = this.pdfModalUrl();
+      if (prevUrl?.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
+
+      const blobUrl = await this.pdfSvc.getFichaRegistroBlobUrl(null, token, u.id);
+      this.pdfModalUrl.set(blobUrl);
+      this.pdfModalData.set({ userId: u.id } as any);
+    } catch (err: any) {
+      this.pdfModalError.set(err?.message ?? 'No se pudo generar la vista previa. Intenta de nuevo.');
+    } finally {
+      this.pdfModalLoading.set(false);
+    }
+  }
+
+  /** Abre el modal con la ficha del propio usuario OPERADOR */
+  async openMyFichaPreview() {
+    const user = this.user;
+    if (!user || !this.auth.fichaRegistroCompletada()) return;
+    this.pdfModalUser.set(user);
+    this.pdfModalLoading.set(true);
+    this.pdfModalData.set(null);
+    this.pdfModalError.set('');
+    this.showPdfModal.set(true);
+
+    try {
+      const token = this.auth.getToken();
+      if (!token) throw new Error('No autenticado.');
+
+      const prevUrl = this.pdfModalUrl();
+      if (prevUrl?.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
+      // Usa el endpoint del backend — no necesita pasar data al frontend
+      const blobUrl = await this.pdfSvc.getFichaRegistroBlobUrl(null, token);
+      this.pdfModalUrl.set(blobUrl);
+      this.pdfModalData.set({ self: true } as any);
+    } catch (err: any) {
+      this.pdfModalError.set(err?.message ?? 'No se pudo generar la vista previa.');
+    } finally {
+      this.pdfModalLoading.set(false);
+    }
+  }
+
+  closePdfModal() {
+    this.showPdfModal.set(false);
+    this.pdfModalUser.set(null);
+    this.pdfModalLoading.set(false);
+    this.pdfModalError.set('');
+    // Revocar solo si es blob URL (data: URLs no necesitan revocación)
+    const url = this.pdfModalUrl();
+    if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+    this.pdfModalUrl.set(null);
+    this.pdfModalData.set(null);
+  }
+
+  /** Descarga el PDF directamente desde el modal */
+  async downloadFromModal() {
+    const user = this.pdfModalUser();
+    if (!user) return;
+    const token = this.auth.getToken();
+    if (!token) return;
+    const isSelf = user.id === this.user?.id;
+    const fileName = `ficha-registro_${user.full_name.replace(/\s+/g, '-').toLowerCase()}`;
+    await this.pdfSvc.downloadFichaRegistro(null, fileName, token, isSelf ? null : user.id);
+  }
+
+  // ─── Cambio de contraseña propia ─────────────────────────────────────────
+
+  toggleChangePwdForm() {
+    this.showChangePwdForm.update(v => !v);
+    // Limpiar al cerrar
+    if (!this.showChangePwdForm()) {
+      this.resetChangePwdForm();
+    }
+  }
+
+  private resetChangePwdForm() {
+    this.changePwdCurrentPassword.set('');
+    this.changePwdNew.set('');
+    this.changePwdConfirm.set('');
+    this.changePwdError.set('');
+    this.changePwdSuccess.set('');
+    this.showCurrentPwd.set(false);
+    this.showNewPwd.set(false);
+    this.showConfirmPwd.set(false);
+  }
+
+  async submitChangePassword() {
+    const current = this.changePwdCurrentPassword().trim();
+    const newPwd = this.changePwdNew().trim();
+    const confirm = this.changePwdConfirm().trim();
+
+    this.changePwdError.set('');
+    this.changePwdSuccess.set('');
+
+    // Validaciones en frontend
+    if (!current) {
+      this.changePwdError.set('Ingresa tu contraseña actual.');
+      return;
+    }
+    if (newPwd.length < 8) {
+      this.changePwdError.set('La nueva contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    if (newPwd !== confirm) {
+      this.changePwdError.set('La nueva contraseña y su confirmación no coinciden.');
+      return;
+    }
+    if (current === newPwd) {
+      this.changePwdError.set('La nueva contraseña debe ser diferente a la actual.');
+      return;
+    }
+
+    this.changePwdLoading.set(true);
+    const result = await this.auth.changeMyPassword(current, newPwd, confirm);
+    this.changePwdLoading.set(false);
+
+    if (result.success) {
+      this.changePwdSuccess.set('✅ ' + result.message);
+      setTimeout(() => {
+        this.changePwdSuccess.set('');
+        this.showChangePwdForm.set(false);
+        this.resetChangePwdForm();
+      }, 3500);
+    } else {
+      this.changePwdError.set(result.message);
     }
   }
 
@@ -410,47 +662,43 @@ export class DashboardComponent implements OnInit {
 
   get navItems() {
     const role = this.role;
-    const base = [{ id: 'inicio', icon: '🏠', label: 'Inicio' }];
+    const base = [{ id: 'inicio', label: 'Inicio' }];
 
     if (role === 'OPERADOR') return [...base,
-      { id: 'ficha-registro', icon: '📋', label: 'Ficha de Registro' },
-      { id: 'perfil',         icon: '👤', label: 'Mi perfil' },
+      { id: 'ficha-registro', label: 'Ficha de Registro' },
+      { id: 'perfil',         label: 'Mi perfil' },
     ];
     if (role === 'INSTRUCTOR') return [...base,
-      { id: 'perfil',       icon: '👤', label: 'Mi perfil' },
-      { id: 'asistencia',   icon: '✅', label: 'Asistencia' },
+      { id: 'perfil',       label: 'Mi perfil' },
+      { id: 'asistencia',   label: 'Asistencia' },
     ];
     if (role === 'COORDINADOR') return [...base,
-      { id: 'usuarios',     icon: '👥', label: 'Usuarios' },
-      { id: 'cursos',       icon: '📚', label: 'Cursos' },
-      { id: 'participantes',icon: '👤', label: 'Participantes' },
-      { id: 'asistencia',   icon: '✅', label: 'Asistencia' },
-      { id: 'instructores', icon: '🎓', label: 'Instructores' },
-      { id: 'certificados', icon: '🏅', label: 'Certificados' },
+      { id: 'usuarios',     label: 'Usuarios' },
+      { id: 'cursos',       label: 'Cursos' },
+      { id: 'participantes',label: 'Participantes' },
+      { id: 'asistencia',   label: 'Asistencia' },
+      { id: 'certificados', label: 'Certificados' },
     ];
     if (role === 'ADMIN_INSTITUCION') return [...base,
-      { id: 'usuarios',     icon: '👥', label: 'Usuarios' },
-      { id: 'cursos',       icon: '📚', label: 'Cursos' },
-      { id: 'participantes',icon: '👤', label: 'Participantes' },
-      { id: 'instructores', icon: '🎓', label: 'Instructores' },
-      { id: 'certificados', icon: '🏅', label: 'Certificados' },
-      { id: 'asistencia',   icon: '✅', label: 'Asistencia' },
-      { id: 'formularios',  icon: '📝', label: 'Formularios' },
-      { id: 'reportes',     icon: '📊', label: 'Reportes' },
+      { id: 'usuarios',     label: 'Usuarios' },
+      { id: 'cursos',       label: 'Cursos' },
+      { id: 'participantes',label: 'Participantes' },
+      { id: 'certificados', label: 'Certificados' },
+      { id: 'asistencia',   label: 'Asistencia' },
+      { id: 'formularios',  label: 'Formularios' },
+      { id: 'reportes',     label: 'Reportes' },
     ];
     if (role === 'SUPER_ADMIN') return [...base,
-      { id: 'instituciones', icon: '🏛️', label: 'Instituciones' },
-      { id: 'usuarios',      icon: '👥', label: 'Todos los usuarios' },
-      { id: 'cursos',        icon: '📚', label: 'Cursos' },
-      { id: 'participantes', icon: '👤', label: 'Participantes' },
-      { id: 'instructores',  icon: '🎓', label: 'Instructores' },
-      { id: 'certificados',  icon: '🏅', label: 'Certificados' },
-      { id: 'asistencia',    icon: '✅', label: 'Asistencia' },
-      { id: 'formularios',   icon: '📝', label: 'Formularios' },
-      { id: 'admins',        icon: '🛡️', label: 'Administradores' },
-      { id: 'reportes',      icon: '📊', label: 'Reportes' },
-      { id: 'landing',       icon: '🖥️', label: 'Landing Page' },
-      { id: 'auditoria',     icon: '🕵️', label: 'Auditoría' },
+      { id: 'instituciones', label: 'Instituciones' },
+      { id: 'usuarios',      label: 'Todos los usuarios' },
+      { id: 'cursos',        label: 'Cursos' },
+      { id: 'participantes', label: 'Participantes' },
+      { id: 'certificados',  label: 'Certificados' },
+      { id: 'asistencia',    label: 'Asistencia' },
+      { id: 'formularios',   label: 'Formularios' },
+      { id: 'reportes',      label: 'Reportes' },
+      { id: 'landing',       label: 'Landing Page' },
+      { id: 'auditoria',     label: 'Auditoría' },
     ];
     return base;
   }

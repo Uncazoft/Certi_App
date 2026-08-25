@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Patch,
+  Delete,
   Param,
   Body,
   UseGuards,
@@ -13,6 +14,7 @@ import {
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { DeleteUserDto } from './dto/delete-user.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { id: string; email: string; role: string; institution_id: string | null };
@@ -42,6 +44,19 @@ export class UsersController {
     @Request() req: AuthenticatedRequest,
   ) {
     return this.usersService.findOne(id, req.user);
+  }
+
+  /**
+   * GET /api/users/:id/ficha-registro
+   * Devuelve la Ficha de Registro general (llenada tras el alta de cuenta)
+   * de un usuario, para que el admin la descargue en PDF.
+   */
+  @Get(':id/ficha-registro')
+  getFichaRegistro(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.usersService.getFichaRegistro(id, req.user);
   }
 
   /**
@@ -103,5 +118,23 @@ export class UsersController {
     @Request() req: AuthenticatedRequest,
   ) {
     return this.usersService.resetPassword(id, dto.new_password, req.user);
+  }
+
+  /**
+   * DELETE /api/users/:id
+   * Elimina permanentemente a un usuario. Solo SUPER_ADMIN.
+   * Body: { password: string } — la propia contraseña del SUPER_ADMIN, para confirmar.
+   * No permite auto-eliminarse. Si el usuario tiene actividad asociada
+   * (cursos, certificados, documentos, auditoría, etc.) se rechaza con un
+   * mensaje claro en vez de romper la integridad de esos registros.
+   */
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  deleteUser(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DeleteUserDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.usersService.deleteUser(id, dto.password, req.user);
   }
 }
