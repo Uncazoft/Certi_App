@@ -111,6 +111,13 @@ export class DashboardComponent implements OnInit {
   pdfModalUser = signal<User | null>(null);
   pdfModalData = signal<Record<string, any> | null>(null);
 
+  // ─── Tarjetas de perfil (acordeón) ───────────────────────────────────────
+  activeProfileCard = signal<string | null>(null);
+
+  toggleProfileCard(card: string): void {
+    this.activeProfileCard.update(current => current === card ? null : card);
+  }
+
   // ─── Cambio de contraseña ─────────────────────────────────────────────────
   changePwdCurrentPassword = signal('');
   changePwdNew = signal('');

@@ -1,4 +1,4 @@
-<!-- DASHBOARD -->
+﻿<!-- DASHBOARD -->
 <div class="dash-layout">
 
   <!-- Mobile Top Navigation Bar (< 1024px) -->
@@ -225,259 +225,321 @@
     <!-- ====== MI PERFIL ====== -->
     @if (activeTab() === 'perfil') {
 
-      <div class="dash-section">
-        <h2 class="section-h2">Mi perfil</h2>
-        <div class="profile-grid">
-          <div class="profile-field">
-            <label>Nombre completo</label><span>{{ user?.full_name ?? '—' }}</span>
-          </div>
-          <div class="profile-field">
-            <label>Correo electrónico</label><span>{{ user?.email ?? '—' }}</span>
-          </div>
-          <div class="profile-field">
-            <label>Teléfono</label><span>{{ user?.phone ?? '—' }}</span>
-          </div>
-          <div class="profile-field">
-            <label>Rol</label>
-            <span class="status-chip uploaded">{{ getRoleLabel(user?.role ?? '') }}</span>
-          </div>
-          <div class="profile-field">
-            <label>Estado</label>
-            <span class="status-chip" [class.uploaded]="user?.is_active" [class.missing]="!user?.is_active">
-              {{ user?.is_active ? 'Activo' : 'Inactivo' }}
-            </span>
-          </div>
-          <div class="profile-field">
-            <label>Institución</label><span>{{ user?.institution_id ?? 'Sin institución' }}</span>
+      <div class="dash-section profile-page">
+
+        <!-- ── Hero / Banner del usuario ─────────────────────────────── -->
+        <div class="profile-hero">
+          <div class="profile-hero-avatar">{{ getInitial() }}</div>
+          <div class="profile-hero-info">
+            <h1 class="profile-hero-name">{{ user?.full_name ?? '—' }}</h1>
+            <div class="profile-hero-meta">
+              <span class="profile-hero-email">{{ user?.email ?? '—' }}</span>
+              <span class="profile-hero-sep">·</span>
+              <span class="status-chip" [class.uploaded]="user?.is_active" [class.missing]="!user?.is_active">
+                {{ user?.is_active ? 'Activo' : 'Inactivo' }}
+              </span>
+              <span class="profile-hero-sep">·</span>
+              <span class="status-chip uploaded">{{ getRoleLabel(user?.role ?? '') }}</span>
+            </div>
           </div>
         </div>
 
-        <!-- ── Cambio de contraseña ───────────────────────────────── -->
-        <div class="change-pwd-section">
-          <button
-            class="change-pwd-toggle-btn"
-            id="btn-toggle-change-password"
-            (click)="toggleChangePwdForm()"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-            </svg>
-            {{ showChangePwdForm() ? 'Cancelar cambio de contraseña' : 'Cambiar contraseña' }}
+        <!-- ── Grid de tarjetas selectoras (sin contenido inline) ──── -->
+        <div class="profile-cards">
+
+          <!-- Datos personales -->
+          <button class="profile-card" [class.active]="activeProfileCard() === 'datos'"
+            (click)="toggleProfileCard('datos')" id="btn-profile-datos">
+            <span class="profile-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+              </svg>
+            </span>
+            <span class="profile-card-title">Datos personales</span>
+            <span class="profile-card-subtitle">Nombre, teléfono, institución</span>
           </button>
 
-          @if (showChangePwdForm()) {
-            <div class="change-pwd-form" id="change-password-form">
-              <h3 class="change-pwd-title">Cambiar contraseña</h3>
-              <p class="change-pwd-hint">La nueva contraseña debe tener al menos 8 caracteres.</p>
+          <!-- Contraseña -->
+          <button class="profile-card" [class.active]="activeProfileCard() === 'contrasena'"
+            (click)="toggleProfileCard('contrasena')" id="btn-profile-contrasena">
+            <span class="profile-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </span>
+            <span class="profile-card-title">Contraseña</span>
+            <span class="profile-card-subtitle">Modifica tu acceso</span>
+          </button>
 
-              @if (changePwdError()) {
-                <div class="change-pwd-error">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                  {{ changePwdError() }}
-                </div>
-              }
+          <!-- Cursos disponibles — solo OPERADOR -->
+          @if (role === 'OPERADOR') {
+            <button class="profile-card" [class.active]="activeProfileCard() === 'cursos-disponibles'"
+              (click)="toggleProfileCard('cursos-disponibles')" id="btn-profile-cursos-disp">
+              <span class="profile-card-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                </svg>
+              </span>
+              <span class="profile-card-title">Cursos disponibles</span>
+              <span class="profile-card-subtitle">{{ availableGroupsFiltered().length }} grupo(s) abierto(s)</span>
+            </button>
+          }
 
-              @if (changePwdSuccess()) {
-                <div class="change-pwd-success">{{ changePwdSuccess() }}</div>
-              }
+          <!-- Mis Cursos y Formularios -->
+          <button class="profile-card" [class.active]="activeProfileCard() === 'mis-cursos'"
+            (click)="toggleProfileCard('mis-cursos')" id="btn-profile-mis-cursos">
+            <span class="profile-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+            </span>
+            <span class="profile-card-title">Mis Cursos</span>
+            <span class="profile-card-subtitle">{{ myEnrollments().length }} inscripción(es) activa(s)</span>
+          </button>
 
-              <div class="change-pwd-field">
-                <label for="pwd-current">Contraseña actual</label>
-                <div class="pwd-input-wrap">
-                  <input
-                    id="pwd-current"
-                    [type]="showCurrentPwd() ? 'text' : 'password'"
-                    placeholder="Tu contraseña actual"
-                    [value]="changePwdCurrentPassword()"
-                    (input)="changePwdCurrentPassword.set($any($event.target).value)"
-                    autocomplete="current-password"
-                  >
-                  <button type="button" class="pwd-eye-btn" (click)="showCurrentPwd.update(v => !v)" tabindex="-1">
-                    @if (showCurrentPwd()) {
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    } @else {
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-                    }
-                  </button>
-                </div>
-              </div>
+          <!-- Mis Documentos -->
+          <button class="profile-card" [class.active]="activeProfileCard() === 'documentos'"
+            (click)="toggleProfileCard('documentos')" id="btn-profile-documentos">
+            <span class="profile-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>
+              </svg>
+            </span>
+            <span class="profile-card-title">Mis Documentos</span>
+            <span class="profile-card-subtitle">{{ myDocuments().length }} documento(s) subido(s)</span>
+          </button>
 
-              <div class="change-pwd-field">
-                <label for="pwd-new">Nueva contraseña</label>
-                <div class="pwd-input-wrap">
-                  <input
-                    id="pwd-new"
-                    [type]="showNewPwd() ? 'text' : 'password'"
-                    placeholder="Mínimo 8 caracteres"
-                    [value]="changePwdNew()"
-                    (input)="changePwdNew.set($any($event.target).value)"
-                    autocomplete="new-password"
-                  >
-                  <button type="button" class="pwd-eye-btn" (click)="showNewPwd.update(v => !v)" tabindex="-1">
-                    @if (showNewPwd()) {
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    } @else {
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-                    }
-                  </button>
-                </div>
-              </div>
+          <!-- Mis Certificados -->
+          <button class="profile-card" [class.active]="activeProfileCard() === 'certificados'"
+            (click)="toggleProfileCard('certificados')" id="btn-profile-certificados">
+            <span class="profile-card-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="9" r="6"/><path d="M8.5 14.5 7 22l5-3 5 3-1.5-7.5"/>
+              </svg>
+            </span>
+            <span class="profile-card-title">Mis Certificados</span>
+            <span class="profile-card-subtitle">{{ myCertificates().length }} certificado(s)</span>
+          </button>
 
-              <div class="change-pwd-field">
-                <label for="pwd-confirm">Confirmar nueva contraseña</label>
-                <div class="pwd-input-wrap">
-                  <input
-                    id="pwd-confirm"
-                    [type]="showConfirmPwd() ? 'text' : 'password'"
-                    placeholder="Repite la nueva contraseña"
-                    [value]="changePwdConfirm()"
-                    (input)="changePwdConfirm.set($any($event.target).value)"
-                    autocomplete="new-password"
-                  >
-                  <button type="button" class="pwd-eye-btn" (click)="showConfirmPwd.update(v => !v)" tabindex="-1">
-                    @if (showConfirmPwd()) {
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    } @else {
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-                    }
-                  </button>
-                </div>
-              </div>
+        </div><!-- /profile-cards -->
 
-              <button
-                class="btn-small primary"
-                id="btn-submit-change-password"
-                [disabled]="changePwdLoading()"
-                (click)="submitChangePassword()"
-              >
-                {{ changePwdLoading() ? 'Guardando…' : 'Actualizar contraseña' }}
+        <!-- ── Panel de detalle (debajo del grid, no mueve las tarjetas) ── -->
+        @if (activeProfileCard()) {
+          <div class="profile-detail-panel">
+
+            <!-- Encabezado del panel -->
+            <div class="profile-detail-header">
+              <span class="profile-detail-title">
+                @switch (activeProfileCard()) {
+                  @case ('datos') { Datos personales }
+                  @case ('contrasena') { Contraseña }
+                  @case ('cursos-disponibles') { 📚 Cursos disponibles }
+                  @case ('mis-cursos') { 📝 Mis Cursos y Formularios }
+                  @case ('documentos') { 📄 Mis Documentos }
+                  @case ('certificados') { 🏅 Mis Certificados }
+                }
+              </span>
+              <button class="profile-detail-close" (click)="toggleProfileCard(activeProfileCard()!)" aria-label="Cerrar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
             </div>
-          }
-        </div>
 
-        <!-- Cursos disponibles (autoservicio del candidato) -->
-        @if (role === 'OPERADOR') {
-          <div class="my-enrollments-block" style="margin-top: 2.25rem;">
-            <h2 class="section-h2">📚 Cursos disponibles</h2>
-            <p class="section-sub">Solicita tu inscripción a un grupo. En cuanto quedes inscrito, podrás llenar tu carta de solicitud y tu ficha de registro.</p>
+            <!-- Contenido según la tarjeta activa -->
+            @switch (activeProfileCard()) {
 
-            @if (availableGroupsFiltered().length === 0) {
-              <div class="empty-state sm" style="padding: 2.5rem 1rem">
-                <span>📭</span>
-                <p>No hay grupos disponibles para inscripción en este momento.</p>
-              </div>
-            } @else {
-              <div class="my-enroll-grid">
-                @for (g of availableGroupsFiltered(); track g.id) {
-                  <div class="my-enroll-card">
-                    <div class="my-enroll-info">
-                      <div class="my-course-title">{{ g.courses?.name ?? 'Curso' }}</div>
-                      <div class="my-group-sub">Grupo: {{ g.name }}</div>
-                    </div>
-                    <button class="part-btn-forms" [disabled]="requestingEnrollment()" (click)="requestEnrollment(g.id)">
-                      Solicitar inscripción
-                    </button>
+              @case ('datos') {
+                <div class="profile-info-grid">
+                  <div class="profile-info-item">
+                    <span class="profile-info-label">Nombre completo</span>
+                    <span class="profile-info-value">{{ user?.full_name ?? '—' }}</span>
+                  </div>
+                  <div class="profile-info-item">
+                    <span class="profile-info-label">Correo electrónico</span>
+                    <span class="profile-info-value">{{ user?.email ?? '—' }}</span>
+                  </div>
+                  <div class="profile-info-item">
+                    <span class="profile-info-label">Teléfono</span>
+                    <span class="profile-info-value">{{ user?.phone ?? '—' }}</span>
+                  </div>
+                  <div class="profile-info-item">
+                    <span class="profile-info-label">Institución</span>
+                    <span class="profile-info-value">{{ user?.institution_id ?? 'Sin institución' }}</span>
+                  </div>
+                </div>
+              }
+
+              @case ('contrasena') {
+                <p class="change-pwd-hint">La nueva contraseña debe tener al menos 8 caracteres.</p>
+                @if (changePwdError()) {
+                  <div class="change-pwd-error">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    {{ changePwdError() }}
                   </div>
                 }
-              </div>
-            }
-          </div>
-        }
-
-        <!-- Mis Cursos y Formularios de Inscripción -->
-        <div class="my-enrollments-block" style="margin-top: 2.25rem;">
-          <h2 class="section-h2">📝 Mis Cursos y Formularios de Inscripción</h2>
-          <p class="section-sub">Llena tus cartas de solicitud y fichas de registro para los cursos en los que estás inscrito</p>
-
-          @if (myEnrollments().length === 0) {
-            <div class="empty-state sm" style="padding: 2.5rem 1rem">
-              <span>📋</span>
-              <p>No tienes inscripciones activas asociadas a tu correo.</p>
-            </div>
-          } @else {
-            <div class="my-enroll-grid">
-              @for (e of myEnrollments(); track e.id) {
-                <div class="my-enroll-card">
-                  <div class="my-enroll-info">
-                    <div class="my-course-title">{{ e.groups?.courses?.name ?? 'Curso' }}</div>
-                    <div class="my-group-sub">Grupo: {{ e.groups?.name }}</div>
+                @if (changePwdSuccess()) {
+                  <div class="change-pwd-success">{{ changePwdSuccess() }}</div>
+                }
+                <div class="profile-pwd-grid">
+                  <div class="change-pwd-field">
+                    <label for="pwd-current">Contraseña actual</label>
+                    <div class="pwd-input-wrap">
+                      <input id="pwd-current" [type]="showCurrentPwd() ? 'text' : 'password'" placeholder="Tu contraseña actual"
+                        [value]="changePwdCurrentPassword()" (input)="changePwdCurrentPassword.set($any($event.target).value)" autocomplete="current-password">
+                      <button type="button" class="pwd-eye-btn" (click)="showCurrentPwd.update(v => !v)" tabindex="-1">
+                        @if (showCurrentPwd()) {
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        } @else {
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+                        }
+                      </button>
+                    </div>
                   </div>
-                  <button class="part-btn-forms" (click)="openMyWizard(e)">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                    Llenar Formularios de Inscripción
+                  <div class="change-pwd-field">
+                    <label for="pwd-new">Nueva contraseña</label>
+                    <div class="pwd-input-wrap">
+                      <input id="pwd-new" [type]="showNewPwd() ? 'text' : 'password'" placeholder="Mínimo 8 caracteres"
+                        [value]="changePwdNew()" (input)="changePwdNew.set($any($event.target).value)" autocomplete="new-password">
+                      <button type="button" class="pwd-eye-btn" (click)="showNewPwd.update(v => !v)" tabindex="-1">
+                        @if (showNewPwd()) {
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        } @else {
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+                        }
+                      </button>
+                    </div>
+                  </div>
+                  <div class="change-pwd-field">
+                    <label for="pwd-confirm">Confirmar nueva contraseña</label>
+                    <div class="pwd-input-wrap">
+                      <input id="pwd-confirm" [type]="showConfirmPwd() ? 'text' : 'password'" placeholder="Repite la nueva contraseña"
+                        [value]="changePwdConfirm()" (input)="changePwdConfirm.set($any($event.target).value)" autocomplete="new-password">
+                      <button type="button" class="pwd-eye-btn" (click)="showConfirmPwd.update(v => !v)" tabindex="-1">
+                        @if (showConfirmPwd()) {
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        } @else {
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+                        }
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <button class="btn-small primary" id="btn-submit-change-password" style="margin-top:0.5rem"
+                  [disabled]="changePwdLoading()" (click)="submitChangePassword()">
+                  {{ changePwdLoading() ? 'Guardando…' : 'Actualizar contraseña' }}
+                </button>
+              }
+
+              @case ('cursos-disponibles') {
+                <p class="section-sub" style="margin-bottom:1rem">Solicita tu inscripción a un grupo. En cuanto quedes inscrito, podrás llenar tu carta de solicitud y tu ficha de registro.</p>
+                @if (availableGroupsFiltered().length === 0) {
+                  <div class="empty-state sm" style="padding: 2rem 1rem">
+                    <span>📭</span>
+                    <p>No hay grupos disponibles para inscripción en este momento.</p>
+                  </div>
+                } @else {
+                  <div class="my-enroll-grid">
+                    @for (g of availableGroupsFiltered(); track g.id) {
+                      <div class="my-enroll-card">
+                        <div class="my-enroll-info">
+                          <div class="my-course-title">{{ g.courses?.name ?? 'Curso' }}</div>
+                          <div class="my-group-sub">Grupo: {{ g.name }}</div>
+                        </div>
+                        <button class="part-btn-forms" [disabled]="requestingEnrollment()" (click)="requestEnrollment(g.id)">
+                          Solicitar inscripción
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+
+              @case ('mis-cursos') {
+                <p class="section-sub" style="margin-bottom:1rem">Llena tus cartas de solicitud y fichas de registro para los cursos en los que estás inscrito</p>
+                @if (myEnrollments().length === 0) {
+                  <div class="empty-state sm" style="padding: 2rem 1rem">
+                    <span>📋</span>
+                    <p>No tienes inscripciones activas asociadas a tu correo.</p>
+                  </div>
+                } @else {
+                  <div class="my-enroll-grid">
+                    @for (e of myEnrollments(); track e.id) {
+                      <div class="my-enroll-card">
+                        <div class="my-enroll-info">
+                          <div class="my-course-title">{{ e.groups?.courses?.name ?? 'Curso' }}</div>
+                          <div class="my-group-sub">Grupo: {{ e.groups?.name }}</div>
+                        </div>
+                        <button class="part-btn-forms" (click)="openMyWizard(e)">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                          Llenar Formularios de Inscripción
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+
+              @case ('documentos') {
+                <p class="section-sub" style="margin-bottom:1rem">Sube tus documentos (identificación, comprobante de domicilio, etc.) para que el equipo los valide</p>
+                <div class="doc-upload-row">
+                  <select [value]="selectedMyDocType()" (change)="selectedMyDocType.set($any($event.target).value)">
+                    @for (t of documentTypes; track t.value) {
+                      <option [value]="t.value">{{ t.label }}</option>
+                    }
+                  </select>
+                  <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="onMyDocFileSelected($event)">
+                  <button class="btn-small primary" [disabled]="!myPendingFile || uploadingMyDoc()" (click)="uploadMyDocument()">
+                    {{ uploadingMyDoc() ? 'Subiendo…' : 'Subir documento' }}
                   </button>
                 </div>
-              }
-            </div>
-          }
-        </div>
-
-        <!-- Mis Documentos -->
-        <div class="my-enrollments-block" style="margin-top: 2.25rem;">
-          <h2 class="section-h2">📄 Mis Documentos</h2>
-          <p class="section-sub">Sube tus documentos (identificación, comprobante de domicilio, etc.) para que el equipo los valide</p>
-
-          <div class="doc-upload-row">
-            <select [value]="selectedMyDocType()" (change)="selectedMyDocType.set($any($event.target).value)">
-              @for (t of documentTypes; track t.value) {
-                <option [value]="t.value">{{ t.label }}</option>
-              }
-            </select>
-            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="onMyDocFileSelected($event)">
-            <button class="btn-small primary" [disabled]="!myPendingFile || uploadingMyDoc()" (click)="uploadMyDocument()">
-              {{ uploadingMyDoc() ? 'Subiendo…' : 'Subir documento' }}
-            </button>
-          </div>
-
-          @if (myDocuments().length === 0) {
-            <div class="empty-state sm" style="padding: 2rem 1rem">
-              <span>📄</span>
-              <p>Aún no has subido documentos.</p>
-            </div>
-          } @else {
-            <div class="doc-list">
-              @for (d of myDocuments(); track d.id) {
-                <div class="doc-row">
-                  <div class="doc-info">
-                    <div class="doc-name">{{ docTypeLabel(d.type) }}</div>
-                    <div class="doc-meta">{{ d.file_name }}</div>
+                @if (myDocuments().length === 0) {
+                  <div class="empty-state sm" style="padding: 2rem 1rem">
+                    <span>📄</span>
+                    <p>Aún no has subido documentos.</p>
                   </div>
-                  <span class="doc-status-chip" [class]="d.status">{{ docStatusLabel(d.status) }}</span>
-                </div>
-              }
-            </div>
-          }
-        </div>
-
-        <!-- Mis Certificados -->
-        <div class="my-enrollments-block" style="margin-top: 2.25rem;">
-          <h2 class="section-h2">🏅 Mis Certificados</h2>
-          <p class="section-sub">Certificados emitidos a tu nombre</p>
-
-          @if (myCertificates().length === 0) {
-            <div class="empty-state sm" style="padding: 2rem 1rem">
-              <span>🏅</span>
-              <p>Todavía no tienes certificados emitidos.</p>
-            </div>
-          } @else {
-            <div class="cert-grid">
-              @for (c of myCertificates(); track c.id) {
-                <div class="cert-card">
-                  <img [src]="c.qr_data_url" alt="QR de verificación" class="cert-qr">
-                  <div class="cert-card-info">
-                    <div class="cert-card-course">{{ c.courses?.name ?? 'Curso' }}</div>
-                    <div class="cert-card-folio">Folio: {{ c.folio }}</div>
-                    <span class="status-chip" [class.uploaded]="c.status === 'active'" [class.missing]="c.status !== 'active'">
-                      {{ c.status === 'active' ? 'Vigente' : 'Revocado' }}
-                    </span>
+                } @else {
+                  <div class="doc-list">
+                    @for (d of myDocuments(); track d.id) {
+                      <div class="doc-row">
+                        <div class="doc-info">
+                          <div class="doc-name">{{ docTypeLabel(d.type) }}</div>
+                          <div class="doc-meta">{{ d.file_name }}</div>
+                        </div>
+                        <span class="doc-status-chip" [class]="d.status">{{ docStatusLabel(d.status) }}</span>
+                      </div>
+                    }
                   </div>
-                </div>
+                }
               }
-            </div>
-          }
-        </div>
+
+              @case ('certificados') {
+                @if (myCertificates().length === 0) {
+                  <div class="empty-state sm" style="padding: 2rem 1rem">
+                    <span>🏅</span>
+                    <p>Todavía no tienes certificados emitidos.</p>
+                  </div>
+                } @else {
+                  <div class="cert-grid">
+                    @for (c of myCertificates(); track c.id) {
+                      <div class="cert-card">
+                        <img [src]="c.qr_data_url" alt="QR de verificación" class="cert-qr">
+                        <div class="cert-card-info">
+                          <div class="cert-card-course">{{ c.courses?.name ?? 'Curso' }}</div>
+                          <div class="cert-card-folio">Folio: {{ c.folio }}</div>
+                          <span class="status-chip" [class.uploaded]="c.status === 'active'" [class.missing]="c.status !== 'active'">
+                            {{ c.status === 'active' ? 'Vigente' : 'Revocado' }}
+                          </span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+
+            }<!-- /switch -->
+          </div><!-- /profile-detail-panel -->
+        }
+
       </div>
     }
 
