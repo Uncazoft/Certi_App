@@ -306,8 +306,8 @@
           <span class="profile-card-subtitle">Modifica tu acceso</span>
         </button>
 
-        <!-- Cursos disponibles — solo OPERADOR -->
-        @if (role === 'OPERADOR') {
+        <!-- Cursos disponibles — solo CANDIDATO -->
+        @if (role === 'CANDIDATO') {
         <button class="profile-card" [class.active]="activeProfileCard() === 'cursos-disponibles'"
           (click)="toggleProfileCard('cursos-disponibles')" id="btn-profile-cursos-disp">
           <span class="profile-card-icon">
@@ -412,7 +412,7 @@
           </div>
           <div class="profile-info-item">
             <span class="profile-info-label">Institución</span>
-            <span class="profile-info-value">{{ user?.institution_id ?? 'Sin institución' }}</span>
+            <span class="profile-info-value">{{ user?.institution_name ?? 'Sin institución' }}</span>
           </div>
         </div>
         }
