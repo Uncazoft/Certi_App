@@ -53,7 +53,7 @@ export class RegistroCandidatoComponent {
       email:     v.email!,
       phone:     v.phone ?? undefined,
       password:  v.password!,
-      role:      'OPERADOR',
+      role:      'CANDIDATO',
     });
 
     this.loading.set(false);

@@ -53,7 +53,7 @@ export class RegistroEvaluadorComponent {
       email:     v.email!,
       phone:     v.phone ?? undefined,
       password:  v.password!,
-      role:      'INSTRUCTOR',  // registro como instructor por defecto
+      role:      'EVALUADOR',  // registro como evaluador por defecto
     });
 
     this.loading.set(false);

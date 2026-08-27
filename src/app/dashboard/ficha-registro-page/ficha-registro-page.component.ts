@@ -1,17 +1,20 @@
 import {
   Component, inject, signal, OnInit,
-  ElementRef, ViewChild, OnDestroy, output,
+  ElementRef, ViewChild, OnDestroy, output, input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
+import { FichaRegistroService } from '../../core/services/ficha-registro.service';
+import { Estandar } from '../../core/services/estandares.service';
+import { parseCurp, MEXICAN_STATES } from '../../core/utils/curp.util';
 
 /**
- * Ficha de Registro GENERAL de la cuenta — se llena una sola vez, justo
- * después de crear la cuenta. No está ligada a ninguna
- * certificación/inscripción en particular (por eso no incluye una sección
- * "Estándar de Competencia"): los datos se guardan directo en el usuario
- * (`users.ficha_registro_data`) vía `AuthService.submitFichaRegistro`.
+ * Ficha de Registro del candidato para UN estándar de competencia en
+ * particular. El candidato puede llenar varias de estas fichas — una por
+ * cada certificación que quiera tramitar — eligiendo el estándar antes de
+ * abrir este formulario (ver MisFichasComponent + EstandarPickerComponent).
+ * Se guarda en `fichas_registro` vía FichaRegistroService.create().
  */
 @Component({
   selector: 'app-ficha-registro-page',
@@ -23,6 +26,10 @@ import { AuthService } from '../../core/services/auth.service';
 export class FichaRegistroPageComponent implements OnInit, OnDestroy {
   private readonly fb   = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly fichaSvc = inject(FichaRegistroService);
+
+  /** Estándar de competencia para el que se está llenando esta ficha. */
+  estandar = input.required<Estandar>();
 
   /** Emite cuando el formulario fue guardado con éxito */
   saved = output<void>();
@@ -46,6 +53,21 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
     { value: 'No', label: 'No' },
   ];
 
+  // ─── Domicilio: estados + "Otro" con texto libre ──────────────────────────
+  readonly estadosList = MEXICAN_STATES;
+  entidadOtroSelected = signal(false);
+
+  // ─── Estudios: solo el nivel (no institución) ─────────────────────────────
+  readonly nivelesEstudio = [
+    'Primaria',
+    'Secundaria',
+    'Preparatoria / Bachillerato',
+    'Técnico Superior',
+    'Licenciatura',
+    'Maestría',
+    'Doctorado',
+  ];
+
   // ─── Formulario ─────────────────────────────────────────────────────────
   form!: FormGroup;
 
@@ -64,6 +86,46 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
   ngOnInit() {
     const user = this.auth.currentUser();
     this.buildForm(user?.full_name ?? '', user?.email ?? '', user?.phone ?? '');
+    this.watchCurpAutofill();
+  }
+
+  /**
+   * Al escribir una CURP válida, autocompleta fecha de nacimiento, estado de
+   * nacimiento (lugarNacimiento — de la ficha solo interesa el estado, no la
+   * ciudad) y género — pero solo si el candidato no los editó ya a mano
+   * (controles `pristine`), para no pisar una corrección manual.
+   */
+  private watchCurpAutofill() {
+    this.form.get('curp')?.valueChanges.subscribe((value: string) => {
+      const parsed = parseCurp(value ?? '');
+      if (!parsed) return;
+
+      const fechaCtrl = this.form.get('fechaNacimiento');
+      if (parsed.birthDate && fechaCtrl?.pristine) {
+        fechaCtrl.setValue(parsed.birthDate);
+      }
+
+      const lugarCtrl = this.form.get('lugarNacimiento');
+      if (parsed.birthStateName && lugarCtrl?.pristine) {
+        lugarCtrl.setValue(parsed.birthStateName);
+      }
+
+      const generoCtrl = this.form.get('genero');
+      if (parsed.sex && generoCtrl?.pristine) {
+        generoCtrl.setValue(parsed.sex === 'H' ? 'Hombre' : 'Mujer');
+      }
+    });
+  }
+
+  /** Maneja el select de Entidad Federativa del domicilio (con opción "Otro"). */
+  onEntidadSelectChange(value: string) {
+    if (value === 'Otro') {
+      this.entidadOtroSelected.set(true);
+      this.form.get('entidadFederativa')?.setValue('');
+    } else {
+      this.entidadOtroSelected.set(false);
+      this.form.get('entidadFederativa')?.setValue(value);
+    }
   }
 
   ngOnDestroy() {
@@ -227,15 +289,15 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
 
     this.loading.set(true);
     const formData = { ...this.form.value, firma: this.firmaBase64() };
-    const ok = await this.auth.submitFichaRegistro(formData);
+    const result = await this.fichaSvc.create(this.estandar().id, formData);
     this.loading.set(false);
 
-    if (ok) {
+    if (result.ok) {
       this.submitted.set(true);
       this.showToast('¡Ficha de Registro enviada exitosamente!', 'success');
       setTimeout(() => this.saved.emit(), 2000);
     } else {
-      this.showToast('Error al guardar. Verifica tu conexión e intenta de nuevo.', 'error');
+      this.showToast(result.error || 'Error al guardar. Verifica tu conexión e intenta de nuevo.', 'error');
     }
   }
 

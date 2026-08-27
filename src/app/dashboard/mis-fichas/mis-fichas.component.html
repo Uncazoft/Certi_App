@@ -1,0 +1,63 @@
+<div class="mf-wrap">
+
+  @if (view() === 'list') {
+    <div class="mf-header">
+      <div>
+        <h2 class="mf-title">Mis Fichas de Registro</h2>
+        <p class="mf-sub">Llena una ficha por cada estándar de competencia que quieras certificar.</p>
+      </div>
+      <button class="mf-new-btn" (click)="openNueva()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nueva ficha
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="mf-empty">Cargando…</div>
+    } @else if (fichas().length === 0) {
+      <div class="mf-empty">
+        <div class="mf-empty-icon">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <h3>Aún no tienes fichas de registro</h3>
+        <p>Elige el estándar de competencia que te interesa certificar y llena tu primera ficha.</p>
+        <button class="mf-new-btn" (click)="openNueva()">Llenar mi primera ficha</button>
+      </div>
+    } @else {
+      <div class="mf-list">
+        @for (f of fichas(); track f.id) {
+          <div class="mf-card">
+            <div class="mf-card-body">
+              <span class="mf-card-codigo">{{ f.estandar_codigo }}</span>
+              <span class="mf-card-nombre">{{ f.estandar_nombre }}</span>
+              <span class="mf-card-date">Enviada el {{ f.submitted_at | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <span class="mf-status" [class]="'mf-status-' + f.status">
+              {{ f.status === 'pendiente' ? 'Pendiente' : f.status === 'aprobada' ? 'Aprobada' : 'Rechazada' }}
+            </span>
+            <button class="mf-card-btn" [disabled]="downloadingId() === f.id" (click)="verPdf(f)">
+              {{ downloadingId() === f.id ? 'Generando…' : 'Ver / Descargar PDF' }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (view() === 'pick-estandar') {
+    <div class="mf-header">
+      <div>
+        <h2 class="mf-title">Elige el estándar de competencia</h2>
+        <p class="mf-sub">Busca el estándar para el que quieres certificarte. Se incluirá en tu ficha de registro.</p>
+      </div>
+      <button class="mf-back-btn" (click)="backToList()">← Volver</button>
+    </div>
+    <app-estandar-picker (selected)="onEstandarSelected($event)"></app-estandar-picker>
+  }
+
+  @if (view() === 'form' && chosenEstandar()) {
+    <button class="mf-back-btn mf-back-form" (click)="backToList()">← Cambiar estándar</button>
+    <app-ficha-registro-page [estandar]="chosenEstandar()!" (saved)="onFichaSaved()"></app-ficha-registro-page>
+  }
+
+</div>

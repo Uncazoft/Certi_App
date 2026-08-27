@@ -18,9 +18,9 @@ import { CartaSolicitudData, FichaRegistroData } from '../interfaces/pdf-data.in
  * inscripción) se generan en el frontend con pdfmake porque no están ligados
  * al perfil del usuario — se pasan los datos directamente.
  *
- * Endpoints del backend:
- *   GET /api/pdf/ficha-registro/me          → PDF de la ficha propia
- *   GET /api/pdf/ficha-registro/:userId     → PDF de la ficha de otro usuario (admin)
+ * Endpoint del backend:
+ *   GET /api/pdf/ficha-registro/:fichaId    → PDF de una ficha de registro
+ *                                              (dueño de la ficha o admin)
  */
 @Injectable({ providedIn: 'root' })
 export class PdfService {
@@ -41,54 +41,38 @@ export class PdfService {
 
   /**
    * Descarga la Ficha de Registro de un formulario de inscripción
-   * (EnrollmentForm — datos locales, no el perfil del usuario).
-   * Para la ficha del perfil del usuario usa downloadMyFichaRegistro() o downloadFichaRegistroAdmin().
+   * (EnrollmentForm — datos locales, no una ficha por estándar en BD).
+   * Para una ficha por estándar usa downloadFichaRegistroByFichaId().
    */
-  async downloadFichaRegistro(data: Partial<FichaRegistroData> | null, fileName = 'ficha-registro', token?: string | null, userId?: string | null): Promise<void> {
-    if (!this.isBrowser) return;
-
-    // Si hay token → usar backend (ficha del perfil de usuario en BD)
-    if (token) {
-      const url = userId
-        ? `${this.baseUrl}/pdf/ficha-registro/${userId}`
-        : `${this.baseUrl}/pdf/ficha-registro/me`;
-      const blob = await this.fetchRawBlob(url, token);
-      this.triggerDownload(blob, fileName);
-      return;
-    }
-
-    // Sin token → generar localmente con pdfmake (datos de formulario de inscripción)
-    if (data) {
-      const docDefinition = fichaRegistroTemplate(data);
-      await this.pdfMakeDownload(docDefinition, fileName);
-    }
+  async downloadFichaRegistro(data: Partial<FichaRegistroData> | null, fileName = 'ficha-registro'): Promise<void> {
+    if (!this.isBrowser || !data) return;
+    const docDefinition = fichaRegistroTemplate(data);
+    await this.pdfMakeDownload(docDefinition, fileName);
   }
 
   // ──────────────────────────────────────────────────────────────────────────
-  // Ficha de Registro de usuario (generada en el BACKEND)
+  // Ficha de Registro por estándar (generada en el BACKEND)
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Obtiene la ficha de registro del propio usuario autenticado como blob URL
-   * para usar en un <iframe>. El PDF se genera en el backend.
-   *
-   * Si se pasa _data = null y token, usa el endpoint del backend.
-   * Firma compatible con el código existente del dashboard.
+   * Obtiene una ficha de registro (por su id) como blob URL para usar en un
+   * <iframe>. El PDF se genera en el backend a partir de `fichas_registro`.
    */
-  async getFichaRegistroBlobUrl(
-    _data: Partial<FichaRegistroData> | null,
-    token?: string | null,
-    userId?: string | null,
-  ): Promise<string> {
+  async getFichaRegistroBlobUrlByFichaId(fichaId: string, token?: string | null): Promise<string> {
     if (!this.isBrowser) throw new Error('PDF preview only available in browser.');
     if (!token) throw new Error('Se requiere autenticación para generar el PDF.');
 
-    const url = userId
-      ? `${this.baseUrl}/pdf/ficha-registro/${userId}`
-      : `${this.baseUrl}/pdf/ficha-registro/me`;
-
-    const blob = await this.fetchRawBlob(url, token);
+    const blob = await this.fetchRawBlob(`${this.baseUrl}/pdf/ficha-registro/${fichaId}`, token);
     return URL.createObjectURL(blob);
+  }
+
+  /** Descarga directamente el PDF de una ficha de registro (por su id). */
+  async downloadFichaRegistroByFichaId(fichaId: string, fileName: string, token?: string | null): Promise<void> {
+    if (!this.isBrowser) return;
+    if (!token) throw new Error('Se requiere autenticación para generar el PDF.');
+
+    const blob = await this.fetchRawBlob(`${this.baseUrl}/pdf/ficha-registro/${fichaId}`, token);
+    this.triggerDownload(blob, fileName);
   }
 
   // ──────────────────────────────────────────────────────────────────────────
