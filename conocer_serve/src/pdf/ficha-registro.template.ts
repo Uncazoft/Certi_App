@@ -109,10 +109,15 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
     .replace('SI (   )', `SI ( ${consYes} )`)
     .replace('NO (   )', `NO ( ${consNo} )`);
 
-  // En Node.js, la imagen base64 se soporta directamente
-  const firmaContent: any = d.firma && typeof d.firma === 'string' && d.firma.startsWith('data:')
-    ? { image: d.firma, width: 110, height: 22, margin: [0, 1, 0, 1] }
-    : { canvas: [{ type: 'rect', x: 0, y: 0, w: 110, h: 22, lineWidth: 0.5, lineColor: '#999' }], margin: [0, 1, 0, 1] };
+  // En Node.js, la imagen base64 se soporta directamente.
+  // IMPORTANTE: pdfmake no admite reusar el mismo objeto de nodo dos veces
+  // en el árbol de contenido (muta estado de layout sobre el propio objeto),
+  // así que la firma se usa dos veces en el documento y cada uso necesita
+  // su propia instancia — por eso es una función, no una constante.
+  const makeFirmaContent = (width: number, height: number): any =>
+    d.firma && typeof d.firma === 'string' && d.firma.startsWith('data:')
+      ? { image: d.firma, width, height, margin: [0, 1, 0, 1] }
+      : { canvas: [{ type: 'rect', x: 0, y: 0, w: width, h: height, lineWidth: 0.5, lineColor: '#999' }], margin: [0, 1, 0, 1] };
 
   return {
     pageSize: 'LETTER',
@@ -161,8 +166,10 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
                 rowSpan: 5,
                 stack: [
                   { text: PRIVACIDAD_CONSENTIMIENTO, fontSize: 5, margin: [3, 2, 3, 2] },
-                  { text: 'Nombre y Firma', fontSize: 5.5, margin: [3, 2, 0, 1] },
-                  { canvas: [{ type: 'line', x1: 3, y1: 0, x2: 195, y2: 0, lineWidth: 0.5, lineColor: '#000' }] }
+                  makeFirmaContent(110, 22),
+                  { canvas: [{ type: 'line', x1: 3, y1: 0, x2: 195, y2: 0, lineWidth: 0.5, lineColor: '#000' }] },
+                  { text: safeVal(d.nombreCompleto), fontSize: 5.5, bold: true, margin: [3, 1, 0, 0] },
+                  { text: 'Nombre y Firma', fontSize: 4.5, margin: [3, 0, 0, 1] }
                 ]
               },
               {
@@ -377,7 +384,7 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
       {
         columns: [{
           stack: [
-            firmaContent,
+            makeFirmaContent(110, 22),
             { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 180, y2: 0, lineWidth: 0.5, lineColor: '#000' }] },
             { text: `( ${safeVal(d.nombreCompleto)} )`, fontSize: 6.5, margin: [0, 1, 0, 0] },
             { text: '( Nombre y firma del Candidato)', fontSize: 6 },

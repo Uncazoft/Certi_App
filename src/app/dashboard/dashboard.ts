@@ -1,10 +1,9 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService, User, UserRole } from '../core/services/auth.service';
 import { LmsComponent } from './lms/lms.component';
-import { InstitutionsComponent } from './institutions/institutions.component';
+import { EstandaresComponent } from './estandares/estandares.component';
 import { ParticipantsComponent } from './participants/participants.component';
 import { AttendanceComponent } from './attendance/attendance.component';
 import { EnrollmentFormsAdminComponent } from './enrollment-forms-admin/enrollment-forms-admin.component';
@@ -16,8 +15,9 @@ import { DocumentsService, CandidateDocument, DOCUMENT_TYPES } from '../core/ser
 import { CertificatesService, Certificate } from '../core/services/certificates.service';
 import { AuditLogsService, AuditLogEntry } from '../core/services/audit-logs.service';
 import { LandingEditorComponent } from './landing-editor/landing-editor.component';
-import { FichaRegistroPageComponent } from './ficha-registro-page/ficha-registro-page.component';
-import { PdfService } from '../core/services/pdf.service';
+import { MisFichasComponent } from './mis-fichas/mis-fichas.component';
+import { NotificationsBellComponent } from './notifications-bell/notifications-bell.component';
+import { FichaRegistroAdminComponent } from './ficha-registro-admin/ficha-registro-admin.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -26,13 +26,15 @@ import { PdfService } from '../core/services/pdf.service';
     RouterLink,
     DatePipe,
     LmsComponent,
-    InstitutionsComponent,
+    EstandaresComponent,
     ParticipantsComponent,
     AttendanceComponent,
     EnrollmentFormsAdminComponent,
     EnrollmentFormWizardComponent,
     LandingEditorComponent,
-    FichaRegistroPageComponent,
+    MisFichasComponent,
+    NotificationsBellComponent,
+    FichaRegistroAdminComponent,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
@@ -45,8 +47,6 @@ export class DashboardComponent implements OnInit {
   private readonly docsSvc = inject(DocumentsService);
   private readonly certificatesSvc = inject(CertificatesService);
   private readonly auditSvc = inject(AuditLogsService);
-  private readonly pdfSvc = inject(PdfService);
-  private readonly sanitizer = inject(DomSanitizer);
   private router = inject(Router);
 
   activeTab = signal('inicio');
@@ -82,19 +82,19 @@ export class DashboardComponent implements OnInit {
   // ─── Mis certificados (candidato) ─────────────────────────────────────────
   myCertificates = signal<Certificate[]>([]);
 
-  // ─── Certificaciones de instructores ─────────────────────────────────────
+  // ─── Certificaciones de evaluadores ───────────────────────────────────────
   showCertModal = signal(false);
-  managingInstructor = signal<User | null>(null);
-  instructorCerts = signal<Certification[]>([]);
+  managingEvaluator = signal<User | null>(null);
+  evaluatorCerts = signal<Certification[]>([]);
   loadingCerts = signal(false);
 
-  newCertType = signal<CertificationType>('INSTRUCTOR_CREDENTIAL');
+  newCertType = signal<CertificationType>('EVALUATOR_CREDENTIAL');
   newCertCode = signal('');
   newCertName = signal('');
   newCertExpires = signal('');
 
-  hasInstructorCredential = computed(() =>
-    this.instructorCerts().some(c => c.type === 'INSTRUCTOR_CREDENTIAL' && c.status === 'vigente')
+  hasEvaluatorCredential = computed(() =>
+    this.evaluatorCerts().some(c => c.type === 'EVALUATOR_CREDENTIAL' && c.status === 'vigente')
   );
 
   // ─── Eliminar usuario (Super Admin) ───────────────────────────────────────
@@ -103,13 +103,6 @@ export class DashboardComponent implements OnInit {
   deleteUserPassword = signal('');
   deleteUserLoading = signal(false);
   deleteUserError = signal('');
-
-  // ─── Modal vista previa PDF ───────────────────────────────────────────────
-  showPdfModal = signal(false);
-  pdfModalUrl = signal<string | null>(null);
-  pdfModalLoading = signal(false);
-  pdfModalUser = signal<User | null>(null);
-  pdfModalData = signal<Record<string, any> | null>(null);
 
   // ─── Cambio de contraseña ─────────────────────────────────────────────────
   changePwdCurrentPassword = signal('');
@@ -123,23 +116,17 @@ export class DashboardComponent implements OnInit {
   showNewPwd = signal(false);
   showConfirmPwd = signal(false);
 
-  // URL segura del PDF para el iframe (evita errores de sanitización de Angular)
-  safePdfUrl = computed<SafeResourceUrl | null>(() => {
-    const url = this.pdfModalUrl();
-    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
-  });
-
   ngOnInit() {
     // Refrescar perfil al iniciar para tener ficha_registro_submitted_at actualizado
     this.auth.refreshProfile();
     this.loadUsers();
     this.loadMyEnrollments();
-    if (this.role === 'OPERADOR') {
+    if (this.role === 'CANDIDATO') {
       this.loadAvailableGroups();
       this.loadMyDocuments();
       this.loadMyCertificates();
     }
-    if (['COORDINADOR', 'ADMIN_INSTITUCION', 'SUPER_ADMIN'].includes(this.role ?? '')) {
+    if (['ADMIN', 'SUPER_ADMIN'].includes(this.role ?? '')) {
       this.loadAllCertificates();
     }
     if (this.role === 'SUPER_ADMIN') this.loadAuditLogs();
@@ -255,25 +242,14 @@ export class DashboardComponent implements OnInit {
     this.showMyWizard.set(true);
   }
 
-  /** Abre el wizard directo en la Ficha de Registro (Step 2) usando la primera inscripción disponible */
-  openFichaDirectly() {
-    // Navegar directamente a la pestaña de Ficha de Registro
-    this.setTab('ficha-registro');
-  }
-
   closeMyWizard() {
     this.showMyWizard.set(false);
     this.selectedMyEnrollment.set(null);
   }
 
-  onFichaRegistroSaved() {
-    // Refrescar perfil para obtener ficha_registro_submitted_at actualizado
-    this.auth.refreshProfile();
+  onFichaGuardada() {
     this.actionSuccess.set('✅ Ficha de Registro enviada exitosamente.');
-    setTimeout(() => {
-      this.actionSuccess.set('');
-      this.setTab('inicio');
-    }, 3000);
+    setTimeout(() => this.actionSuccess.set(''), 3000);
   }
 
   async onMyWizardSaved() {
@@ -283,32 +259,32 @@ export class DashboardComponent implements OnInit {
     await this.loadMyEnrollments();
   }
 
-  // ─── Certificaciones de instructores ─────────────────────────────────────
-  async openCertModal(instructor: User) {
-    this.managingInstructor.set(instructor);
-    this.newCertType.set('INSTRUCTOR_CREDENTIAL');
+  // ─── Certificaciones de evaluadores ───────────────────────────────────────
+  async openCertModal(evaluator: User) {
+    this.managingEvaluator.set(evaluator);
+    this.newCertType.set('EVALUATOR_CREDENTIAL');
     this.newCertCode.set('');
     this.newCertName.set('');
     this.newCertExpires.set('');
     this.showCertModal.set(true);
-    await this.loadInstructorCerts(instructor.id);
+    await this.loadEvaluatorCerts(evaluator.id);
   }
 
   closeCertModal() {
     this.showCertModal.set(false);
-    this.managingInstructor.set(null);
-    this.instructorCerts.set([]);
+    this.managingEvaluator.set(null);
+    this.evaluatorCerts.set([]);
   }
 
-  async loadInstructorCerts(userId: string) {
+  async loadEvaluatorCerts(userId: string) {
     this.loadingCerts.set(true);
-    this.instructorCerts.set(await this.certSvc.getByUser(userId));
+    this.evaluatorCerts.set(await this.certSvc.getByUser(userId));
     this.loadingCerts.set(false);
   }
 
   async addCertification() {
-    const instructor = this.managingInstructor();
-    if (!instructor) return;
+    const evaluator = this.managingEvaluator();
+    if (!evaluator) return;
     const type = this.newCertType();
     if (type === 'STANDARD' && !this.newCertCode().trim()) {
       this.actionSuccess.set('Ingresa el código del estándar/curso (ej: EC0217).');
@@ -317,7 +293,7 @@ export class DashboardComponent implements OnInit {
     }
     this.loadingCerts.set(true);
     const result = await this.certSvc.create({
-      user_id: instructor.id,
+      user_id: evaluator.id,
       type,
       code: type === 'STANDARD' ? this.newCertCode().trim() : undefined,
       name: this.newCertName().trim() || undefined,
@@ -327,7 +303,7 @@ export class DashboardComponent implements OnInit {
       this.newCertCode.set('');
       this.newCertName.set('');
       this.newCertExpires.set('');
-      await this.loadInstructorCerts(instructor.id);
+      await this.loadEvaluatorCerts(evaluator.id);
     } else {
       this.loadingCerts.set(false);
     }
@@ -337,13 +313,13 @@ export class DashboardComponent implements OnInit {
     if (!confirm('¿Eliminar esta certificación?')) return;
     const ok = await this.certSvc.remove(id);
     if (ok) {
-      const instructor = this.managingInstructor();
-      if (instructor) await this.loadInstructorCerts(instructor.id);
+      const evaluator = this.managingEvaluator();
+      if (evaluator) await this.loadEvaluatorCerts(evaluator.id);
     }
   }
 
   certTypeLabel(type: string): string {
-    return type === 'INSTRUCTOR_CREDENTIAL' ? 'Credencial de instructor' : 'Estándar';
+    return type === 'EVALUATOR_CREDENTIAL' ? 'Credencial de evaluador' : 'Estándar';
   }
 
   toggleMobileMenu() { this.mobileMenuOpen.update(v => !v); }
@@ -358,23 +334,21 @@ export class DashboardComponent implements OnInit {
   get role() { return this.auth.userRole(); }
 
   // Filtros por rol (nuevos nombres del esquema)
-  operadores   = computed(() => this.allUsers().filter(u => u.role === 'OPERADOR'));
-  instructores = computed(() => this.allUsers().filter(u => u.role === 'INSTRUCTOR'));
-  coordinadores = computed(() => this.allUsers().filter(u => u.role === 'COORDINADOR'));
-  admins       = computed(() => this.allUsers().filter(u => u.role === 'ADMIN_INSTITUCION'));
-  inactivos    = computed(() => this.allUsers().filter(u => !u.is_active));
+  candidatos  = computed(() => this.allUsers().filter(u => u.role === 'CANDIDATO'));
+  evaluadores = computed(() => this.allUsers().filter(u => u.role === 'EVALUADOR'));
+  admins      = computed(() => this.allUsers().filter(u => u.role === 'ADMIN'));
+  inactivos   = computed(() => this.allUsers().filter(u => !u.is_active));
 
   // ─── Vista unificada "Usuarios": búsqueda + filtro por rol ────────────────
   userSearchQuery = signal('');
   userRoleFilter  = signal<UserRole | 'TODOS'>('TODOS');
 
   readonly userRoleFilterOptions: { value: UserRole | 'TODOS'; label: string }[] = [
-    { value: 'TODOS',             label: 'Todos los roles' },
-    { value: 'OPERADOR',          label: 'Operador' },
-    { value: 'INSTRUCTOR',        label: 'Instructor' },
-    { value: 'COORDINADOR',       label: 'Coordinador' },
-    { value: 'ADMIN_INSTITUCION', label: 'Admin Institución' },
-    { value: 'SUPER_ADMIN',       label: 'Super Admin' },
+    { value: 'TODOS',       label: 'Todos los roles' },
+    { value: 'CANDIDATO',   label: 'Candidato' },
+    { value: 'EVALUADOR',   label: 'Evaluador' },
+    { value: 'ADMIN',       label: 'Admin' },
+    { value: 'SUPER_ADMIN', label: 'Super Admin' },
   ];
 
   filteredUsers = computed(() => {
@@ -402,6 +376,11 @@ export class DashboardComponent implements OnInit {
 
   async toggleActive(userId: string) {
     const ok = await this.auth.toggleUserActive(userId);
+    if (ok) await this.loadUsers();
+  }
+
+  async updateInstitutionName(userId: string, value: string) {
+    const ok = await this.auth.updateUser(userId, { institution_name: value.trim() || null });
     if (ok) await this.loadUsers();
   }
 
@@ -476,86 +455,6 @@ export class DashboardComponent implements OnInit {
     } else {
       alert('No se pudo restablecer la contraseña. Intenta de nuevo.');
     }
-  }
-
-  // ─── Modal de vista previa PDF (Ficha de Registro) ───────────────────────
-
-  downloadingFichaId = signal<string | null>(null);
-  pdfModalError = signal<string>('');
-
-  /** Abre el modal de preview del PDF de la Ficha de Registro de un usuario (admin) */
-  async openPdfPreview(u: User) {
-    this.pdfModalUser.set(u);
-    this.pdfModalLoading.set(true);
-    this.pdfModalData.set(null);
-    this.pdfModalError.set('');
-    this.showPdfModal.set(true);
-
-    try {
-      const token = this.auth.getToken();
-      if (!token) throw new Error('No autenticado.');
-
-      const prevUrl = this.pdfModalUrl();
-      if (prevUrl?.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
-
-      const blobUrl = await this.pdfSvc.getFichaRegistroBlobUrl(null, token, u.id);
-      this.pdfModalUrl.set(blobUrl);
-      this.pdfModalData.set({ userId: u.id } as any);
-    } catch (err: any) {
-      this.pdfModalError.set(err?.message ?? 'No se pudo generar la vista previa. Intenta de nuevo.');
-    } finally {
-      this.pdfModalLoading.set(false);
-    }
-  }
-
-  /** Abre el modal con la ficha del propio usuario OPERADOR */
-  async openMyFichaPreview() {
-    const user = this.user;
-    if (!user || !this.auth.fichaRegistroCompletada()) return;
-    this.pdfModalUser.set(user);
-    this.pdfModalLoading.set(true);
-    this.pdfModalData.set(null);
-    this.pdfModalError.set('');
-    this.showPdfModal.set(true);
-
-    try {
-      const token = this.auth.getToken();
-      if (!token) throw new Error('No autenticado.');
-
-      const prevUrl = this.pdfModalUrl();
-      if (prevUrl?.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
-      // Usa el endpoint del backend — no necesita pasar data al frontend
-      const blobUrl = await this.pdfSvc.getFichaRegistroBlobUrl(null, token);
-      this.pdfModalUrl.set(blobUrl);
-      this.pdfModalData.set({ self: true } as any);
-    } catch (err: any) {
-      this.pdfModalError.set(err?.message ?? 'No se pudo generar la vista previa.');
-    } finally {
-      this.pdfModalLoading.set(false);
-    }
-  }
-
-  closePdfModal() {
-    this.showPdfModal.set(false);
-    this.pdfModalUser.set(null);
-    this.pdfModalLoading.set(false);
-    this.pdfModalError.set('');
-    // Revocar solo si es blob URL (data: URLs no necesitan revocación)
-    const url = this.pdfModalUrl();
-    if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
-    this.pdfModalUrl.set(null);
-    this.pdfModalData.set(null);
-  }
-
-  /** Descarga el PDF directamente desde el modal */
-  async downloadFromModal() {
-    const user = this.pdfModalUser();
-    if (!user) return;
-    const token = this.auth.getToken();
-    if (!token) return;
-    const isSelf = user.id === this.user?.id;
-    const fileName = `ficha-registro_${user.full_name.replace(/\s+/g, '-').toLowerCase()}`;
-    await this.pdfSvc.downloadFichaRegistro(null, fileName, token, isSelf ? null : user.id);
   }
 
   // ─── Cambio de contraseña propia ─────────────────────────────────────────
@@ -640,22 +539,20 @@ export class DashboardComponent implements OnInit {
 
   getRoleLabel(role: string): string {
     const labels: Record<string, string> = {
-      SUPER_ADMIN:      'Super Admin',
-      ADMIN_INSTITUCION:'Admin Institución',
-      COORDINADOR:      'Coordinador',
-      INSTRUCTOR:       'Instructor',
-      OPERADOR:         'Operador',
+      SUPER_ADMIN: 'Super Admin',
+      ADMIN:       'Admin',
+      EVALUADOR:   'Evaluador',
+      CANDIDATO:   'Candidato',
     };
     return labels[role] ?? role;
   }
 
   getRoleBadgeClass(role: string): string {
     const classes: Record<string, string> = {
-      SUPER_ADMIN:       'badge-superadmin',
-      ADMIN_INSTITUCION: 'badge-admin',
-      COORDINADOR:       'badge-coordinador',
-      INSTRUCTOR:        'badge-instructor',
-      OPERADOR:          'badge-operador',
+      SUPER_ADMIN: 'badge-superadmin',
+      ADMIN:       'badge-admin',
+      EVALUADOR:   'badge-evaluador',
+      CANDIDATO:   'badge-candidato',
     };
     return classes[role] ?? 'badge-default';
   }
@@ -664,35 +561,31 @@ export class DashboardComponent implements OnInit {
     const role = this.role;
     const base = [{ id: 'inicio', label: 'Inicio' }];
 
-    if (role === 'OPERADOR') return [...base,
+    if (role === 'CANDIDATO') return [...base,
       { id: 'ficha-registro', label: 'Ficha de Registro' },
       { id: 'perfil',         label: 'Mi perfil' },
     ];
-    if (role === 'INSTRUCTOR') return [...base,
+    if (role === 'EVALUADOR') return [...base,
       { id: 'perfil',       label: 'Mi perfil' },
       { id: 'asistencia',   label: 'Asistencia' },
     ];
-    if (role === 'COORDINADOR') return [...base,
+    if (role === 'ADMIN') return [...base,
       { id: 'usuarios',     label: 'Usuarios' },
       { id: 'cursos',       label: 'Cursos' },
+      { id: 'estandares',   label: 'Estándares' },
       { id: 'participantes',label: 'Participantes' },
-      { id: 'asistencia',   label: 'Asistencia' },
-      { id: 'certificados', label: 'Certificados' },
-    ];
-    if (role === 'ADMIN_INSTITUCION') return [...base,
-      { id: 'usuarios',     label: 'Usuarios' },
-      { id: 'cursos',       label: 'Cursos' },
-      { id: 'participantes',label: 'Participantes' },
+      { id: 'solicitudes',  label: 'Solicitudes de Ficha' },
       { id: 'certificados', label: 'Certificados' },
       { id: 'asistencia',   label: 'Asistencia' },
       { id: 'formularios',  label: 'Formularios' },
       { id: 'reportes',     label: 'Reportes' },
     ];
     if (role === 'SUPER_ADMIN') return [...base,
-      { id: 'instituciones', label: 'Instituciones' },
       { id: 'usuarios',      label: 'Todos los usuarios' },
       { id: 'cursos',        label: 'Cursos' },
+      { id: 'estandares',    label: 'Estándares' },
       { id: 'participantes', label: 'Participantes' },
+      { id: 'solicitudes',   label: 'Solicitudes de Ficha' },
       { id: 'certificados',  label: 'Certificados' },
       { id: 'asistencia',    label: 'Asistencia' },
       { id: 'formularios',   label: 'Formularios' },

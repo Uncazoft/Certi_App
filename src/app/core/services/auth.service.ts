@@ -7,15 +7,14 @@ import { ApiService } from './api.service';
 // Roles que coinciden con public.users en Supabase
 export type UserRole =
   | 'SUPER_ADMIN'
-  | 'ADMIN_INSTITUCION'
-  | 'COORDINADOR'
-  | 'INSTRUCTOR'
-  | 'OPERADOR';
+  | 'ADMIN'
+  | 'EVALUADOR'
+  | 'CANDIDATO';
 
 // Tipo que coincide con la respuesta del backend (SafeUser)
 export interface User {
   id: string;
-  institution_id: string | null;
+  institution_name: string | null;
   email: string;
   full_name: string;
   role: UserRole;
@@ -53,19 +52,18 @@ export class AuthService {
   userRole = computed(() => this.currentUser()?.role ?? null);
 
   isSuperAdmin = computed(() => this.currentUser()?.role === 'SUPER_ADMIN');
-  isAdminInstitucion = computed(() => this.currentUser()?.role === 'ADMIN_INSTITUCION');
-  isCoordinador = computed(() => this.currentUser()?.role === 'COORDINADOR');
-  isInstructor = computed(() => this.currentUser()?.role === 'INSTRUCTOR');
-  isOperador = computed(() => this.currentUser()?.role === 'OPERADOR');
+  isAdmin      = computed(() => this.currentUser()?.role === 'ADMIN');
+  isEvaluador  = computed(() => this.currentUser()?.role === 'EVALUADOR');
+  isCandidato  = computed(() => this.currentUser()?.role === 'CANDIDATO');
 
   /** Puede gestionar usuarios (admin o superior) */
   canManageUsers = computed(() =>
-    ['SUPER_ADMIN', 'ADMIN_INSTITUCION'].includes(this.currentUser()?.role ?? '')
+    ['SUPER_ADMIN', 'ADMIN'].includes(this.currentUser()?.role ?? '')
   );
 
   /** Puede ver reportes y gestión de grupos */
   canManageGroups = computed(() =>
-    ['SUPER_ADMIN', 'ADMIN_INSTITUCION', 'COORDINADOR'].includes(this.currentUser()?.role ?? '')
+    ['SUPER_ADMIN', 'ADMIN'].includes(this.currentUser()?.role ?? '')
   );
 
   /** La ficha de registro general ya fue completada */
@@ -142,7 +140,7 @@ export class AuthService {
     password: string;
     phone?: string;
     role?: UserRole;
-    institution_id?: string;
+    institution_name?: string;
   }): Promise<{ success: boolean; error?: string }> {
     if (!this.isBrowser) return { success: false, error: 'No disponible en servidor.' };
     this.isLoading.set(true);

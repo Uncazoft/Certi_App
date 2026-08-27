@@ -17,7 +17,7 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 interface AuthenticatedRequest extends Request {
-  user: { id: string; email: string; role: string; institution_id: string | null };
+  user: { id: string; email: string; role: string };
 }
 
 @Controller('auth')
@@ -37,7 +37,7 @@ export class AuthController {
 
   /**
    * POST /api/auth/register
-   * Body: { full_name, email, password, phone?, role?, institution_id? }
+   * Body: { full_name, email, password, phone?, role?, institution_name? }
    * Response: { accessToken, refreshToken, user }
    */
   @Post('register')

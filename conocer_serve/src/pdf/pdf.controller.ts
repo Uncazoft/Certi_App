@@ -1,7 +1,7 @@
 // ============================================================
 // pdf/pdf.controller.ts
-// GET  /api/pdf/ficha-registro/me  → PDF propio (cualquier rol)
-// GET  /api/pdf/ficha-registro/:userId → PDF de otro usuario (solo admin)
+// GET  /api/pdf/ficha-registro/:fichaId → PDF de una ficha de registro
+//   (dueño de la ficha o admin)
 // ============================================================
 
 import {
@@ -14,6 +14,7 @@ import {
   HttpStatus,
   NotFoundException,
   ForbiddenException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import type { Response, Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -24,7 +25,7 @@ interface AuthReq extends Request {
   user: { id: string; role: string };
 }
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN_INSTITUCION', 'COORDINADOR'];
+const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
 @Controller('pdf')
 export class PdfController {
@@ -33,63 +34,56 @@ export class PdfController {
     private readonly supabase: SupabaseService,
   ) {}
 
-  // ── Propio usuario ────────────────────────────────────────────
-  @Get('ficha-registro/me')
+  // ── PDF de una ficha de registro (dueño o admin) ──────────────
+  @Get('ficha-registro/:fichaId')
   @UseGuards(JwtAuthGuard)
-  async getMyFichaPdf(@Req() req: AuthReq, @Res() res: Response) {
-    await this.streamFicha(req.user.id, res);
-  }
-
-  // ── Admin: PDF de cualquier usuario ───────────────────────────
-  @Get('ficha-registro/:userId')
-  @UseGuards(JwtAuthGuard)
-  async getUserFichaPdf(
-    @Param('userId') userId: string,
+  async getFichaPdf(
+    @Param('fichaId', ParseUUIDPipe) fichaId: string,
     @Req() req: AuthReq,
     @Res() res: Response,
   ) {
-    if (!ADMIN_ROLES.includes(req.user.role)) {
-      throw new ForbiddenException('No tienes permisos para acceder a esta ficha.');
-    }
-    await this.streamFicha(userId, res);
-  }
-
-  // ── Helper privado ────────────────────────────────────────────
-  private async streamFicha(userId: string, res: Response) {
-    const { data, error } = await this.supabase.admin
-      .from('users')
-      .select('full_name, ficha_registro_data, ficha_registro_submitted_at')
-      .eq('id', userId)
+    const { data: ficha, error } = await this.supabase.admin
+      .from('fichas_registro')
+      .select('user_id, estandar_codigo, estandar_nombre, form_data, submitted_at, users ( full_name )')
+      .eq('id', fichaId)
       .single<{
-        full_name: string;
-        ficha_registro_data: Record<string, any> | null;
-        ficha_registro_submitted_at: string | null;
+        user_id: string;
+        estandar_codigo: string;
+        estandar_nombre: string;
+        form_data: Record<string, any> | null;
+        submitted_at: string | null;
+        users: { full_name: string } | null;
       }>();
 
-    if (error || !data) {
-      throw new NotFoundException('Usuario no encontrado.');
+    if (error || !ficha) {
+      throw new NotFoundException('Ficha de registro no encontrada.');
     }
 
-    if (!data.ficha_registro_data) {
-      throw new NotFoundException('Este usuario no tiene una ficha de registro completada.');
+    if (ficha.user_id !== req.user.id && !ADMIN_ROLES.includes(req.user.role)) {
+      throw new ForbiddenException('No tienes permisos para acceder a esta ficha.');
     }
 
-    const fechaRegistro = data.ficha_registro_submitted_at
-      ? new Date(data.ficha_registro_submitted_at).toLocaleDateString('es-MX', {
+    const fechaRegistro = ficha.submitted_at
+      ? new Date(ficha.submitted_at).toLocaleDateString('es-MX', {
           day: '2-digit',
           month: '2-digit',
           year: 'numeric',
         })
       : '';
 
+    const fullName = ficha.form_data?.['nombreCompleto'] || ficha.users?.full_name || 'ficha-registro';
+
     const pdfBuffer = await this.pdfSvc.generateFichaRegistroPdf({
-      ...data.ficha_registro_data,
+      ...ficha.form_data,
+      nombreCompleto: ficha.form_data?.['nombreCompleto'] || ficha.users?.full_name,
+      estandarCodigo: ficha.estandar_codigo,
+      estandarCompetencia: ficha.estandar_nombre,
       fechaRegistro,
     });
 
-    const safeName = (data.full_name ?? 'ficha-registro')
+    const safeName = fullName
       .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\x00-\x7F]/g, '')
       .replace(/\s+/g, '-')
       .toLowerCase();
 

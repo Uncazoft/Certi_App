@@ -34,6 +34,15 @@
     </div>
   </div>
 
+  <!-- ── Estándar de competencia (elegido antes de abrir la ficha) ── -->
+  <div class="fr-estandar-banner">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+    <div>
+      <span class="fr-estandar-codigo">{{ estandar().codigo }}</span>
+      <span class="fr-estandar-nombre">{{ estandar().nombre }}</span>
+    </div>
+  </div>
+
   <!-- ── Pantalla de éxito ──────────────────────────────────────── -->
   @if (submitted()) {
     <div class="fr-success-screen">
@@ -68,8 +77,8 @@
             </div>
             <div class="fr-grid two">
               <div class="fr-field" [class.has-error]="invalid('lugarNacimiento')">
-                <label class="fr-label">Lugar de Nacimiento <span class="req">*</span></label>
-                <input class="fr-input" type="text" formControlName="lugarNacimiento" placeholder="Ciudad, Estado">
+                <label class="fr-label">Estado de Nacimiento <span class="req">*</span></label>
+                <input class="fr-input" type="text" formControlName="lugarNacimiento" placeholder="Se autocompleta con la CURP">
                 @if (invalid('lugarNacimiento')) { <span class="fr-error">Campo obligatorio</span> }
               </div>
               <div class="fr-field" [class.has-error]="invalid('nacionalidad')">
@@ -165,7 +174,17 @@
             </div>
             <div class="fr-field fr-field-half" [class.has-error]="invalid('entidadFederativa')">
               <label class="fr-label">Entidad Federativa <span class="req">*</span></label>
-              <input class="fr-input" type="text" formControlName="entidadFederativa" placeholder="Estado">
+              <select class="fr-input" (change)="onEntidadSelectChange($any($event.target).value)">
+                <option value="" disabled [selected]="!f('entidadFederativa')?.value">Selecciona un estado</option>
+                @for (s of estadosList; track s) {
+                  <option [value]="s" [selected]="f('entidadFederativa')?.value === s">{{ s }}</option>
+                }
+                <option value="Otro" [selected]="entidadOtroSelected()">Otro</option>
+              </select>
+              @if (entidadOtroSelected()) {
+                <input class="fr-input" type="text" formControlName="entidadFederativa"
+                       placeholder="Escribe el estado / país" style="margin-top:0.5rem">
+              }
               @if (invalid('entidadFederativa')) { <span class="fr-error">Campo obligatorio</span> }
             </div>
           </div>
@@ -263,8 +282,13 @@
             </div>
             @if (f('cuentaEstudios')?.value === 'Sí') {
               <div class="fr-field">
-                <label class="fr-label">¿Cuáles estudios?</label>
-                <input class="fr-input" type="text" formControlName="cualesEstudios" placeholder="Nivel / Institución">
+                <label class="fr-label">Nivel de estudios</label>
+                <select class="fr-input" formControlName="cualesEstudios">
+                  <option value="" disabled>Selecciona un nivel</option>
+                  @for (nivel of nivelesEstudio; track nivel) {
+                    <option [value]="nivel">{{ nivel }}</option>
+                  }
+                </select>
               </div>
             }
 

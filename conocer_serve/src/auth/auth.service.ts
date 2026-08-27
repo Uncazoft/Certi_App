@@ -17,14 +17,13 @@ import { JwtPayload } from './strategies/jwt.strategy';
 // Tipos que coinciden con public.users
 export type UserRole =
   | 'SUPER_ADMIN'
-  | 'ADMIN_INSTITUCION'
-  | 'COORDINADOR'
-  | 'INSTRUCTOR'
-  | 'OPERADOR';
+  | 'ADMIN'
+  | 'EVALUADOR'
+  | 'CANDIDATO';
 
 export interface DbUser {
   id: string;
-  institution_id: string | null;
+  institution_name: string | null;
   email: string;
   password_hash: string;
   full_name: string;
@@ -111,9 +110,9 @@ export class AuthService {
         email: dto.email.toLowerCase().trim(),
         password_hash,
         full_name: dto.full_name,
-        role: dto.role ?? 'OPERADOR',
+        role: dto.role ?? 'CANDIDATO',
         phone: dto.phone ?? null,
-        institution_id: dto.institution_id ?? null,
+        institution_name: dto.institution_name ?? null,
         is_active: true,
       })
       .select('*')
@@ -286,7 +285,6 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
-      institution_id: user.institution_id,
     };
 
     const [accessToken, refreshToken] = await Promise.all([

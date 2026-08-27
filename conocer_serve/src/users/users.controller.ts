@@ -17,7 +17,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { DeleteUserDto } from './dto/delete-user.dto';
 
 interface AuthenticatedRequest extends Request {
-  user: { id: string; email: string; role: string; institution_id: string | null };
+  user: { id: string; email: string; role: string };
 }
 
 @Controller('users')
@@ -27,7 +27,7 @@ export class UsersController {
 
   /**
    * GET /api/users
-   * Lista todos los usuarios (admin/coordinador)
+   * Lista todos los usuarios (admin)
    */
   @Get()
   findAll(@Request() req: AuthenticatedRequest) {
@@ -62,7 +62,7 @@ export class UsersController {
   /**
    * PATCH /api/users/:id
    * Actualizar datos de un usuario
-   * Body: { full_name?, phone?, role?, is_active?, institution_id? }
+   * Body: { full_name?, phone?, role?, is_active?, institution_name? }
    */
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
@@ -90,7 +90,7 @@ export class UsersController {
   /**
    * PATCH /api/users/:id/role
    * Cambiar el rol de un usuario
-   * Body: { role: 'SUPER_ADMIN' | 'ADMIN_INSTITUCION' | 'COORDINADOR' | 'INSTRUCTOR' | 'OPERADOR' }
+   * Body: { role: 'SUPER_ADMIN' | 'ADMIN' | 'EVALUADOR' | 'CANDIDATO' }
    */
   @Patch(':id/role')
   @HttpCode(HttpStatus.OK)

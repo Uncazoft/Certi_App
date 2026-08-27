@@ -11,7 +11,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { SafeUser, DbUser } from '../auth/auth.service';
 
-type JwtUser = { id: string; role: string; institution_id: string | null };
+type JwtUser = { id: string; role: string };
 
 @Injectable()
 export class UsersService {
@@ -25,17 +25,12 @@ export class UsersService {
   async findAll(requester: JwtUser): Promise<SafeUser[]> {
     this.requireAdmin(requester);
 
-    let query = this.supabaseService.admin
+    const { data, error } = await this.supabaseService.admin
       .from('users')
-      .select('id, institution_id, email, full_name, role, phone, is_active, created_at, updated_at, ficha_registro_submitted_at')
-      .order('created_at', { ascending: false });
+      .select('id, institution_name, email, full_name, role, phone, is_active, created_at, updated_at, ficha_registro_submitted_at')
+      .order('created_at', { ascending: false })
+      .returns<SafeUser[]>();
 
-    // ADMIN_INSTITUCION solo ve usuarios de su institución
-    if (requester.role === 'ADMIN_INSTITUCION' && requester.institution_id) {
-      query = query.eq('institution_id', requester.institution_id);
-    }
-
-    const { data, error } = await query.returns<SafeUser[]>();
     if (error) throw new NotFoundException('Error al obtener usuarios: ' + error.message);
     return data ?? [];
   }
@@ -47,7 +42,7 @@ export class UsersService {
 
     const { data, error } = await this.supabaseService.admin
       .from('users')
-      .select('id, institution_id, email, full_name, role, phone, is_active, created_at, updated_at')
+      .select('id, institution_name, email, full_name, role, phone, is_active, created_at, updated_at')
       .eq('id', id)
       .single<SafeUser>();
 
@@ -88,7 +83,7 @@ export class UsersService {
 
   async update(
     id: string,
-    body: Partial<Pick<DbUser, 'full_name' | 'phone' | 'role' | 'is_active' | 'institution_id'>>,
+    body: Partial<Pick<DbUser, 'full_name' | 'phone' | 'role' | 'is_active' | 'institution_name'>>,
     requester: JwtUser,
   ): Promise<SafeUser> {
     // Un usuario puede editar su propio perfil (solo datos básicos)
@@ -109,7 +104,7 @@ export class UsersService {
       .from('users')
       .update({ ...body, updated_at: new Date().toISOString() })
       .eq('id', id)
-      .select('id, institution_id, email, full_name, role, phone, is_active, created_at, updated_at')
+      .select('id, institution_name, email, full_name, role, phone, is_active, created_at, updated_at')
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado o no se pudo actualizar.');
@@ -133,13 +128,12 @@ export class UsersService {
       .from('users')
       .update({ is_active: !current.is_active, updated_at: new Date().toISOString() })
       .eq('id', id)
-      .select('id, institution_id, email, full_name, role, phone, is_active, created_at, updated_at')
+      .select('id, institution_name, email, full_name, role, phone, is_active, created_at, updated_at')
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Error al actualizar usuario.');
     await this.auditLogs.log({
       user_id: requester.id,
-      institution_id: requester.institution_id,
       action: current.is_active ? 'USER_DEACTIVATED' : 'USER_ACTIVATED',
       entity: 'users',
       entityid: id,
@@ -154,11 +148,11 @@ export class UsersService {
     role: string,
     requester: JwtUser,
   ): Promise<SafeUser> {
-    if (requester.role !== 'SUPER_ADMIN' && requester.role !== 'ADMIN_INSTITUCION') {
+    if (requester.role !== 'SUPER_ADMIN' && requester.role !== 'ADMIN') {
       throw new ForbiddenException('No tienes permisos para cambiar roles.');
     }
 
-    const validRoles = ['SUPER_ADMIN', 'ADMIN_INSTITUCION', 'COORDINADOR', 'INSTRUCTOR', 'OPERADOR'];
+    const validRoles = ['SUPER_ADMIN', 'ADMIN', 'EVALUADOR', 'CANDIDATO'];
     if (!validRoles.includes(role)) {
       throw new ForbiddenException('Rol inválido.');
     }
@@ -172,13 +166,12 @@ export class UsersService {
       .from('users')
       .update({ role, updated_at: new Date().toISOString() })
       .eq('id', id)
-      .select('id, institution_id, email, full_name, role, phone, is_active, created_at, updated_at')
+      .select('id, institution_name, email, full_name, role, phone, is_active, created_at, updated_at')
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado.');
     await this.auditLogs.log({
       user_id: requester.id,
-      institution_id: requester.institution_id,
       action: 'USER_ROLE_CHANGED',
       entity: 'users',
       entityid: id,
@@ -222,7 +215,6 @@ export class UsersService {
 
     await this.auditLogs.log({
       user_id: requester.id,
-      institution_id: requester.institution_id,
       action: 'PASSWORD_RESET_BY_ADMIN',
       entity: 'users',
       entityid: id,
@@ -289,7 +281,6 @@ export class UsersService {
 
     await this.auditLogs.log({
       user_id: requester.id,
-      institution_id: requester.institution_id,
       action: 'USER_DELETED',
       entity: 'users',
       entityid: id,
@@ -302,7 +293,7 @@ export class UsersService {
   // ─── Helpers ──────────────────────────────────────────────────────────────
 
   private isAdminRole(role: string): boolean {
-    return ['SUPER_ADMIN', 'ADMIN_INSTITUCION', 'COORDINADOR'].includes(role);
+    return ['SUPER_ADMIN', 'ADMIN'].includes(role);
   }
 
   private requireAdmin(requester: JwtUser): void {
@@ -312,7 +303,7 @@ export class UsersService {
   }
 
   private requireSuperAdminOrAdmin(requester: JwtUser): void {
-    if (!['SUPER_ADMIN', 'ADMIN_INSTITUCION'].includes(requester.role)) {
+    if (!['SUPER_ADMIN', 'ADMIN'].includes(requester.role)) {
       throw new ForbiddenException('No tienes permisos para esta acción.');
     }
   }

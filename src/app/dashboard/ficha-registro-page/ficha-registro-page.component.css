@@ -92,6 +92,32 @@
 .fr-user-name  { font-size: 0.9rem; font-weight: 700; }
 .fr-user-email { font-size: 0.78rem; opacity: 0.8; }
 
+/* ── Estándar de competencia ───────────────────────────────────────────── */
+.fr-estandar-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: #f0fdfa;
+  border: 1.5px solid #99f6e4;
+  border-radius: 14px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.25rem;
+  color: #0d9488;
+}
+.fr-estandar-codigo {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.fr-estandar-nombre {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #134e4a;
+  margin-top: 0.1rem;
+}
+
 /* ── Aviso ──────────────────────────────────────────────────────────────── */
 .fr-notice {
   display: flex;

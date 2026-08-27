@@ -38,6 +38,9 @@
         <span class="dash-user-name">{{ user?.full_name }}</span>
         <span class="dash-role-badge" [class]="role ?? ''">{{ getRoleLabel(role ?? '') }}</span>
       </div>
+      @if (role === 'ADMIN') {
+        <app-notifications-bell (openSolicitudes)="setTab('solicitudes')"></app-notifications-bell>
+      }
     </div>
 
     <nav class="dash-nav">
@@ -75,8 +78,11 @@
               @case ('reportes') {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="21" x2="5" y2="10"/><line x1="12" y1="21" x2="12" y2="4"/><line x1="19" y1="21" x2="19" y2="14"/></svg>
               }
-              @case ('instituciones') {
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 21V10l8-6 8 6v11"/><path d="M9 21v-7h6v7"/></svg>
+              @case ('estandares') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+              }
+              @case ('solicitudes') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8.5" y1="8" x2="15.5" y2="8"/><line x1="8.5" y1="12" x2="15.5" y2="12"/><polyline points="8.5 16 10.5 18 15.5 13"/></svg>
               }
               @case ('landing') {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
@@ -108,33 +114,6 @@
       </div>
     }
 
-    <!-- ⚠️ Banner: OPERADOR sin ficha de registro completada -->
-    @if (role === 'OPERADOR' && !loadingParticipant() && !auth.fichaRegistroCompletada()) {
-      <div class="ficha-warning-banner">
-        <div class="ficha-warning-icon">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-            <line x1="12" y1="9" x2="12" y2="13"/>
-            <line x1="12" y1="17" x2="12.01" y2="17"/>
-          </svg>
-        </div>
-        <div class="ficha-warning-body">
-          <h3 class="ficha-warning-title">Ficha de registro pendiente</h3>
-          <p class="ficha-warning-text">
-            Tu cuenta aún <strong>no tiene una ficha de registro</strong> completada.
-            Sin ella no podrás inscribirte a cursos ni llenar formularios de inscripción.
-            Llena el formulario ahora para iniciar tu proceso de certificación CONOCER.
-          </p>
-          <div class="ficha-warning-actions">
-            <button class="ficha-warning-btn" (click)="openFichaDirectly()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              Llenar Ficha de Registro
-            </button>
-          </div>
-        </div>
-      </div>
-    }
-
     <!-- ====== INICIO ====== -->
     @if (activeTab() === 'inicio') {
       <div class="dash-section">
@@ -143,22 +122,10 @@
           <p>Panel de control · <span class="role-text" [class]="role ?? ''">{{ getRoleLabel(role ?? '') }}</span></p>
         </div>
 
-        <!-- Aviso: Ficha de Registro pendiente (basado en ficha_registro_submitted_at) -->
-        @if (role === 'OPERADOR' && !auth.fichaRegistroCompletada()) {
-          <div class="fr-home-notice">
-            <span class="fr-home-notice-icon">⚠️</span>
-            <div class="fr-home-notice-body">
-              <strong>Falta llenar tu Ficha de Registro</strong>
-              <p>Completa tus datos, firma y acepta los Términos y Condiciones para terminar de configurar tu cuenta.</p>
-            </div>
-            <button class="btn-small primary" (click)="setTab('ficha-registro')">Llenar Ficha de Registro</button>
-          </div>
-        }
-
         <!-- Stats según rol -->
         <div class="stats-row">
 
-          @if (role === 'OPERADOR' || role === 'INSTRUCTOR') {
+          @if (role === 'CANDIDATO' || role === 'EVALUADOR') {
             <div class="stat-card">
               <div class="stat-icon teal">📧</div>
               <div><span class="stat-val">{{ user?.email }}</span><span class="stat-desc">Correo electrónico</span></div>
@@ -173,21 +140,21 @@
             </div>
           }
 
-          @if (role === 'COORDINADOR' || role === 'ADMIN_INSTITUCION' || role === 'SUPER_ADMIN') {
+          @if (role === 'ADMIN' || role === 'SUPER_ADMIN') {
             <div class="stat-card" (click)="setTab('usuarios')" style="cursor:pointer">
               <div class="stat-icon teal">👥</div>
               <div><span class="stat-val">{{ allUsers().length }}</span><span class="stat-desc">Total usuarios</span></div>
             </div>
-            <div class="stat-card">
+            <div class="stat-card" (click)="setTab('usuarios')" style="cursor:pointer">
               <div class="stat-icon purple">🎓</div>
-              <div><span class="stat-val">{{ instructores().length }}</span><span class="stat-desc">Instructores</span></div>
+              <div><span class="stat-val">{{ evaluadores().length }}</span><span class="stat-desc">Evaluadores</span></div>
             </div>
             <div class="stat-card">
               <div class="stat-icon orange">⚠️</div>
               <div><span class="stat-val">{{ inactivos().length }}</span><span class="stat-desc">Usuarios inactivos</span></div>
             </div>
             @if (role === 'SUPER_ADMIN') {
-              <div class="stat-card" (click)="setTab('admins')" style="cursor:pointer">
+              <div class="stat-card" (click)="setTab('usuarios')" style="cursor:pointer">
                 <div class="stat-icon red">🛡️</div>
                 <div><span class="stat-val">{{ admins().length }}</span><span class="stat-desc">Administradores</span></div>
               </div>
@@ -201,24 +168,14 @@
     <!-- ====== FICHA DE REGISTRO ====== -->
     @if (activeTab() === 'ficha-registro') {
       <div class="dash-section">
-        <!-- Si ya completó la ficha, mostrar estado y opciones -->
-        @if (auth.fichaRegistroCompletada()) {
-          <div class="ficha-completada-card">
-            <div class="ficha-completada-icon">✅</div>
-            <div class="ficha-completada-body">
-              <h2>Ficha de Registro completada</h2>
-              <p>Tu ficha de registro ya fue enviada y está registrada en el sistema.</p>
-              <div class="ficha-completada-actions">
-                <button class="btn-small primary" id="btn-preview-my-ficha" (click)="openMyFichaPreview()">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                  Ver / Descargar mi Ficha PDF
-                </button>
-              </div>
-            </div>
-          </div>
-        } @else {
-          <app-ficha-registro-page (saved)="onFichaRegistroSaved()"></app-ficha-registro-page>
-        }
+        <app-mis-fichas (fichaGuardada)="onFichaGuardada()"></app-mis-fichas>
+      </div>
+    }
+
+    <!-- ====== SOLICITUDES DE FICHA (admin) ====== -->
+    @if (activeTab() === 'solicitudes') {
+      <div class="dash-section">
+        <app-ficha-registro-admin></app-ficha-registro-admin>
       </div>
     }
 
@@ -248,7 +205,7 @@
             </span>
           </div>
           <div class="profile-field">
-            <label>Institución</label><span>{{ user?.institution_id ?? 'Sin institución' }}</span>
+            <label>Institución</label><span>{{ user?.institution_name ?? 'Sin institución' }}</span>
           </div>
         </div>
 
@@ -358,7 +315,7 @@
         </div>
 
         <!-- Cursos disponibles (autoservicio del candidato) -->
-        @if (role === 'OPERADOR') {
+        @if (role === 'CANDIDATO') {
           <div class="my-enrollments-block" style="margin-top: 2.25rem;">
             <h2 class="section-h2">📚 Cursos disponibles</h2>
             <p class="section-sub">Solicita tu inscripción a un grupo. En cuanto quedes inscrito, podrás llenar tu carta de solicitud y tu ficha de registro.</p>
@@ -481,7 +438,7 @@
       </div>
     }
 
-    <!-- ====== USUARIOS (Admin / Coordinador / SuperAdmin) ====== -->
+    <!-- ====== USUARIOS (Admin / SuperAdmin) ====== -->
     @if (activeTab() === 'usuarios') {
       <div class="dash-section">
         <h2 class="section-h2">Gestión de usuarios</h2>
@@ -520,8 +477,8 @@
                 <th>Nombre</th>
                 <th>Correo</th>
                 <th>Rol</th>
+                <th>Institución</th>
                 <th>Estado</th>
-                <th>Ficha de Registro</th>
                 @if (auth.canManageUsers()) { <th>Acciones</th> }
               </tr>
             </thead>
@@ -541,24 +498,22 @@
                     </span>
                   </td>
                   <td>
+                    @if (auth.canManageUsers()) {
+                      <input
+                        type="text"
+                        class="institution-input"
+                        placeholder="Sin institución"
+                        [value]="u.institution_name ?? ''"
+                        (change)="updateInstitutionName(u.id, $any($event.target).value)"
+                      >
+                    } @else {
+                      {{ u.institution_name ?? '—' }}
+                    }
+                  </td>
+                  <td>
                     <span class="status-chip" [class.uploaded]="u.is_active" [class.missing]="!u.is_active">
                       {{ u.is_active ? 'Activo' : 'Inactivo' }}
                     </span>
-                  </td>
-                  <td>
-                    @if (u.ficha_registro_submitted_at) {
-                      <!-- Botón que abre modal de vista previa en lugar de descargar -->
-                      <button
-                        class="btn-small"
-                        [disabled]="pdfModalLoading() && pdfModalUser()?.id === u.id"
-                        (click)="openPdfPreview(u)"
-                        title="Ver Ficha de Registro en PDF"
-                      >
-                        {{ (pdfModalLoading() && pdfModalUser()?.id === u.id) ? 'Cargando…' : 'Ver PDF' }}
-                      </button>
-                    } @else {
-                      <span class="status-chip missing">Pendiente</span>
-                    }
                   </td>
                   @if (auth.canManageUsers()) {
                     <td>
@@ -567,8 +522,8 @@
                           <button class="btn-small" (click)="toggleActive(u.id)">
                             {{ u.is_active ? 'Desactivar' : 'Activar' }}
                           </button>
-                          @if (u.role === 'INSTRUCTOR') {
-                            <button class="btn-small" (click)="openCertModal(u)" title="Gestionar certificaciones de instructor">
+                          @if (u.role === 'EVALUADOR') {
+                            <button class="btn-small" (click)="openCertModal(u)" title="Gestionar certificaciones de evaluador">
                               Certificaciones
                             </button>
                           }
@@ -578,10 +533,9 @@
                             </button>
                           }
                           <select class="role-select" [value]="u.role" (change)="changeRole(u.id, $any($event.target).value)">
-                            <option value="OPERADOR">Operador</option>
-                            <option value="INSTRUCTOR">Instructor</option>
-                            <option value="COORDINADOR">Coordinador</option>
-                            <option value="ADMIN_INSTITUCION">Admin Institución</option>
+                            <option value="CANDIDATO">Candidato</option>
+                            <option value="EVALUADOR">Evaluador</option>
+                            <option value="ADMIN">Admin</option>
                             @if (role === 'SUPER_ADMIN') {
                               <option value="SUPER_ADMIN">Super Admin</option>
                             }
@@ -599,7 +553,7 @@
                   }
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="empty-row">No hay usuarios que coincidan con la búsqueda/filtro.</td></tr>
+                <tr><td colspan="7" class="empty-row">No hay usuarios que coincidan con la búsqueda/filtro.</td></tr>
               }
             </tbody>
           </table>
@@ -607,7 +561,7 @@
       </div>
     }
 
-    <!-- ====== CERTIFICADOS (Coordinador / Admin / SuperAdmin) ====== -->
+    <!-- ====== CERTIFICADOS (Admin / SuperAdmin) ====== -->
     @if (activeTab() === 'certificados') {
       <div class="dash-section">
         <h2 class="section-h2">Certificados emitidos</h2>
@@ -702,17 +656,18 @@
       </div>
     }
 
-    <!-- ====== INSTITUCIONES (SuperAdmin only) ====== -->
-    @if (activeTab() === 'instituciones') {
-      <div class="dash-section">
-        <app-institutions></app-institutions>
-      </div>
-    }
 
     <!-- ====== CURSOS / LMS ====== -->
     @if (activeTab() === 'cursos') {
       <div class="dash-section">
         <app-lms></app-lms>
+      </div>
+    }
+
+    <!-- ====== ESTÁNDARES ====== -->
+    @if (activeTab() === 'estandares') {
+      <div class="dash-section">
+        <app-estandares></app-estandares>
       </div>
     }
 
@@ -752,33 +707,33 @@
   </app-enrollment-form-wizard>
 }
 
-<!-- Modal: Gestión de certificaciones del instructor -->
-@if (showCertModal() && managingInstructor()) {
+<!-- Modal: Gestión de certificaciones del evaluador -->
+@if (showCertModal() && managingEvaluator()) {
   <div class="cert-modal-backdrop" (click)="closeCertModal()">
     <div class="cert-modal-box" (click)="$event.stopPropagation()">
       <div class="cert-modal-header">
-        <h3>Certificaciones de {{ managingInstructor()?.full_name }}</h3>
+        <h3>Certificaciones de {{ managingEvaluator()?.full_name }}</h3>
         <button class="modal-close" (click)="closeCertModal()">×</button>
       </div>
 
       <div class="cert-modal-body">
-        @if (!hasInstructorCredential()) {
+        @if (!hasEvaluatorCredential()) {
           <div class="cert-warning">
-            ⚠️ Este instructor aún no tiene la <strong>credencial de instructor</strong>.
+            ⚠️ Este evaluador aún no tiene la <strong>credencial de evaluador</strong>.
             No podrá ser asignado a ningún grupo hasta que se le agregue.
           </div>
         }
 
         @if (loadingCerts()) {
           <p class="section-sub">Cargando…</p>
-        } @else if (instructorCerts().length === 0) {
+        } @else if (evaluatorCerts().length === 0) {
           <p class="section-sub">Sin certificaciones registradas.</p>
         } @else {
           <div class="cert-list">
-            @for (c of instructorCerts(); track c.id) {
+            @for (c of evaluatorCerts(); track c.id) {
               <div class="cert-item">
                 <div class="cert-item-info">
-                  <span class="cert-type-badge" [class.credential]="c.type === 'INSTRUCTOR_CREDENTIAL'">
+                  <span class="cert-type-badge" [class.credential]="c.type === 'EVALUATOR_CREDENTIAL'">
                     {{ certTypeLabel(c.type) }}
                   </span>
                   @if (c.code) { <span class="cert-code">{{ c.code }}</span> }
@@ -798,7 +753,7 @@
           <h4>Agregar certificación</h4>
           <div class="cert-add-row">
             <select [value]="newCertType()" (change)="newCertType.set($any($event.target).value)">
-              <option value="INSTRUCTOR_CREDENTIAL">Credencial de instructor</option>
+              <option value="EVALUATOR_CREDENTIAL">Credencial de evaluador</option>
               <option value="STANDARD">Certificación de estándar/curso</option>
             </select>
             @if (newCertType() === 'STANDARD') {
@@ -855,59 +810,6 @@
             {{ deleteUserLoading() ? 'Eliminando…' : 'Eliminar usuario' }}
           </button>
         </div>
-      </div>
-    </div>
-  </div>
-}
-
-<!-- ====== MODAL: Vista Previa PDF de la Ficha de Registro ====== -->
-@if (showPdfModal()) {
-  <div class="pdf-modal-backdrop" id="pdf-preview-modal" (click)="closePdfModal()">
-    <div class="pdf-modal-box" (click)="$event.stopPropagation()">
-      <div class="pdf-modal-header">
-        <div class="pdf-modal-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          <span>Ficha de Registro — {{ pdfModalUser()?.full_name }}</span>
-        </div>
-        <div class="pdf-modal-actions">
-          <button
-            class="btn-small primary"
-            id="btn-download-pdf-modal"
-            [disabled]="pdfModalLoading() || !pdfModalData()"
-            (click)="downloadFromModal()"
-            title="Descargar PDF"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Descargar
-          </button>
-          <button class="modal-close" id="btn-close-pdf-modal" (click)="closePdfModal()" title="Cerrar">×</button>
-        </div>
-      </div>
-
-      <div class="pdf-modal-body">
-        @if (pdfModalLoading()) {
-          <div class="pdf-modal-loading">
-            <div class="pdf-loading-spinner"></div>
-            <p>Generando vista previa…</p>
-          </div>
-        } @else if (pdfModalError()) {
-          <div class="pdf-modal-loading">
-            <span style="font-size:2.5rem">⚠️</span>
-            <p style="color:#be123c; font-weight:500; text-align:center; max-width:340px">{{ pdfModalError() }}</p>
-            <button class="btn-small" (click)="closePdfModal()">Cerrar</button>
-          </div>
-        } @else if (pdfModalUrl()) {
-          <iframe
-            [src]="safePdfUrl()"
-            class="pdf-modal-iframe"
-            title="Vista previa de la Ficha de Registro"
-            id="pdf-preview-iframe"
-          ></iframe>
-        } @else {
-          <div class="pdf-modal-loading">
-            <p>No se pudo cargar la vista previa.</p>
-          </div>
-        }
       </div>
     </div>
   </div>
