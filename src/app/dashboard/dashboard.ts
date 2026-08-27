@@ -104,6 +104,20 @@ export class DashboardComponent implements OnInit {
   deleteUserLoading = signal(false);
   deleteUserError = signal('');
 
+  // ─── Modal vista previa PDF ───────────────────────────────────────────────
+  showPdfModal = signal(false);
+  pdfModalUrl = signal<string | null>(null);
+  pdfModalLoading = signal(false);
+  pdfModalUser = signal<User | null>(null);
+  pdfModalData = signal<Record<string, any> | null>(null);
+
+  // ─── Tarjetas de perfil (acordeón) ───────────────────────────────────────
+  activeProfileCard = signal<string | null>(null);
+
+  toggleProfileCard(card: string): void {
+    this.activeProfileCard.update(current => current === card ? null : card);
+  }
+
   // ─── Cambio de contraseña ─────────────────────────────────────────────────
   changePwdCurrentPassword = signal('');
   changePwdNew = signal('');
@@ -334,20 +348,20 @@ export class DashboardComponent implements OnInit {
   get role() { return this.auth.userRole(); }
 
   // Filtros por rol (nuevos nombres del esquema)
-  candidatos  = computed(() => this.allUsers().filter(u => u.role === 'CANDIDATO'));
+  candidatos = computed(() => this.allUsers().filter(u => u.role === 'CANDIDATO'));
   evaluadores = computed(() => this.allUsers().filter(u => u.role === 'EVALUADOR'));
-  admins      = computed(() => this.allUsers().filter(u => u.role === 'ADMIN'));
-  inactivos   = computed(() => this.allUsers().filter(u => !u.is_active));
+  admins = computed(() => this.allUsers().filter(u => u.role === 'ADMIN'));
+  inactivos = computed(() => this.allUsers().filter(u => !u.is_active));
 
   // ─── Vista unificada "Usuarios": búsqueda + filtro por rol ────────────────
   userSearchQuery = signal('');
-  userRoleFilter  = signal<UserRole | 'TODOS'>('TODOS');
+  userRoleFilter = signal<UserRole | 'TODOS'>('TODOS');
 
   readonly userRoleFilterOptions: { value: UserRole | 'TODOS'; label: string }[] = [
-    { value: 'TODOS',       label: 'Todos los roles' },
-    { value: 'CANDIDATO',   label: 'Candidato' },
-    { value: 'EVALUADOR',   label: 'Evaluador' },
-    { value: 'ADMIN',       label: 'Admin' },
+    { value: 'TODOS', label: 'Todos los roles' },
+    { value: 'CANDIDATO', label: 'Candidato' },
+    { value: 'EVALUADOR', label: 'Evaluador' },
+    { value: 'ADMIN', label: 'Admin' },
     { value: 'SUPER_ADMIN', label: 'Super Admin' },
   ];
 
@@ -540,9 +554,9 @@ export class DashboardComponent implements OnInit {
   getRoleLabel(role: string): string {
     const labels: Record<string, string> = {
       SUPER_ADMIN: 'Super Admin',
-      ADMIN:       'Admin',
-      EVALUADOR:   'Evaluador',
-      CANDIDATO:   'Candidato',
+      ADMIN: 'Admin',
+      EVALUADOR: 'Evaluador',
+      CANDIDATO: 'Candidato',
     };
     return labels[role] ?? role;
   }
@@ -550,9 +564,9 @@ export class DashboardComponent implements OnInit {
   getRoleBadgeClass(role: string): string {
     const classes: Record<string, string> = {
       SUPER_ADMIN: 'badge-superadmin',
-      ADMIN:       'badge-admin',
-      EVALUADOR:   'badge-evaluador',
-      CANDIDATO:   'badge-candidato',
+      ADMIN: 'badge-admin',
+      EVALUADOR: 'badge-evaluador',
+      CANDIDATO: 'badge-candidato',
     };
     return classes[role] ?? 'badge-default';
   }
@@ -562,36 +576,36 @@ export class DashboardComponent implements OnInit {
     const base = [{ id: 'inicio', label: 'Inicio' }];
 
     if (role === 'CANDIDATO') return [...base,
-      { id: 'ficha-registro', label: 'Ficha de Registro' },
-      { id: 'perfil',         label: 'Mi perfil' },
+    { id: 'ficha-registro', label: 'Ficha de Registro' },
+    { id: 'perfil', label: 'Mi perfil' },
     ];
     if (role === 'EVALUADOR') return [...base,
-      { id: 'perfil',       label: 'Mi perfil' },
-      { id: 'asistencia',   label: 'Asistencia' },
+    { id: 'perfil', label: 'Mi perfil' },
+    { id: 'asistencia', label: 'Asistencia' },
     ];
     if (role === 'ADMIN') return [...base,
-      { id: 'usuarios',     label: 'Usuarios' },
-      { id: 'cursos',       label: 'Cursos' },
-      { id: 'estandares',   label: 'Estándares' },
-      { id: 'participantes',label: 'Participantes' },
-      { id: 'solicitudes',  label: 'Solicitudes de Ficha' },
-      { id: 'certificados', label: 'Certificados' },
-      { id: 'asistencia',   label: 'Asistencia' },
-      { id: 'formularios',  label: 'Formularios' },
-      { id: 'reportes',     label: 'Reportes' },
+    { id: 'usuarios', label: 'Usuarios' },
+    { id: 'cursos', label: 'Cursos' },
+    { id: 'estandares', label: 'Estándares' },
+    { id: 'participantes', label: 'Participantes' },
+    { id: 'solicitudes', label: 'Solicitudes de Ficha' },
+    { id: 'certificados', label: 'Certificados' },
+    { id: 'asistencia', label: 'Asistencia' },
+    { id: 'formularios', label: 'Formularios' },
+    { id: 'reportes', label: 'Reportes' },
     ];
     if (role === 'SUPER_ADMIN') return [...base,
-      { id: 'usuarios',      label: 'Todos los usuarios' },
-      { id: 'cursos',        label: 'Cursos' },
-      { id: 'estandares',    label: 'Estándares' },
-      { id: 'participantes', label: 'Participantes' },
-      { id: 'solicitudes',   label: 'Solicitudes de Ficha' },
-      { id: 'certificados',  label: 'Certificados' },
-      { id: 'asistencia',    label: 'Asistencia' },
-      { id: 'formularios',   label: 'Formularios' },
-      { id: 'reportes',      label: 'Reportes' },
-      { id: 'landing',       label: 'Landing Page' },
-      { id: 'auditoria',     label: 'Auditoría' },
+    { id: 'usuarios', label: 'Todos los usuarios' },
+    { id: 'cursos', label: 'Cursos' },
+    { id: 'estandares', label: 'Estándares' },
+    { id: 'participantes', label: 'Participantes' },
+    { id: 'solicitudes', label: 'Solicitudes de Ficha' },
+    { id: 'certificados', label: 'Certificados' },
+    { id: 'asistencia', label: 'Asistencia' },
+    { id: 'formularios', label: 'Formularios' },
+    { id: 'reportes', label: 'Reportes' },
+    { id: 'landing', label: 'Landing Page' },
+    { id: 'auditoria', label: 'Auditoría' },
     ];
     return base;
   }
