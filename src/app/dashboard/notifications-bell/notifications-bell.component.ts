@@ -17,8 +17,8 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
 
   @ViewChild('bellBtn') bellBtn!: ElementRef<HTMLButtonElement>;
 
-  /** Emite cuando el admin quiere ver el detalle de una solicitud (navega a la vista de Solicitudes). */
-  openSolicitudes = output<void>();
+  /** Emite cuando el admin quiere ver el detalle de una solicitud (navega a la vista de Solicitudes y resalta la ficha, si la notificación trae ficha_id). */
+  openSolicitudes = output<string | null>();
 
   open = signal(false);
   unreadCount = signal(0);
@@ -70,11 +70,11 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Lleva al admin a la vista de "Solicitudes" (lista de fichas con su estado) en vez de abrir el PDF aquí. */
+  /** Lleva al admin a la vista de "Solicitudes" y resalta la ficha concreta de la notificación (payload.ficha_id). */
   async verSolicitud(n: AppNotification, ev: Event) {
     ev.stopPropagation();
     if (!n.read) await this.markRead(n, ev);
     this.close();
-    this.openSolicitudes.emit();
+    this.openSolicitudes.emit(n.payload?.ficha_id ?? null);
   }
 }

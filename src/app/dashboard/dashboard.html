@@ -21,7 +21,9 @@
       </svg>
       <span>CertiApp</span>
     </a>
-    <div class="mobile-avatar" (click)="toggleMobileMenu()">{{ getInitial() }}</div>
+    <div class="mobile-avatar" (click)="toggleMobileMenu()">
+      @if (user?.avatar_url) { <img [src]="user!.avatar_url" alt="" class="avatar-img"> } @else { {{ getInitial() }} }
+    </div>
   </header>
 
   <!-- Mobile Backdrop Overlay -->
@@ -47,13 +49,15 @@
     </div>
 
     <div class="dash-user-card">
-      <div class="dash-avatar">{{ getInitial() }}</div>
+      <div class="dash-avatar">
+        @if (user?.avatar_url) { <img [src]="user!.avatar_url" alt="" class="avatar-img"> } @else { {{ getInitial() }} }
+      </div>
       <div class="dash-user-info">
         <span class="dash-user-name">{{ user?.full_name }}</span>
         <span class="dash-role-badge" [class]="role ?? ''">{{ getRoleLabel(role ?? '') }}</span>
       </div>
       @if (role === 'ADMIN') {
-      <app-notifications-bell (openSolicitudes)="setTab('solicitudes')"></app-notifications-bell>
+      <app-notifications-bell (openSolicitudes)="onOpenSolicitudFromNotification($event)"></app-notifications-bell>
       }
     </div>
 
@@ -237,7 +241,28 @@
     <!-- ====== SOLICITUDES DE FICHA (admin) ====== -->
     @if (activeTab() === 'solicitudes') {
     <div class="dash-section">
-      <app-ficha-registro-admin></app-ficha-registro-admin>
+      <app-ficha-registro-admin [highlightId]="highlightFichaId()"></app-ficha-registro-admin>
+    </div>
+    }
+
+    <!-- ====== MI CERTIFICACIÓN (candidato) ====== -->
+    @if (activeTab() === 'mi-certificacion') {
+    <div class="dash-section">
+      <app-mi-certificacion></app-mi-certificacion>
+    </div>
+    }
+
+    <!-- ====== SOLICITUDES DE CERTIFICACIÓN (admin) ====== -->
+    @if (activeTab() === 'solicitudes-certificacion') {
+    <div class="dash-section">
+      <app-solicitudes-admin></app-solicitudes-admin>
+    </div>
+    }
+
+    <!-- ====== MIS PROCESOS (evaluador) ====== -->
+    @if (activeTab() === 'mis-procesos') {
+    <div class="dash-section">
+      <app-evaluador-procesos></app-evaluador-procesos>
     </div>
     }
 
@@ -248,7 +273,9 @@
 
       <!-- ── Hero / Banner del usuario ─────────────────────────────── -->
       <div class="profile-hero">
-        <div class="profile-hero-avatar">{{ getInitial() }}</div>
+        <div class="profile-hero-avatar">
+          @if (user?.avatar_url) { <img [src]="user!.avatar_url" alt="" class="avatar-img"> } @else { {{ getInitial() }} }
+        </div>
         <div class="profile-hero-info">
           <h1 class="profile-hero-name">{{ user?.full_name ?? '—' }}</h1>
           <div class="profile-hero-meta">
@@ -385,6 +412,30 @@
         @switch (activeProfileCard()) {
 
         @case ('datos') {
+        <div class="avatar-upload-block">
+          <div class="avatar-upload-preview">
+            @if (user?.avatar_url) {
+              <img [src]="user!.avatar_url" alt="Foto de perfil" class="avatar-img">
+            } @else {
+              <span class="avatar-upload-placeholder">{{ getInitial() }}</span>
+            }
+          </div>
+          <div class="avatar-upload-actions">
+            <input #avatarFileInput type="file" accept="image/*" style="display:none"
+              (change)="onAvatarFileSelected($event)">
+            <button type="button" class="avatar-btn" [disabled]="avatarBusy()" (click)="avatarFileInput.click()">
+              Subir desde archivo
+            </button>
+            <button type="button" class="avatar-btn" [disabled]="avatarBusy()" (click)="openCamera()">
+              Usar cámara
+            </button>
+            @if (avatarBusy()) { <span class="avatar-upload-spinner"></span> }
+          </div>
+          @if (avatarFeedback()) {
+          <div class="avatar-feedback" [class.error]="avatarFeedbackIsError()">{{ avatarFeedback() }}</div>
+          }
+        </div>
+
         <div class="profile-info-grid">
           <div class="profile-info-item">
             <span class="profile-info-label">Nombre completo</span>
@@ -603,9 +654,9 @@
             <div class="cert-card-info">
               <div class="cert-card-course">{{ c.courses?.name ?? 'Curso' }}</div>
               <div class="cert-card-folio">Folio: {{ c.folio }}</div>
-              <span class="status-chip" [class.uploaded]="c.status === 'active'"
-                [class.missing]="c.status !== 'active'">
-                {{ c.status === 'active' ? 'Vigente' : 'Revocado' }}
+              <span class="status-chip" [class.uploaded]="c.status === 'vigente'"
+                [class.missing]="c.status !== 'vigente'">
+                {{ c.status === 'vigente' ? 'Vigente' : (c.status === 'vencido' ? 'Vencido' : 'Revocado') }}
               </span>
             </div>
           </div>
@@ -639,7 +690,7 @@
             [value]="userSearchQuery()" (input)="userSearchQuery.set($any($event.target).value)">
         </div>
         <div class="users-role-filter">
-          @for (opt of userRoleFilterOptions; track opt.value) {
+          @for (opt of userRoleFilterOptions(); track opt.value) {
           <button type="button" class="role-filter-chip" [class.active]="userRoleFilter() === opt.value"
             (click)="userRoleFilter.set(opt.value)">{{ opt.label }}</button>
           }
@@ -674,7 +725,7 @@
                 </span>
               </td>
               <td>
-                @if (auth.canManageUsers()) {
+                @if (auth.canManageUsers() && !isPeerAdminLocked(u)) {
                 <input type="text" class="institution-input" placeholder="Sin institución"
                   [value]="u.institution_name ?? ''" (change)="updateInstitutionName(u.id, $any($event.target).value)">
                 } @else {
@@ -689,7 +740,13 @@
               @if (auth.canManageUsers()) {
               <td>
                 <div class="action-btns">
-                  @if (u.id !== user?.id) {
+                  @if (u.id === user?.id) {
+                  <span class="self-badge">Tú</span>
+                  } @else if (isPeerAdminLocked(u)) {
+                  <span class="self-badge" title="Un administrador no puede modificar a otro administrador.">
+                    Protegido
+                  </span>
+                  } @else {
                   <button class="btn-small" (click)="toggleActive(u.id)">
                     {{ u.is_active ? 'Desactivar' : 'Activar' }}
                   </button>
@@ -707,8 +764,8 @@
                   <select class="role-select" [value]="u.role" (change)="changeRole(u.id, $any($event.target).value)">
                     <option value="CANDIDATO">Candidato</option>
                     <option value="EVALUADOR">Evaluador</option>
+                    @if (auth.isSuperAdmin()) {
                     <option value="ADMIN">Admin</option>
-                    @if (role === 'SUPER_ADMIN') {
                     <option value="SUPER_ADMIN">Super Admin</option>
                     }
                   </select>
@@ -718,8 +775,6 @@
                     Eliminar
                   </button>
                   }
-                  } @else {
-                  <span class="self-badge">Tú</span>
                   }
                 </div>
               </td>
@@ -764,13 +819,13 @@
               <td>{{ c.issued_at | date:'dd/MM/yyyy' }}</td>
               <td>{{ c.expires_at ? (c.expires_at | date:'dd/MM/yyyy') : 'Sin vencimiento' }}</td>
               <td>
-                <span class="status-chip" [class.uploaded]="c.status === 'active'"
-                  [class.missing]="c.status !== 'active'">
-                  {{ c.status === 'active' ? 'Vigente' : 'Revocado' }}
+                <span class="status-chip" [class.uploaded]="c.status === 'vigente'"
+                  [class.missing]="c.status !== 'vigente'">
+                  {{ c.status === 'vigente' ? 'Vigente' : (c.status === 'vencido' ? 'Vencido' : 'Revocado') }}
                 </span>
               </td>
               <td>
-                @if (c.status === 'active') {
+                @if (c.status === 'vigente') {
                 <button class="btn-small danger" [disabled]="revokingCertId() === c.id" (click)="revokeCertificate(c)">
                   {{ revokingCertId() === c.id ? 'Revocando…' : 'Revocar' }}
                 </button>
@@ -790,17 +845,7 @@
     </div>
     }
 
-    <!-- ====== GRUPOS / REPORTES — placeholders ====== -->
-    @if (activeTab() === 'grupos') {
-    <div class="dash-section">
-      <h2 class="section-h2">Grupos</h2>
-      <div class="empty-state"><span>📋</span>
-        <p>Los grupos se gestionan dentro de cada curso. Ve a la sección <strong>Cursos</strong> y selecciona un curso
-          para ver sus grupos.</p>
-        <button class="btn-small" (click)="setTab('cursos')">Ir a Cursos →</button>
-      </div>
-    </div>
-    }
+    <!-- ====== REPORTES — placeholder ====== -->
     @if (activeTab() === 'reportes') {
     <div class="dash-section">
       <h2 class="section-h2">Reportes</h2>
@@ -937,15 +982,29 @@
       <div class="cert-add-form">
         <h4>Agregar certificación</h4>
         <div class="cert-add-row">
-          <select [value]="newCertType()" (change)="newCertType.set($any($event.target).value)">
+          <select [value]="newCertType()" (change)="newCertType.set($any($event.target).value); newCertEstandar.set(null); newCertCode.set('')">
             <option value="EVALUATOR_CREDENTIAL">Credencial de evaluador</option>
             <option value="STANDARD">Certificación de estándar/curso</option>
           </select>
-          @if (newCertType() === 'STANDARD') {
-          <input type="text" placeholder="Código (ej: EC0217)" [value]="newCertCode()"
-            (input)="newCertCode.set($any($event.target).value)">
+        </div>
+        @if (newCertType() === 'STANDARD') {
+        <div class="cert-add-row">
+          @if (newCertEstandar()) {
+          <div class="cert-selected-estandar">
+            <span class="cert-code">{{ newCertEstandar()!.codigo }}</span>
+            <span class="cert-name">{{ newCertEstandar()!.nombre }}</span>
+            <button type="button" class="btn-small" (click)="showEstandarPicker.set(true); newCertEstandar.set(null)">Cambiar</button>
+          </div>
+          } @else {
+          <button type="button" class="btn-small" (click)="showEstandarPicker.set(true)">Seleccionar estándar…</button>
           }
         </div>
+        @if (showEstandarPicker()) {
+        <div class="cert-add-row">
+          <app-estandar-picker (selected)="onEstandarPicked($event)"></app-estandar-picker>
+        </div>
+        }
+        }
         <div class="cert-add-row">
           <input type="text" placeholder="Nombre (opcional)" [value]="newCertName()"
             (input)="newCertName.set($any($event.target).value)">
@@ -991,6 +1050,39 @@
         </button>
       </div>
     </div>
+  </div>
+</div>
+}
+<!-- Modal: Tomar foto de perfil con la cámara -->
+@if (showCameraModal()) {
+<div class="camera-modal-backdrop" (click)="closeCamera()">
+  <div class="camera-modal-box" (click)="$event.stopPropagation()">
+    <div class="camera-modal-header">
+      <h3>Tomar foto</h3>
+      <button class="modal-close" (click)="closeCamera()">×</button>
+    </div>
+
+    @if (cameraError()) {
+      <div class="avatar-feedback error">{{ cameraError() }}</div>
+    }
+
+    @if (!capturedPhoto()) {
+      <video #cameraVideo autoplay playsinline muted class="camera-video"></video>
+      <div class="camera-modal-actions">
+        <button type="button" class="avatar-btn" (click)="closeCamera()">Cancelar</button>
+        <button type="button" class="avatar-btn primary" [disabled]="!cameraReady()" (click)="capturePhoto()">Capturar</button>
+      </div>
+    } @else {
+      <img [src]="capturedPhoto()" alt="Foto capturada" class="camera-preview-img">
+      <div class="camera-modal-actions">
+        <button type="button" class="avatar-btn" [disabled]="avatarBusy()" (click)="retakePhoto()">Repetir</button>
+        <button type="button" class="avatar-btn primary" [disabled]="avatarBusy()" (click)="confirmCapturedPhoto()">
+          {{ avatarBusy() ? 'Subiendo…' : 'Usar esta foto' }}
+        </button>
+      </div>
+    }
+
+    <canvas #cameraCanvas style="display:none"></canvas>
   </div>
 </div>
 }

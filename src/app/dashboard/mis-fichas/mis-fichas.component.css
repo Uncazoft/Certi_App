@@ -136,6 +136,7 @@
   border-radius: 999px;
   white-space: nowrap;
 }
-.mf-status-pendiente { color: #b45309; background: #fffbeb; border: 1px solid #fcd34d; }
-.mf-status-aprobada  { color: #047857; background: #ecfdf5; border: 1px solid #6ee7b7; }
+.mf-status-enviada   { color: #b45309; background: #fffbeb; border: 1px solid #fcd34d; }
+.mf-status-borrador  { color: #64748b; background: #f1f5f9; border: 1px solid #cbd5e1; }
+.mf-status-validada  { color: #047857; background: #ecfdf5; border: 1px solid #6ee7b7; }
 .mf-status-rechazada { color: #b91c1c; background: #fef2f2; border: 1px solid #fca5a5; }

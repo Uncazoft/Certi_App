@@ -19,6 +19,7 @@ export interface User {
   full_name: string;
   role: UserRole;
   phone: string | null;
+  avatar_url: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -191,6 +192,25 @@ export class AuthService {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  /** Sube (o reemplaza) la foto de perfil del usuario actual y refresca la sesión. */
+  async uploadAvatar(file: File): Promise<{ ok: boolean; avatar_url?: string; error?: string }> {
+    const token = this.getToken();
+    const me = this.currentUser();
+    if (!token || !me) return { ok: false, error: 'No hay sesión activa.' };
+
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const updated = await firstValueFrom(
+        this.api.postFormData<User>(`/users/${me.id}/avatar`, fd, token),
+      );
+      this.saveSession({ ...me, avatar_url: updated.avatar_url });
+      return { ok: true, avatar_url: updated.avatar_url ?? undefined };
+    } catch (err: unknown) {
+      return { ok: false, error: this.extractError(err) };
     }
   }
 
