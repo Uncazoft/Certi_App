@@ -472,16 +472,15 @@
 .profile-detail-close:hover { background: #fee2e2; color: #ef4444; }
 
 /* Contenido del panel */
-.profile-detail-panel > *:not(.profile-detail-header) {
+.profile-detail-panel > *:not(.profile-detail-header):not(button) {
   padding: 1.4rem;
 }
-/* Fix: el @switch no genera un wrapper, los hijos directos reciben padding */
+/* Fix: el @switch no genera un wrapper, los contenedores hijos reciben padding */
 .profile-detail-panel .profile-info-grid,
 .profile-detail-panel .change-pwd-hint,
 .profile-detail-panel .change-pwd-error,
 .profile-detail-panel .change-pwd-success,
 .profile-detail-panel .profile-pwd-grid,
-.profile-detail-panel .btn-small,
 .profile-detail-panel .section-sub,
 .profile-detail-panel .doc-upload-row,
 .profile-detail-panel .doc-list,
@@ -489,6 +488,32 @@
 .profile-detail-panel .cert-grid,
 .profile-detail-panel .empty-state { padding: 1.4rem; }
 .profile-detail-panel .change-pwd-hint { padding-bottom: 0; }
+.profile-detail-panel .change-pwd-actions { padding: 0.5rem 1.4rem 1.4rem; }
+
+/* Botones proporcionados en la página de perfil */
+.profile-detail-panel .btn-small,
+.doc-upload-row .btn-small,
+#btn-submit-change-password {
+  padding: 0.5rem 1.15rem !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  height: 38px;
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: fit-content;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: all 0.15s ease;
+}
+
+#btn-submit-change-password:hover,
+.doc-upload-row .btn-small:hover {
+  filter: brightness(1.06);
+}
 
 /* Grid de contraseñas en 3 columnas dentro del panel */
 .profile-pwd-grid {
