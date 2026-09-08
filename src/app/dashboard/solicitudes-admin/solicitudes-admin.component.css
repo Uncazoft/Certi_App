@@ -56,6 +56,25 @@
 .sa-doc-list { display: flex; flex-direction: column; gap: 0.4rem; }
 .sa-doc-item { background: #f8fafc; border-radius: 8px; padding: 0.5rem 0.85rem; font-size: 0.85rem; }
 
+.sa-doc-row {
+  display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;
+}
+.sa-doc-info { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-width: 160px; }
+.sa-doc-type { font-size: 0.85rem; font-weight: 700; color: #0f172a; }
+.sa-doc-name { font-size: 0.75rem; color: #64748b; }
+.sa-status[data-doc-status="pending"] { color: #b45309; background: #fffbeb; }
+.sa-status[data-doc-status="validated"] { color: #047857; background: #ecfdf5; }
+.sa-status[data-doc-status="rejected"] { color: #b91c1c; background: #fef2f2; }
+.sa-doc-actions { display: flex; align-items: center; gap: 0.5rem; }
+.sa-doc-btn {
+  padding: 0.4rem 0.8rem; border-radius: 8px; border: 1px solid #cbd5e1;
+  background: #fff; color: #0f172a; font-size: 0.78rem; font-weight: 700;
+  cursor: pointer; transition: background 0.15s, border-color 0.15s;
+}
+.sa-doc-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+.sa-doc-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+
 .sa-history { display: flex; flex-direction: column; gap: 0.4rem; }
 .sa-history-item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; background: #f8fafc; border-radius: 8px; padding: 0.5rem 0.85rem; font-size: 0.8rem; }
 .sa-history-action { font-weight: 600; color: #334155; }

@@ -6,6 +6,7 @@ import { SolicitudesService, Solicitud, SolicitudDetail, SolicitudReviewAction }
 import { CoursesService, Course, Group } from '../../core/services/courses.service';
 import { CertificationProcessService } from '../../core/services/certification-process.service';
 import { QualifiedEvaluator } from '../../core/services/certifications.service';
+import { DocumentsService, CandidateDocument } from '../../core/services/documents.service';
 
 type DetailTab = 'candidato' | 'estandar' | 'documentos' | 'historial' | 'revision' | 'preparacion' | 'evaluador' | 'confirmacion';
 
@@ -36,6 +37,7 @@ export class SolicitudesAdminComponent implements OnInit {
   private readonly svc = inject(SolicitudesService);
   private readonly coursesSvc = inject(CoursesService);
   private readonly processSvc = inject(CertificationProcessService);
+  private readonly docsSvc = inject(DocumentsService);
 
   readonly tabs = TABS;
 
@@ -69,6 +71,11 @@ export class SolicitudesAdminComponent implements OnInit {
   // Confirmación
   confirmBusy = signal(false);
   confirmFeedback = signal('');
+
+  // Documentos — vista de solo lectura (la revisión/aprobación real vive en
+  // Usuarios → clic en el candidato, junto con su foto de perfil).
+  participantDocuments = signal<CandidateDocument[]>([]);
+  documentsLoading = signal(false);
 
   coursesForEstandar = computed(() => {
     const s = this.selected();
@@ -112,6 +119,28 @@ export class SolicitudesAdminComponent implements OnInit {
   setTab(tab: DetailTab) {
     this.activeTab.set(tab);
     if (tab === 'evaluador' && this.selected()) this.loadQualifiedEvaluators();
+    if (tab === 'documentos' && this.selected()) this.loadParticipantDocuments();
+  }
+
+  // ─── Documentos: revisión de veracidad ─────────────────────────────────
+  async loadParticipantDocuments() {
+    const s = this.selected();
+    if (!s) return;
+    this.documentsLoading.set(true);
+    this.participantDocuments.set(await this.docsSvc.list(s.participant_id));
+    this.documentsLoading.set(false);
+  }
+
+  docTypeLabel(type: string): string { return this.docsSvc.typeLabel(type); }
+
+  docStatusLabel(status: string): string {
+    const map: Record<string, string> = { pending: 'Pendiente', validated: 'Validado', rejected: 'Rechazado' };
+    return map[status] ?? status;
+  }
+
+  async viewDocument(d: CandidateDocument) {
+    const url = await this.docsSvc.getUrl(d.id);
+    if (url) window.open(url, '_blank', 'noopener');
   }
 
   async loadQualifiedEvaluators() {

@@ -22,6 +22,8 @@ import { MiCertificacionComponent } from './mi-certificacion/mi-certificacion.co
 import { SolicitudesAdminComponent } from './solicitudes-admin/solicitudes-admin.component';
 import { EvaluadorProcesosComponent } from './evaluador-procesos/evaluador-procesos.component';
 import { ConfirmDialogService } from '../shared/confirm-dialog/confirm-dialog.service';
+import { FaceAnalysisService, FaceCheckResult } from '../core/services/face-analysis.service';
+import { UserDetailModalComponent } from './user-detail-modal/user-detail-modal.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -41,6 +43,7 @@ import { ConfirmDialogService } from '../shared/confirm-dialog/confirm-dialog.se
     MiCertificacionComponent,
     SolicitudesAdminComponent,
     EvaluadorProcesosComponent,
+    UserDetailModalComponent,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
@@ -55,10 +58,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly auditSvc = inject(AuditLogsService);
   private router = inject(Router);
   private readonly confirmSvc = inject(ConfirmDialogService);
+  private readonly faceAnalysis = inject(FaceAnalysisService);
 
   activeTab = signal('inicio');
   highlightFichaId = signal<string | null>(null);
+  /** Usuario abierto en el modal de detalle (foto + documentos), desde la tabla de Usuarios o una notificación. */
+  selectedUserForDetail = signal<User | null>(null);
   allUsers = signal<User[]>([]);
+  /** Mensaje de error si la última carga de usuarios falló (null = sin error). */
+  usersLoadError = signal<string | null>(null);
   actionSuccess = signal('');
   mobileMenuOpen = signal(false);
 
@@ -133,6 +141,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
   avatarFeedback = signal('');
   avatarFeedbackIsError = signal(false);
 
+  // Resultado del análisis automático de la foto (MediaPipe, en el propio
+  // navegador) — se muestra como checklist antes de permitir la subida.
+  faceCheckBusy = signal(false);
+  faceCheckResult = signal<FaceCheckResult | null>(null);
+
   showCameraModal = signal(false);
   cameraReady = signal(false);
   cameraError = signal('');
@@ -155,20 +168,47 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (!file.type.startsWith('image/')) {
       this.avatarFeedback.set('Selecciona un archivo de imagen (JPG, PNG o WEBP).');
       this.avatarFeedbackIsError.set(true);
+      this.faceCheckResult.set(null);
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       this.avatarFeedback.set('La imagen no debe superar 5 MB.');
       this.avatarFeedbackIsError.set(true);
+      this.faceCheckResult.set(null);
       return;
     }
-    this.avatarBusy.set(true);
+
+    // Análisis automático (en el navegador) antes de subir: evita que se
+    // cuelen fotos que claramente no son un rostro (capturas de
+    // videojuegos, memes, paisajes, etc.) o que tengan problemas obvios de
+    // encuadre. No sustituye la revisión humana — solo filtra lo evidente.
+    this.faceCheckBusy.set(true);
     this.avatarFeedback.set('');
-    const res = await this.auth.uploadAvatar(file);
+    let check: FaceCheckResult | null = null;
+    try {
+      check = await this.faceAnalysis.analyzeFile(file);
+    } catch {
+      // Si el análisis falla (p.ej. sin conexión para descargar el modelo
+      // la primera vez), no bloqueamos al usuario — dejamos que el admin
+      // revise la foto manualmente como respaldo.
+      check = null;
+    }
+    this.faceCheckBusy.set(false);
+    this.faceCheckResult.set(check);
+
+    if (check && !check.resultado.apta) {
+      this.avatarFeedback.set('La foto no pasó la verificación automática. Revisa los puntos marcados abajo.');
+      this.avatarFeedbackIsError.set(true);
+      return;
+    }
+
+    this.avatarBusy.set(true);
+    const res = await this.auth.uploadAvatar(file, check);
     this.avatarBusy.set(false);
     if (res.ok) {
-      this.avatarFeedback.set('✅ Foto de perfil actualizada.');
+      this.avatarFeedback.set('✅ Foto de perfil actualizada. Un administrador la revisará en breve.');
       this.avatarFeedbackIsError.set(false);
+      this.faceCheckResult.set(null);
       this.closeCamera();
     } else {
       this.avatarFeedback.set(res.error ?? 'No se pudo actualizar la foto.');
@@ -182,6 +222,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.capturedPhoto.set(null);
     this.capturedBlob = null;
     this.cameraReady.set(false);
+    this.faceCheckResult.set(null);
+    this.avatarFeedback.set('');
     try {
       this.cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
       queueMicrotask(() => {
@@ -203,6 +245,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.cameraReady.set(false);
     this.capturedPhoto.set(null);
     this.capturedBlob = null;
+    this.faceCheckResult.set(null);
   }
 
   capturePhoto() {
@@ -227,6 +270,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   retakePhoto() {
     this.capturedPhoto.set(null);
     this.capturedBlob = null;
+    this.faceCheckResult.set(null);
+    this.avatarFeedback.set('');
     this.openCamera();
   }
 
@@ -301,8 +346,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   // ─── Mis documentos ────────────────────────────────────────────────────────
+  /** Mensaje de error si la última carga de "mis documentos" falló (null = sin error). */
+  myDocumentsLoadError = signal<string | null>(null);
+
   async loadMyDocuments() {
-    this.myDocuments.set(await this.docsSvc.list());
+    try {
+      this.myDocuments.set(await this.docsSvc.list());
+      this.myDocumentsLoadError.set(null);
+    } catch (err: any) {
+      this.myDocuments.set([]);
+      this.myDocumentsLoadError.set(err?.message || 'No se pudo cargar tu lista de documentos.');
+    }
   }
 
   onMyDocFileSelected(e: Event) {
@@ -312,18 +366,46 @@ export class DashboardComponent implements OnInit, OnDestroy {
   async uploadMyDocument() {
     if (!this.myPendingFile) return;
     this.uploadingMyDoc.set(true);
-    const result = await this.docsSvc.uploadSelf(this.selectedMyDocType(), this.myPendingFile);
-    if (result) {
+    try {
+      await this.docsSvc.uploadSelf(this.selectedMyDocType(), this.myPendingFile);
       this.actionSuccess.set('✅ Documento subido correctamente.');
       setTimeout(() => this.actionSuccess.set(''), 3000);
       this.myPendingFile = null;
       await this.loadMyDocuments();
-    } else {
-      this.actionSuccess.set('No se pudo subir el documento (PDF/JPG/PNG, máx. 10 MB).');
-      setTimeout(() => this.actionSuccess.set(''), 4000);
+    } catch (err: any) {
+      this.actionSuccess.set(`❌ No se pudo subir el documento: ${err?.message || 'error desconocido'}`);
+      setTimeout(() => this.actionSuccess.set(''), 8000);
     }
     this.uploadingMyDoc.set(false);
   }
+
+  /**
+   * Checklist de "Mis documentos": para cada tipo (INE, CURP, etc.) dice si
+   * ya se subió algo y en qué estado. INE es obligatorio y comprobante de
+   * estudios es opcional — el resto (comprobante de domicilio, CURP,
+   * fotografía, otro) no tiene una exigencia definida todavía, así que no
+   * llevan etiqueta de "Obligatorio"/"Opcional".
+   */
+  docTypeUploadStatus(type: string): 'validated' | 'pending' | 'rejected' | 'missing' {
+    const docs = this.myDocuments().filter(d => d.type === type);
+    if (!docs.length) return 'missing';
+    if (docs.some(d => d.status === 'validated')) return 'validated';
+    if (docs.some(d => d.status === 'pending')) return 'pending';
+    return 'rejected';
+  }
+
+  docTypeUploadStatusLabel(type: string): string {
+    const map: Record<string, string> = {
+      validated: 'Validado', pending: 'Pendiente de revisión', rejected: 'Rechazado — vuelve a subirlo', missing: 'No subido',
+    };
+    return map[this.docTypeUploadStatus(type)];
+  }
+
+  /** Documentos marcados como obligatorios que el candidato aún no ha subido (o le fueron rechazados). */
+  missingRequiredDocTypes = computed(() =>
+    this.documentTypes.filter(t => t.requirement === 'required' &&
+      this.docTypeUploadStatus(t.value) !== 'validated' && this.docTypeUploadStatus(t.value) !== 'pending')
+  );
 
   docStatusLabel(status: string): string {
     const map: Record<string, string> = { pending: 'Pendiente', validated: 'Validado', rejected: 'Rechazado' };
@@ -479,8 +561,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
   closeMobileMenu() { this.mobileMenuOpen.set(false); }
 
   async loadUsers() {
-    const users = await this.auth.getAllUsers();
-    this.allUsers.set(users);
+    try {
+      const users = await this.auth.getAllUsers();
+      this.allUsers.set(users);
+      this.usersLoadError.set(null);
+    } catch (err: any) {
+      this.allUsers.set([]);
+      this.usersLoadError.set(err?.message || 'No se pudo cargar la lista de usuarios.');
+    }
   }
 
   get user() { return this.auth.currentUser(); }
@@ -701,6 +789,45 @@ export class DashboardComponent implements OnInit, OnDestroy {
   onOpenSolicitudFromNotification(fichaId: string | null) {
     this.highlightFichaId.set(fichaId);
     this.setTab('solicitudes');
+  }
+
+  /** Notificación de foto de perfil — abre el detalle de ese usuario (foto + documentos). */
+  async onOpenUsuarioFromNotification(ev: { user_id: string; full_name: string | null }) {
+    this.setTab('usuarios');
+    await this.openUserDetailById(ev.user_id);
+  }
+
+  /** Notificación de documento subido — abre el detalle de ese usuario (foto + documentos). */
+  async onOpenParticipantDocsFromNotification(ev: { participant_id: string; full_name: string | null; user_id?: string | null }) {
+    this.setTab('usuarios');
+    if (ev.user_id) await this.openUserDetailById(ev.user_id);
+  }
+
+  /** Abre el modal de detalle de un usuario, buscándolo primero en la lista ya cargada. */
+  async openUserDetailById(userId: string) {
+    if (!this.allUsers().length) await this.loadUsers();
+    let u = this.allUsers().find(x => x.id === userId) ?? null;
+    if (!u) {
+      // No estaba en la lista cargada (p.ej. quedó desactualizada) — recarga una vez más.
+      await this.loadUsers();
+      u = this.allUsers().find(x => x.id === userId) ?? null;
+    }
+    if (u) this.selectedUserForDetail.set(u);
+  }
+
+  openUserDetail(u: User) {
+    this.selectedUserForDetail.set(u);
+  }
+
+  closeUserDetail() {
+    this.selectedUserForDetail.set(null);
+  }
+
+  /** El modal de detalle validó/rechazó la foto de perfil — recarga la lista y refresca el usuario mostrado. */
+  async onUserDetailChanged() {
+    const id = this.selectedUserForDetail()?.id;
+    await this.loadUsers();
+    if (id) this.selectedUserForDetail.set(this.allUsers().find(u => u.id === id) ?? null);
   }
 
   async logout() { await this.auth.logout(); }
