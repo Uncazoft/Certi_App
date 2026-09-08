@@ -98,9 +98,25 @@ export class UsersController {
   uploadAvatar(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: Express.Multer.File,
+    @Body('face_check') faceCheck: string | undefined,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.usersService.uploadAvatar(id, file, req.user);
+    return this.usersService.uploadAvatar(id, file, req.user, faceCheck);
+  }
+
+  /**
+   * PATCH /api/users/:id/avatar-review
+   * Un admin valida o rechaza la foto de perfil de un usuario.
+   * Body: { action: 'validated' | 'rejected' }
+   */
+  @Patch(':id/avatar-review')
+  @HttpCode(HttpStatus.OK)
+  reviewAvatar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('action') action: 'validated' | 'rejected',
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.usersService.reviewAvatar(id, action, req.user);
   }
 
   /**

@@ -9,6 +9,7 @@ import {
 import * as bcrypt from 'bcrypt';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { SafeUser, DbUser } from '../auth/auth.service';
 
 const AVATAR_BUCKET = 'avatars';
@@ -26,6 +27,7 @@ export class UsersService {
   constructor(
     private readonly supabaseService: SupabaseService,
     private readonly auditLogs: AuditLogsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ─── Listar usuarios ──────────────────────────────────────────────────────
@@ -35,7 +37,7 @@ export class UsersService {
 
     const { data, error } = await this.supabaseService.admin
       .from('users')
-      .select('id, institution_name, email, full_name, role, phone, avatar_url, is_active, created_at, updated_at, ficha_registro_submitted_at')
+      .select('id, institution_name, email, full_name, role, phone, avatar_url, avatar_status, is_active, created_at, updated_at, ficha_registro_submitted_at')
       .order('created_at', { ascending: false })
       .returns<SafeUser[]>();
 
@@ -58,7 +60,7 @@ export class UsersService {
 
     const { data, error } = await this.supabaseService.admin
       .from('users')
-      .select('id, institution_name, email, full_name, role, phone, avatar_url, is_active, created_at, updated_at')
+      .select('id, institution_name, email, full_name, role, phone, avatar_url, avatar_status, is_active, created_at, updated_at')
       .eq('id', id)
       .single<SafeUser>();
 
@@ -133,7 +135,7 @@ export class UsersService {
       .from('users')
       .update({ ...body, updated_at: new Date().toISOString() })
       .eq('id', id)
-      .select('id, institution_name, email, full_name, role, phone, avatar_url, is_active, created_at, updated_at')
+      .select('id, institution_name, email, full_name, role, phone, avatar_url, avatar_status, is_active, created_at, updated_at')
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado o no se pudo actualizar.');
@@ -150,6 +152,7 @@ export class UsersService {
     id: string,
     file: Express.Multer.File | undefined,
     requester: JwtUser,
+    faceCheckRaw?: string,
   ): Promise<SafeUser> {
     const isSelf = requester.id === id;
     const isAdmin = this.isAdminRole(requester.role);
@@ -191,16 +194,94 @@ export class UsersService {
 
     const { data, error } = await this.supabaseService.admin
       .from('users')
-      .update({ avatar_url: avatarUrl, updated_at: new Date().toISOString() })
+      .update({ avatar_url: avatarUrl, avatar_status: 'pending', updated_at: new Date().toISOString() })
       .eq('id', id)
-      .select('id, institution_name, email, full_name, role, phone, avatar_url, is_active, created_at, updated_at')
+      .select('id, institution_name, email, full_name, role, phone, avatar_url, avatar_status, is_active, created_at, updated_at')
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado o no se pudo actualizar.');
 
+    // Resumen (opcional) del chequeo automático hecho en el navegador con
+    // MediaPipe — solo informativo, nunca decide nada por sí solo.
+    let faceCheckSummary: { apta?: boolean; motivo?: string } | undefined;
+    if (faceCheckRaw) {
+      try {
+        const parsed = JSON.parse(faceCheckRaw);
+        faceCheckSummary = { apta: parsed?.resultado?.apta, motivo: parsed?.resultado?.motivo };
+      } catch {
+        faceCheckSummary = undefined;
+      }
+    }
+
     await this.auditLogs.log({
       user_id: requester.id,
       action: 'USER_AVATAR_UPDATED',
+      entity: 'users',
+      entityid: id,
+      metadata: faceCheckSummary,
+    });
+
+    // Aviso al admin: el chequeo automático solo filtra lo evidente (que no
+    // sea un rostro, mal encuadrado, etc.) — la veracidad (que sea
+    // realmente la persona) siempre la confirma un humano.
+    await this.notifications.notifyAdmins({
+      type: 'AVATAR_UPLOADED',
+      title: 'Nueva foto de perfil para revisar',
+      message: `${data.full_name} actualizó su foto de perfil.${
+        faceCheckSummary?.apta === false ? ' (No pasó el chequeo automático — revisar con atención.)' : ''
+      }`,
+      payload: { user_id: id, full_name: data.full_name, face_check: faceCheckSummary ?? null },
+    });
+
+    return data;
+  }
+
+  // ─── Revisar foto de perfil (validar / rechazar) ──────────────────────────
+  //
+  // "Validar" solo confirma que un admin ya la revisó (queda en el
+  // historial). "Rechazar" además QUITA la foto (limpia avatar_url y borra
+  // el archivo del bucket) — el usuario vuelve a ver su inicial como avatar
+  // y deberá subir una nueva; así no queda una foto rechazada visible en
+  // ningún lado de la app sin tener que tocar cada sitio donde se muestra.
+
+  async reviewAvatar(
+    id: string,
+    action: 'validated' | 'rejected',
+    requester: JwtUser,
+  ): Promise<SafeUser> {
+    this.requireAdmin(requester);
+
+    const { data: target } = await this.supabaseService.admin
+      .from('users')
+      .select('role, avatar_url')
+      .eq('id', id)
+      .single<{ role: string; avatar_url: string | null }>();
+    if (!target) throw new NotFoundException('Usuario no encontrado.');
+    this.assertCanActOnTarget(target.role, requester);
+
+    const patch: Record<string, unknown> = { avatar_status: action, updated_at: new Date().toISOString() };
+    if (action === 'rejected') {
+      patch['avatar_url'] = null;
+      if (target.avatar_url) {
+        // Best-effort: si falla el borrado del archivo no bloqueamos el
+        // rechazo (el usuario ya no lo ve de todos modos, vía avatar_url).
+        const marker = target.avatar_url.split('?')[0];
+        const path = marker.split(`/${AVATAR_BUCKET}/`)[1];
+        if (path) await this.supabaseService.admin.storage.from(AVATAR_BUCKET).remove([path]);
+      }
+    }
+
+    const { data, error } = await this.supabaseService.admin
+      .from('users')
+      .update(patch)
+      .eq('id', id)
+      .select('id, institution_name, email, full_name, role, phone, avatar_url, avatar_status, is_active, created_at, updated_at')
+      .single<SafeUser>();
+    if (error || !data) throw new NotFoundException('Usuario no encontrado o no se pudo actualizar.');
+
+    await this.auditLogs.log({
+      user_id: requester.id,
+      action: action === 'validated' ? 'USER_AVATAR_VALIDATED' : 'USER_AVATAR_REJECTED',
       entity: 'users',
       entityid: id,
     });
@@ -226,7 +307,7 @@ export class UsersService {
       .from('users')
       .update({ is_active: !current.is_active, updated_at: new Date().toISOString() })
       .eq('id', id)
-      .select('id, institution_name, email, full_name, role, phone, avatar_url, is_active, created_at, updated_at')
+      .select('id, institution_name, email, full_name, role, phone, avatar_url, avatar_status, is_active, created_at, updated_at')
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Error al actualizar usuario.');
@@ -274,7 +355,7 @@ export class UsersService {
       .from('users')
       .update({ role, updated_at: new Date().toISOString() })
       .eq('id', id)
-      .select('id, institution_name, email, full_name, role, phone, avatar_url, is_active, created_at, updated_at')
+      .select('id, institution_name, email, full_name, role, phone, avatar_url, avatar_status, is_active, created_at, updated_at')
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado.');

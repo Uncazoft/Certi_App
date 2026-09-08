@@ -9,6 +9,8 @@
     <p class="sa-sub">Revisa, aprueba y prepara las solicitudes de certificación de los candidatos.</p>
   </div>
 
+
+
   <div class="sa-filters">
     @for (f of [
       { id: '', label: 'Todas' }, { id: 'pendiente', label: 'Pendiente' }, { id: 'en_revision', label: 'En revisión' },
@@ -86,14 +88,29 @@
     }
 
     @if (activeTab() === 'documentos') {
-      @if (selected()!.documentos.length) {
+      <p class="sa-muted" style="margin-bottom:0.75rem">
+        Vista de solo lectura. Para validar, rechazar o ver la foto de perfil de este candidato, ve a
+        <strong>Usuarios</strong> y haz clic en su nombre.
+      </p>
+      @if (documentsLoading()) {
+      <p class="sa-muted">Cargando documentos…</p>
+      } @else if (!participantDocuments().length) {
+      <p class="sa-muted">Este candidato aún no ha subido documentos.</p>
+      } @else {
       <div class="sa-doc-list">
-        @for (d of selected()!.documentos; track $index) {
-        <div class="sa-doc-item">{{ d['file_name'] ?? d['document_type_id'] ?? 'Documento' }}</div>
+        @for (d of participantDocuments(); track d.id) {
+        <div class="sa-doc-item sa-doc-row">
+          <div class="sa-doc-info">
+            <span class="sa-doc-type">{{ docTypeLabel(d.type) }}</span>
+            <span class="sa-doc-name">{{ d.file_name }}</span>
+          </div>
+          <span class="sa-status" [attr.data-doc-status]="d.status">{{ docStatusLabel(d.status) }}</span>
+          <div class="sa-doc-actions">
+            <button type="button" class="sa-doc-btn" (click)="viewDocument(d)">Ver documento</button>
+          </div>
+        </div>
         }
       </div>
-      } @else {
-      <p class="sa-muted">Sin documentos registrados.</p>
       }
     }
 
