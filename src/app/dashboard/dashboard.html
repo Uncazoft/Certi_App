@@ -572,10 +572,12 @@
             </div>
           </div>
         </div>
-        <button class="btn-small primary" id="btn-submit-change-password" style="margin-top:0.5rem"
-          [disabled]="changePwdLoading()" (click)="submitChangePassword()">
-          {{ changePwdLoading() ? 'Guardando…' : 'Actualizar contraseña' }}
-        </button>
+        <div class="change-pwd-actions">
+          <button class="btn-small primary" id="btn-submit-change-password"
+            [disabled]="changePwdLoading()" (click)="submitChangePassword()">
+            {{ changePwdLoading() ? 'Guardando…' : 'Actualizar contraseña' }}
+          </button>
+        </div>
         }
 
         @case ('cursos-disponibles') {
