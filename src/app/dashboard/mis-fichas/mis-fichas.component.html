@@ -57,7 +57,7 @@
 
   @if (view() === 'form' && chosenEstandar()) {
     <button class="mf-back-btn mf-back-form" (click)="backToList()">← Cambiar estándar</button>
-    <app-ficha-registro-page [estandar]="chosenEstandar()!" (saved)="onFichaSaved()"></app-ficha-registro-page>
+    <app-ficha-registro-page [estandar]="chosenEstandar()!" [datosPrevios]="datosPrevios()" (saved)="onFichaSaved()"></app-ficha-registro-page>
   }
 
 </div>
