@@ -126,5 +126,17 @@ export class MisFichasComponent implements OnInit {
       this.downloadingId.set(null);
     }
   }
+
+  fichaStatusLabel(status: string): string {
+    if (status === 'pendiente') return 'Ficha en revisión';
+    if (status === 'aprobada') return 'Ficha aprobada';
+    return 'Ficha observada';
+  }
+
+  fichaPillLabel(status: string): string {
+    if (status === 'pendiente') return 'En Revisión';
+    if (status === 'aprobada') return 'Aprobada';
+    return 'Observada';
+  }
 }
 

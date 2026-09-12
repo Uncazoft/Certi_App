@@ -93,9 +93,7 @@
                 @if (fichasByEstandarId().get(e.id); as ficha) {
                   <div class="ec-ficha-indicator" [class]="'status-' + ficha.status">
                     <span class="status-dot"></span>
-                    <span class="status-text">
-                      Ficha {{ ficha.status === 'pendiente' ? 'en revisión' : ficha.status === 'aprobada' ? 'aprobada' : 'observada' }}
-                    </span>
+                    <span class="status-text">{{ fichaStatusLabel(ficha.status) }}</span>
                   </div>
                   <button
                     type="button"
@@ -159,7 +157,7 @@
               <div class="mf-row-right">
                 <span class="mf-status-pill" [class]="'mf-status-' + f.status">
                   <span class="status-dot"></span>
-                  {{ f.status === 'pendiente' ? 'En Revisión' : f.status === 'aprobada' ? 'Aprobada' : 'Observada' }}
+                  {{ fichaPillLabel(f.status) }}
                 </span>
                 <button
                   type="button"
