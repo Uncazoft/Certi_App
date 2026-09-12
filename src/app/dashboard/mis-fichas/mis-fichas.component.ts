@@ -5,7 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { FichaRegistroService, FichaRegistro } from '../../core/services/ficha-registro.service';
 import { PdfService } from '../../core/services/pdf.service';
 import { PdfPreviewDialogService } from '../../shared/pdf-preview-dialog/pdf-preview-dialog.service';
-import { Estandar } from '../../core/services/estandares.service';
+import { EstandaresService, Estandar } from '../../core/services/estandares.service';
 import { EstandarPickerComponent } from '../../shared/estandar-picker/estandar-picker.component';
 import { FichaRegistroPageComponent } from '../ficha-registro-page/ficha-registro-page.component';
 
