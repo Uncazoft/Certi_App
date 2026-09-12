@@ -57,7 +57,9 @@
         <span class="dash-role-badge" [class]="role ?? ''">{{ getRoleLabel(role ?? '') }}</span>
       </div>
       @if (role === 'ADMIN') {
-      <app-notifications-bell (openSolicitudes)="onOpenSolicitudFromNotification($event)"></app-notifications-bell>
+      <app-notifications-bell (openSolicitudes)="onOpenSolicitudFromNotification($event)"
+        (openUsuario)="onOpenUsuarioFromNotification($event)"
+        (openParticipantDocs)="onOpenParticipantDocsFromNotification($event)"></app-notifications-bell>
       }
     </div>
 
@@ -393,9 +395,9 @@
             @switch (activeProfileCard()) {
             @case ('datos') { Datos personales }
             @case ('contrasena') { Contraseña }
+            @case ('documentos') { 📄 Mis Documentos }
             @case ('cursos-disponibles') { 📚 Cursos disponibles }
             @case ('mis-cursos') { 📝 Mis Cursos y Formularios }
-            @case ('documentos') { 📄 Mis Documentos }
             @case ('certificados') { 🏅 Mis Certificados }
             }
           </span>
@@ -413,6 +415,16 @@
 
         @case ('datos') {
         <div class="avatar-upload-block">
+          <div class="avatar-example-hint">
+            <img src="/avatar-example.png" alt="Ejemplo de foto de perfil válida" class="avatar-example-img">
+            <div class="avatar-example-text">
+              <strong>Así debe verse tu foto</strong>
+              <p>Rostro completo, de frente y centrado, con buena iluminación y fondo claro. Evita lentes oscuros,
+                gorras, filtros o que alguien más aparezca en la foto — nuestro sistema la revisa automáticamente
+                antes de subirla.</p>
+            </div>
+          </div>
+
           <div class="avatar-upload-preview">
             @if (user?.avatar_url) {
               <img [src]="user!.avatar_url" alt="Foto de perfil" class="avatar-img">
@@ -423,14 +435,32 @@
           <div class="avatar-upload-actions">
             <input #avatarFileInput type="file" accept="image/*" style="display:none"
               (change)="onAvatarFileSelected($event)">
-            <button type="button" class="avatar-btn" [disabled]="avatarBusy()" (click)="avatarFileInput.click()">
+            <button type="button" class="avatar-btn" [disabled]="avatarBusy() || faceCheckBusy()" (click)="avatarFileInput.click()">
               Subir desde archivo
             </button>
-            <button type="button" class="avatar-btn" [disabled]="avatarBusy()" (click)="openCamera()">
+            <button type="button" class="avatar-btn" [disabled]="avatarBusy() || faceCheckBusy()" (click)="openCamera()">
               Usar cámara
             </button>
-            @if (avatarBusy()) { <span class="avatar-upload-spinner"></span> }
+            @if (avatarBusy() || faceCheckBusy()) { <span class="avatar-upload-spinner"></span> }
           </div>
+          @if (faceCheckBusy()) {
+          <div class="face-check-block busy">Analizando la foto…</div>
+          }
+          @if (faceCheckResult(); as check) {
+          <div class="face-check-block" [class.apta]="check.resultado.apta" [class.no-apta]="!check.resultado.apta">
+            <p class="face-check-motivo">{{ check.resultado.apta ? '✅' : '⚠️' }} {{ check.resultado.motivo }}</p>
+            @if (check.rostro.cantidad === 1) {
+            <ul class="face-check-list">
+              @for (m of [check.metrics.pose, check.metrics.tamano, check.metrics.posicion, check.metrics.oclusion, check.metrics.visibilidad]; track m.label) {
+              <li [class.ok]="m.ok" [class.fail]="!m.ok">
+                <span class="face-check-icon">{{ m.ok ? '✓' : '✗' }}</span>
+                <span><strong>{{ m.label }}</strong><small>{{ m.detail }}</small></span>
+              </li>
+              }
+            </ul>
+            }
+          </div>
+          }
           @if (avatarFeedback()) {
           <div class="avatar-feedback" [class.error]="avatarFeedbackIsError()">{{ avatarFeedback() }}</div>
           }
@@ -542,10 +572,12 @@
             </div>
           </div>
         </div>
-        <button class="btn-small primary" id="btn-submit-change-password" style="margin-top:0.5rem"
-          [disabled]="changePwdLoading()" (click)="submitChangePassword()">
-          {{ changePwdLoading() ? 'Guardando…' : 'Actualizar contraseña' }}
-        </button>
+        <div class="change-pwd-actions">
+          <button class="btn-small primary" id="btn-submit-change-password"
+            [disabled]="changePwdLoading()" (click)="submitChangePassword()">
+            {{ changePwdLoading() ? 'Guardando…' : 'Actualizar contraseña' }}
+          </button>
+        </div>
         }
 
         @case ('cursos-disponibles') {
@@ -608,6 +640,31 @@
         @case ('documentos') {
         <p class="section-sub" style="margin-bottom:1rem">Sube tus documentos (identificación, comprobante de domicilio,
           etc.) para que el equipo los valide</p>
+
+        @if (myDocumentsLoadError()) {
+        <div class="doc-warning">
+          <strong>No se pudo cargar tu lista de documentos.</strong> {{ myDocumentsLoadError() }}
+          <button type="button" class="btn-small" (click)="loadMyDocuments()" style="margin-left:auto">Reintentar</button>
+        </div>
+        }
+
+        @if (missingRequiredDocTypes().length) {
+        <div class="doc-warning">
+          ⚠️ Te falta subir: {{ missingRequiredDocTypes().map(t => t.label).join(', ') }} (obligatorio).
+        </div>
+        }
+
+        <div class="doc-checklist">
+          @for (t of documentTypes; track t.value) {
+          <div class="doc-checklist-row">
+            <span class="doc-checklist-label">{{ t.label }}</span>
+            @if (t.requirement === 'required') { <span class="doc-req-badge required">Obligatorio</span> }
+            @else if (t.requirement === 'optional') { <span class="doc-req-badge optional">Opcional</span> }
+            <span class="doc-status-chip" [class]="docTypeUploadStatus(t.value)">{{ docTypeUploadStatusLabel(t.value) }}</span>
+          </div>
+          }
+        </div>
+
         <div class="doc-upload-row">
           <select [value]="selectedMyDocType()" (change)="selectedMyDocType.set($any($event.target).value)">
             @for (t of documentTypes; track t.value) {
@@ -680,6 +737,14 @@
         Todos los usuarios de la plataforma en un solo lugar. Filtra por rol o busca por nombre/correo.
       </p>
 
+      @if (usersLoadError()) {
+      <div class="users-load-error">
+        <strong>No se pudo cargar la lista de usuarios.</strong>
+        <span>{{ usersLoadError() }}</span>
+        <button type="button" class="btn-small" (click)="loadUsers()">Reintentar</button>
+      </div>
+      }
+
       <div class="users-toolbar">
         <div class="users-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -713,10 +778,16 @@
             @for (u of filteredUsers(); track u.id) {
             <tr>
               <td>
-                <div style="display:flex;align-items:center;gap:8px">
-                  <div class="mini-avatar">{{ u.full_name.charAt(0).toUpperCase() }}</div>
+                <button type="button" class="user-row-name-btn" (click)="openUserDetail(u)" title="Ver detalle, foto y documentos">
+                  <div class="mini-avatar">
+                    @if (u.avatar_url) {
+                    <img [src]="u.avatar_url" alt="" class="mini-avatar-img">
+                    } @else {
+                    {{ u.full_name.charAt(0).toUpperCase() }}
+                    }
+                  </div>
                   {{ u.full_name }}
-                </div>
+                </button>
               </td>
               <td>{{ u.email }}</td>
               <td>
@@ -782,7 +853,13 @@
             </tr>
             } @empty {
             <tr>
-              <td colspan="7" class="empty-row">No hay usuarios que coincidan con la búsqueda/filtro.</td>
+              <td colspan="7" class="empty-row">
+                @if (usersLoadError()) {
+                No se pudieron cargar los usuarios — revisa el mensaje de arriba.
+                } @else {
+                No hay usuarios que coincidan con la búsqueda/filtro.
+                }
+              </td>
             </tr>
             }
           </tbody>
@@ -1074,10 +1151,33 @@
       </div>
     } @else {
       <img [src]="capturedPhoto()" alt="Foto capturada" class="camera-preview-img">
+
+      @if (faceCheckBusy()) {
+      <div class="face-check-block busy">Analizando la foto…</div>
+      }
+      @if (faceCheckResult(); as check) {
+      <div class="face-check-block" [class.apta]="check.resultado.apta" [class.no-apta]="!check.resultado.apta">
+        <p class="face-check-motivo">{{ check.resultado.apta ? '✅' : '⚠️' }} {{ check.resultado.motivo }}</p>
+        @if (check.rostro.cantidad === 1) {
+        <ul class="face-check-list">
+          @for (m of [check.metrics.pose, check.metrics.tamano, check.metrics.posicion, check.metrics.oclusion, check.metrics.visibilidad]; track m.label) {
+          <li [class.ok]="m.ok" [class.fail]="!m.ok">
+            <span class="face-check-icon">{{ m.ok ? '✓' : '✗' }}</span>
+            <span><strong>{{ m.label }}</strong><small>{{ m.detail }}</small></span>
+          </li>
+          }
+        </ul>
+        }
+      </div>
+      }
+      @if (avatarFeedback()) {
+      <div class="avatar-feedback" [class.error]="avatarFeedbackIsError()">{{ avatarFeedback() }}</div>
+      }
+
       <div class="camera-modal-actions">
-        <button type="button" class="avatar-btn" [disabled]="avatarBusy()" (click)="retakePhoto()">Repetir</button>
-        <button type="button" class="avatar-btn primary" [disabled]="avatarBusy()" (click)="confirmCapturedPhoto()">
-          {{ avatarBusy() ? 'Subiendo…' : 'Usar esta foto' }}
+        <button type="button" class="avatar-btn" [disabled]="avatarBusy() || faceCheckBusy()" (click)="retakePhoto()">Repetir</button>
+        <button type="button" class="avatar-btn primary" [disabled]="avatarBusy() || faceCheckBusy()" (click)="confirmCapturedPhoto()">
+          {{ faceCheckBusy() ? 'Analizando…' : (avatarBusy() ? 'Subiendo…' : 'Usar esta foto') }}
         </button>
       </div>
     }
@@ -1085,4 +1185,9 @@
     <canvas #cameraCanvas style="display:none"></canvas>
   </div>
 </div>
+}
+
+<!-- Modal: detalle de usuario (foto de perfil + documentos) -->
+@if (selectedUserForDetail(); as detailUser) {
+<app-user-detail-modal [user]="detailUser" (closed)="closeUserDetail()" (changed)="onUserDetailChanged()"></app-user-detail-modal>
 }

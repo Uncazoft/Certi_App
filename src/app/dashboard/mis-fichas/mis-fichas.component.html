@@ -1,63 +1,206 @@
 <div class="mf-wrap">
 
-  @if (view() === 'list') {
+  <!-- ── VISTA CATÁLOGO DE ESTÁNDARES Y MIS FICHAS ── -->
+  @if (viewMode() === 'catalog') {
     <div class="mf-header">
-      <div>
-        <h2 class="mf-title">Mis Fichas de Registro</h2>
-        <p class="mf-sub">Llena una ficha por cada estándar de competencia que quieras certificar.</p>
+      <div class="mf-header-texts">
+        <h2 class="mf-title">Ficha de Registro</h2>
+        <p class="mf-sub">Selecciona el estándar de competencia en el que deseas certificarte para completar tu registro oficial CONOCER.</p>
       </div>
-      <button class="mf-new-btn" (click)="openNueva()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Nueva ficha
-      </button>
+
+      <!-- Selector de pestañas: Estándares disponibles vs Mis Fichas enviadas -->
+      <div class="mf-nav-tabs">
+        <button
+          type="button"
+          class="mf-tab-btn"
+          [class.active]="activeTab() === 'estandares'"
+          (click)="activeTab.set('estandares')"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          Estándares de Competencia
+          <span class="mf-counter-pill">{{ estandares().length }}</span>
+        </button>
+        <button
+          type="button"
+          class="mf-tab-btn"
+          [class.active]="activeTab() === 'mis-fichas'"
+          (click)="activeTab.set('mis-fichas')"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Mis Fichas Enviadas
+          @if (fichas().length > 0) {
+            <span class="mf-counter-pill active-pill">{{ fichas().length }}</span>
+          }
+        </button>
+      </div>
     </div>
 
-    @if (loading()) {
-      <div class="mf-empty">Cargando…</div>
-    } @else if (fichas().length === 0) {
-      <div class="mf-empty">
-        <div class="mf-empty-icon">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <!-- ── PESTAÑA 1: CATÁLOGO DE CARTAS DE ESTÁNDARES ── -->
+    @if (activeTab() === 'estandares') {
+      <div class="mf-toolbar">
+        <div class="mf-search-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="text"
+            class="mf-search-input"
+            placeholder="Buscar por código (ej. EC0076) o nombre del estándar..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+          @if (searchQuery()) {
+            <button class="mf-clear-search" (click)="searchQuery.set('')" title="Limpiar búsqueda">✕</button>
+          }
         </div>
-        <h3>Aún no tienes fichas de registro</h3>
-        <p>Elige el estándar de competencia que te interesa certificar y llena tu primera ficha.</p>
-        <button class="mf-new-btn" (click)="openNueva()">Llenar mi primera ficha</button>
       </div>
-    } @else {
-      <div class="mf-list">
-        @for (f of fichas(); track f.id) {
-          <div class="mf-card">
-            <div class="mf-card-body">
-              <span class="mf-card-codigo">{{ f.estandar_codigo }}</span>
-              <span class="mf-card-nombre">{{ f.estandar_nombre }}</span>
-              <span class="mf-card-date">Enviada el {{ f.submitted_at | date:'dd/MM/yyyy' }}</span>
-            </div>
-            <span class="mf-status" [class]="'mf-status-' + f.status">
-              {{ f.status === 'enviada' ? 'Enviada' : f.status === 'validada' ? 'Validada' : f.status === 'borrador' ? 'Borrador' : 'Rechazada' }}
-            </span>
-            <button class="mf-card-btn" [disabled]="downloadingId() === f.id" (click)="verPdf(f)">
-              {{ downloadingId() === f.id ? 'Generando…' : 'Ver / Descargar PDF' }}
-            </button>
+
+      @if (loading()) {
+        <div class="mf-loading-state">
+          <div class="mf-spinner"></div>
+          <span>Cargando estándares de competencia...</span>
+        </div>
+      } @else if (filteredEstandares().length === 0) {
+        <div class="mf-empty">
+          <div class="mf-empty-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </div>
-        }
-      </div>
+          <h3>No se encontraron estándares</h3>
+          <p>No hay estándares registrados que coincidan con "{{ searchQuery() }}".</p>
+          @if (searchQuery()) {
+            <button class="mf-action-btn" (click)="searchQuery.set('')">Ver todos los estándares</button>
+          }
+        </div>
+      } @else {
+        <!-- Grid de Cartas de Estándares de Competencia -->
+        <div class="ec-grid">
+          @for (e of filteredEstandares(); track e.id) {
+            <article class="ec-card" (click)="onSelectEstandar(e)" tabindex="0" (keydown.enter)="onSelectEstandar(e)">
+              <div class="ec-card-top">
+                <div class="ec-badge-code">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  <span>{{ e.codigo }}</span>
+                </div>
+                @if (e.categoria) {
+                  <span class="ec-badge-cat">{{ e.categoria }}</span>
+                }
+              </div>
+
+              <h3 class="ec-card-title">{{ e.nombre }}</h3>
+
+              <!-- Estado de registro del candidato para este estándar -->
+              <div class="ec-card-status">
+                @if (fichasByEstandarId().get(e.id); as ficha) {
+                  <div class="ec-ficha-indicator" [class]="'status-' + ficha.status">
+                    <span class="status-dot"></span>
+                    <span class="status-text">
+                      Ficha {{ ficha.status === 'pendiente' ? 'en revisión' : ficha.status === 'aprobada' ? 'aprobada' : 'observada' }}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    class="ec-btn-pdf"
+                    (click)="verPdf(ficha, $event)"
+                    [disabled]="downloadingId() === ficha.id"
+                    title="Descargar PDF de mi ficha"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                    {{ downloadingId() === ficha.id ? 'Cargando…' : 'PDF' }}
+                  </button>
+                } @else {
+                  <span class="ec-ready-hint">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    Disponible para registro
+                  </span>
+                }
+              </div>
+
+              <!-- Botón / footer de la carta -->
+              <div class="ec-card-action">
+                <span class="ec-action-text">
+                  {{ fichasByEstandarId().has(e.id) ? 'Llenar nueva ficha' : 'Llenar Ficha de Registro' }}
+                </span>
+                <span class="ec-action-icon">→</span>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    }
+
+    <!-- ── PESTAÑA 2: HISTORIAL DE FICHAS ENVIADAS ── -->
+    @if (activeTab() === 'mis-fichas') {
+      @if (loading()) {
+        <div class="mf-loading-state">
+          <div class="mf-spinner"></div>
+          <span>Cargando tus fichas...</span>
+        </div>
+      } @else if (fichas().length === 0) {
+        <div class="mf-empty">
+          <div class="mf-empty-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <h3>Aún no tienes fichas de registro enviadas</h3>
+          <p>Explora el catálogo de estándares de competencia y selecciona uno para completar tu primera ficha.</p>
+          <button class="mf-action-btn" (click)="activeTab.set('estandares')">Explorar Estándares</button>
+        </div>
+      } @else {
+        <div class="mf-fichas-list">
+          @for (f of fichas(); track f.id) {
+            <div class="mf-ficha-row">
+              <div class="mf-row-left">
+                <span class="mf-row-code">{{ f.estandar_codigo }}</span>
+                <div class="mf-row-info">
+                  <h4 class="mf-row-name">{{ f.estandar_nombre }}</h4>
+                  <span class="mf-row-date">Enviada el {{ f.submitted_at | date:'dd/MM/yyyy · HH:mm' }} hrs</span>
+                </div>
+              </div>
+
+              <div class="mf-row-right">
+                <span class="mf-status-pill" [class]="'mf-status-' + f.status">
+                  <span class="status-dot"></span>
+                  {{ f.status === 'pendiente' ? 'En Revisión' : f.status === 'aprobada' ? 'Aprobada' : 'Observada' }}
+                </span>
+                <button
+                  type="button"
+                  class="mf-btn-download"
+                  [disabled]="downloadingId() === f.id"
+                  (click)="verPdf(f)"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  {{ downloadingId() === f.id ? 'Descargando…' : 'Ver PDF Oficial' }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
     }
   }
 
-  @if (view() === 'pick-estandar') {
-    <div class="mf-header">
-      <div>
-        <h2 class="mf-title">Elige el estándar de competencia</h2>
-        <p class="mf-sub">Busca el estándar para el que quieres certificarte. Se incluirá en tu ficha de registro.</p>
-      </div>
-      <button class="mf-back-btn" (click)="backToList()">← Volver</button>
-    </div>
-    <app-estandar-picker (selected)="onEstandarSelected($event)"></app-estandar-picker>
-  }
+  <!-- ── VISTA FORMULARIO: PÁGINA DE REGISTRO DEL ESTÁNDAR SELECCIONADO ── -->
+  @if (viewMode() === 'form' && chosenEstandar()) {
+    <div class="mf-form-container">
+      <div class="mf-form-top-bar">
+        <button type="button" class="mf-back-catalog-btn" (click)="backToCatalog()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          Volver a Estándares de Competencia
+        </button>
 
-  @if (view() === 'form' && chosenEstandar()) {
-    <button class="mf-back-btn mf-back-form" (click)="backToList()">← Cambiar estándar</button>
-    <app-ficha-registro-page [estandar]="chosenEstandar()!" [datosPrevios]="datosPrevios()" (saved)="onFichaSaved()"></app-ficha-registro-page>
+        <div class="mf-active-estandar-pill">
+          <span class="pill-prefix">Estándar seleccionado:</span>
+          <span class="pill-code">{{ chosenEstandar()?.codigo }}</span>
+          <span class="pill-name">{{ chosenEstandar()?.nombre }}</span>
+        </div>
+      </div>
+
+      <!-- Componente completo de la Ficha de Registro para el estándar elegido -->
+      <app-ficha-registro-page
+        [estandar]="chosenEstandar()!"
+        (saved)="onFichaSaved()"
+      ></app-ficha-registro-page>
+    </div>
   }
 
 </div>
+

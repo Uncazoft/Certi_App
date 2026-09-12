@@ -1,5 +1,6 @@
 import { Component, inject, signal, computed, OnInit, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { FichaRegistroService, FichaRegistro } from '../../core/services/ficha-registro.service';
 import { PdfService } from '../../core/services/pdf.service';
@@ -8,34 +9,56 @@ import { Estandar } from '../../core/services/estandares.service';
 import { EstandarPickerComponent } from '../../shared/estandar-picker/estandar-picker.component';
 import { FichaRegistroPageComponent } from '../ficha-registro-page/ficha-registro-page.component';
 
-type View = 'list' | 'pick-estandar' | 'form';
+type TabView = 'estandares' | 'mis-fichas';
 
-/**
- * "Mis Fichas" — reemplaza la antigua ficha de registro única de la cuenta.
- * El candidato puede tener varias fichas, una por cada estándar/certificación
- * que quiera tramitar: elige el estándar (buscador) y luego llena la ficha.
- */
 @Component({
   selector: 'app-mis-fichas',
   standalone: true,
-  imports: [CommonModule, EstandarPickerComponent, FichaRegistroPageComponent],
+  imports: [CommonModule, FormsModule, FichaRegistroPageComponent],
   templateUrl: './mis-fichas.component.html',
   styleUrl: './mis-fichas.component.css',
 })
 export class MisFichasComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly fichaSvc = inject(FichaRegistroService);
+  private readonly estandaresSvc = inject(EstandaresService);
   private readonly pdfSvc = inject(PdfService);
   private readonly pdfPreview = inject(PdfPreviewDialogService);
 
-  /** Emite cuando se guarda una ficha nueva exitosamente (para que el dashboard pueda refrescar/avisar). */
+  /** Emite cuando se guarda una ficha nueva exitosamente */
   fichaGuardada = output<void>();
 
-  view = signal<View>('list');
+  // 'catalog' muestra las cartas de estándares y mis fichas; 'form' abre la Ficha de Registro del estándar seleccionado
+  viewMode = signal<'catalog' | 'form'>('catalog');
+  activeTab = signal<TabView>('estandares');
+
   loading = signal(true);
+  estandares = signal<Estandar[]>([]);
   fichas = signal<FichaRegistro[]>([]);
   chosenEstandar = signal<Estandar | null>(null);
   downloadingId = signal<string | null>(null);
+  searchQuery = signal<string>('');
+
+  // Filtrado reactivo de estándares de competencia
+  filteredEstandares = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const list = this.estandares();
+    if (!q) return list;
+    return list.filter(e =>
+      e.codigo.toLowerCase().includes(q) ||
+      e.nombre.toLowerCase().includes(q) ||
+      (e.categoria && e.categoria.toLowerCase().includes(q))
+    );
+  });
+
+  // Mapa rápido de fichas del usuario por estandar_id
+  fichasByEstandarId = computed(() => {
+    const map = new Map<string, FichaRegistro>();
+    for (const f of this.fichas()) {
+      map.set(f.estandar_id, f);
+    }
+    return map;
+  });
 
   /**
    * Datos de la ficha más reciente del candidato (si ya tiene alguna), para
@@ -51,38 +74,42 @@ export class MisFichasComponent implements OnInit {
   });
 
   async ngOnInit() {
-    await this.loadFichas();
+    await this.loadData();
   }
 
-  async loadFichas() {
+  async loadData() {
     this.loading.set(true);
-    this.fichas.set(await this.fichaSvc.listMine());
-    this.loading.set(false);
+    try {
+      const [estList, fichasList] = await Promise.all([
+        this.estandaresSvc.list(),
+        this.fichaSvc.listMine()
+      ]);
+      this.estandares.set(estList);
+      this.fichas.set(fichasList);
+    } catch (err) {
+      console.error('Error cargando estándares o fichas:', err);
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  openNueva() {
-    this.chosenEstandar.set(null);
-    this.view.set('pick-estandar');
-  }
-
-  onEstandarSelected(e: Estandar) {
+  onSelectEstandar(e: Estandar) {
     this.chosenEstandar.set(e);
-    this.view.set('form');
+    this.viewMode.set('form');
   }
 
-  backToList() {
-    this.view.set('list');
+  backToCatalog() {
+    this.viewMode.set('catalog');
     this.chosenEstandar.set(null);
   }
 
   async onFichaSaved() {
-    this.view.set('list');
-    this.chosenEstandar.set(null);
-    await this.loadFichas();
+    await this.loadData();
     this.fichaGuardada.emit();
   }
 
-  async verPdf(f: FichaRegistro) {
+  async verPdf(f: FichaRegistro, event?: Event) {
+    if (event) event.stopPropagation();
     const token = this.auth.getToken();
     if (!token) return;
     this.downloadingId.set(f.id);
@@ -94,9 +121,10 @@ export class MisFichasComponent implements OnInit {
         fileName: `ficha-registro_${f.estandar_codigo.replace(/\s+/g, '-').toLowerCase()}`,
       });
     } catch {
-      // silencioso: el usuario puede reintentar
+      // reintento disponible
     } finally {
       this.downloadingId.set(null);
     }
   }
 }
+
