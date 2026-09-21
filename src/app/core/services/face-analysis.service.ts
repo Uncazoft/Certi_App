@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { FaceDetector, FilesetResolver, Detection } from '@mediapipe/tasks-vision';
 
 // Versión fijada al mismo release instalado en package.json — evita
@@ -48,9 +49,13 @@ export interface FaceCheckResult {
  */
 @Injectable({ providedIn: 'root' })
 export class FaceAnalysisService {
+  private readonly platformId = inject(PLATFORM_ID);
   private detectorPromise: Promise<FaceDetector> | null = null;
 
   private async getDetector(): Promise<FaceDetector> {
+    if (!isPlatformBrowser(this.platformId)) {
+      return Promise.reject(new Error('FaceDetector no disponible en el servidor (SSR).'));
+    }
     if (!this.detectorPromise) {
       this.detectorPromise = (async () => {
         const fileset = await FilesetResolver.forVisionTasks(WASM_BASE_URL);
