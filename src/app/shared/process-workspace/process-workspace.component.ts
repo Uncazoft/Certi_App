@@ -6,7 +6,6 @@ import { CertificationProcessService, CertificationProcessDetail, ProcessStage }
 import { StagesService, Readiness, ReactivoRow, DiagnosticQuestion, DiagnosticQuestionType, DiagnosticAnswer } from '../../core/services/stages.service';
 import { EvidencesService, Evidence } from '../../core/services/evidences.service';
 import { CertificatesService, CertificateRequest } from '../../core/services/certificates.service';
-import { DiagnosticQuestionsService, DiagnosticQuestionOption } from '../../core/services/diagnostic-questions.service';
 import { PdfService } from '../../core/services/pdf.service';
 import { PdfPreviewDialogService } from '../pdf-preview-dialog/pdf-preview-dialog.service';
 import { SignaturePadComponent } from '../signature-pad/signature-pad.component';
@@ -46,7 +45,6 @@ export class ProcessWorkspaceComponent implements OnInit {
   private readonly stagesSvc = inject(StagesService);
   private readonly evidencesSvc = inject(EvidencesService);
   private readonly certificatesSvc = inject(CertificatesService);
-  private readonly diagnosticQuestionsSvc = inject(DiagnosticQuestionsService);
   private readonly pdfSvc = inject(PdfService);
   private readonly pdfPreview = inject(PdfPreviewDialogService);
 
@@ -79,17 +77,6 @@ export class ProcessWorkspaceComponent implements OnInit {
   diagPhotoUrl = signal<string | null>(null);
   diagPhotoFile: File | null = null;
   diagUploadingPhoto = signal(false);
-
-  // Diagnóstico — banco de preguntas del estándar (lo arma el evaluador)
-  diagBankOpen = signal(false);
-  diagBank = signal<DiagnosticQuestion[]>([]);
-  diagBankLoading = signal(false);
-  newQType = signal<DiagnosticQuestionType>('opcion_multiple');
-  newQPrompt = signal('');
-  newQPoints = signal('1');
-  newQOptions = signal<DiagOptionDraft[]>([]);
-  newQCorrectId = signal('');
-  savingQuestion = signal(false);
 
   commitment = signal<Record<string, unknown> | null>(null);
   plan = signal<Record<string, unknown> | null>(null);
@@ -423,86 +410,6 @@ export class ProcessWorkspaceComponent implements OnInit {
     } catch {
       this.feedback.set('No se pudo generar el PDF del diagnóstico.');
     }
-  }
-
-  // ─── Banco de preguntas de Diagnóstico (evaluador) ─────────────────────
-
-  async openDiagBank() {
-    const estandarId = this.process()?.estandar_id;
-    if (!estandarId) return;
-    this.diagBankOpen.set(true);
-    this.diagBankLoading.set(true);
-    this.diagBank.set(await this.diagnosticQuestionsSvc.listByEstandar(estandarId));
-    this.diagBankLoading.set(false);
-  }
-
-  closeDiagBank() {
-    this.diagBankOpen.set(false);
-    this.resetNewQuestionForm();
-  }
-
-  resetNewQuestionForm() {
-    this.newQType.set('opcion_multiple');
-    this.newQPrompt.set('');
-    this.newQPoints.set('1');
-    this.newQOptions.set([]);
-    this.newQCorrectId.set('');
-  }
-
-  addOptionRow() {
-    this.newQOptions.update(list => [...list, { id: crypto.randomUUID(), text: '', left: '', right: '' }]);
-  }
-
-  removeOptionRow(id: string) {
-    this.newQOptions.update(list => list.filter(o => o.id !== id));
-    if (this.newQCorrectId() === id) this.newQCorrectId.set('');
-  }
-
-  updateOptionField(id: string, field: 'text' | 'left' | 'right', value: string) {
-    this.newQOptions.update(list => list.map(o => (o.id === id ? { ...o, [field]: value } : o)));
-  }
-
-  async createQuestion() {
-    const estandarId = this.process()?.estandar_id;
-    if (!estandarId) return;
-    if (!this.newQPrompt().trim()) { this.feedback.set('Escribe el enunciado de la pregunta.'); return; }
-
-    const type = this.newQType();
-    let options: DiagnosticQuestionOption[] = [];
-    if (type === 'opcion_multiple') {
-      options = this.newQOptions().filter(o => o.text.trim()).map(o => ({ id: o.id, text: o.text.trim() }));
-      if (options.length < 2) { this.feedback.set('Agrega al menos 2 opciones.'); return; }
-      if (!this.newQCorrectId()) { this.feedback.set('Marca cuál opción es la correcta.'); return; }
-    } else if (type === 'unir_reactivos') {
-      options = this.newQOptions()
-        .filter(o => o.left.trim() && o.right.trim())
-        .map(o => ({ id: o.id, left: o.left.trim(), right: o.right.trim() }));
-      if (options.length < 2) { this.feedback.set('Agrega al menos 2 pares término-definición.'); return; }
-    }
-
-    this.savingQuestion.set(true);
-    const res = await this.diagnosticQuestionsSvc.create({
-      estandar_id: estandarId,
-      type,
-      prompt: this.newQPrompt().trim(),
-      options,
-      correct_option_id: type === 'opcion_multiple' ? this.newQCorrectId() : undefined,
-      points: Number(this.newQPoints()) || 1,
-    });
-    this.savingQuestion.set(false);
-    if (res.ok) {
-      this.resetNewQuestionForm();
-      this.diagBank.set(await this.diagnosticQuestionsSvc.listByEstandar(estandarId));
-    } else {
-      this.feedback.set(res.error ?? 'No se pudo guardar la pregunta.');
-    }
-  }
-
-  async deleteQuestion(id: string) {
-    const estandarId = this.process()?.estandar_id;
-    if (!estandarId) return;
-    const ok = await this.diagnosticQuestionsSvc.remove(id);
-    if (ok) this.diagBank.set(await this.diagnosticQuestionsSvc.listByEstandar(estandarId));
   }
 
   async doSignCommitment() {

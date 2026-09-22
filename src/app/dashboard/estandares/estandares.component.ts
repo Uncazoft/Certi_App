@@ -1,22 +1,26 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from '@angular/forms';
 import {
   EstandaresService, Estandar, GuiaObservacion, Reactivo,
 } from '../../core/services/estandares.service';
+import { DiagnosticQuestionsService, CreateDiagnosticQuestion, DiagnosticQuestionOption } from '../../core/services/diagnostic-questions.service';
+import { DiagnosticQuestion, DiagnosticQuestionType } from '../../core/services/stages.service';
 
 type View = 'list' | 'detail';
+interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 
 @Component({
   selector: 'app-estandares',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule],
   templateUrl: './estandares.component.html',
   styleUrl: './estandares.component.css',
 })
 export class EstandaresComponent implements OnInit {
   private readonly svc = inject(EstandaresService);
+  private readonly diagSvc = inject(DiagnosticQuestionsService);
   private readonly confirmSvc = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
 
@@ -68,6 +72,20 @@ export class EstandaresComponent implements OnInit {
     orden:            [1, [Validators.min(1)]],
   });
 
+  // ─── Examen Diagnóstico (banco oficial por estándar) ───────────────────────
+  diagQuestions = signal<DiagnosticQuestion[]>([]);
+  diagLoading = signal(false);
+  diagTotalPoints = computed(() => this.diagQuestions().reduce((sum, q) => sum + Number(q.points), 0));
+
+  showQuestionModal = signal(false);
+  editingQuestion = signal<DiagnosticQuestion | null>(null);
+  qType = signal<DiagnosticQuestionType>('opcion_multiple');
+  qPrompt = signal('');
+  qPoints = signal('1');
+  qOptions = signal<DiagOptionDraft[]>([]);
+  qCorrectId = signal('');
+  savingQuestion = signal(false);
+
   // ─── Lifecycle ───────────────────────────────────────────────────────────
   async ngOnInit() {
     await this.loadEstandares();
@@ -91,6 +109,7 @@ export class EstandaresComponent implements OnInit {
     this.selectedEstandar.set(full);
     this.view.set('detail');
     this.loading.set(false);
+    if (full) await this.loadDiagQuestions(full.id);
   }
 
   backToList() {
@@ -295,5 +314,127 @@ export class EstandaresComponent implements OnInit {
 
   pesoTotalGuia(g: GuiaObservacion): number {
     return (g.reactivos ?? []).reduce((sum, r) => sum + (r.peso ?? 0), 0);
+  }
+
+  // ─── Examen Diagnóstico CRUD ────────────────────────────────────────────
+  typeLabel(t: DiagnosticQuestionType): string {
+    return t === 'opcion_multiple' ? 'Opción múltiple' : t === 'abierta' ? 'Abierta' : 'Unir reactivos';
+  }
+
+  private async loadDiagQuestions(estandarId: string) {
+    this.diagLoading.set(true);
+    this.diagQuestions.set(await this.diagSvc.listByEstandar(estandarId));
+    this.diagLoading.set(false);
+  }
+
+  openNewQuestion() {
+    this.editingQuestion.set(null);
+    this.resetQuestionForm();
+    this.showQuestionModal.set(true);
+  }
+
+  openEditQuestion(q: DiagnosticQuestion) {
+    this.editingQuestion.set(q);
+    this.qType.set(q.type);
+    this.qPrompt.set(q.prompt);
+    this.qPoints.set(String(q.points));
+    this.qOptions.set((q.options ?? []).map(o => ({ id: o.id, text: o.text ?? '', left: o.left ?? '', right: o.right ?? '' })));
+    this.qCorrectId.set(q.correct_option_id ?? '');
+    this.showQuestionModal.set(true);
+  }
+
+  closeQuestionModal() {
+    this.showQuestionModal.set(false);
+  }
+
+  private resetQuestionForm() {
+    this.qType.set('opcion_multiple');
+    this.qPrompt.set('');
+    this.qPoints.set('1');
+    this.qOptions.set([]);
+    this.qCorrectId.set('');
+  }
+
+  addOptionRow() {
+    this.qOptions.update(list => [...list, { id: crypto.randomUUID(), text: '', left: '', right: '' }]);
+  }
+
+  removeOptionRow(id: string) {
+    this.qOptions.update(list => list.filter(o => o.id !== id));
+    if (this.qCorrectId() === id) this.qCorrectId.set('');
+  }
+
+  updateOptionField(id: string, field: 'text' | 'left' | 'right', value: string) {
+    this.qOptions.update(list => list.map(o => (o.id === id ? { ...o, [field]: value } : o)));
+  }
+
+  async saveQuestion() {
+    const estandar = this.selectedEstandar();
+    if (!estandar) return;
+    if (!this.qPrompt().trim()) { this.showToast('Escribe el enunciado de la pregunta.'); return; }
+
+    const type = this.qType();
+    let options: DiagnosticQuestionOption[] = [];
+    if (type === 'opcion_multiple') {
+      options = this.qOptions().filter(o => o.text.trim()).map(o => ({ id: o.id, text: o.text.trim() }));
+      if (options.length < 2) { this.showToast('Agrega al menos 2 opciones.'); return; }
+      if (!this.qCorrectId()) { this.showToast('Marca cuál opción es la correcta.'); return; }
+    } else if (type === 'unir_reactivos') {
+      options = this.qOptions()
+        .filter(o => o.left.trim() && o.right.trim())
+        .map(o => ({ id: o.id, left: o.left.trim(), right: o.right.trim() }));
+      if (options.length < 2) { this.showToast('Agrega al menos 2 pares término-definición.'); return; }
+    }
+
+    this.savingQuestion.set(true);
+    const editing = this.editingQuestion();
+    const payload: Partial<CreateDiagnosticQuestion> & { estandar_id: string } = {
+      estandar_id: estandar.id,
+      type,
+      prompt: this.qPrompt().trim(),
+      options,
+      correct_option_id: type === 'opcion_multiple' ? this.qCorrectId() : undefined,
+      points: Number(this.qPoints()) || 1,
+    };
+    const ok = editing
+      ? !!(await this.diagSvc.update(editing.id, payload))
+      : (await this.diagSvc.create(payload as CreateDiagnosticQuestion)).ok;
+    this.savingQuestion.set(false);
+    if (ok) {
+      this.showQuestionModal.set(false);
+      this.showToast(editing ? 'Pregunta actualizada.' : 'Pregunta agregada al examen.');
+      await this.loadDiagQuestions(estandar.id);
+    } else {
+      this.showToast('No se pudo guardar la pregunta.');
+    }
+  }
+
+  async deleteQuestion(q: DiagnosticQuestion) {
+    const estandar = this.selectedEstandar();
+    if (!estandar) return;
+    const ok1 = await this.confirmSvc.ask({
+      title: 'Eliminar pregunta',
+      message: '¿Eliminar esta pregunta del examen diagnóstico? Ya no aparecerá para ningún grupo de este estándar.',
+    });
+    if (!ok1) return;
+    const ok = await this.diagSvc.remove(q.id);
+    if (ok) {
+      this.showToast('Pregunta eliminada.');
+      await this.loadDiagQuestions(estandar.id);
+    }
+  }
+
+  async moveQuestion(q: DiagnosticQuestion, dir: -1 | 1) {
+    const list = this.diagQuestions();
+    const idx = list.findIndex(x => x.id === q.id);
+    const swapIdx = idx + dir;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= list.length) return;
+    const other = list[swapIdx];
+    await Promise.all([
+      this.diagSvc.update(q.id, { order_index: other.order_index }),
+      this.diagSvc.update(other.id, { order_index: q.order_index }),
+    ]);
+    const estandar = this.selectedEstandar();
+    if (estandar) await this.loadDiagQuestions(estandar.id);
   }
 }

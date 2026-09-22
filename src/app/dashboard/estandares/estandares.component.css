@@ -98,6 +98,61 @@
 }
 .est-reactivos-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid #f8fafc; color: #334155; }
 
+/* ─── Examen Diagnóstico ────────────────────────────────────── */
+.est-diag-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin: 2.25rem 0 0.6rem; flex-wrap: wrap; }
+.est-diag-header h3 { font-size: 1rem; font-weight: 800; color: #0f172a; margin: 0; }
+.est-diag-subtitle { font-size: 0.8rem; color: #64748b; margin: 0.3rem 0 0; max-width: 58ch; }
+
+.est-diag-summary { display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; font-weight: 700; color: #0d9488; margin-bottom: 0.85rem; }
+.est-diag-summary-dot { color: #cbd5e1; }
+
+.est-diag-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.est-diag-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem 1.15rem; }
+.est-diag-card-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
+.est-diag-card-actions { margin-left: auto; }
+
+.est-diag-order-controls { display: flex; flex-direction: column; gap: 2px; }
+.est-diag-order-btn {
+  width: 20px; height: 16px; border: none; background: #f1f5f9; color: #64748b; border-radius: 4px;
+  font-size: 0.6rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.est-diag-order-btn:hover:not(:disabled) { background: #e2e8f0; color: #0f172a; }
+.est-diag-order-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.est-diag-type-chip {
+  font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em;
+  padding: 0.22rem 0.6rem; border-radius: 999px; background: rgba(13,148,136,0.1); color: #0d9488;
+}
+.est-diag-type-chip[data-type="abierta"] { background: rgba(217,119,6,0.12); color: #b45309; }
+.est-diag-type-chip[data-type="unir_reactivos"] { background: rgba(99,102,241,0.12); color: #4f46e5; }
+.est-diag-points { font-size: 0.75rem; font-weight: 700; color: #94a3b8; }
+
+.est-diag-prompt { font-size: 0.88rem; color: #0f172a; font-weight: 600; margin: 0 0 0.65rem; white-space: pre-line; }
+
+.est-diag-opts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.est-diag-opts li {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.4rem 0.7rem; font-size: 0.82rem; color: #334155;
+}
+.est-diag-opts li.correct { background: rgba(16,185,129,0.08); border-color: #6ee7b7; color: #065f46; font-weight: 600; }
+.est-diag-correct-tag { font-size: 0.68rem; font-weight: 800; color: #059669; white-space: nowrap; }
+
+.est-diag-pairs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.est-diag-pairs li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: #334155; }
+.est-diag-pair-left { font-weight: 700; color: #0f172a; }
+.est-diag-pair-arrow { color: #94a3b8; }
+
+.est-diag-open-hint { font-size: 0.78rem; color: #94a3b8; font-style: italic; margin: 0; }
+
+.est-diag-modal { max-width: 560px; }
+.est-diag-option-editor { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.5rem; }
+.est-diag-option-row { display: flex; align-items: center; gap: 0.5rem; }
+.est-diag-option-row input[type="text"] {
+  flex: 1; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px;
+  padding: 0.45rem 0.7rem; font-size: 0.83rem; font-family: inherit; outline: none;
+}
+.est-diag-option-row input[type="text"]:focus { border-color: #0d9488; box-shadow: 0 0 0 3px rgba(13,148,136,0.12); }
+
 /* ─── Modal ─────────────────────────────────────────────────── */
 .est-modal-backdrop {
   position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,0.55);

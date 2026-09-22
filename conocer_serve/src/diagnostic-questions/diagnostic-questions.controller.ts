@@ -16,10 +16,10 @@ interface Req extends Request {
 export class DiagnosticQuestionsController {
   constructor(private readonly svc: DiagnosticQuestionsService) {}
 
-  /** Banco completo (con respuestas correctas) — evaluador/admin armando el examen. */
+  /** Banco completo (con respuestas correctas) — solo el admin armando el examen oficial. */
   @Get()
-  list(@Query('estandar_id', ParseUUIDPipe) estandarId: string) {
-    return this.svc.listByEstandar(estandarId);
+  list(@Query('estandar_id', ParseUUIDPipe) estandarId: string, @Request() req: Req) {
+    return this.svc.listByEstandar(estandarId, req.user);
   }
 
   /** Versión segura para el candidato que va a contestar (sin respuestas correctas). */

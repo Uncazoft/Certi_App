@@ -16,7 +16,7 @@ export interface CreateDiagnosticQuestion {
   points?: number;
 }
 
-/** Banco de preguntas de Diagnóstico — lo administra el evaluador, reutilizable por estándar. */
+/** Banco de preguntas de Diagnóstico — examen oficial por estándar, lo administra el admin. */
 @Injectable({ providedIn: 'root' })
 export class DiagnosticQuestionsService {
   private readonly api = inject(ApiService);

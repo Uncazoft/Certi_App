@@ -9,25 +9,24 @@ import { CreateDiagnosticQuestionDto } from './dto/create-diagnostic-question.dt
 
 type JwtUser = { id: string; role: string };
 
-const AUTHORIZED_ROLES = ['SUPER_ADMIN', 'ADMIN', 'EVALUADOR'];
+const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
 /**
- * Banco de preguntas de Diagnóstico — reutilizable por estándar. A
- * diferencia de guias_observacion/reactivos (solo admin), aquí CUALQUIER
- * evaluador puede armar/editar el banco de un estándar — es su examen, no
- * un instrumento oficial centralizado.
+ * Banco de preguntas de Diagnóstico — un único examen oficial por estándar,
+ * administrado por el ADMIN (igual que guias_observacion/reactivos) para
+ * que todos los grupos de ese estándar respondan el mismo examen.
  */
 @Injectable()
 export class DiagnosticQuestionsService {
   constructor(private readonly supabase: SupabaseService) {}
 
-  private requireEvaluadorOrAdmin(user: JwtUser) {
-    if (!AUTHORIZED_ROLES.includes(user.role)) {
-      throw new ForbiddenException('Se requiere rol de evaluador o administrador.');
+  private requireAdmin(user: JwtUser) {
+    if (!ADMIN_ROLES.includes(user.role)) {
+      throw new ForbiddenException('Se requiere rol de administrador.');
     }
   }
 
-  async listByEstandar(estandarId: string) {
+  private async fetchByEstandar(estandarId: string) {
     const { data, error } = await this.supabase.admin
       .from('diagnostic_questions')
       .select('*')
@@ -37,13 +36,19 @@ export class DiagnosticQuestionsService {
     return data ?? [];
   }
 
+  /** Banco completo (con respuestas correctas) — solo el admin lo arma/edita. */
+  async listByEstandar(estandarId: string, user: JwtUser) {
+    this.requireAdmin(user);
+    return this.fetchByEstandar(estandarId);
+  }
+
   /**
    * Versión "segura" para el candidato que va a contestar — nunca se le
    * manda `correct_option_id` (evita filtrar la respuesta de opción
    * múltiple por la consola de red).
    */
   async listForExam(estandarId: string) {
-    const questions = await this.listByEstandar(estandarId);
+    const questions = await this.fetchByEstandar(estandarId);
     return questions.map((q: { correct_option_id: string | null }) => {
       const { correct_option_id, ...rest } = q;
       return rest;
@@ -51,11 +56,11 @@ export class DiagnosticQuestionsService {
   }
 
   async create(dto: CreateDiagnosticQuestionDto, user: JwtUser) {
-    this.requireEvaluadorOrAdmin(user);
+    this.requireAdmin(user);
 
     let orderIndex = dto.order_index;
     if (orderIndex == null) {
-      const existing = await this.listByEstandar(dto.estandar_id);
+      const existing = await this.fetchByEstandar(dto.estandar_id);
       orderIndex = existing.length
         ? Math.max(...existing.map((q: { order_index: number }) => q.order_index)) + 1
         : 1;
@@ -80,7 +85,7 @@ export class DiagnosticQuestionsService {
   }
 
   async update(id: string, dto: Partial<CreateDiagnosticQuestionDto>, user: JwtUser) {
-    this.requireEvaluadorOrAdmin(user);
+    this.requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('diagnostic_questions')
       .update({ ...dto, updated_at: new Date().toISOString() })
@@ -92,7 +97,7 @@ export class DiagnosticQuestionsService {
   }
 
   async remove(id: string, user: JwtUser) {
-    this.requireEvaluadorOrAdmin(user);
+    this.requireAdmin(user);
     const { error } = await this.supabase.admin.from('diagnostic_questions').delete().eq('id', id);
     if (error) throw new NotFoundException(error.message);
     return { message: 'Pregunta eliminada.' };
