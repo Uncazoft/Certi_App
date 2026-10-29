@@ -868,6 +868,13 @@ export class StagesService {
   //  Requisitos obligatorios antes de permitir dictamen COMPETENTE
   // ════════════════════════════════════════════════════════════════════════
 
+  /** GET readiness — solo el evaluador asignado o un admin (el candidato no ve este checklist). */
+  async checkReadinessForActor(processId: string, user: JwtUser) {
+    const process = await this.processes.getProcessForActor(processId, user);
+    this.requireEvaluatorOrAdmin(process, user);
+    return this.checkReadinessForCompetente(processId);
+  }
+
   async checkReadinessForCompetente(processId: string): Promise<{ ready: boolean; missing: string[] }> {
     const process = await this.processes.getProcessRaw(processId);
     const missing: string[] = [];

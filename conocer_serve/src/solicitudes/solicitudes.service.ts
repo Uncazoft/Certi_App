@@ -192,6 +192,19 @@ export class SolicitudesService {
     return { ...solicitud, candidato: participant, estandar, fichaRegistro, history, documentos: documentos ?? [], process: process ?? null };
   }
 
+  /** GET /solicitudes/:id/history — mismo acceso que el detalle: candidato dueño o admin. */
+  async getHistoryForActor(id: string, user: JwtUser) {
+    if (!ADMIN_ROLES.includes(user.role)) {
+      const solicitud = await this.getOneRaw(id);
+      const { data: participant } = await this.supabase.admin
+        .from('participants').select('user_id').eq('id', solicitud.participant_id).single();
+      if (!participant || participant.user_id !== user.id) {
+        throw new ForbiddenException('No tienes acceso a esta solicitud.');
+      }
+    }
+    return this.getHistory(id);
+  }
+
   /** Trazabilidad de cambios de estado — se reconstruye desde audit_logs (no hay tabla de historial propia). */
   async getHistory(id: string) {
     const { data, error } = await this.supabase.admin

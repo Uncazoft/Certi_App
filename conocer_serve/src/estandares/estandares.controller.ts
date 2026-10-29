@@ -9,6 +9,9 @@ import { CreateEstandarDto } from './dto/create-estandar.dto';
 import { CreateGuiaDto } from './dto/create-guia.dto';
 import { CreateReactivoDto } from './dto/create-reactivo.dto';
 import { ImportIecDto } from './dto/import-iec.dto';
+import { UpdateEstandarDto } from './dto/update-estandar.dto';
+import { UpdateGuiaDto } from './dto/update-guia.dto';
+import { UpdateReactivoDto } from './dto/update-reactivo.dto';
 
 interface Req extends Request {
   user: { id: string; role: string };
@@ -35,7 +38,7 @@ export class EstandaresController {
   @Patch('estandares/:id')
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: Partial<CreateEstandarDto>,
+    @Body() dto: UpdateEstandarDto,
     @Request() req: Req,
   ) { return this.svc.update(id, dto, req.user); }
 
@@ -65,7 +68,7 @@ export class EstandaresController {
   @Patch('guias/:id')
   updateGuia(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: Partial<CreateGuiaDto>,
+    @Body() dto: UpdateGuiaDto,
     @Request() req: Req,
   ) { return this.svc.updateGuia(id, dto, req.user); }
 
@@ -86,7 +89,7 @@ export class EstandaresController {
   @Patch('reactivos/:id')
   updateReactivo(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: Partial<CreateReactivoDto>,
+    @Body() dto: UpdateReactivoDto,
     @Request() req: Req,
   ) { return this.svc.updateReactivo(id, dto, req.user); }
 

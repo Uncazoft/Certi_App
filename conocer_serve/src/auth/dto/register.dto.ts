@@ -28,9 +28,12 @@ export class RegisterDto {
   @IsString()
   phone?: string;
 
+  // El registro público siempre crea candidatos — los demás roles solo los
+  // asigna un administrador (PATCH /users/:id/role). Se sigue aceptando el
+  // campo por compatibilidad con el frontend, pero solo con 'CANDIDATO'.
   @IsOptional()
-  @IsIn(['SUPER_ADMIN', 'ADMIN', 'EVALUADOR', 'CANDIDATO'], {
-    message: 'Rol inválido.',
+  @IsIn(['CANDIDATO'], {
+    message: 'El registro público solo permite crear cuentas de candidato.',
   })
   role?: UserRole;
 

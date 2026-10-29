@@ -41,8 +41,8 @@ export class SolicitudesController {
   }
 
   @Get(':id/history')
-  getHistory(@Param('id', ParseUUIDPipe) id: string) {
-    return this.svc.getHistory(id);
+  getHistory(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.getHistoryForActor(id, req.user);
   }
 
   @Post()

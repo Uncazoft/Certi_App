@@ -19,6 +19,7 @@ import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { DeleteUserDto } from './dto/delete-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 const AVATAR_UPLOAD_OPTIONS = {
   limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
@@ -80,10 +81,10 @@ export class UsersController {
   @HttpCode(HttpStatus.OK)
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: Record<string, unknown>,
+    @Body() dto: UpdateUserDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.usersService.update(id, body as Parameters<UsersService['update']>[1], req.user);
+    return this.usersService.update(id, dto, req.user);
   }
 
   /**

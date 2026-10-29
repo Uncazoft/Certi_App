@@ -25,11 +25,42 @@ export class EnrollmentsService {
     }
   }
 
+  private requireAtLeastEvaluator(user: JwtUser) {
+    if (!['SUPER_ADMIN', 'ADMIN', 'EVALUADOR'].includes(user.role)) {
+      throw new ForbiddenException('No tienes permisos para esta acción.');
+    }
+  }
+
+  /**
+   * id de participante del propio candidato, sin crearlo (null si aún no
+   * tiene expediente). Igual que ParticipantsService.listParticipants, acepta
+   * un prerregistro del admin ligado solo por email.
+   */
+  private async ownParticipantId(user: JwtUser): Promise<string | null> {
+    const { data: byUser } = await this.supabase.admin
+      .from('participants').select('id').eq('user_id', user.id).limit(1).maybeSingle<{ id: string }>();
+    if (byUser) return byUser.id;
+    const { data: byEmail } = await this.supabase.admin
+      .from('participants').select('id').eq('email', user.email).limit(1).maybeSingle<{ id: string }>();
+    return byEmail?.id ?? null;
+  }
+
   // ════════════════════════════════════════════════════════════════════════════
   //  LIST — Por group_id o por participant_id
+  //  Un CANDIDATO solo ve sus propias inscripciones (se ignoran los filtros
+  //  que mande); evaluadores y admins pueden filtrar libremente.
   // ════════════════════════════════════════════════════════════════════════════
 
   async listEnrollments(user: JwtUser, groupId?: string, participantId?: string) {
+    if (user.role === 'CANDIDATO') {
+      const ownId = await this.ownParticipantId(user);
+      if (!ownId) return [];
+      participantId = ownId;
+      groupId = undefined;
+    } else {
+      this.requireAtLeastEvaluator(user);
+    }
+
     let q = this.supabase.admin
       .from('enrollments')
       .select(`
@@ -47,7 +78,9 @@ export class EnrollmentsService {
     return data ?? [];
   }
 
-  async getEnrollment(id: string) {
+  async getEnrollment(id: string, user: JwtUser) {
+    if (user.role !== 'CANDIDATO') this.requireAtLeastEvaluator(user);
+
     const { data, error } = await this.supabase.admin
       .from('enrollments')
       .select(`
@@ -58,6 +91,13 @@ export class EnrollmentsService {
       .eq('id', id)
       .single();
     if (error || !data) throw new NotFoundException('Inscripción no encontrada.');
+
+    if (user.role === 'CANDIDATO') {
+      const ownId = await this.ownParticipantId(user);
+      if (!ownId || data.participant_id !== ownId) {
+        throw new ForbiddenException('No tienes acceso a esta inscripción.');
+      }
+    }
     return data;
   }
 
@@ -178,7 +218,8 @@ export class EnrollmentsService {
   //  STATS — Resumen de un grupo (para reportes)
   // ════════════════════════════════════════════════════════════════════════════
 
-  async getGroupStats(groupId: string) {
+  async getGroupStats(groupId: string, user: JwtUser) {
+    this.requireAtLeastEvaluator(user);
     const { data, error } = await this.supabase.admin
       .from('enrollments')
       .select('status, final_grade, attendance_percentage, documents_validated')

@@ -7,6 +7,11 @@ import { CoursesService } from './courses.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateProgramDto } from './dto/create-program.dto';
 import { CreateCourseDto } from './dto/create-course.dto';
+import { UpdateCourseDto } from './dto/update-course.dto';
+import { UpdateProgramDto } from './dto/update-program.dto';
+import { CreateGroupDto } from './dto/create-group.dto';
+import { UpdateGroupDto } from './dto/update-group.dto';
+import { CreateSessionDto } from './dto/create-session.dto';
 
 interface Req extends Request {
   user: { id: string; role: string };
@@ -30,7 +35,7 @@ export class CoursesController {
   @Patch('programs/:id')
   updateProgram(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: Partial<CreateProgramDto>,
+    @Body() dto: UpdateProgramDto,
     @Request() req: Req,
   ) { return this.svc.updateProgram(id, dto, req.user); }
 
@@ -60,7 +65,7 @@ export class CoursesController {
   @Patch('courses/:id')
   updateCourse(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: Partial<CreateCourseDto>,
+    @Body() dto: UpdateCourseDto,
     @Request() req: Req,
   ) { return this.svc.updateCourse(id, dto, req.user); }
 
@@ -82,16 +87,16 @@ export class CoursesController {
 
   @Post('groups')
   @HttpCode(HttpStatus.CREATED)
-  createGroup(@Body() dto: Record<string, unknown>, @Request() req: Req) {
-    return this.svc.createGroup(dto as Parameters<CoursesService['createGroup']>[0], req.user);
+  createGroup(@Body() dto: CreateGroupDto, @Request() req: Req) {
+    return this.svc.createGroup(dto, req.user);
   }
 
   @Patch('groups/:id')
   updateGroup(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: Record<string, unknown>,
+    @Body() dto: UpdateGroupDto,
     @Request() req: Req,
-  ) { return this.svc.updateGroup(id, dto, req.user); }
+  ) { return this.svc.updateGroup(id, { ...dto }, req.user); }
 
   @Delete('groups/:id')
   deleteGroup(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
@@ -106,11 +111,8 @@ export class CoursesController {
 
   @Post('sessions')
   @HttpCode(HttpStatus.CREATED)
-  createSession(@Body() dto: Record<string, unknown>, @Request() req: Req) {
-    return this.svc.createSession(
-      dto as Parameters<CoursesService['createSession']>[0],
-      req.user,
-    );
+  createSession(@Body() dto: CreateSessionDto, @Request() req: Req) {
+    return this.svc.createSession(dto, req.user);
   }
 
   @Delete('sessions/:id')

@@ -6,6 +6,7 @@ import {
 import { CertificationsService } from './certifications.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateCertificationDto } from './dto/create-certification.dto';
+import { UpdateCertificationDto } from './dto/update-certification.dto';
 
 interface Req extends Request {
   user: { id: string; role: string };
@@ -30,7 +31,7 @@ export class CertificationsController {
   @Patch(':id')
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: Partial<CreateCertificationDto>,
+    @Body() dto: UpdateCertificationDto,
     @Request() req: Req,
   ) {
     return this.svc.update(id, dto, req.user);

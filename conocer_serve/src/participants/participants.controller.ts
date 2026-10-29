@@ -6,6 +6,7 @@ import {
 import { ParticipantsService } from './participants.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateParticipantDto } from './dto/create-participant.dto';
+import { UpdateParticipantDto } from './dto/update-participant.dto';
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
@@ -47,7 +48,7 @@ export class ParticipantsController {
   @Patch(':id')
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: Partial<CreateParticipantDto>,
+    @Body() dto: UpdateParticipantDto,
     @Request() req: Req,
   ) {
     return this.svc.updateParticipant(id, dto, req.user);

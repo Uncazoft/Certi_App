@@ -6,6 +6,7 @@ import {
 import { EnrollmentsService } from './enrollments.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { UpdateEnrollmentDto } from './dto/update-enrollment.dto';
 import { SelfEnrollDto } from './dto/self-enroll.dto';
 
 interface Req extends Request {
@@ -27,13 +28,13 @@ export class EnrollmentsController {
   }
 
   @Get('stats/:groupId')
-  stats(@Param('groupId', ParseUUIDPipe) groupId: string) {
-    return this.svc.getGroupStats(groupId);
+  stats(@Param('groupId', ParseUUIDPipe) groupId: string, @Request() req: Req) {
+    return this.svc.getGroupStats(groupId, req.user);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.svc.getEnrollment(id);
+  findOne(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.getEnrollment(id, req.user);
   }
 
   @Post('self')
@@ -51,7 +52,7 @@ export class EnrollmentsController {
   @Patch(':id')
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: Partial<CreateEnrollmentDto>,
+    @Body() dto: UpdateEnrollmentDto,
     @Request() req: Req,
   ) {
     return this.svc.updateEnrollment(id, dto, req.user);

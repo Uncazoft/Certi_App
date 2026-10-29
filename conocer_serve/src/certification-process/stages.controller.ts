@@ -143,8 +143,8 @@ export class StagesController {
     return this.svc.getRequiredProducts(id, req.user);
   }
   @Get('readiness')
-  checkReadiness(@Param('id', ParseUUIDPipe) id: string) {
-    return this.svc.checkReadinessForCompetente(id);
+  checkReadiness(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.checkReadinessForActor(id, req.user);
   }
 
   // ── 9) Emisión de juicio ──

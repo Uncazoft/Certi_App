@@ -6,6 +6,7 @@ import {
 import { DiagnosticQuestionsService } from './diagnostic-questions.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateDiagnosticQuestionDto } from './dto/create-diagnostic-question.dto';
+import { UpdateDiagnosticQuestionDto } from './dto/update-diagnostic-question.dto';
 
 interface Req extends Request {
   user: { id: string; role: string };
@@ -37,7 +38,7 @@ export class DiagnosticQuestionsController {
   @Patch(':id')
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: Partial<CreateDiagnosticQuestionDto>,
+    @Body() dto: UpdateDiagnosticQuestionDto,
     @Request() req: Req,
   ) {
     return this.svc.update(id, dto, req.user);

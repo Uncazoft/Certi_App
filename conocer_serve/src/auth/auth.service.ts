@@ -112,7 +112,8 @@ export class AuthService {
         email: dto.email.toLowerCase().trim(),
         password_hash,
         full_name: dto.full_name,
-        role: dto.role ?? 'CANDIDATO',
+        // Nunca se toma el rol del cliente: el registro público es solo para candidatos.
+        role: 'CANDIDATO',
         phone: dto.phone ?? null,
         institution_name: dto.institution_name ?? null,
         is_active: true,

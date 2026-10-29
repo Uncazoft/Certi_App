@@ -10,7 +10,8 @@ import * as bcrypt from 'bcrypt';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { SafeUser, DbUser } from '../auth/auth.service';
+import { SafeUser } from '../auth/auth.service';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 const AVATAR_BUCKET = 'avatars';
 const AVATAR_ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
@@ -106,7 +107,7 @@ export class UsersService {
 
   async update(
     id: string,
-    body: Partial<Pick<DbUser, 'full_name' | 'phone' | 'role' | 'is_active' | 'institution_name'>>,
+    body: UpdateUserDto,
     requester: JwtUser,
   ): Promise<SafeUser> {
     // Un usuario puede editar su propio perfil (solo datos básicos)
@@ -116,6 +117,11 @@ export class UsersService {
 
     if (!isSelf && !isAdmin) {
       throw new ForbiddenException('No tienes permisos para editar este usuario.');
+    }
+
+    // Activar/desactivar una cuenta es una acción administrativa.
+    if (body.is_active !== undefined && !isAdmin) {
+      throw new ForbiddenException('No tienes permisos para activar o desactivar cuentas.');
     }
 
     // Solo SUPER_ADMIN puede cambiar roles
