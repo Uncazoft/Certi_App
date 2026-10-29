@@ -1,4 +1,31 @@
 /* Dashboard styles */
+
+/* ─── Acento por rol ──────────────────────────────────────────────────────────
+   La navbar lateral toma el color del rol de quien inicia sesión (mismos
+   colores que ya usaban las insignias de rol). --role-accent es el color de
+   texto/íconos sobre el fondo oscuro; --role-rgb permite tintes con opacidad.
+   Default (y CANDIDATO) = teal de la marca (--accent). */
+.dash-layout {
+  --role-accent: #2dd4bf;
+  --role-accent-strong: #14b8a6;
+  --role-rgb: 45, 212, 191;
+}
+.dash-layout[data-role="EVALUADOR"] {
+  --role-accent: #818cf8;
+  --role-accent-strong: #6366f1;
+  --role-rgb: 129, 140, 248;
+}
+.dash-layout[data-role="ADMIN"] {
+  --role-accent: #fbbf24;
+  --role-accent-strong: #f59e0b;
+  --role-rgb: 245, 158, 11;
+}
+.dash-layout[data-role="SUPER_ADMIN"] {
+  --role-accent: #f87171;
+  --role-accent-strong: #ef4444;
+  --role-rgb: 248, 113, 113;
+}
+
 .dash-layout {
   display: grid;
   grid-template-columns: 260px 1fr;
@@ -26,7 +53,10 @@
 
 /* Sidebar (Desktop) */
 .dash-sidebar {
-  background: linear-gradient(180deg, #071525 0%, #0d2137 100%);
+  background:
+    radial-gradient(120% 40% at 0% 0%, rgba(var(--role-rgb), 0.12) 0%, transparent 70%),
+    linear-gradient(180deg, #071525 0%, #0d2137 100%);
+  border-right: 1px solid rgba(var(--role-rgb), 0.18);
   padding: 1.75rem 1.25rem;
   display: flex;
   flex-direction: column;
@@ -37,6 +67,18 @@
   overflow-y: auto;
   z-index: 100;
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Sigue pudiendo desplazarse (rueda / táctil) si el menú no cabe, pero sin
+     mostrar la barra de desplazamiento. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.dash-sidebar::-webkit-scrollbar { display: none; }
+
+/* SUPER_ADMIN tiene el menú más largo: ítems un poco más compactos para que
+   quepa completo sin necesidad de desplazarse. */
+.dash-layout[data-role="SUPER_ADMIN"] .dash-nav-item {
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
 }
 
 .dash-logo {
@@ -57,7 +99,7 @@
   align-items: center;
   gap: 0.875rem;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(var(--role-rgb), 0.22);
   border-radius: 12px;
   padding: 0.875rem;
   margin-bottom: 1.5rem;
@@ -66,7 +108,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2dd4bf, #0d2137);
+  background: linear-gradient(135deg, var(--role-accent-strong), #0d2137);
+  box-shadow: 0 0 0 2px rgba(var(--role-rgb), 0.45);
   color: #fff;
   font-size: 1rem;
   font-weight: 800;
@@ -96,11 +139,25 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.dash-role-badge.candidato, .dash-role-badge.OPERADOR { background: rgba(45, 212, 191, 0.15); color: #2dd4bf; }
-.dash-role-badge.evaluador, .dash-role-badge.INSTRUCTOR { background: rgba(129, 140, 248, 0.2); color: #818cf8; }
-.dash-role-badge.COORDINADOR { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
-.dash-role-badge.admin, .dash-role-badge.ADMIN_INSTITUCION { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
-.dash-role-badge.superadmin, .dash-role-badge.SUPER_ADMIN { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+/* La insignia siempre usa el acento del rol (antes las clases en minúsculas
+   no coincidían con el valor real del rol, en mayúsculas, y solo
+   SUPER_ADMIN tenía color). */
+.dash-role-badge {
+  background: rgba(var(--role-rgb), 0.16);
+  color: var(--role-accent);
+  border: 1px solid rgba(var(--role-rgb), 0.3);
+}
+
+.dash-nav-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  padding: 0 0.875rem;
+  margin-bottom: 0.5rem;
+}
 
 .dash-nav {
   display: flex;
@@ -109,14 +166,15 @@
   flex: 1;
 }
 .dash-nav-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 0.875rem;
   border-radius: 10px;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
-  color: rgba(255, 255, 255, 0.65);
+  color: #cbd5e1;
   font-size: 0.875rem;
   font-weight: 500;
   font-family: inherit;
@@ -125,15 +183,34 @@
   text-align: left;
   width: 100%;
 }
+.dash-nav-item .nav-icon { color: #94a3b8; transition: color 0.2s; }
 .dash-nav-item:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
 }
+.dash-nav-item:hover .nav-icon { color: var(--role-accent); }
+.dash-nav-item:focus-visible {
+  outline: 2px solid var(--role-accent);
+  outline-offset: 2px;
+}
+/* Pestaña actual: fondo teñido del rol, texto blanco (máximo contraste),
+   ícono y barra lateral en el acento del rol. */
 .dash-nav-item.active {
-  background: rgba(45, 212, 191, 0.14);
-  border: 1px solid rgba(45, 212, 191, 0.25);
-  color: #2dd4bf;
+  background: rgba(var(--role-rgb), 0.18);
+  border-color: rgba(var(--role-rgb), 0.35);
+  color: #ffffff;
   font-weight: 700;
+}
+.dash-nav-item.active .nav-icon { color: var(--role-accent); }
+.dash-nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -1.25rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--role-accent);
 }
 .nav-icon { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 20px; height: 20px; }
 
@@ -143,9 +220,9 @@
   gap: 0.625rem;
   padding: 0.75rem 0.875rem;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
-  color: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
   font-size: 0.825rem;
   font-weight: 500;
   font-family: inherit;
@@ -829,14 +906,14 @@
     padding: 0 1.25rem;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 2px solid rgba(var(--role-rgb), 0.45);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
   }
 
   .mobile-menu-btn {
     background: transparent;
     border: none;
-    color: #2dd4bf;
+    color: var(--role-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -851,7 +928,8 @@
     height: 36px;
     border-radius: 50%;
     overflow: hidden;
-    background: linear-gradient(135deg, #2dd4bf, #0d2137);
+    background: linear-gradient(135deg, var(--role-accent-strong), #0d2137);
+    box-shadow: 0 0 0 2px rgba(var(--role-rgb), 0.45);
     color: #fff;
     font-size: 0.9rem;
     font-weight: 800;

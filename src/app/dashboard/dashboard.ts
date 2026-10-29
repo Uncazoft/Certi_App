@@ -872,6 +872,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return classes[role] ?? 'badge-default';
   }
 
+  /** Título de la sección de navegación según el rol (refuerza en qué panel está el usuario). */
+  get panelLabel(): string {
+    const labels: Record<string, string> = {
+      SUPER_ADMIN: 'Super administración',
+      ADMIN: 'Administración',
+      EVALUADOR: 'Panel del evaluador',
+      CANDIDATO: 'Mi certificación',
+    };
+    return labels[this.role ?? ''] ?? 'Menú';
+  }
+
   get navItems() {
     const role = this.role;
     const base = [{ id: 'inicio', label: 'Inicio' }];

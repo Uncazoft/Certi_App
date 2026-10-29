@@ -1,5 +1,5 @@
 <!-- DASHBOARD -->
-<div class="dash-layout">
+<div class="dash-layout" [attr.data-role]="role">
 
   <!-- Mobile Top Navigation Bar (< 1024px) -->
   <header class="dash-mobile-bar">
@@ -63,6 +63,7 @@
       }
     </div>
 
+    <span class="dash-nav-label">{{ panelLabel }}</span>
     <nav class="dash-nav">
       @for (item of navItems; track item.id) {
       <button class="dash-nav-item" [class.active]="activeTab() === item.id" (click)="setTab(item.id)">
