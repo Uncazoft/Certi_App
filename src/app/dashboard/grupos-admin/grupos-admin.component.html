@@ -59,11 +59,6 @@
                   </div>
                   <span class="ga-status" [attr.data-status]="p.status">{{ statusLabel(p.status) }}</span>
                   <div class="ga-candidato-actions">
-                    @if (!p.candidate_enabled) {
-                      <button type="button" class="ga-btn" [disabled]="enablingId() === p.id" (click)="enableCandidato(p)">
-                        {{ enablingId() === p.id ? 'Habilitando…' : 'Habilitar acceso' }}
-                      </button>
-                    }
                     <button type="button" class="ga-btn" (click)="openProceso(p)">Ver expediente</button>
                     @if (canCancel(p)) {
                       <button type="button" class="ga-btn ga-btn-danger" [disabled]="cancellingId() === p.id" (click)="cancelCandidato(p)">

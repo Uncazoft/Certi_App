@@ -21,6 +21,24 @@ export interface ProcessStage {
   notes: string | null;
   metadata: Record<string, unknown> | null;
   certification_stage_catalog?: { name: string; description: string | null; stage_order: number } | null;
+  /** El candidato puede verla: "Derechos y obligaciones" siempre; las demás cuando el evaluador le da permiso. */
+  candidate_access?: boolean;
+  /** Inverso de candidate_access (bloqueada para el candidato). */
+  locked?: boolean;
+}
+
+/** Ficha técnica del Estándar de Competencia (la captura el admin). */
+export interface EstandarFicha {
+  id: string;
+  codigo: string;
+  nombre: string;
+  categoria?: string | null;
+  fecha_dof?: string | null;
+  nivel?: string | null;
+  proposito?: string | null;
+  puntaje_minimo?: number | null;
+  url_estandar?: string | null;
+  elementos?: { numero: number; nombre: string }[];
 }
 
 export interface CertificationProcess {
@@ -63,7 +81,7 @@ export interface FormarGrupoResultItem {
 export interface CertificationProcessDetail extends CertificationProcess {
   stages: ProcessStage[];
   participant: { id: string; full_name: string; email: string; phone: string | null; user_id: string } | null;
-  estandar: { id: string; codigo: string; nombre: string } | null;
+  estandar: EstandarFicha | null;
   course: { id: string; name: string; code: string } | null;
   group: { id: string; name: string } | null;
   evaluator: { id: string; full_name: string; email: string } | null;

@@ -19,6 +19,7 @@ import { EmitJudgmentDto } from './dto/emit-judgment.dto';
 import { PresentResultsDto } from './dto/present-results.dto';
 import { SubmitSurveyDto } from './dto/submit-survey.dto';
 import { StageCandidateAccessDto } from './dto/stage-candidate-access.dto';
+import { RespondResultsDto } from './dto/respond-results.dto';
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
@@ -131,6 +132,16 @@ export class StagesController {
   closeCedula(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CloseCedulaDto, @Request() req: Req) {
     return this.svc.closeCedula(id, dto, req.user);
   }
+  /** Cédula calculada en vivo con las reglas del IEC (puntaje, AHV, cobertura). */
+  @Get('cedula/preview')
+  previewCedula(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.previewCedula(id, req.user);
+  }
+  /** Productos que pide el EC (listas de cotejo) y su estado de entrega. */
+  @Get('products')
+  getRequiredProducts(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.getRequiredProducts(id, req.user);
+  }
   @Get('readiness')
   checkReadiness(@Param('id', ParseUUIDPipe) id: string) {
     return this.svc.checkReadinessForCompetente(id);
@@ -154,6 +165,12 @@ export class StagesController {
   @Post('results-presentation')
   presentResults(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PresentResultsDto, @Request() req: Req) {
     return this.svc.presentResults(id, dto, req.user);
+  }
+
+  /** El candidato manifiesta su conformidad con la cédula y responde la encuesta. */
+  @Post('results-presentation/respond')
+  respondResults(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RespondResultsDto, @Request() req: Req) {
+    return this.svc.respondResults(id, dto, req.user);
   }
 
   // ── 12/13) Encuestas ──

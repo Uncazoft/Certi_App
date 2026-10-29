@@ -81,6 +81,12 @@
           <p class="lp-subtitle">¿No tienes cuenta? <a routerLink="/registro" class="lp-link">Regístrate gratis</a></p>
         </div>
 
+        @if (pendingEstandar; as pe) {
+          <div class="lp-pending" role="status">
+            Inicia sesión para continuar tu registro en <strong>{{ pe.codigo }}</strong> — {{ pe.nombre }}
+          </div>
+        }
+
         <!-- Error -->
         @if (error()) {
           <div class="lp-error" role="alert">

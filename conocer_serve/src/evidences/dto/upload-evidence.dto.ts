@@ -1,4 +1,4 @@
-import { IsString, MinLength, IsOptional } from 'class-validator';
+import { IsString, MinLength, IsOptional, IsUUID } from 'class-validator';
 
 export class UploadEvidenceDto {
   @IsString()
@@ -8,4 +8,9 @@ export class UploadEvidenceDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  /** Producto (lista de cotejo) que se está entregando. */
+  @IsOptional()
+  @IsUUID()
+  guia_id?: string;
 }

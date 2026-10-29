@@ -10,6 +10,11 @@ export const serverRoutes: ServerRoute[] = [
     path: 'verificar/:ref',
     renderMode: RenderMode.Server
   },
+  // El catálogo se carga de la API en el navegador (y lee ?q= de la URL).
+  {
+    path: 'certificaciones',
+    renderMode: RenderMode.Client
+  },
   {
     path: '**',
     renderMode: RenderMode.Prerender

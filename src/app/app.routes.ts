@@ -7,6 +7,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/home/home').then(m => m.HomeComponent)
   },
   {
+    path: 'certificaciones',
+    loadComponent: () => import('./pages/certificaciones/certificaciones').then(m => m.CertificacionesComponent)
+  },
+  {
     path: 'login',
     loadComponent: () => import('./auth/login/login').then(m => m.LoginComponent),
     canActivate: [guestGuard]

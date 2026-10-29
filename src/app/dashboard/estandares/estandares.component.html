@@ -82,22 +82,107 @@
       </div>
     </div>
 
-    <div class="est-guias-header">
-      <h3>Guías de Observación</h3>
-      <button class="btn-est-primary" (click)="openNewGuia()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-        Nueva guía
-      </button>
+    <!-- ══════════ Ficha técnica del EC ══════════ -->
+    <div class="est-ficha">
+      <div class="est-ficha-header">
+        <h3>Ficha del estándar</h3>
+        @if (!editingFicha()) {
+          <button class="btn-est-secondary sm" (click)="openEditFicha()">Editar ficha</button>
+        }
+      </div>
+      @if (!editingFicha()) {
+        <div class="est-ficha-grid">
+          <div><span class="est-ficha-label">Publicación en el DOF</span><span>{{ est.fecha_dof ? (est.fecha_dof | date:'dd/MM/yyyy') : '—' }}</span></div>
+          <div><span class="est-ficha-label">Nivel</span><span>{{ est.nivel || '—' }}</span></div>
+          <div><span class="est-ficha-label">Valor del estándar</span><span>{{ iecResumen().max }}</span></div>
+          <div>
+            <span class="est-ficha-label">Puntaje mínimo (competente)</span>
+            <span [class.est-warn]="est.puntaje_minimo == null">{{ est.puntaje_minimo ?? 'Sin definir — requerido para emitir juicio' }}</span>
+          </div>
+          @if (est.proposito) { <div class="wide"><span class="est-ficha-label">Propósito</span><span>{{ est.proposito }}</span></div> }
+          @if (est.elementos?.length) {
+            <div class="wide"><span class="est-ficha-label">Elementos</span>
+              @for (el of est.elementos!; track el.numero) { <span>Elemento {{ el.numero }} de {{ est.elementos!.length }}: {{ el.nombre }}</span> }
+            </div>
+          }
+          @if (est.url_estandar) { <div class="wide"><a [href]="est.url_estandar" target="_blank" rel="noopener">Ver estándar (PDF) →</a></div> }
+        </div>
+      } @else {
+        <form [formGroup]="fichaForm" (ngSubmit)="saveFicha()" class="est-form">
+          <div class="est-form-row">
+            <div class="est-form-group"><label>Publicación en el DOF</label><input type="date" formControlName="fecha_dof"></div>
+            <div class="est-form-group"><label>Nivel</label><input type="text" formControlName="nivel" placeholder="Ej: Dos"></div>
+            <div class="est-form-group"><label>Puntaje mínimo *</label><input type="number" step="0.01" min="0" formControlName="puntaje_minimo" placeholder="Ej: 96.86"></div>
+          </div>
+          <div class="est-form-group"><label>Propósito</label><textarea rows="2" formControlName="proposito"></textarea></div>
+          <div class="est-form-group"><label>Liga al estándar (PDF)</label><input type="url" formControlName="url_estandar" placeholder="https://..."></div>
+          <div class="est-form-group">
+            <label>Elementos del estándar</label>
+            @for (el of fichaElementos(); track $index; let i = $index) {
+              <div class="est-elemento-row">
+                <span>{{ i + 1 }}.</span>
+                <input type="text" [value]="el.nombre" (input)="updateElemento(i, $any($event.target).value)" placeholder="Nombre del elemento">
+                <button type="button" class="est-icon-btn danger" (click)="removeElemento(i)">×</button>
+              </div>
+            }
+            <button type="button" class="btn-est-secondary sm" (click)="addElemento()">+ Agregar elemento</button>
+          </div>
+          <div class="est-form-actions">
+            <button type="button" class="btn-est-secondary" (click)="editingFicha.set(false)">Cancelar</button>
+            <button type="submit" class="btn-est-primary" [disabled]="loading()">Guardar ficha</button>
+          </div>
+        </form>
+      }
+    </div>
+
+    <div class="est-section-head">
+      <div>
+        <h3>Instrumento de evaluación (IEC)</h3>
+        <p class="est-diag-subtitle">Guías de observación (desempeños), listas de cotejo (productos que sube el candidato) y cuestionarios (conocimientos). El evaluador solo marca si cada reactivo se cumple.</p>
+      </div>
+      <label class="btn-est-primary est-import-btn" title="Excel con las columnas Código, Criterio, Peso y Reactivo">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Importar desde Excel
+        <input type="file" accept=".xlsx,.xlsm" hidden (change)="onIecFileSelected($event)">
+      </label>
+    </div>
+
+    <div class="est-iec-bar">
+      <div class="est-iec-stats">
+        <span><strong>{{ iecResumen().reactivos }}</strong> reactivos</span>
+        <span><strong>{{ iecResumen().max }}</strong> pts</span>
+        <span class="g"><strong>{{ iecResumen().porTipo['guia_observacion'] }}</strong> guías</span>
+        <span class="l"><strong>{{ iecResumen().porTipo['lista_cotejo'] }}</strong> listas de cotejo</span>
+        <span class="c"><strong>{{ iecResumen().porTipo['cuestionario'] }}</strong> cuestionarios</span>
+        @if (iecResumen().ahv) { <span class="a"><strong>{{ iecResumen().ahv }}</strong> actitudes/valores</span> }
+      </div>
+      <div class="est-iec-add">
+        <span>Agregar manualmente:</span>
+        @for (t of instrumentoTipos; track t.value) {
+          <button class="est-add-btn" [attr.data-tipo]="t.value" [title]="t.hint" (click)="openNewGuia(t.value)">+ {{ t.label }}</button>
+        }
+      </div>
     </div>
 
     @if (!est.guias || est.guias.length === 0) {
-      <div class="est-empty"><p>Este estándar todavía no tiene Guías de Observación.</p></div>
+      <div class="est-iec-empty">
+        <div class="est-iec-empty-icon">📋</div>
+        <h4>Este estándar todavía no tiene instrumento de evaluación</h4>
+        <p>La forma más rápida es importar el Excel del IEC (columnas Código, Criterio, Peso y Reactivo).<br>También puedes capturar cada instrumento a mano.</p>
+        <label class="btn-est-primary est-import-btn">
+          Importar desde Excel
+          <input type="file" accept=".xlsx,.xlsm" hidden (change)="onIecFileSelected($event)">
+        </label>
+      </div>
     } @else {
       @for (g of est.guias; track g.id) {
         <div class="est-guia-card">
           <div class="est-guia-header">
             <div>
+              <span class="est-tipo-chip" [attr.data-tipo]="g.tipo ?? 'guia_observacion'">{{ tipoLabel(g.tipo) }}</span>
+              @if (g.elemento) { <span class="est-tipo-chip el">Elemento {{ g.elemento }}</span> }
               <h4>{{ g.titulo }}</h4>
+              @if (g.tipo === 'lista_cotejo' && g.producto) { <p class="est-guia-producto">📄 Producto que entrega el candidato: <strong>{{ g.producto }}</strong></p> }
               @if (g.instrucciones) { <p class="est-guia-instrucciones">{{ g.instrucciones }}</p> }
             </div>
             <div class="est-row-actions">
@@ -245,19 +330,108 @@
     </div>
   }
 
+  <!-- ══════════ MODAL: Vista previa de importación del IEC ══════════ -->
+  @if (iecPreview(); as pv) {
+    <div class="est-modal-backdrop" (click)="iecPreview.set(null)">
+      <div class="est-modal-box wide est-modal-flex" (click)="$event.stopPropagation()">
+        <div class="est-modal-header">
+          <div>
+            <h3>Importar instrumento de evaluación</h3>
+            <p class="est-modal-sub">{{ iecFileName() }} · hoja «{{ pv.hoja }}»</p>
+          </div>
+          <button class="est-modal-close" (click)="iecPreview.set(null)">×</button>
+        </div>
+
+        <div class="est-modal-body">
+          <div class="est-import-summary">
+            <div><strong>{{ pv.totalReactivos }}</strong><span>reactivos</span></div>
+            <div><strong>{{ pv.instrumentos.length }}</strong><span>instrumentos</span></div>
+            <div><strong>{{ pv.puntajeMaximo }}</strong><span>valor del estándar</span></div>
+          </div>
+          <p class="est-import-note">
+            Se tomaron las columnas <strong>Código, Criterio, Peso y Reactivo</strong>. El evaluador solo marca si cada reactivo se cumple:
+            cumple = todo su peso, no cumple = 0. Los reactivos en <span class="est-ahv-tag">ámbar</span> son actitudes/hábitos/valores.
+          </p>
+
+          <div class="est-import-list">
+            @for (inst of pv.instrumentos; track $index; let i = $index) {
+              <div class="est-import-item" [attr.data-tipo]="inst.tipo">
+                <div class="est-import-head">
+                  <span class="est-tipo-chip" [attr.data-tipo]="inst.tipo">{{ tipoLabel(inst.tipo) }}</span>
+                  <strong class="est-import-title">{{ inst.titulo }}</strong>
+                  <span class="est-import-meta">{{ inst.reactivos.length }} reactivos · {{ pesoInstrumento(inst) }} pts</span>
+                </div>
+                @if (inst.tipo === 'lista_cotejo') {
+                  <label class="est-import-producto">Producto que entrega el candidato
+                    <input type="text" [value]="inst.producto ?? ''" (change)="updateIecProducto(i, $any($event.target).value)">
+                  </label>
+                }
+                <div class="est-import-codes">
+                  @for (r of inst.reactivos; track r.codigo_reactivo) {
+                    <span [class.ahv]="r.es_actitud_valor" [title]="r.descripcion">{{ r.codigo_reactivo }} <em>{{ r.peso }}</em></span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (pv.advertencias.length) {
+            <div class="est-import-warn">
+              <strong>Advertencias</strong>
+              <ul>@for (w of pv.advertencias; track $index) { <li>{{ w }}</li> }</ul>
+            </div>
+          }
+        </div>
+
+        <div class="est-modal-footer">
+          @if (selectedEstandar()?.guias?.length) {
+            <label class="est-checkbox-row">
+              <input type="checkbox" [checked]="iecReplace()" (change)="iecReplace.set($any($event.target).checked)">
+              Reemplazar el instrumento actual ({{ selectedEstandar()!.guias!.length }})
+            </label>
+          } @else { <span></span> }
+          <div class="est-form-actions">
+            <button type="button" class="btn-est-secondary" (click)="iecPreview.set(null)">Cancelar</button>
+            <button type="button" class="btn-est-primary" [disabled]="iecImporting()" (click)="confirmIecImport()">
+              {{ iecImporting() ? 'Importando…' : 'Importar instrumento' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
   <!-- ══════════ MODAL: Guía de Observación ══════════ -->
   @if (showGuiaModal()) {
     <div class="est-modal-backdrop" (click)="showGuiaModal.set(false)">
       <div class="est-modal-box" (click)="$event.stopPropagation()">
         <div class="est-modal-header">
-          <h3>{{ editingGuia() ? 'Editar guía' : 'Nueva guía de observación' }}</h3>
+          <h3>{{ editingGuia() ? 'Editar instrumento' : 'Nuevo instrumento' }}</h3>
           <button class="est-modal-close" (click)="showGuiaModal.set(false)">×</button>
         </div>
         <form [formGroup]="guiaForm" (ngSubmit)="saveGuia()" class="est-form">
+          <div class="est-form-row">
+            <div class="est-form-group">
+              <label>Tipo *</label>
+              <select formControlName="tipo">
+                @for (t of instrumentoTipos; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+              </select>
+            </div>
+            <div class="est-form-group">
+              <label>Elemento del EC</label>
+              <input type="number" min="1" formControlName="elemento" placeholder="1">
+            </div>
+          </div>
           <div class="est-form-group">
             <label>Título *</label>
             <input type="text" formControlName="titulo" placeholder="Ej: Guía de Observación 1">
           </div>
+          @if (guiaForm.value.tipo === 'lista_cotejo') {
+            <div class="est-form-group">
+              <label>Producto que entrega el candidato *</label>
+              <input type="text" formControlName="producto" placeholder="Ej: Registro de atención al usuario">
+            </div>
+          }
           <div class="est-form-group">
             <label>Instrucciones para el evaluador</label>
             <textarea formControlName="instrucciones" rows="4" placeholder="Instrucciones..."></textarea>

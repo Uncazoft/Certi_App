@@ -11,4 +11,14 @@ export class EmitJudgmentDto {
   @IsOptional()
   @IsString()
   observations?: string;
+
+  // ── Campos de la cédula de evaluación (los llena el evaluador) ──
+  @IsOptional() @IsString()
+  mejores_practicas?: string;
+
+  @IsOptional() @IsString()
+  recomendaciones?: string;
+
+  @IsOptional() @IsString()
+  incidencias?: string;
 }

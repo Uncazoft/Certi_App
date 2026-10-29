@@ -26,6 +26,8 @@ export type JwtUser = { id: string; role: string; email: string };
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const ENTITY = 'certification_processes';
+/** Etapas que el candidato ve siempre, sin permiso del evaluador. */
+export const ALWAYS_VISIBLE_STAGES = ['DERECHOS_OBLIGACIONES'];
 
 /**
  * Expediente formal del candidato (certification_processes +
@@ -251,11 +253,9 @@ export class CertificationProcessService {
       if (!participant || participant.user_id !== user.id) {
         throw new ForbiddenException('No tienes acceso a este expediente de certificación.');
       }
-      // El candidato ve que el grupo existe (listMine), pero no puede ENTRAR
-      // a su expediente hasta que el evaluador asignado lo habilite.
-      if (!process.candidate_enabled) {
-        throw new ForbiddenException('Tu evaluador aún no ha habilitado el acceso a este proceso.');
-      }
+      // El candidato siempre puede abrir su expediente (Derechos y
+      // obligaciones está siempre visible); cada etapa siguiente la libera
+      // el evaluador (ver getActiveStages / assertStageUnlockedForCandidate).
       return process;
     }
 
@@ -328,35 +328,55 @@ export class CertificationProcessService {
   //  CONSULTAR
   // ════════════════════════════════════════════════════════════════════════
 
+  /**
+   * Etapas ACTIVAS del proceso, en orden. `candidate_access` indica si el
+   * candidato puede verla y actuar en ella: "Derechos y obligaciones" siempre;
+   * las demás solo cuando el evaluador (o admin) le da permiso. Las etapas
+   * desactivadas del catálogo (plan, instrumento, cédula, encuestas — ahora
+   * fusionadas en otras) no se devuelven aunque el proceso las tenga.
+   */
+  async getActiveStages(processId: string) {
+    const { data: stages } = await this.supabase.admin
+      .from('certification_process_stages')
+      .select('*, certification_stage_catalog ( name, description, stage_order, is_active )')
+      .eq('process_id', processId);
+
+    const ordered = (stages ?? [])
+      .filter((s: any) => s.certification_stage_catalog?.is_active !== false)
+      .sort((a: any, b: any) => (a.certification_stage_catalog?.stage_order ?? 0) - (b.certification_stage_catalog?.stage_order ?? 0));
+
+    return ordered.map((s: any) => {
+      const candidate_access = ALWAYS_VISIBLE_STAGES.includes(s.stage_code) || s.metadata?.candidate_enabled === true;
+      return { ...s, candidate_access, locked: !candidate_access };
+    });
+  }
+
+  /** El candidato solo puede ver/actuar sobre una etapa que su evaluador ya le habilitó. */
+  async assertStageUnlockedForCandidate(processId: string, stageCode: string, user: JwtUser) {
+    if (user.role !== 'CANDIDATO') return;
+    const stages = await this.getActiveStages(processId);
+    const stage = stages.find((s: any) => s.stage_code === stageCode);
+    if (stage && !stage.candidate_access) {
+      throw new ForbiddenException('Tu evaluador aún no te habilita esta etapa.');
+    }
+  }
+
   async getOne(id: string, user: JwtUser) {
     const process = await this.getProcessForActor(id, user);
 
-    const [{ data: stages }, { data: participant }, { data: estandar }, { data: course }, { data: group }, { data: evaluator }] = await Promise.all([
-      this.supabase.admin.from('certification_process_stages')
-        .select('*, certification_stage_catalog ( name, description, stage_order )')
-        .eq('process_id', id),
+    const [stages, { data: participant }, { data: estandar }, { data: course }, { data: group }, { data: evaluator }] = await Promise.all([
+      this.getActiveStages(id),
       this.supabase.admin.from('participants').select('id, full_name, email, phone, user_id').eq('id', process.participant_id).single(),
-      this.supabase.admin.from('estandares').select('id, codigo, nombre').eq('id', process.estandar_id).single(),
+      this.supabase.admin.from('estandares').select('*').eq('id', process.estandar_id).single(),
       this.supabase.admin.from('courses').select('id, name, code').eq('id', process.course_id).single(),
       process.group_id ? this.supabase.admin.from('groups').select('id, name').eq('id', process.group_id).single() : Promise.resolve({ data: null }),
       this.supabase.admin.from('users').select('id, full_name, email').eq('id', process.evaluator_id).single(),
     ]);
 
-    const orderedStages = (stages ?? []).sort(
-      (a: any, b: any) => (a.certification_stage_catalog?.stage_order ?? 0) - (b.certification_stage_catalog?.stage_order ?? 0),
-    );
-
-    // El candidato solo ve las etapas que el evaluador le habilitó
-    // explícitamente (metadata.candidate_enabled) — admin/evaluador siempre
-    // ven el catálogo completo para poder habilitarlas.
-    const visibleStages = user.role === 'CANDIDATO'
-      ? orderedStages.filter((s: any) => s.metadata?.candidate_enabled === true)
-      : orderedStages;
-
     const { data: judgment } = await this.supabase.admin
       .from('process_judgments').select('*').eq('process_id', id).maybeSingle();
 
-    return { ...process, stages: visibleStages, participant, estandar, course, group, evaluator, judgment: judgment ?? null };
+    return { ...process, stages, participant, estandar, course, group, evaluator, judgment: judgment ?? null };
   }
 
   async listMine(user: JwtUser, status?: string) {

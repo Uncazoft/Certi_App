@@ -1,0 +1,138 @@
+<nav class="cp-nav">
+  <div class="cp-nav-container">
+    <a routerLink="/" class="cp-logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="6" fill="#2dd4bf"/>
+        <path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="14" cy="14" r="2.5" fill="white"/>
+      </svg>
+      <span class="cp-logo-text">
+        <span class="cp-logo-main">CONOCER</span>
+        <span class="cp-logo-sub">Casa Certificadora</span>
+      </span>
+    </a>
+    <div class="cp-nav-actions">
+      <a routerLink="/" class="cp-nav-link">Inicio</a>
+      @if (auth.isAuthenticated()) {
+      <a routerLink="/dashboard" class="cp-btn-cta">Mi panel</a>
+      } @else {
+      <a routerLink="/login" class="cp-btn-ghost">Iniciar sesión</a>
+      <a routerLink="/registro" class="cp-btn-cta">Registrarse</a>
+      }
+    </div>
+  </div>
+</nav>
+
+<header class="cp-hero">
+  <div class="cp-container">
+    <span class="cp-tag">Certificaciones</span>
+    <h1 class="cp-title">Todas las certificaciones</h1>
+    <p class="cp-desc">Explora los estándares de competencia disponibles y elige el tuyo para iniciar tu registro.</p>
+  </div>
+</header>
+
+<main class="cp-main">
+  <div class="cp-container">
+    <div class="cat-toolbar">
+      <div class="cat-search-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input type="text" class="cat-search-input" aria-label="Buscar certificación"
+          placeholder="Buscar por código (ej. EC0217, EC0076) o nombre del estándar..."
+          [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
+        @if (searchQuery()) {
+        <button type="button" class="cat-clear-search" (click)="searchQuery.set('')" aria-label="Limpiar búsqueda">✕</button>
+        }
+      </div>
+
+      @if (!loading() && categories().length > 0) {
+      <div class="cat-pills">
+        <button type="button" class="cat-pill" [class.active]="selectedCategory() === 'TODAS'"
+          (click)="selectCategory('TODAS')">
+          Todas <span class="cat-pill-count">{{ estandares().length }}</span>
+        </button>
+        @for (cat of categories(); track cat.name) {
+        <button type="button" class="cat-pill" [class.active]="selectedCategory() === cat.name"
+          [style.--cat-accent]="cat.meta.color" (click)="selectCategory(cat.name)">
+          <span aria-hidden="true">{{ cat.meta.emoji }}</span> {{ cat.name }} <span class="cat-pill-count">{{ cat.count }}</span>
+        </button>
+        }
+      </div>
+      }
+
+      @if (searchQuery() || selectedCategory() !== 'TODAS') {
+      <div class="cat-filter-summary">
+        <span>Mostrando <strong>{{ totalFilteredCount() }}</strong> de {{ estandares().length }} certificaciones</span>
+        <button type="button" class="cat-reset-btn" (click)="resetFilters()">Limpiar filtros</button>
+      </div>
+      }
+    </div>
+
+    @if (notice()) {
+    <div class="cat-notice" role="status">{{ notice() }}</div>
+    }
+
+    @if (loading()) {
+    <div class="cat-state">
+      <div class="cat-spinner"></div>
+      <span>Cargando certificaciones...</span>
+    </div>
+    } @else if (estandares().length === 0) {
+    <div class="cat-state">
+      <h3>Catálogo no disponible</h3>
+      <p>Por ahora no pudimos cargar las certificaciones. Intenta de nuevo más tarde.</p>
+    </div>
+    } @else if (groupedEstandares().length === 0) {
+    <div class="cat-state">
+      <h3>No se encontraron certificaciones</h3>
+      <p>No hay certificaciones que coincidan con "{{ searchQuery() }}" en la categoría seleccionada.</p>
+      <button type="button" class="cat-reset-btn" (click)="resetFilters()">Ver todas</button>
+    </div>
+    } @else {
+    @for (group of groupedEstandares(); track group.name) {
+    <section class="cat-group" [style.--cat-accent]="group.meta.color">
+      <div class="cat-group-header">
+        <span class="cat-group-icon">{{ group.meta.emoji }}</span>
+        <h2 class="cat-group-title">{{ group.name }}</h2>
+        <span class="cat-group-count">{{ group.count }} {{ group.count === 1 ? 'certificación' : 'certificaciones' }}</span>
+      </div>
+      <p class="cat-group-desc">{{ group.meta.description }}</p>
+
+      <div class="cat-grid">
+        @for (e of group.estandares; track e.id) {
+        <article class="cat-card">
+          <div class="cat-card-band">
+            <span class="cat-card-icon">{{ group.meta.emoji }}</span>
+            <span class="cat-card-code">{{ e.codigo }}</span>
+          </div>
+          <div class="cat-card-body">
+            <span class="cat-card-category">{{ group.name }}</span>
+            <h3 class="cat-card-title">{{ e.nombre }}</h3>
+            <span class="cat-card-official">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path d="M9 12L11 14L15 10M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Estándar oficial CONOCER
+            </span>
+          </div>
+          <button type="button" class="cat-card-cta" (click)="onSelectEstandar(e)">
+            Registrarme
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </article>
+        }
+      </div>
+    </section>
+    }
+    }
+  </div>
+</main>
+
+@if (selectedEstandar(); as est) {
+<app-estandar-signup-modal [estandar]="est" (closed)="selectedEstandar.set(null)"></app-estandar-signup-modal>
+}

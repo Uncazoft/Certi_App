@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch,
+  Controller, Get, Post, Patch, Delete,
   Body, Param, Request, UseGuards, UseInterceptors,
   UploadedFile, HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
@@ -56,5 +56,14 @@ export class EvidencesController {
     @Request() req: Req,
   ) {
     return this.svc.review(id, dto, req.user);
+  }
+
+  @Delete(':id')
+  remove(
+    @Param('processId', ParseUUIDPipe) processId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: Req,
+  ) {
+    return this.svc.remove(id, req.user);
   }
 }

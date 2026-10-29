@@ -19,6 +19,8 @@ export interface Evidence {
   status: EvidenceStatus;
   notes: string | null;
   created_at: string;
+  /** Producto (lista de cotejo) al que corresponde. */
+  guia_id?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -32,11 +34,12 @@ export class EvidencesService {
     catch { return []; }
   }
 
-  async upload(processId: string, file: File, evidenceType: string, description?: string): Promise<{ ok: boolean; error?: string }> {
+  async upload(processId: string, file: File, evidenceType: string, description?: string, guiaId?: string): Promise<{ ok: boolean; error?: string }> {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('evidence_type', evidenceType);
     if (description) fd.append('description', description);
+    if (guiaId) fd.append('guia_id', guiaId);
     try {
       await firstValueFrom(this.api.postFormData(`/certification-process/${processId}/evidences`, fd, this.token()));
       return { ok: true };
@@ -55,6 +58,13 @@ export class EvidencesService {
       await firstValueFrom(this.api.patch(`/certification-process/${processId}/evidences/${id}`, { status, notes }, this.token()));
       return true;
     } catch { return false; }
+  }
+
+  async remove(processId: string, id: string): Promise<{ ok: boolean; error?: string }> {
+    try {
+      await firstValueFrom(this.api.delete(`/certification-process/${processId}/evidences/${id}`, this.token()));
+      return { ok: true };
+    } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
   }
 
   private extractError(err: unknown): string {

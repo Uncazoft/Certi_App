@@ -236,7 +236,7 @@
     <!-- ====== FICHA DE REGISTRO ====== -->
     @if (activeTab() === 'ficha-registro') {
     <div class="dash-section">
-      <app-mis-fichas (fichaGuardada)="onFichaGuardada()"></app-mis-fichas>
+      <app-mis-fichas [initialEstandarId]="pendingEstandarId()" (fichaGuardada)="onFichaGuardada()"></app-mis-fichas>
     </div>
     }
 

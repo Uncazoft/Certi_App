@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateEstandarDto } from './dto/create-estandar.dto';
 import { CreateGuiaDto } from './dto/create-guia.dto';
 import { CreateReactivoDto } from './dto/create-reactivo.dto';
+import { ImportIecDto } from './dto/import-iec.dto';
 
 interface Req extends Request {
   user: { id: string; role: string };
@@ -42,6 +43,15 @@ export class EstandaresController {
   remove(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
     return this.svc.remove(id, req.user);
   }
+
+  /** Carga el Instrumento de Evaluación completo desde el Excel del estándar (solo admin). */
+  @Post('estandares/:id/iec/import')
+  @HttpCode(HttpStatus.CREATED)
+  importIec(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ImportIecDto,
+    @Request() req: Req,
+  ) { return this.svc.importIec(id, dto, req.user); }
 
   // ────────────────── GUÍAS DE OBSERVACIÓN ────────────────────────────────────
   @Post('estandares/:id/guias')

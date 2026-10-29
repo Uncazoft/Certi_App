@@ -41,8 +41,53 @@ export interface ReactivoRow {
   reactivos?: {
     id: string; codigo_reactivo: string; descripcion: string; peso: number;
     es_actitud_valor: boolean; orden: number;
-    guias_observacion?: { id: string; titulo: string; orden: number; instrucciones: string | null; vigente: boolean } | null;
+    guias_observacion?: {
+      id: string; titulo: string; orden: number; instrucciones: string | null; vigente: boolean;
+      tipo?: InstrumentoTipo; producto?: string | null; elemento?: number | null;
+    } | null;
   } | null;
+}
+
+export type InstrumentoTipo = 'guia_observacion' | 'lista_cotejo' | 'cuestionario';
+
+/** Producto que pide el EC (lista de cotejo) y su estado de entrega en este proceso. */
+export interface RequiredProduct {
+  guia_id: string;
+  titulo: string;
+  producto: string;
+  elemento: number | null;
+  instrucciones: string | null;
+  entregado: boolean;
+  validado: boolean;
+  pendiente: boolean;
+  evidencias: { id: string; guia_id: string; status: string; file_name: string; created_at: string; uploaded_by?: string | null }[];
+}
+
+export interface CedulaReactivo {
+  reactivo_id: string; codigo: string; criterio: string; descripcion: string; peso: number;
+  es_actitud_valor: boolean; instrumento: string; tipo: InstrumentoTipo; respuesta: boolean | null;
+  observaciones: string | null; puntaje: number;
+}
+
+/** Resultado del instrumento con las reglas del IEC (puntaje, penalización AHV, cobertura de criterios). */
+export interface CedulaCalculada {
+  puntaje_maximo: number;
+  puntaje_minimo: number | null;
+  puntaje_obtenido: number;
+  penalizacion_ahv: number;
+  reactivos_total: number;
+  reactivos_contestados: number;
+  reactivos_cumplidos: number;
+  criterios_total: number;
+  criterios_cubiertos: number;
+  criterios_sin_cubrir: string[];
+  completo: boolean;
+  juicio_sugerido: 'competente' | 'aun_no_competente' | null;
+  areas_oportunidad: { codigo: string; criterio: string; descripcion: string; retroalimentacion: string }[];
+  reactivos: CedulaReactivo[];
+  mejores_practicas?: string | null;
+  recomendaciones?: string | null;
+  incidencias?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -117,21 +162,34 @@ export class StagesService {
     return this.post(`${this.base(id)}/instrument/bulk`, { records });
   }
 
+  /** Productos que pide el EC y su estado de entrega. */
+  getRequiredProducts(id: string) { return this.get<RequiredProduct[]>(`${this.base(id)}/products`, []); }
+
   // 8) Cédula de evaluación
-  getCedula(id: string) { return this.get<Record<string, unknown> | null>(`${this.base(id)}/cedula`, null); }
+  getCedula(id: string) { return this.get<{ total_score: number; observations: string | null; data: CedulaCalculada } | null>(`${this.base(id)}/cedula`, null); }
+  /** Resultado del instrumento calculado en vivo (sin guardar). */
+  previewCedula(id: string) { return this.get<CedulaCalculada | null>(`${this.base(id)}/cedula/preview`, null); }
   closeCedula(id: string, observations?: string) { return this.post(`${this.base(id)}/cedula/close`, { observations }); }
   checkReadiness(id: string) { return this.get<Readiness>(`${this.base(id)}/readiness`, { ready: false, missing: [] }); }
 
   // 9) Emisión de juicio
   getJudgment(id: string) { return this.get<Record<string, unknown> | null>(`${this.base(id)}/judgment`, null); }
-  emitJudgment(id: string, result: 'competente' | 'aun_no_competente', final_score?: number, observations?: string) {
-    return this.post(`${this.base(id)}/judgment`, { result, final_score, observations });
+  emitJudgment(id: string, dto: {
+    result: 'competente' | 'aun_no_competente'; observations?: string;
+    mejores_practicas?: string; recomendaciones?: string; incidencias?: string;
+  }) {
+    return this.post(`${this.base(id)}/judgment`, dto);
   }
 
   // 10) Presentación de resultados
   getResultsPresentation(id: string) { return this.get<Record<string, unknown> | null>(`${this.base(id)}/results-presentation`, null); }
-  presentResults(id: string, participant_accepted: boolean, observations?: string) {
+  /** El evaluador presenta los resultados (si el candidato ya respondió en persona, se registra aquí). */
+  presentResults(id: string, observations?: string, participant_accepted?: boolean) {
     return this.post(`${this.base(id)}/results-presentation`, { participant_accepted, observations });
+  }
+  /** El candidato manifiesta su conformidad con la cédula y responde la encuesta. */
+  respondResults(id: string, accepted: boolean, comments?: string, survey?: Record<string, unknown>) {
+    return this.post(`${this.base(id)}/results-presentation/respond`, { accepted, comments, survey });
   }
 
   // 12/13) Encuestas

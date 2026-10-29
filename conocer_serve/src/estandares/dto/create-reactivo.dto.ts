@@ -16,4 +16,8 @@ export class CreateReactivoDto {
 
   @IsOptional() @IsInt() @Min(1)
   orden?: number;
+
+  /** Criterio de evaluación (D1E1, P1E2, C1E1, AHV1E1…). Si no viene, se toma del código. */
+  @IsOptional() @IsString()
+  criterio?: string;
 }

@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators, AbstractControl } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { PendingEstandarService } from '../../core/services/pending-estandar.service';
 
 function passwordMatch(control: AbstractControl) {
   const p = control.get('password')?.value;
@@ -20,6 +21,9 @@ export class RegistroComponent {
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private auth = inject(AuthService);
+
+  /** Certificación elegida en el catálogo público — tras entrar se abre su Ficha de Registro. */
+  pendingEstandar = inject(PendingEstandarService).get();
 
   showPassword = signal(false);
   showConfirm = signal(false);

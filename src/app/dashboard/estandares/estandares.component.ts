@@ -3,12 +3,20 @@ import { CommonModule } from '@angular/common';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from '@angular/forms';
 import {
-  EstandaresService, Estandar, GuiaObservacion, Reactivo,
+  EstandaresService, Estandar, GuiaObservacion, Reactivo, InstrumentoTipo,
 } from '../../core/services/estandares.service';
 import { DiagnosticQuestionsService, CreateDiagnosticQuestion, DiagnosticQuestionOption } from '../../core/services/diagnostic-questions.service';
+import { readXlsx } from '../../core/utils/xlsx-reader';
+import { buildIecPreview, IecImportPreview } from '../../core/utils/iec-import';
 import { DiagnosticQuestion, DiagnosticQuestionType } from '../../core/services/stages.service';
 
 type View = 'list' | 'detail';
+
+export const INSTRUMENTO_TIPOS: { value: InstrumentoTipo; label: string; hint: string }[] = [
+  { value: 'guia_observacion', label: 'Guía de observación', hint: 'Desempeños que el evaluador observa.' },
+  { value: 'lista_cotejo', label: 'Lista de cotejo', hint: 'Producto que el candidato entrega (sube un archivo).' },
+  { value: 'cuestionario', label: 'Cuestionario', hint: 'Conocimientos; el evaluador registra si respondió correcto.' },
+];
 interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 
 @Component({
@@ -58,6 +66,37 @@ export class EstandaresComponent implements OnInit {
     titulo:        ['', [Validators.required, Validators.minLength(1)]],
     instrucciones: [''],
     orden:         [1, [Validators.min(1)]],
+    tipo:          ['guia_observacion' as InstrumentoTipo],
+    producto:      [''],
+    elemento:      [null as number | null],
+  });
+  readonly instrumentoTipos = INSTRUMENTO_TIPOS;
+
+  // ─── Ficha técnica del EC (la diapositiva del estándar) ────────────────────
+  editingFicha = signal(false);
+  fichaForm = this.fb.group({
+    fecha_dof:      [''],
+    nivel:          [''],
+    proposito:      [''],
+    puntaje_minimo: [null as number | null],
+    url_estandar:   [''],
+  });
+  fichaElementos = signal<{ numero: number; nombre: string }[]>([]);
+
+  /** Totales del IEC: el puntaje máximo es la suma de pesos de los reactivos regulares (los AHV solo restan). */
+  iecResumen = computed(() => {
+    const guias = this.selectedEstandar()?.guias ?? [];
+    let max = 0; let reactivos = 0; let ahv = 0;
+    const porTipo: Record<string, number> = { guia_observacion: 0, lista_cotejo: 0, cuestionario: 0 };
+    for (const g of guias) {
+      porTipo[g.tipo ?? 'guia_observacion']++;
+      for (const r of g.reactivos ?? []) {
+        reactivos++;
+        if (r.es_actitud_valor) ahv++;
+        else max += Number(r.peso) || 0;
+      }
+    }
+    return { max: Math.round(max * 100) / 100, reactivos, ahv, porTipo };
   });
 
   // ─── Modal: Reactivo ───────────────────────────────────────────────────────
@@ -200,17 +239,135 @@ export class EstandaresComponent implements OnInit {
     }
   }
 
-  // ─── Guía CRUD ─────────────────────────────────────────────────────────────
-  openNewGuia() {
+  // ─── Importar IEC desde Excel ──────────────────────────────────────────────
+  iecPreview = signal<IecImportPreview | null>(null);
+  iecFileName = signal('');
+  iecReplace = signal(true);
+  iecImporting = signal(false);
+  iecError = signal('');
+
+  async onIecFileSelected(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.iecError.set('');
+    this.iecFileName.set(file.name);
+    try {
+      const preview = buildIecPreview(await readXlsx(file));
+      this.iecPreview.set(preview);
+      this.iecReplace.set(true);
+    } catch (e: any) {
+      this.iecPreview.set(null);
+      this.iecError.set(e?.message ?? 'No se pudo leer el archivo.');
+      this.showToast(this.iecError());
+    }
+  }
+
+  updateIecProducto(i: number, producto: string) {
+    this.iecPreview.update(p => p ? {
+      ...p,
+      instrumentos: p.instrumentos.map((inst, idx) => idx === i
+        ? { ...inst, producto, titulo: `Lista de cotejo — ${producto}` } : inst),
+    } : p);
+  }
+
+  pesoInstrumento(inst: IecImportPreview['instrumentos'][number]): number {
+    return Math.round(inst.reactivos.filter(r => !r.es_actitud_valor).reduce((s, r) => s + r.peso, 0) * 100) / 100;
+  }
+
+  async confirmIecImport() {
+    const est = this.selectedEstandar();
+    const preview = this.iecPreview();
+    if (!est || !preview) return;
+    this.iecImporting.set(true);
+    const res = await this.svc.importIec(est.id, {
+      replace: this.iecReplace(),
+      instrumentos: preview.instrumentos.map(i => ({
+        titulo: i.titulo, tipo: i.tipo, producto: i.producto, elemento: i.elemento, reactivos: i.reactivos,
+      })),
+    });
+    this.iecImporting.set(false);
+    if (res.ok) {
+      this.showToast(`Instrumento importado: ${res.data?.guias} instrumentos, ${res.data?.reactivos} reactivos.`);
+      this.iecPreview.set(null);
+      await this.refreshSelected();
+    } else {
+      this.showToast(res.error ?? 'No se pudo importar el instrumento.');
+    }
+  }
+
+  // ─── Ficha técnica ─────────────────────────────────────────────────────────
+  openEditFicha() {
+    const e = this.selectedEstandar();
+    if (!e) return;
+    this.fichaForm.reset({
+      fecha_dof: e.fecha_dof ? String(e.fecha_dof).slice(0, 10) : '',
+      nivel: e.nivel ?? '',
+      proposito: e.proposito ?? '',
+      puntaje_minimo: e.puntaje_minimo ?? null,
+      url_estandar: e.url_estandar ?? '',
+    });
+    this.fichaElementos.set([...(e.elementos ?? [])]);
+    this.editingFicha.set(true);
+  }
+
+  addElemento() {
+    this.fichaElementos.update(list => [...list, { numero: list.length + 1, nombre: '' }]);
+  }
+  updateElemento(i: number, nombre: string) {
+    this.fichaElementos.update(list => list.map((el, idx) => idx === i ? { ...el, nombre } : el));
+  }
+  removeElemento(i: number) {
+    this.fichaElementos.update(list => list.filter((_, idx) => idx !== i).map((el, idx) => ({ ...el, numero: idx + 1 })));
+  }
+
+  async saveFicha() {
+    const e = this.selectedEstandar();
+    if (!e) return;
+    const v = this.fichaForm.value;
+    this.loading.set(true);
+    const result = await this.svc.update(e.id, {
+      fecha_dof: v.fecha_dof || null,
+      nivel: v.nivel?.trim() || null,
+      proposito: v.proposito?.trim() || null,
+      puntaje_minimo: v.puntaje_minimo != null && String(v.puntaje_minimo) !== '' ? Number(v.puntaje_minimo) : null,
+      url_estandar: v.url_estandar?.trim() || null,
+      elementos: this.fichaElementos().filter(el => el.nombre.trim()).map((el, idx) => ({ numero: idx + 1, nombre: el.nombre.trim() })),
+    });
+    this.loading.set(false);
+    if (result) {
+      this.showToast('Ficha del estándar guardada.');
+      this.editingFicha.set(false);
+      await this.refreshSelected();
+    } else {
+      this.showToast('No se pudo guardar la ficha (¿ya corriste la migración supabase_proceso_simplificado.sql?).');
+    }
+  }
+
+  // ─── Instrumento (guía / lista de cotejo / cuestionario) CRUD ──────────────
+  tipoLabel(tipo: InstrumentoTipo | undefined): string {
+    return INSTRUMENTO_TIPOS.find(t => t.value === (tipo ?? 'guia_observacion'))?.label ?? 'Guía de observación';
+  }
+
+  openNewGuia(tipo: InstrumentoTipo = 'guia_observacion') {
     this.editingGuia.set(null);
-    const nextOrden = (this.selectedEstandar()?.guias?.length ?? 0) + 1;
-    this.guiaForm.reset({ titulo: `Guía de Observación ${nextOrden}`, instrucciones: '', orden: nextOrden });
+    const guias = this.selectedEstandar()?.guias ?? [];
+    const nextOrden = guias.length + 1;
+    const delTipo = guias.filter(g => (g.tipo ?? 'guia_observacion') === tipo).length + 1;
+    this.guiaForm.reset({
+      titulo: `${this.tipoLabel(tipo)} ${delTipo}`, instrucciones: '', orden: nextOrden,
+      tipo, producto: '', elemento: null,
+    });
     this.showGuiaModal.set(true);
   }
 
   openEditGuia(g: GuiaObservacion) {
     this.editingGuia.set(g);
-    this.guiaForm.reset({ titulo: g.titulo, instrucciones: g.instrucciones ?? '', orden: g.orden });
+    this.guiaForm.reset({
+      titulo: g.titulo, instrucciones: g.instrucciones ?? '', orden: g.orden,
+      tipo: g.tipo ?? 'guia_observacion', producto: g.producto ?? '', elemento: g.elemento ?? null,
+    });
     this.showGuiaModal.set(true);
   }
 
@@ -220,10 +377,19 @@ export class EstandaresComponent implements OnInit {
     if (!estandar) return;
     this.loading.set(true);
     const val = this.guiaForm.value;
+    const tipo = (val.tipo ?? 'guia_observacion') as InstrumentoTipo;
+    if (tipo === 'lista_cotejo' && !val.producto?.trim()) {
+      this.showToast('Indica el producto que el candidato debe entregar.');
+      this.loading.set(false);
+      return;
+    }
     const payload = {
       titulo: val.titulo!.trim(),
       instrucciones: val.instrucciones?.trim() || undefined,
       orden: val.orden ?? 1,
+      tipo,
+      producto: tipo === 'lista_cotejo' ? val.producto!.trim() : null,
+      elemento: val.elemento ? Number(val.elemento) : null,
     };
     const editing = this.editingGuia();
     const result = editing
@@ -313,7 +479,7 @@ export class EstandaresComponent implements OnInit {
   }
 
   pesoTotalGuia(g: GuiaObservacion): number {
-    return (g.reactivos ?? []).reduce((sum, r) => sum + (r.peso ?? 0), 0);
+    return Math.round((g.reactivos ?? []).reduce((sum, r) => sum + (Number(r.peso) || 0), 0) * 100) / 100;
   }
 
   // ─── Examen Diagnóstico CRUD ────────────────────────────────────────────

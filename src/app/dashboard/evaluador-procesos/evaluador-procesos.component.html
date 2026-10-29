@@ -45,11 +45,6 @@
             </div>
             <span class="ep-status" [attr.data-status]="p.status">{{ statusLabel(p.status) }}</span>
             <div class="ep-roster-actions">
-              @if (!p.candidate_enabled) {
-              <button type="button" class="ep-btn" [disabled]="enablingId() === p.id" (click)="enableCandidato(p)">
-                {{ enablingId() === p.id ? 'Habilitando…' : 'Habilitar acceso' }}
-              </button>
-              }
               <button type="button" class="ep-btn" (click)="open(p.id)">Ver expediente</button>
             </div>
           </div>

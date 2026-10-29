@@ -41,6 +41,12 @@
           <p>Ingresa tus datos para registrarte en la plataforma</p>
         </div>
 
+        @if (pendingEstandar; as pe) {
+          <div class="reg-pending" role="status">
+            Al crear tu cuenta te llevaremos a la Ficha de Registro de <strong>{{ pe.codigo }}</strong> — {{ pe.nombre }}
+          </div>
+        }
+
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="reg-form" novalidate>
 
           <!-- Nombre completo -->

@@ -24,6 +24,7 @@ import { EvaluadorProcesosComponent } from './evaluador-procesos/evaluador-proce
 import { ConfirmDialogService } from '../shared/confirm-dialog/confirm-dialog.service';
 import { FaceAnalysisService, FaceCheckResult } from '../core/services/face-analysis.service';
 import { UserDetailModalComponent } from './user-detail-modal/user-detail-modal.component';
+import { PendingEstandarService } from '../core/services/pending-estandar.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -58,6 +59,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly auditSvc = inject(AuditLogsService);
   private router = inject(Router);
   private readonly confirmSvc = inject(ConfirmDialogService);
+  private readonly pendingEstandarSvc = inject(PendingEstandarService);
+
+  /** Estándar elegido en el catálogo público antes de iniciar sesión — abre su Ficha de Registro. */
+  pendingEstandarId = signal<string | null>(null);
   private readonly faceAnalysis = inject(FaceAnalysisService);
 
   activeTab = signal('inicio');
@@ -298,6 +303,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
   showConfirmPwd = signal(false);
 
   ngOnInit() {
+    const pending = this.pendingEstandarSvc.consume();
+    if (pending && this.role === 'CANDIDATO') {
+      this.pendingEstandarId.set(pending.id);
+      this.setTab('ficha-registro');
+    }
     // Refrescar perfil al iniciar para tener ficha_registro_submitted_at actualizado
     this.auth.refreshProfile();
     this.loadUsers();

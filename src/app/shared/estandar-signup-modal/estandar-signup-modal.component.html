@@ -1,0 +1,15 @@
+<div class="esm-backdrop" (click)="close()">
+  <div class="esm-modal" role="dialog" aria-modal="true" aria-labelledby="esm-title" (click)="$event.stopPropagation()">
+    <button type="button" class="esm-close" (click)="close()" aria-label="Cerrar">✕</button>
+    <span class="esm-code">{{ estandar().codigo }}</span>
+    <h3 id="esm-title" class="esm-title">{{ estandar().nombre }}</h3>
+    <p class="esm-text">
+      Para registrarte en esta certificación necesitas una cuenta. Regístrate o inicia sesión y te llevaremos
+      directamente a la Ficha de Registro de <strong>{{ estandar().codigo }}</strong>.
+    </p>
+    <div class="esm-actions">
+      <button type="button" class="esm-primary" (click)="goTo('registro')">Registrarme</button>
+      <button type="button" class="esm-secondary" (click)="goTo('login')">Ya tengo cuenta, iniciar sesión</button>
+    </div>
+  </div>
+</div>

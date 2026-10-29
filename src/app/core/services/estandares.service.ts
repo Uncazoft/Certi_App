@@ -14,12 +14,20 @@ export interface Reactivo {
   created_at: string;
 }
 
+export type InstrumentoTipo = 'guia_observacion' | 'lista_cotejo' | 'cuestionario';
+
 export interface GuiaObservacion {
   id: string;
   estandar_id: string;
   titulo: string;
   instrucciones: string | null;
   orden: number;
+  /** Guía de observación (desempeño), lista de cotejo (producto) o cuestionario (conocimientos). */
+  tipo?: InstrumentoTipo;
+  /** Lista de cotejo: producto que el candidato debe entregar. */
+  producto?: string | null;
+  /** Elemento del EC al que pertenece. */
+  elemento?: number | null;
   reactivos?: Reactivo[];
   created_at: string;
 }
@@ -33,6 +41,13 @@ export interface Estandar {
   vigente: boolean;
   guias?: GuiaObservacion[];
   created_at: string;
+  // ── Ficha técnica del EC ──
+  fecha_dof?: string | null;
+  nivel?: string | null;
+  proposito?: string | null;
+  puntaje_minimo?: number | null;
+  url_estandar?: string | null;
+  elementos?: { numero: number; nombre: string }[];
 }
 
 export interface EvaluacionReactivo {
@@ -58,12 +73,18 @@ export class EstandaresService {
     catch { return []; }
   }
 
+  /** Catálogo público (sin sesión) — solo estándares vigentes, sin guías ni reactivos. */
+  async listPublic(): Promise<Estandar[]> {
+    try { return await firstValueFrom(this.api.get<Estandar[]>('/public/estandares')); }
+    catch { return []; }
+  }
+
   async getOne(id: string): Promise<Estandar | null> {
     try { return await firstValueFrom(this.api.get<Estandar>(`/estandares/${id}`, this.token())); }
     catch { return null; }
   }
 
-  async create(data: { codigo: string; nombre: string; categoria?: string; version?: number; vigente?: boolean }): Promise<Estandar | null> {
+  async create(data: Partial<Estandar> & { codigo: string; nombre: string }): Promise<Estandar | null> {
     try { return await firstValueFrom(this.api.post<Estandar>('/estandares', data, this.token())); }
     catch { return null; }
   }
@@ -78,8 +99,23 @@ export class EstandaresService {
     catch { return false; }
   }
 
+  /** Carga el Instrumento de Evaluación completo (importado del Excel). */
+  async importIec(estandarId: string, dto: {
+    replace: boolean;
+    instrumentos: { titulo: string; tipo: InstrumentoTipo; producto: string | null; elemento: number | null;
+      reactivos: { codigo_reactivo: string; criterio: string; descripcion: string; peso: number; es_actitud_valor: boolean }[] }[];
+  }): Promise<{ ok: boolean; data?: { guias: number; reactivos: number }; error?: string }> {
+    try {
+      const data = await firstValueFrom(this.api.post<{ guias: number; reactivos: number }>(`/estandares/${estandarId}/iec/import`, dto, this.token()));
+      return { ok: true, data };
+    } catch (err: any) {
+      const msg = err?.error?.message;
+      return { ok: false, error: Array.isArray(msg) ? msg.join(', ') : (msg ?? 'No se pudo importar el instrumento.') };
+    }
+  }
+
   // ─── Guías de Observación ─────────────────────────────────────────────────
-  async createGuia(estandarId: string, data: { titulo: string; instrucciones?: string; orden?: number }): Promise<GuiaObservacion | null> {
+  async createGuia(estandarId: string, data: { titulo: string; instrucciones?: string; orden?: number; tipo?: InstrumentoTipo; producto?: string | null; elemento?: number | null }): Promise<GuiaObservacion | null> {
     try { return await firstValueFrom(this.api.post<GuiaObservacion>(`/estandares/${estandarId}/guias`, data, this.token())); }
     catch { return null; }
   }

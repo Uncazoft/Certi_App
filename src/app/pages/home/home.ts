@@ -1,19 +1,28 @@
-import { Component, OnInit, HostListener, inject } from '@angular/core';
+import { Component, OnInit, HostListener, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LandingContentService, LandingContent, DEFAULT_LANDING_CONTENT } from '../../core/services/landing-content.service';
+import { EstandaresService, Estandar } from '../../core/services/estandares.service';
+import { PendingEstandarService } from '../../core/services/pending-estandar.service';
+import { buildCategories, categoryOf, resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
+import { EstandarSignupModalComponent } from '../../shared/estandar-signup-modal/estandar-signup-modal.component';
+
+/** Cuántas certificaciones se muestran como muestra en el inicio; el resto en /certificaciones. */
+const FEATURED_COUNT = 6;
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, EstandarSignupModalComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
 export class HomeComponent implements OnInit {
   private router = inject(Router);
   private landingSvc = inject(LandingContentService);
+  private estandaresSvc = inject(EstandaresService);
+  private pendingSvc = inject(PendingEstandarService);
   auth = inject(AuthService);
 
   isScrolled = false;
@@ -22,8 +31,67 @@ export class HomeComponent implements OnInit {
   /** Contenido del landing — editable desde el panel de Super Admin (WordPress-style, low-code). */
   content: LandingContent = DEFAULT_LANDING_CONTENT;
 
+  /** Muestra de certificaciones reales (una por categoría primero) — "Ver todas" lleva al catálogo completo. */
+  featured = signal<Estandar[]>([]);
+  /** Categorías reales de los estándares (con conteo) — llevan al buscador filtrado. */
+  categories = signal<ReturnType<typeof buildCategories>>([]);
+  totalEstandares = signal(0);
+  /** Certificación elegida sin sesión — abre el aviso de registrarse / iniciar sesión. */
+  selectedEstandar = signal<Estandar | null>(null);
+  featuredNotice = signal('');
+
   async ngOnInit(): Promise<void> {
-    this.content = await this.landingSvc.getContent();
+    const [content] = await Promise.all([this.landingSvc.getContent(), this.loadFeatured()]);
+    this.content = content;
+  }
+
+  private async loadFeatured() {
+    const all = await this.estandaresSvc.listPublic();
+    this.totalEstandares.set(all.length);
+    this.categories.set(buildCategories(all));
+    // Reparte la muestra entre categorías para que se vea variedad.
+    const byCategory = new Map<string, Estandar[]>();
+    for (const e of all) {
+      const cat = categoryOf(e);
+      if (!byCategory.has(cat)) byCategory.set(cat, []);
+      byCategory.get(cat)!.push(e);
+    }
+    const queues = [...byCategory.values()];
+    const picked: Estandar[] = [];
+    while (picked.length < FEATURED_COUNT && queues.some(q => q.length)) {
+      for (const q of queues) {
+        const next = q.shift();
+        if (next && picked.length < FEATURED_COUNT) picked.push(next);
+      }
+    }
+    this.featured.set(picked);
+  }
+
+  onSelectEstandar(e: Estandar) {
+    this.featuredNotice.set('');
+    const result = this.pendingSvc.select(e);
+    if (result === 'requires-auth') this.selectedEstandar.set(e);
+    if (result === 'not-candidate') {
+      this.featuredNotice.set('El registro a certificaciones está disponible solo para cuentas de candidato.');
+    }
+  }
+
+  goToCatalog(queryParams: { categoria?: string; q?: string } = {}) {
+    this.router.navigate(['/certificaciones'], { queryParams });
+  }
+
+  /** Buscador del hero — lleva al catálogo completo con la búsqueda aplicada. */
+  searchCatalog(query: string) {
+    const q = query.trim();
+    this.goToCatalog(q ? { q } : {});
+  }
+
+  metaOf(e: Estandar): CategoryMeta {
+    return resolveCategoryMeta(categoryOf(e));
+  }
+
+  categoryLabel(e: Estandar): string {
+    return categoryOf(e);
   }
 
   /** Convierte el índice del paso (0-based) al formato "01", "02", etc. usado en la UI. */

@@ -1,9 +1,11 @@
 <div class="pw-wrap">
-  @if (loading()) {
+  @if (loading() && !process()) {
   <p class="pw-loading">Cargando expediente…</p>
   } @else if (!process()) {
   <div class="pw-empty">No se encontró el proceso de certificación o no tienes acceso a él.</div>
   } @else {
+
+  <!-- ═══ ENCABEZADO ═══ -->
   <div class="pw-header">
     <div>
       <button class="pw-back" (click)="close()">← Volver</button>
@@ -13,29 +15,35 @@
     <span class="pw-status-badge" [attr.data-status]="process()!.status">{{ statusLabel(process()!.status) }}</span>
   </div>
 
-  @if (canActEvaluador()) {
-  <div class="pw-candidate-access" [class.enabled]="process()!.candidate_enabled">
-    @if (process()!.candidate_enabled) {
-    <span>✓ El candidato ya tiene acceso a este expediente.</span>
-    } @else {
-    <span>El candidato aún NO puede ver este expediente.</span>
-    <button class="pw-btn primary" [disabled]="busy()" (click)="doEnableForCandidate()">Habilitar acceso del candidato</button>
-    }
+  @if (canActEvaluador() && nextStageToEnable(); as next) {
+  <div class="pw-candidate-access">
+    <span>El candidato ve <strong>{{ visibleCount() }}</strong> de {{ stages().length }} etapas. Siguiente por habilitar: <strong>{{ info(next.stage_code).label }}</strong>.</span>
+    <button class="pw-btn primary" [disabled]="busy()" (click)="doToggleCandidateAccess(next)">Habilitar «{{ info(next.stage_code).short }}» al candidato</button>
   </div>
   }
 
+  <!-- Ficha del EC + participantes -->
   <div class="pw-meta">
     <div><span class="pw-meta-label">Candidato</span><span>{{ process()!.participant?.full_name }}</span></div>
     <div><span class="pw-meta-label">Evaluador</span><span>{{ process()!.evaluator?.full_name }}</span></div>
-    <div><span class="pw-meta-label">Curso</span><span>{{ process()!.course?.name }}</span></div>
     @if (process()!.group) {
     <div><span class="pw-meta-label">Grupo</span><span>{{ process()!.group?.name }}</span></div>
+    }
+    @if (process()!.estandar?.nivel) {
+    <div><span class="pw-meta-label">Nivel</span><span>{{ process()!.estandar?.nivel }}</span></div>
+    }
+    @if (process()!.estandar?.puntaje_minimo != null) {
+    <div><span class="pw-meta-label">Puntaje mínimo</span><span>{{ process()!.estandar?.puntaje_minimo }}</span></div>
+    }
+    @if (process()!.estandar?.url_estandar) {
+    <div><span class="pw-meta-label">Estándar</span><a [href]="process()!.estandar?.url_estandar" target="_blank" rel="noopener">Ver EC (PDF) →</a></div>
     }
   </div>
 
   @if (process()!.judgment) {
   <div class="pw-judgment-banner" [class.competente]="process()!.judgment!.result === 'competente'">
-    Dictamen: <strong>{{ process()!.judgment!.result === 'competente' ? 'COMPETENTE' : 'AÚN NO COMPETENTE' }}</strong>
+    Juicio de competencia: <strong>{{ process()!.judgment!.result === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong>
+    @if (process()!.judgment!.final_score != null) { · Puntaje {{ process()!.judgment!.final_score }} }
   </div>
   }
 
@@ -46,47 +54,110 @@
   </div>
   }
 
-  @if (feedback()) {
-  <div class="pw-feedback">{{ feedback() }}</div>
+  <!-- ═══ ¿QUÉ SIGUE? (candidato) ═══ -->
+  @if (isCandidato()) {
+  <div class="pw-next">
+    <span class="pw-next-label">Tu siguiente paso</span>
+    <p class="pw-next-text">{{ candidateNextStep() }}</p>
+  </div>
   }
 
-  <div class="pw-stages">
-    @for (stage of process()!.stages; track stage.id) {
-    <div class="pw-stage" [class.expanded]="expanded() === stage.stage_code">
-      <div class="pw-stage-header">
-        <button type="button" class="pw-stage-header-main" (click)="toggle(stage)">
-          <span class="pw-stage-icon" [attr.data-status]="stage.status">{{ stageIcon(stage.status) }}</span>
-          <span class="pw-stage-name">{{ stageLabel(stage.stage_code) }}</span>
-        </button>
-        @if (canActEvaluador()) {
-          <button type="button" class="pw-stage-toggle" [class.on]="isStageEnabledForCandidate(stage)" (click)="toggleStageAccess(stage, $event)">
-            {{ isStageEnabledForCandidate(stage) ? 'Habilitado' : 'No habilitado' }}
-          </button>
-        }
-      </div>
+  <!-- ═══ PROGRESO ═══ -->
+  <div class="pw-progress">
+    <div class="pw-progress-head">
+      <span>Avance del proceso</span>
+      <strong>{{ completedCount() }} de {{ stages().length }} etapas</strong>
+    </div>
+    <div class="pw-progress-bar"><span [style.width.%]="progressPct()"></span></div>
+  </div>
 
-      @if (expanded() === stage.stage_code) {
-      <div class="pw-stage-body">
-
-        <!-- 1) Derechos y obligaciones -->
-        @if (stage.stage_code === 'DERECHOS_OBLIGACIONES') {
-          @if (rights()?.['accepted']) {
-          <p class="pw-ok">✓ Aceptado.</p>
-          } @else if (isCandidato()) {
-          <p>Al continuar, aceptas los derechos y obligaciones del proceso de certificación.</p>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doAcceptRights()">Aceptar</button>
-          } @else {
-          <p class="pw-muted">Pendiente de aceptación por el candidato.</p>
+  <div class="pw-layout">
+    <!-- Stepper de etapas -->
+    <ol class="pw-steps">
+      @for (stage of stages(); track stage.id; let i = $index) {
+      <li>
+        <button type="button" class="pw-step" [attr.data-state]="stageState(stage)"
+          [class.selected]="selected() === stage.stage_code" (click)="select(stage)">
+          <span class="pw-step-num">
+            @switch (stageState(stage)) {
+            @case ('done') { ✓ }
+            @case ('locked') { 🔒 }
+            @default { {{ i + 1 }} }
+            }
+          </span>
+          <span class="pw-step-text">
+            <span class="pw-step-name">{{ info(stage.stage_code).label }}</span>
+          </span>
+          @if (canActEvaluador()) {
+          <span class="pw-step-eye" [class.on]="stage.candidate_access"
+            [title]="stage.candidate_access ? 'Visible para el candidato' : 'Oculta para el candidato'">
+            {{ stage.candidate_access ? '👁' : '🚫' }}
+          </span>
           }
+        </button>
+      </li>
+      }
+    </ol>
+
+    <!-- Panel de la etapa seleccionada -->
+    <section class="pw-panel">
+      @if (selectedStage(); as stage) {
+      <header class="pw-panel-head">
+        <div>
+          <h3 class="pw-panel-title">{{ info(stage.stage_code).label }}</h3>
+          <p class="pw-panel-desc">{{ info(stage.stage_code).description }}</p>
+        </div>
+        <div class="pw-panel-side">
+          <span class="pw-chip" [attr.data-state]="stageState(stage)">
+            {{ stageState(stage) === 'done' ? 'Completada' : (stageState(stage) === 'locked' ? 'Bloqueada' : (stage.status === 'in_progress' ? 'En curso' : 'Pendiente')) }}
+          </span>
+          @if (canActEvaluador()) {
+            @if (isAlwaysVisible(stage)) {
+            <span class="pw-access always">👁 Siempre visible para el candidato</span>
+            } @else {
+            <button type="button" class="pw-access" [class.on]="stage.candidate_access" [disabled]="busy()" (click)="doToggleCandidateAccess(stage)">
+              {{ stage.candidate_access ? '👁 Visible para el candidato · Ocultar' : '🚫 Oculta para el candidato · Dar permiso' }}
+            </button>
+            }
+          }
+        </div>
+      </header>
+
+      @if (feedback()) {
+      <div class="pw-feedback">{{ feedback() }}</div>
+      }
+
+      @if (isCandidato() && !stage.candidate_access) {
+      <div class="pw-locked">🔒 Tu evaluador te habilitará esta etapa cuando corresponda.</div>
+      } @else {
+      @if (canActEvaluador() && !stage.candidate_access) {
+      <div class="pw-locked soft">El candidato todavía no ve esta etapa. Dale permiso cuando deba realizar su parte.</div>
+      }
+
+      <!-- ── 1) Derechos y obligaciones ── -->
+      @if (stage.stage_code === 'DERECHOS_OBLIGACIONES') {
+        <ul class="pw-list">
+          <li>Recibir información clara del proceso, del estándar y de cómo se te evaluará.</li>
+          <li>Ser evaluado con imparcialidad, confidencialidad y conocer tu resultado y retroalimentación.</li>
+          <li>Presentar tus evidencias en tiempo y forma y conducirte con honestidad.</li>
+        </ul>
+        <a class="pw-link" href="https://conocer.gob.mx/contenido/transparencia/SII_COSU/COSU_Manuales/Anexos%20ECE-OC/DERECHOS_Y_OBLIGACIONES.pdf" target="_blank" rel="noopener">Leer documento oficial de derechos y obligaciones →</a>
+        @if (rights()?.['accepted']) {
+        <p class="pw-ok">✓ Aceptado.</p>
+        } @else if (isCandidato()) {
+        <button class="pw-btn primary" [disabled]="busy()" (click)="doAcceptRights()">He leído y acepto</button>
+        } @else {
+        <p class="pw-muted">Pendiente de aceptación por el candidato.</p>
         }
+      }
 
-        <!-- 2) Diagnóstico -->
-        @if (stage.stage_code === 'DIAGNOSTICO') {
-
+      <!-- ── 2) Diagnóstico ── -->
+      @if (stage.stage_code === 'DIAGNOSTICO') {
           <!-- Elegir modalidad -->
           @if (!diagModality()) {
             @if (canActEvaluador()) {
               <p>Elige la modalidad de este diagnóstico:</p>
+              <p class="pw-muted">El examen en línea es el oficial del estándar y lo crea el administrador; aquí solo se aplica y se califica.</p>
               <div class="pw-diag-modality-choice">
                 <button type="button" class="pw-btn primary" [disabled]="busy()" (click)="doStartDiagnostic('presencial')">Presencial</button>
                 <button type="button" class="pw-btn primary" [disabled]="busy()" (click)="doStartDiagnostic('en_linea')">En línea</button>
@@ -231,215 +302,375 @@
           @if (diagIsFinalized()) {
             <button type="button" class="pw-btn" (click)="doViewDiagnosticoPdf()">Ver / Descargar PDF</button>
           }
-        }
+      }
 
-        <!-- 3) Carta compromiso -->
-        @if (stage.stage_code === 'CARTA_COMPROMISO') {
-          @if (commitment()?.['signed']) {
-          <p class="pw-ok">✓ Firmada.</p>
-          } @else if (isCandidato()) {
-          <p>Firma electrónicamente tu carta compromiso para continuar con el proceso.</p>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doSignCommitment()">Firmar carta compromiso</button>
-          } @else {
-          <p class="pw-muted">Pendiente de firma por el candidato.</p>
+      <!-- ── 3) Carta compromiso ── -->
+      @if (stage.stage_code === 'CARTA_COMPROMISO') {
+        <div class="pw-letter">
+          Me comprometo a participar en el proceso de evaluación del estándar
+          <strong>{{ process()!.estandar?.codigo }} — {{ process()!.estandar?.nombre }}</strong>,
+          a presentar las evidencias requeridas y a acudir en la fecha y lugar acordados con mi evaluador.
+        </div>
+        @if (commitment()?.['signed']) {
+        <p class="pw-ok">✓ Firmada el {{ $any(commitment()!['signed_at']) | date:'dd/MM/yyyy' }}.</p>
+        } @else if (isCandidato()) {
+        <button class="pw-btn primary" [disabled]="busy()" (click)="doSignCommitment()">Firmar carta compromiso</button>
+        } @else {
+        <p class="pw-muted">Pendiente de firma por el candidato.</p>
+        }
+      }
+
+      <!-- ── 4) Preparación de la evaluación ── -->
+      @if (stage.stage_code === 'PREPARACION_EVALUACION' || stage.stage_code === 'PLAN_EVALUACION') {
+        @if (canActEvaluador() && stage.status !== 'completed') {
+        <div class="pw-grid2">
+          <label class="pw-field">Fecha de evaluación <input type="date" [ngModel]="planStart()" (ngModelChange)="planStart.set($event)"></label>
+          <label class="pw-field">Fecha límite (opcional) <input type="date" [ngModel]="planEnd()" (ngModelChange)="planEnd.set($event)"></label>
+          <label class="pw-field">Lugar <input type="text" placeholder="Ej. Universidad Politécnica, aula 3" [ngModel]="planLocation()" (ngModelChange)="planLocation.set($event)"></label>
+          <label class="pw-field">Modalidad
+            <select [ngModel]="planModality()" (ngModelChange)="planModality.set($event)">
+              <option value="Presencial">Presencial</option>
+              <option value="En línea">En línea</option>
+              <option value="Mixta">Mixta</option>
+            </select>
+          </label>
+        </div>
+        <label class="pw-field">Indicaciones para el candidato <textarea rows="2" placeholder="Qué debe llevar, horario, etc." [ngModel]="planObservations()" (ngModelChange)="planObservations.set($event)"></textarea></label>
+        <div class="pw-actions">
+          <button class="pw-btn" [disabled]="busy()" (click)="doSavePlan(false)">Guardar borrador</button>
+          <button class="pw-btn primary" [disabled]="busy()" (click)="doSavePlan(true)">Confirmar plan de evaluación</button>
+        </div>
+        } @else if (plan()) {
+        <div class="pw-plan">
+          <div><span class="pw-meta-label">Fecha</span><span>{{ $any(plan()!['planned_start']) | date:'dd/MM/yyyy' }}</span></div>
+          <div><span class="pw-meta-label">Lugar</span><span>{{ plan()!['location'] || '—' }}</span></div>
+          <div><span class="pw-meta-label">Modalidad</span><span>{{ plan()!['modality'] || '—' }}</span></div>
+          @if (plan()!['observations']) {
+          <div class="wide"><span class="pw-meta-label">Indicaciones</span><span>{{ plan()!['observations'] }}</span></div>
           }
+        </div>
+        } @else {
+        <p class="pw-muted">Tu evaluador aún no define el plan de evaluación.</p>
         }
 
-        <!-- 4) Plan de evaluación -->
-        @if (stage.stage_code === 'PLAN_EVALUACION') {
-          @if (canActEvaluador() && (!plan() || plan()!['status'] === 'borrador' || plan()!['status'] === 'rechazado')) {
-          <div class="pw-grid2">
-            <label class="pw-field">Inicio planeado <input type="date" [ngModel]="planStart()" (ngModelChange)="planStart.set($event)"></label>
-            <label class="pw-field">Fin planeado <input type="date" [ngModel]="planEnd()" (ngModelChange)="planEnd.set($event)"></label>
-            <label class="pw-field">Ubicación <input type="text" [ngModel]="planLocation()" (ngModelChange)="planLocation.set($event)"></label>
-            <label class="pw-field">Modalidad <input type="text" placeholder="Presencial / En línea" [ngModel]="planModality()" (ngModelChange)="planModality.set($event)"></label>
+        <!-- Qué se va a evaluar (estructura del IEC) -->
+        <h4 class="pw-subtitle">Lo que se evaluará</h4>
+        @if (process()!.estandar?.elementos?.length) {
+        <ul class="pw-list">
+          @for (el of process()!.estandar!.elementos!; track el.numero) {
+          <li><strong>Elemento {{ el.numero }}:</strong> {{ el.nombre }}</li>
+          }
+        </ul>
+        }
+        <div class="pw-eval-grid">
+          <div class="pw-eval-card">
+            <span class="pw-eval-kind">🎯 Desempeños</span>
+            @for (g of guiasDeTipo('guia_observacion'); track g.id) { <span>{{ g.titulo }}</span> }
+            @empty { <span class="pw-muted">—</span> }
           </div>
-          <label class="pw-field">Observaciones <textarea [ngModel]="planObservations()" (ngModelChange)="planObservations.set($event)" rows="2"></textarea></label>
-          <div class="pw-actions">
-            <button class="pw-btn" [disabled]="busy()" (click)="doSavePlan(false)">Guardar borrador</button>
-            <button class="pw-btn primary" [disabled]="busy()" (click)="doSavePlan(true)">Enviar a revisión</button>
+          <div class="pw-eval-card">
+            <span class="pw-eval-kind">📄 Productos a entregar</span>
+            @for (p of products(); track p.guia_id) { <span>{{ p.producto }}</span> }
+            @empty { <span class="pw-muted">—</span> }
           </div>
-          } @else if (plan()) {
-          <p>Estado del plan: <strong>{{ plan()!['status'] }}</strong></p>
-          @if (plan()!['status'] === 'propuesto' && isAdmin()) {
-          <label class="pw-field">Observaciones <textarea [ngModel]="planObservations()" (ngModelChange)="planObservations.set($event)" rows="2"></textarea></label>
-          <div class="pw-actions">
-            <button class="pw-btn danger" [disabled]="busy()" (click)="doReviewPlan(false)">Rechazar</button>
-            <button class="pw-btn primary" [disabled]="busy()" (click)="doReviewPlan(true)">Aprobar plan</button>
+          <div class="pw-eval-card">
+            <span class="pw-eval-kind">🧠 Conocimientos</span>
+            @for (g of guiasDeTipo('cuestionario'); track g.id) { <span>{{ g.titulo }}</span> }
+            @empty { <span class="pw-muted">—</span> }
           </div>
-          }
-          } @else {
-          <p class="pw-muted">El evaluador aún no ha propuesto el plan de evaluación.</p>
-          }
-        }
+        </div>
+      }
 
-        <!-- 5) Preparación de la evaluación -->
-        @if (stage.stage_code === 'PREPARACION_EVALUACION') {
-          @if (stage.status === 'completed') {
-          <p class="pw-ok">✓ Preparación completada.</p>
-          } @else if (canActEvaluador()) {
-          <p>Confirma que la logística y preparación previa a la evaluación está lista.</p>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doCompletePreparacion()">Marcar como completada</button>
-          } @else {
-          <p class="pw-muted">En preparación por el evaluador.</p>
-          }
+      <!-- ── 5) Recopilación de evidencias ── -->
+      @if (stage.stage_code === 'RECOPILACION_EVIDENCIAS' || stage.stage_code === 'INSTRUMENTO_EVALUACION') {
+        <h4 class="pw-subtitle">Productos ({{ productsDelivered() }} de {{ products().length }} entregados)</h4>
+        @if (!products().length) {
+        <p class="pw-muted">Este estándar no pide productos (o el administrador aún no los configura).</p>
         }
-
-        <!-- 6) Recopilación de evidencias -->
-        @if (stage.stage_code === 'RECOPILACION_EVIDENCIAS') {
-          <div class="pw-evidence-list">
-            @for (ev of evidences(); track ev.id) {
-            <div class="pw-evidence-item">
+        <div class="pw-products">
+          @for (p of products(); track p.guia_id) {
+          <div class="pw-product" [class.ok]="p.validado">
+            <div class="pw-product-head">
               <div>
-                <strong>{{ ev.file_name }}</strong>
-                <span class="pw-muted"> — {{ ev.evidence_type }}</span>
-                <span class="pw-chip" [attr.data-status]="ev.status">{{ ev.status }}</span>
+                <strong>{{ p.producto }}</strong>
+                @if (p.elemento) { <span class="pw-muted"> · Elemento {{ p.elemento }}</span> }
               </div>
+              <span class="pw-chip" [attr.data-state]="p.validado ? 'done' : (p.entregado ? 'current' : 'open')">
+                {{ p.validado ? 'Validado' : (p.pendiente ? 'En revisión' : (p.entregado ? 'Entregado' : 'Pendiente')) }}
+              </span>
+            </div>
+            @if (p.instrucciones) { <p class="pw-muted small">{{ p.instrucciones }}</p> }
+
+            @for (ev of p.evidencias; track ev.id) {
+            <div class="pw-file">
+              <button type="button" class="pw-file-name" (click)="doOpenEvidence(ev.id)">📎 {{ ev.file_name }}</button>
+              <span class="pw-chip" [attr.data-ev]="ev.status">{{ ev.status }}</span>
               @if (canActEvaluador() && ev.status === 'pendiente') {
-              <div class="pw-actions">
-                <button class="pw-btn xs" (click)="doReviewEvidence(ev, 'validada')">Validar</button>
-                <button class="pw-btn xs danger" (click)="doReviewEvidence(ev, 'rechazada')">Rechazar</button>
+              <button class="pw-btn xs" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'validada')">Validar</button>
+              <button class="pw-btn xs danger" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'rechazada')">Rechazar</button>
+              }
+              @if (canDeleteEvidence(ev)) {
+              <button type="button" class="pw-file-delete" [disabled]="busy()" title="Eliminar archivo" (click)="doDeleteEvidence(ev)">🗑 Eliminar</button>
+              }
+            </div>
+            }
+
+            @if (isCandidato() && !p.validado && stage.status !== 'completed') {
+            <div class="pw-upload">
+              <input type="file" accept="application/pdf,image/*,video/mp4" (change)="onProductFileSelected(p.guia_id, $event)">
+              <button class="pw-btn primary xs" [disabled]="uploadingProduct() === p.guia_id" (click)="doUploadProduct(p)">
+                {{ uploadingProduct() === p.guia_id ? 'Subiendo…' : (p.entregado ? 'Subir otra versión' : 'Entregar producto') }}
+              </button>
+            </div>
+            }
+          </div>
+          }
+        </div>
+
+        @if (otherEvidences().length) {
+        <h4 class="pw-subtitle">Otras evidencias</h4>
+        @for (ev of otherEvidences(); track ev.id) {
+        <div class="pw-file">
+          <button type="button" class="pw-file-name" (click)="doOpenEvidence(ev.id)">📎 {{ ev.file_name }}</button>
+          <span class="pw-chip" [attr.data-ev]="ev.status">{{ ev.status }}</span>
+          @if (canActEvaluador() && ev.status === 'pendiente') {
+          <button class="pw-btn xs" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'validada')">Validar</button>
+          <button class="pw-btn xs danger" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'rechazada')">Rechazar</button>
+          }
+          @if (canDeleteEvidence(ev)) {
+          <button type="button" class="pw-file-delete" [disabled]="busy()" title="Eliminar archivo" (click)="doDeleteEvidence(ev)">🗑 Eliminar</button>
+          }
+        </div>
+        }
+        }
+
+        <!-- Instrumento de evaluación (solo evaluador/admin) -->
+        @if (canActEvaluador()) {
+        <h4 class="pw-subtitle">Instrumento de evaluación (IEC)</h4>
+        @if (!instrument().length) {
+        <p class="pw-muted">El estándar no tiene instrumento configurado. El administrador lo captura en <strong>Estándares</strong>.</p>
+        } @else {
+        <div class="pw-score">
+          <div class="pw-score-main">
+            <span class="pw-score-num">{{ liveScore().obtained }}</span>
+            <span class="pw-muted">de {{ liveScore().max }} pts</span>
+          </div>
+          <div class="pw-score-bar">
+            <span [style.width.%]="liveScore().pct"></span>
+            @if (liveScore().minimo != null && liveScore().max > 0) {
+            <i class="pw-score-min" [style.left.%]="(liveScore().minimo! / liveScore().max) * 100" title="Puntaje mínimo"></i>
+            }
+          </div>
+          <div class="pw-score-stats">
+            <span>Contestados <strong>{{ liveScore().answered }}/{{ liveScore().total }}</strong></span>
+            <span>Criterios <strong>{{ liveScore().cubiertos }}/{{ liveScore().criterios }}</strong></span>
+            <span>Mínimo <strong>{{ liveScore().minimo ?? '—' }}</strong></span>
+            @if (liveScore().penalty > 0) { <span class="bad">AHV −{{ liveScore().penalty }}</span> }
+          </div>
+        </div>
+
+        <!-- Pestañas: una sección del instrumento a la vez -->
+        <div class="pw-tabs" role="tablist">
+          @for (group of instrumentGroups(); track group.key) {
+          <button type="button" role="tab" class="pw-tab" [attr.data-tipo]="group.tipo"
+            [class.active]="activeGroup()?.key === group.key"
+            [class.complete]="groupStats(group).contestados === groupStats(group).total"
+            (click)="selectGroup(group)">
+            <span class="pw-tab-title">{{ tipoIcon(group.tipo) }} {{ group.titulo }}</span>
+            <span class="pw-tab-meta">
+              @if (groupStats(group).contestados === groupStats(group).total) { ✓ } {{ groupStats(group).contestados }}/{{ groupStats(group).total }}
+              @if (isGroupDirty(group)) { <i class="pw-tab-dot" title="Cambios sin guardar"></i> }
+            </span>
+            <span class="pw-tab-bar"><span [style.width.%]="groupStats(group).total ? (groupStats(group).contestados / groupStats(group).total) * 100 : 0"></span></span>
+          </button>
+          }
+        </div>
+
+        @if (activeGroup(); as group) {
+        <section class="pw-instrument" [attr.data-tipo]="group.tipo">
+          <header class="pw-instrument-head">
+            <div class="pw-instrument-title">
+              <span class="pw-instrument-kind" [attr.data-tipo]="group.tipo">{{ tipoLabel[group.tipo] }}</span>
+              <h5>{{ group.titulo }}</h5>
+              <span class="pw-instrument-sub">{{ groupStats(group).contestados }} de {{ groupStats(group).total }} evaluados · {{ groupStats(group).obtenido }} de {{ groupStats(group).max }} pts</span>
+            </div>
+            <div class="pw-filter">
+              <button type="button" [class.on]="reactivoFilter() === 'todos'" (click)="reactivoFilter.set('todos')">Todos</button>
+              <button type="button" [class.on]="reactivoFilter() === 'pendientes'" (click)="reactivoFilter.set('pendientes')">
+                Pendientes ({{ groupStats(group).total - groupStats(group).contestados }})
+              </button>
+            </div>
+          </header>
+          @if (group.instrucciones) { <p class="pw-muted small pw-instrument-instr">{{ group.instrucciones }}</p> }
+
+          <div class="pw-rows">
+            @for (r of visibleRows(); track r.id) {
+            <div class="pw-row" [class.ahv]="r.reactivos?.es_actitud_valor"
+              [attr.data-answer]="r.respuesta === null ? 'none' : (r.respuesta ? 'yes' : 'no')">
+              <div class="pw-row-main">
+                <div class="pw-row-text">
+                  <span class="pw-row-desc">{{ r.reactivos?.descripcion }}</span>
+                  <span class="pw-row-meta">
+                    {{ r.reactivos?.codigo_reactivo }} ·
+                    @if (r.reactivos?.es_actitud_valor) { actitud/valor (resta {{ r.reactivos?.peso }} si no cumple) } @else { {{ r.reactivos?.peso }} pts }
+                  </span>
+                </div>
+                <div class="pw-row-actions">
+                  <button type="button" class="pw-chk yes" [class.on]="r.respuesta === true" [disabled]="stage.status === 'completed'"
+                    title="Cumple" (click)="setReactivoRespuesta(r, true)">✓</button>
+                  <button type="button" class="pw-chk no" [class.on]="r.respuesta === false" [disabled]="stage.status === 'completed'"
+                    title="No cumple" (click)="setReactivoRespuesta(r, false)">✕</button>
+                  <button type="button" class="pw-chk obs" [class.on]="isObsOpen(r)" title="Observaciones" (click)="toggleObs(r)">✎</button>
+                  <span class="pw-row-pts" [attr.data-answer]="r.respuesta === null ? 'none' : (r.respuesta ? 'yes' : 'no')">
+                    {{ r.respuesta === null ? '—' : reactivoPuntos(r) }}
+                  </span>
+                </div>
               </div>
+              @if (isObsOpen(r)) {
+              <input type="text" class="pw-row-obs" placeholder="Observaciones de este reactivo" [disabled]="stage.status === 'completed'"
+                [ngModel]="r.observaciones ?? ''" (ngModelChange)="setReactivoObs(r, $event)">
               }
             </div>
             } @empty {
-            <p class="pw-muted">Sin evidencias registradas todavía.</p>
+            <p class="pw-rows-empty">✓ Todos los reactivos de esta sección ya están evaluados.</p>
             }
           </div>
 
-          @if (isCandidato() || canActEvaluador()) {
-          <div class="pw-upload-form">
-            <input type="file" (change)="onFileSelected($event)">
-            <input type="text" placeholder="Tipo de evidencia (ej: fotografía, documento)" [ngModel]="evType()" (ngModelChange)="evType.set($event)">
-            <input type="text" placeholder="Descripción (opcional)" [ngModel]="evDescription()" (ngModelChange)="evDescription.set($event)">
-            <button class="pw-btn primary" [disabled]="busy()" (click)="doUploadEvidence()">Subir evidencia</button>
-          </div>
-          }
-          @if (canActEvaluador() && stage.status !== 'completed') {
-          <button class="pw-btn" [disabled]="busy()" (click)="doCompleteEvidenceStage()">Cerrar etapa de evidencias</button>
-          }
+          <footer class="pw-instrument-foot">
+            <button type="button" class="pw-btn xs" [disabled]="activeGroupIndex() <= 0" (click)="goToGroup(-1)">← Anterior</button>
+            @if (stage.status !== 'completed') {
+            <button type="button" class="pw-btn xs" [disabled]="groupStats(group).contestados === groupStats(group).total" (click)="markAllYes(group)">Pendientes = «Cumple»</button>
+            <button type="button" class="pw-btn primary xs" [disabled]="savingGroup() === group.key || !isGroupDirty(group)" (click)="doSaveGroup(group)">
+              {{ savingGroup() === group.key ? 'Guardando…' : (isGroupDirty(group) ? 'Guardar avance de esta sección' : '✓ Sección guardada') }}
+            </button>
+            }
+            <button type="button" class="pw-btn xs" [disabled]="activeGroupIndex() >= instrumentGroups().length - 1" (click)="goToGroup(1)">Siguiente →</button>
+          </footer>
+        </section>
         }
 
-        <!-- 7) Instrumento de evaluación -->
-        @if (stage.stage_code === 'INSTRUMENTO_EVALUACION') {
-          @if (!instrument().length) {
-          @if (canActEvaluador()) {
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doInitInstrument()">Inicializar instrumento</button>
-          } @else {
-          <p class="pw-muted">El evaluador aún no ha inicializado el instrumento.</p>
-          }
-          } @else {
-          <div class="pw-instrument-list">
-            @for (r of instrument(); track r.id) {
-            <div class="pw-reactivo">
-              <p class="pw-reactivo-desc">{{ r.reactivos?.codigo_reactivo }} — {{ r.reactivos?.descripcion }}</p>
-              @if (canActEvaluador()) {
-              <div class="pw-reactivo-controls">
-                <label><input type="radio" [checked]="r.respuesta === true" (change)="setReactivoRespuesta(r, true)"> Sí</label>
-                <label><input type="radio" [checked]="r.respuesta === false" (change)="setReactivoRespuesta(r, false)"> No</label>
-                <input type="text" placeholder="Observaciones" [ngModel]="r.observaciones ?? ''" (ngModelChange)="setReactivoObs(r, $event)">
-              </div>
-              } @else {
-              <span class="pw-chip" [attr.data-status]="r.respuesta === null ? 'pendiente' : (r.respuesta ? 'validada' : 'rechazada')">
-                {{ r.respuesta === null ? 'Sin responder' : (r.respuesta ? 'Sí' : 'No') }}
-              </span>
-              }
+        @if (stage.status !== 'completed') {
+        <div class="pw-actions sticky">
+          <button class="pw-btn" [disabled]="busy() || !instrumentDirty()" (click)="doSaveReactivos()">{{ instrumentDirty() ? 'Guardar todo' : 'Todo guardado' }}</button>
+          <button class="pw-btn primary" [disabled]="busy()" (click)="doCompleteEvidenceStage()">Cerrar recopilación de evidencias</button>
+        </div>
+        }
+        }
+        } @else if (stage.status !== 'completed') {
+        <p class="pw-muted">Cuando entregues tus productos, tu evaluador aplicará el instrumento de evaluación en la fecha acordada.</p>
+        }
+      }
+
+      <!-- ── 6) Emisión de juicio ── -->
+      @if (stage.stage_code === 'EMISION_JUICIO' || stage.stage_code === 'CEDULA_EVALUACION') {
+        @if (judgment()) {
+        <p class="pw-ok">✓ Juicio emitido: <strong>{{ judgment()!['result'] === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong></p>
+        @if (cedula(); as c) {
+        <div class="pw-cedula-mini">
+          <span>Puntaje <strong>{{ c.data.puntaje_obtenido }}</strong> / {{ c.data.puntaje_maximo }}</span>
+          <span>Mínimo {{ c.data.puntaje_minimo ?? '—' }}</span>
+          <span>Criterios {{ c.data.criterios_cubiertos }}/{{ c.data.criterios_total }}</span>
+        </div>
+        }
+        } @else if (canActEvaluador()) {
+          @if (cedulaPreview(); as c) {
+          <div class="pw-cedula">
+            <div class="pw-cedula-stats">
+              <div><span class="pw-meta-label">Puntaje obtenido</span><strong>{{ c.puntaje_obtenido }}</strong></div>
+              <div><span class="pw-meta-label">Puntaje máximo</span><strong>{{ c.puntaje_maximo }}</strong></div>
+              <div><span class="pw-meta-label">Puntaje mínimo</span><strong>{{ c.puntaje_minimo ?? 'Sin definir' }}</strong></div>
+              <div><span class="pw-meta-label">Penalización AHV</span><strong>{{ c.penalizacion_ahv }}</strong></div>
+              <div><span class="pw-meta-label">Reactivos cumplidos</span><strong>{{ c.reactivos_cumplidos }}/{{ c.reactivos_total }}</strong></div>
+              <div><span class="pw-meta-label">Cobertura de criterios</span><strong>{{ c.criterios_cubiertos }} de {{ c.criterios_total }}</strong></div>
+            </div>
+            @if (c.juicio_sugerido) {
+            <div class="pw-suggest" [class.ok]="c.juicio_sugerido === 'competente'">
+              Resultado del instrumento: <strong>{{ c.juicio_sugerido === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong>
+              @if (c.criterios_sin_cubrir.length) { · Criterios sin cubrir: {{ c.criterios_sin_cubrir.join(', ') }} }
             </div>
             }
+            @if (c.areas_oportunidad.length) {
+            <h4 class="pw-subtitle">Áreas de oportunidad (reactivos no cubiertos)</h4>
+            <ul class="pw-list">
+              @for (a of c.areas_oportunidad; track a.codigo) { <li><code>{{ a.codigo }}</code> {{ a.retroalimentacion }}</li> }
+            </ul>
+            }
           </div>
+          }
+
+          @if (readiness() && !readiness()!.ready) {
+          <div class="pw-readiness-warning">
+            <strong>Pendientes para poder emitir COMPETENTE:</strong>
+            <ul>@for (m of readiness()!.missing; track m) { <li>{{ m }}</li> }</ul>
+          </div>
+          }
+
+          @if (isAssignedEvaluador() || isAdmin()) {
+          <div class="pw-grid2">
+            <label class="pw-field">Mejores prácticas <textarea rows="2" [ngModel]="mejoresPracticas()" (ngModelChange)="mejoresPracticas.set($event)"></textarea></label>
+            <label class="pw-field">Recomendaciones <textarea rows="2" [ngModel]="recomendaciones()" (ngModelChange)="recomendaciones.set($event)"></textarea></label>
+            <label class="pw-field">Incidencias <textarea rows="2" [ngModel]="incidencias()" (ngModelChange)="incidencias.set($event)"></textarea></label>
+            <label class="pw-field">Observaciones <textarea rows="2" [ngModel]="judgmentObservations()" (ngModelChange)="judgmentObservations.set($event)"></textarea></label>
+          </div>
+          <label class="pw-field">Juicio de competencia
+            <select [ngModel]="judgmentResult()" (ngModelChange)="judgmentResult.set($event)">
+              <option value="competente">Competente</option>
+              <option value="aun_no_competente">Todavía no competente</option>
+            </select>
+          </label>
+          @if (isAssignedEvaluador()) {
+          <button class="pw-btn primary" [disabled]="busy()" (click)="doEmitJudgment()">Generar cédula y emitir juicio</button>
+          } @else {
+          <p class="pw-muted">Solo el evaluador asignado puede emitir el juicio.</p>
+          }
+          }
+        } @else {
+        <p class="pw-muted">Tu evaluador está revisando tus evidencias para emitir el juicio de competencia.</p>
+        }
+      }
+
+      <!-- ── 7) Presentación de resultados ── -->
+      @if (stage.stage_code === 'PRESENTACION_RESULTADOS' || stage.stage_code === 'ENCUESTA_SATISFACCION' || stage.stage_code === 'ENCUESTA_PROCESO_CERTIFICACION') {
+        @if (!resultsPresentation()?.['presented_at']) {
           @if (canActEvaluador()) {
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doSaveReactivos()">Guardar respuestas</button>
-          }
-          }
-        }
-
-        <!-- 8) Cédula de evaluación -->
-        @if (stage.stage_code === 'CEDULA_EVALUACION') {
-          @if (cedula()) {
-          <p>Calificación: <strong>{{ cedula()!['total_score'] }}%</strong></p>
-          } @else if (canActEvaluador()) {
-          <label class="pw-field">Observaciones <textarea [ngModel]="cedulaObservations()" (ngModelChange)="cedulaObservations.set($event)" rows="2"></textarea></label>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doCloseCedula()">Cerrar cédula</button>
+          <p>Presenta al candidato su cédula de evaluación: podrá verla, manifestar su conformidad y responder la encuesta.</p>
+          <label class="pw-field">Mensaje para el candidato (opcional) <textarea rows="2" [ngModel]="presentObservations()" (ngModelChange)="presentObservations.set($event)"></textarea></label>
+          <button class="pw-btn primary" [disabled]="busy() || !process()!.judgment" (click)="doPresentResults()">Presentar resultados</button>
           } @else {
-          <p class="pw-muted">Aún no se ha cerrado la cédula.</p>
+          <p class="pw-muted">Tu evaluador aún no te presenta tus resultados.</p>
           }
-        }
-
-        <!-- 9) Emisión de juicio -->
-        @if (stage.stage_code === 'EMISION_JUICIO') {
-          @if (judgment()) {
-          <p>Resultado: <strong>{{ judgment()!['result'] === 'competente' ? 'COMPETENTE' : 'AÚN NO COMPETENTE' }}</strong></p>
-          } @else {
-            @if (readiness() && !readiness()!.ready) {
-            <div class="pw-readiness-warning">
-              <strong>Requisitos pendientes para poder emitir COMPETENTE:</strong>
-              <ul>@for (m of readiness()!.missing; track m) { <li>{{ m }}</li> }</ul>
+        } @else {
+          @if (cedula(); as c) {
+          <div class="pw-cedula">
+            <div class="pw-cedula-stats">
+              <div><span class="pw-meta-label">Juicio</span><strong>{{ process()!.judgment?.result === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong></div>
+              <div><span class="pw-meta-label">Puntaje</span><strong>{{ c.data.puntaje_obtenido }} / {{ c.data.puntaje_maximo }}</strong></div>
+              <div><span class="pw-meta-label">Criterios cubiertos</span><strong>{{ c.data.criterios_cubiertos }} de {{ c.data.criterios_total }}</strong></div>
             </div>
+            @if (c.data.mejores_practicas) { <p><strong>Mejores prácticas:</strong> {{ c.data.mejores_practicas }}</p> }
+            @if (c.data.areas_oportunidad.length) {
+            <p><strong>Áreas de oportunidad:</strong></p>
+            <ul class="pw-list">@for (a of c.data.areas_oportunidad; track a.codigo) { <li>{{ a.retroalimentacion }}</li> }</ul>
             }
-            @if (isAssignedEvaluador()) {
-            <label class="pw-field">Resultado
-              <select [ngModel]="judgmentResult()" (ngModelChange)="judgmentResult.set($event)">
-                <option value="competente">Competente</option>
-                <option value="aun_no_competente">Aún no competente</option>
-              </select>
-            </label>
-            <label class="pw-field">Calificación final (opcional) <input type="number" min="0" max="100" [ngModel]="judgmentScore()" (ngModelChange)="judgmentScore.set($event)"></label>
-            <label class="pw-field">Observaciones <textarea [ngModel]="judgmentObservations()" (ngModelChange)="judgmentObservations.set($event)" rows="2"></textarea></label>
-            <button class="pw-btn primary" [disabled]="busy()" (click)="doEmitJudgment()">Emitir juicio</button>
-            } @else {
-            <p class="pw-muted">Solo el evaluador asignado puede emitir el juicio.</p>
-            }
+            @if (c.data.recomendaciones) { <p><strong>Recomendaciones:</strong> {{ c.data.recomendaciones }}</p> }
+            @if (c.data.incidencias) { <p><strong>Incidencias:</strong> {{ c.data.incidencias }}</p> }
+          </div>
           }
-        }
 
-        <!-- 10) Presentación de resultados -->
-        @if (stage.stage_code === 'PRESENTACION_RESULTADOS') {
-          @if (resultsPresentation()) {
-          <p class="pw-ok">✓ Resultados presentados el {{ $any(resultsPresentation()!['presented_at']) | date:'dd/MM/yyyy' }}.</p>
-          } @else if (canActEvaluador()) {
-          @if (!judgment()) {
-          <p class="pw-muted">Primero debe emitirse el juicio.</p>
-          } @else {
-          <label class="pw-field"><input type="checkbox" [ngModel]="participantAccepted()" (ngModelChange)="participantAccepted.set($event)"> El candidato acepta los resultados</label>
-          <label class="pw-field">Observaciones <textarea [ngModel]="presentObservations()" (ngModelChange)="presentObservations.set($event)" rows="2"></textarea></label>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doPresentResults()">Presentar resultados</button>
-          }
-          } @else {
-          <p class="pw-muted">Pendiente de presentación por el evaluador.</p>
-          }
-        }
-
-        <!-- 11) Trámite de certificado -->
-        @if (stage.stage_code === 'TRAMITE_CERTIFICADO') {
-          @if (!isAdmin()) {
-          <p class="pw-muted">El trámite de certificado lo gestiona el administrador una vez emitido el juicio COMPETENTE.</p>
-          } @else {
-            @if (process()!.judgment?.result !== 'competente') {
-            <p class="pw-muted">El juicio debe ser COMPETENTE para iniciar el trámite.</p>
-            } @else if (!certRequests().length) {
-            <button class="pw-btn primary" [disabled]="busy()" (click)="doCreateCertRequest()">Iniciar trámite de certificado</button>
-            } @else {
-              @for (req of certRequests(); track req.id) {
-              <div class="pw-cert-request">
-                <span>Estado: <strong>{{ req.status }}</strong></span>
-                @if (req.status === 'pendiente' || req.status === 'en_revision') {
-                <div class="pw-actions">
-                  <button class="pw-btn danger xs" [disabled]="busy()" (click)="doReviewCertRequest(req, false)">Rechazar</button>
-                  <button class="pw-btn primary xs" [disabled]="busy()" (click)="doReviewCertRequest(req, true)">Aprobar y emitir</button>
-                </div>
-                }
-              </div>
-              }
-            }
-          }
-        }
-
-        <!-- 12/13) Encuestas -->
-        @if (stage.stage_code === 'ENCUESTA_SATISFACCION' || stage.stage_code === 'ENCUESTA_PROCESO_CERTIFICACION') {
-          @if (stage.status === 'completed') {
-          <p class="pw-ok">✓ Encuesta respondida. ¡Gracias!</p>
+          @if (resultsPresentation()!['participant_accepted'] != null) {
+          <p class="pw-ok">✓ El candidato {{ resultsPresentation()!['participant_accepted'] ? 'está de acuerdo' : 'NO está de acuerdo' }} con el juicio de evaluación.</p>
+          @if (resultsPresentation()!['observations']) { <p class="pw-muted">{{ resultsPresentation()!['observations'] }}</p> }
           } @else if (isCandidato()) {
-          <label class="pw-field">¿Cómo calificarías el proceso en general?
+          <div class="pw-agree">
+            <p>¿Estás de acuerdo con el juicio de evaluación y satisfecho con los comentarios recibidos?</p>
+            <div class="pw-actions">
+              <button type="button" class="pw-yn yes" [class.on]="candidateAgrees() === true" (click)="candidateAgrees.set(true)">Sí</button>
+              <button type="button" class="pw-yn no" [class.on]="candidateAgrees() === false" (click)="candidateAgrees.set(false)">No</button>
+            </div>
+            <label class="pw-field">Comentarios <textarea rows="2" [ngModel]="candidateComments()" (ngModelChange)="candidateComments.set($event)"></textarea></label>
+          </div>
+          <h4 class="pw-subtitle">Encuesta de satisfacción</h4>
+          <label class="pw-field">¿Cómo calificarías tu proceso de certificación?
             <select [ngModel]="surveyAnswers()['calificacion_general'] ?? ''" (ngModelChange)="setSurveyAnswer('calificacion_general', $event)">
               <option value="">Selecciona…</option>
               <option value="excelente">Excelente</option>
@@ -448,19 +679,56 @@
               <option value="malo">Malo</option>
             </select>
           </label>
-          <label class="pw-field">Comentarios (opcional)
+          <label class="pw-field">¿Cómo fue la atención de tu evaluador?
+            <select [ngModel]="surveyAnswers()['atencion_evaluador'] ?? ''" (ngModelChange)="setSurveyAnswer('atencion_evaluador', $event)">
+              <option value="">Selecciona…</option>
+              <option value="excelente">Excelente</option>
+              <option value="buena">Buena</option>
+              <option value="regular">Regular</option>
+              <option value="mala">Mala</option>
+            </select>
+          </label>
+          <label class="pw-field">Sugerencias (opcional)
             <textarea rows="2" [ngModel]="surveyAnswers()['comentarios'] ?? ''" (ngModelChange)="setSurveyAnswer('comentarios', $event)"></textarea>
           </label>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doSubmitSurvey(stage.stage_code === 'ENCUESTA_SATISFACCION' ? 'ENCUESTA_SATISFACCION' : 'ENCUESTA_PROCESO_CERTIFICACION')">Enviar encuesta</button>
+          <button class="pw-btn primary" [disabled]="busy()" (click)="doRespondResults()">Enviar mi respuesta</button>
           } @else {
-          <p class="pw-muted">Pendiente de respuesta por el candidato.</p>
+          <p class="pw-muted">Esperando la conformidad del candidato.</p>
           }
         }
-
-      </div>
       }
-    </div>
-    }
+
+      <!-- ── 8) Trámite de certificado ── -->
+      @if (stage.stage_code === 'TRAMITE_CERTIFICADO') {
+        @if (!isAdmin()) {
+          @if (myCertificate()) {
+          <p class="pw-ok">🎓 Tu certificado fue emitido con folio <strong>{{ myCertificate()!.folio }}</strong>.</p>
+          } @else {
+          <p class="pw-muted">El administrador gestiona la emisión del certificado una vez emitido el juicio COMPETENTE.</p>
+          }
+        } @else {
+          @if (process()!.judgment?.result !== 'competente') {
+          <p class="pw-muted">El juicio debe ser COMPETENTE para iniciar el trámite.</p>
+          } @else if (!certRequests().length) {
+          <button class="pw-btn primary" [disabled]="busy()" (click)="doCreateCertRequest()">Iniciar trámite de certificado</button>
+          } @else {
+            @for (req of certRequests(); track req.id) {
+            <div class="pw-cert-request">
+              <span>Estado: <strong>{{ req.status }}</strong></span>
+              @if (req.status === 'pendiente' || req.status === 'en_revision') {
+              <div class="pw-actions">
+                <button class="pw-btn danger xs" [disabled]="busy()" (click)="doReviewCertRequest(req, false)">Rechazar</button>
+                <button class="pw-btn primary xs" [disabled]="busy()" (click)="doReviewCertRequest(req, true)">Aprobar y emitir</button>
+              </div>
+              }
+            </div>
+            }
+          }
+        }
+      }
+      }
+      }
+    </section>
   </div>
   }
 </div>

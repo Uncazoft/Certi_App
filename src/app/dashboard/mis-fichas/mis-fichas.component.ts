@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit, output } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, output, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
@@ -6,64 +6,10 @@ import { FichaRegistroService, FichaRegistro, FichaRegistroStatus } from '../../
 import { PdfService } from '../../core/services/pdf.service';
 import { PdfPreviewDialogService } from '../../shared/pdf-preview-dialog/pdf-preview-dialog.service';
 import { EstandaresService, Estandar } from '../../core/services/estandares.service';
-import { EstandarPickerComponent } from '../../shared/estandar-picker/estandar-picker.component';
+import { buildCategories, groupEstandares } from '../../shared/estandar-categories';
 import { FichaRegistroPageComponent } from '../ficha-registro-page/ficha-registro-page.component';
 
 type TabView = 'estandares' | 'mis-fichas';
-
-export interface CategoryMeta {
-  icon: 'book' | 'heart' | 'sparkles' | 'layers' | 'cpu' | 'star';
-  colorClass: string;
-  description: string;
-}
-
-export interface CategoryGroup {
-  name: string;
-  meta: CategoryMeta;
-  count: number;
-  estandares: Estandar[];
-}
-
-const CATEGORY_META_MAP: Record<string, CategoryMeta> = {
-  'Educación': {
-    icon: 'book',
-    colorClass: 'cat-theme-indigo',
-    description: 'Estándares de formación del capital humano, docencia, tutoría y diseño de cursos presenciales y en línea.',
-  },
-  'Derechos humanos y salud': {
-    icon: 'heart',
-    colorClass: 'cat-theme-rose',
-    description: 'Servicios de atención médica, primeros auxilios, asistencia social, igualdad y protección integral de derechos.',
-  },
-  'Belleza': {
-    icon: 'sparkles',
-    colorClass: 'cat-theme-pink',
-    description: 'Servicios cosmetológicos faciales, cuidado y coloración capilar, aplicación de uñas y estética profesional.',
-  },
-  'Otros servicios': {
-    icon: 'layers',
-    colorClass: 'cat-theme-amber',
-    description: 'Competencias técnicas y operativas: atención al cliente, idiomas, instalaciones especializadas y evaluación.',
-  },
-  'Tecnología': {
-    icon: 'cpu',
-    colorClass: 'cat-theme-teal',
-    description: 'Tecnologías de la información, plataformas digitales y herramientas síncronas de aprendizaje.',
-  },
-};
-
-function resolveCategoryMeta(catName: string): CategoryMeta {
-  const match = Object.keys(CATEGORY_META_MAP).find(
-    k => k.toLowerCase() === catName.toLowerCase() || catName.toLowerCase().includes(k.toLowerCase())
-  );
-  if (match) return CATEGORY_META_MAP[match];
-
-  return {
-    icon: 'star',
-    colorClass: 'cat-theme-slate',
-    description: 'Estándares de competencia laboral certificados ante el Sistema Nacional de Competencias (CONOCER).',
-  };
-}
 
 @Component({
   selector: 'app-mis-fichas',
@@ -82,6 +28,12 @@ export class MisFichasComponent implements OnInit {
   /** Emite cuando se guarda una ficha nueva exitosamente */
   fichaGuardada = output<void>();
 
+  /**
+   * Estándar elegido desde el catálogo público (home) antes de iniciar sesión —
+   * si viene, se abre directamente su Ficha de Registro al cargar.
+   */
+  initialEstandarId = input<string | null>(null);
+
   // 'catalog' muestra las cartas de estándares y mis fichas; 'form' abre la Ficha de Registro del estándar seleccionado
   viewMode = signal<'catalog' | 'form'>('catalog');
   activeTab = signal<TabView>('estandares');
@@ -95,63 +47,12 @@ export class MisFichasComponent implements OnInit {
   selectedCategory = signal<string>('TODAS');
 
   // Categorías presentes en los estándares cargados con sus conteos
-  categories = computed(() => {
-    const counts = new Map<string, number>();
-    for (const e of this.estandares()) {
-      const cat = e.categoria?.trim() || 'Otros servicios';
-      counts.set(cat, (counts.get(cat) ?? 0) + 1);
-    }
-    return Array.from(counts.entries())
-      .map(([name, count]) => ({
-        name,
-        count,
-        meta: resolveCategoryMeta(name),
-      }))
-      .sort((a, b) => b.count - a.count);
-  });
+  categories = computed(() => buildCategories(this.estandares()));
 
   // Estándares agrupados en secciones por categoría con filtros reactivos
-  groupedEstandares = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
-    const catFilter = this.selectedCategory();
-    const all = this.estandares();
-
-    // 1. Filtro de búsqueda por texto (código, nombre o categoría)
-    const filtered = all.filter(e => {
-      if (!q) return true;
-      return (
-        e.codigo.toLowerCase().includes(q) ||
-        e.nombre.toLowerCase().includes(q) ||
-        (e.categoria && e.categoria.toLowerCase().includes(q))
-      );
-    });
-
-    // 2. Agrupar por categoría
-    const groupsMap = new Map<string, Estandar[]>();
-    for (const e of filtered) {
-      const cat = e.categoria?.trim() || 'Otros servicios';
-      if (!groupsMap.has(cat)) {
-        groupsMap.set(cat, []);
-      }
-      groupsMap.get(cat)!.push(e);
-    }
-
-    // 3. Crear lista de secciones aplicando el filtro de categoría activa
-    const groups: CategoryGroup[] = [];
-    for (const [catName, items] of groupsMap.entries()) {
-      if (catFilter !== 'TODAS' && catName !== catFilter) {
-        continue;
-      }
-      groups.push({
-        name: catName,
-        meta: resolveCategoryMeta(catName),
-        count: items.length,
-        estandares: items,
-      });
-    }
-
-    return groups.sort((a, b) => b.count - a.count);
-  });
+  groupedEstandares = computed(() =>
+    groupEstandares(this.estandares(), this.searchQuery(), this.selectedCategory())
+  );
 
   totalFilteredCount = computed(() => {
     return this.groupedEstandares().reduce((acc, g) => acc + g.estandares.length, 0);
@@ -168,6 +69,11 @@ export class MisFichasComponent implements OnInit {
 
   async ngOnInit() {
     await this.loadData();
+    const initialId = this.initialEstandarId();
+    if (initialId) {
+      const e = this.estandares().find(x => x.id === initialId);
+      if (e) this.onSelectEstandar(e);
+    }
   }
 
   async loadData() {

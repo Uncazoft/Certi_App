@@ -32,7 +32,7 @@ export class EvidencesService {
   async upload(
     processId: string,
     file: Express.Multer.File | undefined,
-    dto: { evidence_type: string; description?: string },
+    dto: { evidence_type: string; description?: string; guia_id?: string },
     user: JwtUser,
   ) {
     if (!file) {
@@ -50,6 +50,11 @@ export class EvidencesService {
       if (!participant || participant.user_id !== user.id) {
         throw new ForbiddenException('No puedes subir evidencias al expediente de otro candidato.');
       }
+      // El diagnóstico presencial (foto del examen) se sube en su etapa; los
+      // productos solo cuando la recopilación de evidencias ya está desbloqueada.
+      await this.processes.assertStageUnlockedForCandidate(
+        processId, dto.evidence_type === 'diagnostico' ? 'DIAGNOSTICO' : 'RECOPILACION_EVIDENCIAS', user,
+      );
     }
 
     const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -70,6 +75,7 @@ export class EvidencesService {
         process_id: processId,
         evidence_type: dto.evidence_type,
         description: dto.description ?? null,
+        ...(dto.guia_id ? { guia_id: dto.guia_id } : {}),
         file_path: storagePath,
         file_name: file.originalname,
         mime_type: file.mimetype,
@@ -147,5 +153,49 @@ export class EvidencesService {
     });
 
     return updated;
+  }
+
+  /**
+   * Elimina una evidencia (archivo + registro). El candidato solo puede
+   * borrar lo que él subió, mientras no esté validado y la recopilación de
+   * evidencias siga abierta — para corregir un archivo equivocado. Un admin
+   * puede borrar cualquiera.
+   */
+  async remove(id: string, user: JwtUser) {
+    const { data: evidence, error } = await this.supabase.admin
+      .from('evidences').select('*').eq('id', id).single();
+    if (error || !evidence) throw new NotFoundException('Evidencia no encontrada.');
+    await this.processes.getProcessForActor(evidence.process_id, user);
+
+    if (!ADMIN_ROLES.includes(user.role)) {
+      if (evidence.uploaded_by !== user.id) {
+        throw new ForbiddenException('Solo puedes eliminar los archivos que tú subiste.');
+      }
+      if (evidence.status === 'validada') {
+        throw new ConflictException('Este archivo ya fue validado por tu evaluador; ya no se puede eliminar.');
+      }
+      const { data: stage } = await this.supabase.admin
+        .from('certification_process_stages').select('status')
+        .eq('process_id', evidence.process_id).eq('stage_code', 'RECOPILACION_EVIDENCIAS').maybeSingle();
+      if (stage?.status === 'completed' && evidence.evidence_type !== 'diagnostico') {
+        throw new ConflictException('La recopilación de evidencias ya se cerró; ya no se pueden eliminar archivos.');
+      }
+    }
+
+    if (evidence.file_path) {
+      await this.supabase.admin.storage.from(BUCKET).remove([evidence.file_path]);
+    }
+    const { error: delErr } = await this.supabase.admin.from('evidences').delete().eq('id', id);
+    if (delErr) throw new ConflictException('No se pudo eliminar la evidencia.');
+
+    await this.auditLogs.log({
+      user_id: user.id,
+      action: 'EVIDENCE_DELETED',
+      entity: 'evidences',
+      entityid: id,
+      old_data: { file_name: evidence.file_name, status: evidence.status, guia_id: evidence.guia_id ?? null },
+      metadata: { process_id: evidence.process_id },
+    });
+    return { message: 'Evidencia eliminada.' };
   }
 }
