@@ -1,5 +1,5 @@
 import {
-  IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Min, MinLength,
+  IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Min, MinLength,
   ValidateNested, ArrayMinSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -48,4 +48,8 @@ export class ImportIecDto {
 
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => ImportInstrumentoDto)
   instrumentos: ImportInstrumentoDto[];
+
+  /** Criterio → retroalimentación (hoja "Catálogos" del Excel), para la cédula. */
+  @IsOptional() @IsObject()
+  retroalimentacion?: Record<string, string>;
 }

@@ -354,3 +354,29 @@
   .pw-row-main { flex-direction: column; align-items: stretch; }
   .pw-row-actions { justify-content: flex-end; }
 }
+
+/* Carta, plan, encuestas y trámite (formatos de la ECE) */
+.pw-letter p { margin: 0 0 0.6rem; }
+.pw-letter ul { margin: 0 0 0.6rem; padding-left: 1.2rem; }
+.pw-letter-date { text-align: right; font-weight: 600; }
+.pw-plan-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.pw-plan-section { margin: 0.7rem 0 0.3rem; font-size: 0.78rem; font-weight: 800; color: #0f766e; text-transform: uppercase; letter-spacing: 0.02em; }
+.pw-plan-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.35rem 0; border-bottom: 1px solid #f1f5f9; font-size: 0.86rem; color: #334155; }
+.pw-plan-row input { flex-shrink: 0; padding: 0.3rem 0.45rem; border: 1px solid #e2e8f0; border-radius: 8px; font: inherit; font-size: 0.82rem; }
+.pw-plan-req { display: grid; grid-template-columns: 70px 1fr auto; gap: 0.5rem; margin-bottom: 0.5rem; }
+.pw-plan-req input { min-width: 0; padding: 0.35rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 8px; font: inherit; font-size: 0.84rem; }
+.pw-row-modalidad { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; font-size: 0.76rem; color: #64748b; }
+.pw-yn.on-neutral { background: #0d9488; border-color: #0d9488; color: #fff; }
+.pw-survey { margin-bottom: 0.9rem; }
+.pw-survey-q { border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.65rem 0.8rem; margin: 0 0 0.6rem; min-width: 0; }
+.pw-survey-q legend { padding: 0 0.3rem; font-size: 0.85rem; font-weight: 600; color: #0f172a; }
+.pw-survey-scale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+.pw-survey-scale label { display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.76rem; color: #334155; cursor: pointer; }
+.pw-survey-scale label.on { background: #f0fdfa; border-color: #0d9488; font-weight: 700; }
+.pw-tramite { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0; margin: 0 0 0.9rem; }
+.pw-tramite li { padding: 0.3rem 0.65rem; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 0.76rem; font-weight: 600; }
+.pw-tramite li.first, .pw-tramite li.done { background: #d1fae5; color: #065f46; }
+@media (max-width: 600px) {
+  .pw-survey-scale { grid-template-columns: 1fr 1fr; }
+  .pw-plan-row { flex-direction: column; align-items: flex-start; }
+}

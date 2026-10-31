@@ -92,6 +92,13 @@ export class MisFichasComponent implements OnInit {
     }
   }
 
+  /** Datos con los que se precarga la ficha: la del estándar si existe; si no, la más reciente. */
+  datosPrevios = computed<Record<string, any> | null>(() => {
+    const e = this.chosenEstandar();
+    if (!e) return null;
+    return (this.fichasByEstandarId().get(e.id) ?? this.fichas()[0])?.form_data ?? null;
+  });
+
   onSelectEstandar(e: Estandar) {
     this.chosenEstandar.set(e);
     this.viewMode.set('form');

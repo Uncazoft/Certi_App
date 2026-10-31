@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateCertificateRequestDto } from './dto/create-certificate-request.dto';
 import { ReviewCertificateRequestDto } from './dto/review-certificate-request.dto';
 import { RevokeCertificateDto } from './dto/revoke-certificate.dto';
+import { PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
@@ -73,5 +74,17 @@ export class CertificatesController {
   @Patch('certificate-requests/:id/review')
   reviewRequest(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReviewCertificateRequestDto, @Request() req: Req) {
     return this.svc.reviewRequest(id, dto, req.user);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('certificate-requests/:id/preferencias')
+  setPreferences(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PreferenciasEntregaDto, @Request() req: Req) {
+    return this.svc.setPreferences(id, dto, req.user);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('certificate-requests/:id/tramite')
+  updateTramite(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTramiteDto, @Request() req: Req) {
+    return this.svc.updateTramite(id, dto, req.user);
   }
 }

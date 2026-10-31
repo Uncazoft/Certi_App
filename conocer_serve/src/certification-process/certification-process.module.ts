@@ -3,6 +3,8 @@ import { CertificationProcessController } from './certification-process.controll
 import { CertificationProcessService } from './certification-process.service';
 import { StagesController } from './stages.controller';
 import { StagesService } from './stages.service';
+import { DictamenController } from './dictamen.controller';
+import { DictamenService } from './dictamen.service';
 import { SupabaseModule } from '../supabase/supabase.module';
 import { AuditLogsModule } from '../audit-logs/audit-logs.module';
 import { ParticipantsModule } from '../participants/participants.module';
@@ -11,8 +13,8 @@ import { SolicitudesModule } from '../solicitudes/solicitudes.module';
 
 @Module({
   imports: [SupabaseModule, AuditLogsModule, ParticipantsModule, CertificationsModule, SolicitudesModule],
-  controllers: [CertificationProcessController, StagesController],
-  providers: [CertificationProcessService, StagesService],
-  exports: [CertificationProcessService, StagesService],
+  controllers: [CertificationProcessController, StagesController, DictamenController],
+  providers: [CertificationProcessService, StagesService, DictamenService],
+  exports: [CertificationProcessService, StagesService, DictamenService],
 })
 export class CertificationProcessModule {}

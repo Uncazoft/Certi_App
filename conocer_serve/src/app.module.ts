@@ -13,6 +13,7 @@ import { EnrollmentFormsModule } from './enrollment-forms/enrollment-forms.modul
 import { CertificationsModule } from './certifications/certifications.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { DocumentsModule } from './documents/documents.module';
+import { EvaluatorDocumentsModule } from './evaluator-documents/evaluator-documents.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { LandingContentModule } from './landing-content/landing-content.module';
 import { PdfModule } from './pdf/pdf.module';
@@ -45,6 +46,7 @@ import { DiagnosticQuestionsModule } from './diagnostic-questions/diagnostic-que
     CertificationsModule,
     AuditLogsModule,
     DocumentsModule,
+    EvaluatorDocumentsModule,
     CertificatesModule,
     LandingContentModule,
     PdfModule,

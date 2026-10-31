@@ -1,0 +1,41 @@
+@if (loading()) {
+<p class="ed-muted">Cargando…</p>
+} @else {
+<p class="ed-muted">Solo administración puede ver estos documentos. Formatos: PDF, JPG, PNG o WEBP, hasta 10 MB.</p>
+
+@if (!pendientes().length) {
+<div class="ed-notice ok">✓ Tu expediente está completo.</div>
+} @else {
+<div class="ed-notice">Faltan por validar {{ pendientes().length }} de {{ types.length }} documentos.</div>
+}
+@if (feedback()) { <div class="ed-notice bad" role="alert">{{ feedback() }}</div> }
+
+<div class="ed-list">
+  @for (t of types; track t.value) {
+  <div class="ed-type">
+    <div class="ed-type-head">
+      <div>
+        <strong>{{ t.label }}</strong>
+        @if (t.hint) { <span class="ed-muted">{{ t.hint }}</span> }
+      </div>
+      <label class="ed-upload" [class.busy]="busyType() === t.value">
+        {{ busyType() === t.value ? 'Subiendo…' : (t.multiple ? 'Agregar archivo' : (docsOf(t.value).length ? 'Reemplazar' : 'Subir')) }}
+        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" [disabled]="busyType() !== null" (change)="onFile(t.value, $event)">
+      </label>
+    </div>
+    @for (d of docsOf(t.value); track d.id) {
+    <div class="ed-file">
+      <button type="button" class="ed-file-name" (click)="view(d)">{{ d.file_name }}</button>
+      <span class="ed-status" [attr.data-status]="d.status">{{ statusLabel[d.status] }}</span>
+      @if (d.status !== 'validated') {
+      <button type="button" class="ed-delete" (click)="remove(d)">Eliminar</button>
+      }
+      @if (d.status === 'rejected' && d.motivo_rechazo) {
+      <p class="ed-motivo">Por corregir: {{ d.motivo_rechazo }}</p>
+      }
+    </div>
+    }
+  </div>
+  }
+</div>
+}

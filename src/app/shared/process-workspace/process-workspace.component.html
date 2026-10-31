@@ -49,7 +49,7 @@
 
   @if (myCertificate()) {
   <div class="pw-cert-banner">
-    🎓 Certificado {{ myCertificate()!.status }} — folio <strong>{{ myCertificate()!.folio }}</strong>.
+    🎓 Constancia interna {{ myCertificate()!.status }} — folio <strong>{{ myCertificate()!.folio }}</strong>. El certificado oficial lo emite CONOCER.
     <a href="/verificar/{{ myCertificate()!.folio }}" target="_blank">Ver verificación pública →</a>
   </div>
   }
@@ -277,19 +277,21 @@
               </label>
               <label class="pw-field">Resultado
                 <select [ngModel]="diagResult()" (ngModelChange)="diagResult.set($event)">
-                  <option value="Excelente">Excelente</option>
-                  <option value="Se recomienda alineación">Se recomienda alineación</option>
-                  <option value="Se recomienda capacitación">Se recomienda capacitación</option>
+                  @for (n of diagLevels; track n.result) { <option [value]="n.result">{{ n.label }}</option> }
                 </select>
               </label>
+              @if (diagModality() === 'en_linea') {
+              <p class="pw-muted small">Por la calificación de {{ diagCalificacion() }} corresponde: {{ diagNivelSugerido().label }}. Tú decides el resultado final.</p>
+              }
+              @if (diagNivelActual(); as n) { <p class="pw-muted small">{{ n.sugerencia }}</p> }
               <label class="pw-field">Observaciones
                 <textarea [ngModel]="diagObservations()" (ngModelChange)="diagObservations.set($event)" rows="2"></textarea>
               </label>
               <label class="pw-field">Decisión del candidato
                 <select [ngModel]="diagDecision()" (ngModelChange)="diagDecision.set($event)">
                   <option value="">— Selecciona —</option>
-                  <option value="participar">Solicito participar en el proceso de evaluación</option>
-                  <option value="curso_taller">Solicito tomar un curso-taller</option>
+                  <option value="participar">Participar en el proceso de evaluación con fines de certificación</option>
+                  <option value="curso_taller">Atender la recomendación de tomar capacitación o alineación previa</option>
                 </select>
               </label>
               <app-signature-pad label="Firma del evaluador" (changed)="diagEvaluatorSignature.set($event)"></app-signature-pad>
@@ -297,24 +299,40 @@
             </div>
           } @else if (diagIsFinalized()) {
             <p class="pw-ok">✓ Resultado: <strong>{{ diagnostic()!['result'] }}</strong></p>
+            @if ($any(diagnostic()!['data'])?.decision === 'curso_taller') {
+            <p class="pw-muted">Decisión: tomar capacitación o alineación antes de la evaluación.</p>
+            }
           }
 
           @if (diagIsFinalized()) {
-            <button type="button" class="pw-btn" (click)="doViewDiagnosticoPdf()">Ver / Descargar PDF</button>
+            <div class="pw-actions">
+              <button type="button" class="pw-btn" (click)="doViewDiagnosticoPdf()">Evaluación diagnóstica (PDF)</button>
+              <button type="button" class="pw-btn" (click)="doViewFormato('carta-diagnostico')">Carta de diagnóstico (PDF)</button>
+            </div>
           }
       }
 
-      <!-- ── 3) Carta compromiso ── -->
+      <!-- ── 3) Carta de solicitud de interés ── -->
       @if (stage.stage_code === 'CARTA_COMPROMISO') {
         <div class="pw-letter">
-          Me comprometo a participar en el proceso de evaluación del estándar
-          <strong>{{ process()!.estandar?.codigo }} — {{ process()!.estandar?.nombre }}</strong>,
-          a presentar las evidencias requeridas y a acudir en la fecha y lugar acordados con mi evaluador.
+          @if (diagFecha()) { <p class="pw-letter-date">Fecha: {{ diagFecha() | date:'dd/MM/yyyy' }}</p> }
+          <p>A quien Corresponda<br>P R E S E N T E.-</p>
+          <p>Por medio de la presente y considerando el resultado obtenido en la evaluación diagnostica, manifiesto mi interés y compromiso para realizar el proceso de evaluación con fines de certificación en el Estándar de Competencia <strong>{{ process()!.estandar?.codigo }}.- {{ process()!.estandar?.nombre }}</strong>.</p>
+          <p>Con la intención de validar el proceso de evaluación y el Portafolio de Evidencias en el Estándar de Competencia en cuestión, mismo que se genera a través de un sistema digital, autorizo que mi firma autógrafa que plasmo en esta carta respalde los siguientes documentos:</p>
+          <ul><li>Plan de evaluación</li><li>Instrumento de evaluación</li><li>Cédula de juicio</li></ul>
+          <p>De igual manera manifiesto que recibí el tríptico de los Derechos y Obligaciones de los Usuarios del Sistema Nacional de Competencias como parte de la información y orientación previa a mi decisión de iniciar el proceso de evaluación.</p>
+          <p>Se extiende la presente para hacer constar mi conformidad.</p>
         </div>
         @if (commitment()?.['signed']) {
-        <p class="pw-ok">✓ Firmada el {{ $any(commitment()!['signed_at']) | date:'dd/MM/yyyy' }}.</p>
+        <p class="pw-ok">✓ Firmada.</p>
+        <button type="button" class="pw-btn" (click)="doViewFormato('carta-interes')">Ver carta (PDF)</button>
         } @else if (isCandidato()) {
-        <button class="pw-btn primary" [disabled]="busy()" (click)="doSignCommitment()">Firmar carta compromiso</button>
+          @if (!diagnostic()?.['result']) {
+          <p class="pw-muted">Podrás firmar cuando concluya tu diagnóstico.</p>
+          } @else {
+          <app-signature-pad label="Tu firma (sin salir del recuadro)" (changed)="cartaSignature.set($event)"></app-signature-pad>
+          <button class="pw-btn primary" [disabled]="busy()" (click)="doSignCommitment()">Firmar carta</button>
+          }
         } @else {
         <p class="pw-muted">Pendiente de firma por el candidato.</p>
         }
@@ -323,9 +341,13 @@
       <!-- ── 4) Preparación de la evaluación ── -->
       @if (stage.stage_code === 'PREPARACION_EVALUACION' || stage.stage_code === 'PLAN_EVALUACION') {
         @if (canActEvaluador() && stage.status !== 'completed') {
+        @if (planStatus() === 'propuesto') {
+        <div class="pw-locked soft">En espera de que el candidato acepte el plan. Si lo modificas y lo vuelves a enviar, deberá aceptarlo de nuevo.</div>
+        }
         <div class="pw-grid2">
           <label class="pw-field">Fecha de evaluación <input type="date" [ngModel]="planStart()" (ngModelChange)="planStart.set($event)"></label>
-          <label class="pw-field">Fecha límite (opcional) <input type="date" [ngModel]="planEnd()" (ngModelChange)="planEnd.set($event)"></label>
+          <label class="pw-field">Fecha final (la cédula lleva esta fecha) <input type="date" [ngModel]="planEnd()" (ngModelChange)="planEnd.set($event)"></label>
+          <label class="pw-field">Horario <input type="text" placeholder="Ej. 10:00 a 13:00" [ngModel]="planHorario()" (ngModelChange)="planHorario.set($event)"></label>
           <label class="pw-field">Lugar <input type="text" placeholder="Ej. Universidad Politécnica, aula 3" [ngModel]="planLocation()" (ngModelChange)="planLocation.set($event)"></label>
           <label class="pw-field">Modalidad
             <select [ngModel]="planModality()" (ngModelChange)="planModality.set($event)">
@@ -335,12 +357,54 @@
             </select>
           </label>
         </div>
-        <label class="pw-field">Indicaciones para el candidato <textarea rows="2" placeholder="Qué debe llevar, horario, etc." [ngModel]="planObservations()" (ngModelChange)="planObservations.set($event)"></textarea></label>
+        <label class="pw-field">Indicaciones para el candidato <textarea rows="2" placeholder="Qué debe llevar, etc." [ngModel]="planObservations()" (ngModelChange)="planObservations.set($event)"></textarea></label>
+
+        <div class="pw-plan-head">
+          <h4 class="pw-subtitle">Actividades y fechas</h4>
+          <button type="button" class="pw-btn xs" (click)="fillActividadesFecha()">Usar la fecha de evaluación en las vacías</button>
+        </div>
+        @for (s of actividadSecciones; track s.tipo) {
+          @if (actividadesDe(s.tipo).length) {
+          <p class="pw-plan-section">{{ s.titulo }}</p>
+          @for (a of actividadesDe(s.tipo); track $index) {
+          <div class="pw-plan-row">
+            <span>{{ a.descripcion }}</span>
+            <input type="date" [ngModel]="a.fecha" (ngModelChange)="setActividadFecha(a, $event)">
+          </div>
+          }
+          }
+        }
+
+        <div class="pw-plan-head">
+          <h4 class="pw-subtitle">Requerimientos para la evaluación</h4>
+          <button type="button" class="pw-btn xs" (click)="addRequerimiento()">Agregar</button>
+        </div>
+        @for (r of planRequerimientos(); track $index; let i = $index) {
+        <div class="pw-plan-req">
+          <input type="text" aria-label="Cantidad" [ngModel]="r.cantidad" (ngModelChange)="setRequerimiento(i, { cantidad: $event })">
+          <input type="text" aria-label="Requerimiento" placeholder="Ej. Formato de registro" [ngModel]="r.requerimiento" (ngModelChange)="setRequerimiento(i, { requerimiento: $event })">
+          <button type="button" class="pw-btn xs danger" (click)="removeRequerimiento(i)">Quitar</button>
+        </div>
+        }
+        <label class="pw-field">Responsable de proveer los insumos <input type="text" [ngModel]="planResponsable()" (ngModelChange)="planResponsable.set($event)"></label>
+
+        <h4 class="pw-subtitle">Acuerdo para la presentación de resultados</h4>
+        <p class="pw-muted small">El formato indica que no puede ser mayor a cinco días hábiles posterior a la evaluación.</p>
+        <div class="pw-grid2">
+          <label class="pw-field">Lugar <input type="text" [ngModel]="presentLugar()" (ngModelChange)="presentLugar.set($event)"></label>
+          <label class="pw-field">Fecha <input type="date" [ngModel]="presentFecha()" (ngModelChange)="presentFecha.set($event)"></label>
+          <label class="pw-field">Horario <input type="text" [ngModel]="presentHorario()" (ngModelChange)="presentHorario.set($event)"></label>
+        </div>
+
+        <app-signature-pad label="Firma del evaluador" (changed)="planEvaluatorSignature.set($event)"></app-signature-pad>
         <div class="pw-actions">
           <button class="pw-btn" [disabled]="busy()" (click)="doSavePlan(false)">Guardar borrador</button>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doSavePlan(true)">Confirmar plan de evaluación</button>
+          <button class="pw-btn primary" [disabled]="busy()" (click)="doSavePlan(true)">Enviar plan al candidato</button>
+          @if (planStatus() === 'propuesto') {
+          <button class="pw-btn" (click)="doViewFormato('plan')">Ver plan (PDF)</button>
+          }
         </div>
-        } @else if (plan()) {
+        } @else if (plan() && (planStatus() !== 'borrador' || !isCandidato())) {
         <div class="pw-plan">
           <div><span class="pw-meta-label">Fecha</span><span>{{ $any(plan()!['planned_start']) | date:'dd/MM/yyyy' }}</span></div>
           <div><span class="pw-meta-label">Lugar</span><span>{{ plan()!['location'] || '—' }}</span></div>
@@ -349,6 +413,37 @@
           <div class="wide"><span class="pw-meta-label">Indicaciones</span><span>{{ plan()!['observations'] }}</span></div>
           }
         </div>
+        @for (s of actividadSecciones; track s.tipo) {
+          @if (actividadesDe(s.tipo).length) {
+          <p class="pw-plan-section">{{ s.titulo }}</p>
+          @for (a of actividadesDe(s.tipo); track $index) {
+          <div class="pw-plan-row"><span>{{ a.descripcion }}</span><span class="pw-muted">{{ a.fecha | date:'dd/MM/yyyy' }}</span></div>
+          }
+          }
+        }
+        @if (planRequerimientos().length) {
+        <p class="pw-plan-section">Requerimientos · Responsable: {{ planResponsable() }}</p>
+        <ul class="pw-list">@for (r of planRequerimientos(); track $index) { <li>{{ r.cantidad }} · {{ r.requerimiento }}</li> }</ul>
+        }
+        @if (presentFecha()) {
+        <p class="pw-plan-section">Presentación de resultados</p>
+        <p class="pw-muted">{{ presentLugar() }} · {{ presentFecha() | date:'dd/MM/yyyy' }} · {{ presentHorario() }}</p>
+        }
+        <div class="pw-actions">
+          <button class="pw-btn" (click)="doViewFormato('plan')">Ver plan (PDF)</button>
+        </div>
+        @if (planStatus() === 'aprobado') {
+        <p class="pw-ok">✓ Plan acordado: el candidato está de acuerdo.</p>
+        } @else if (isCandidato() && planStatus() === 'propuesto') {
+        <div class="pw-agree">
+          <p>Se me proporcionó información suficiente y detallada respecto a los desempeños, productos y conocimientos a demostrar durante la evaluación, así como los lugares, fechas y horarios en que se realizará. Mi firma de la carta de solicitud de interés respalda este plan.</p>
+          <label class="pw-field">Comentarios (si pides cambios) <textarea rows="2" [ngModel]="planComentarios()" (ngModelChange)="planComentarios.set($event)"></textarea></label>
+          <div class="pw-actions">
+            <button class="pw-btn" [disabled]="busy()" (click)="doRespondPlan(false)">Pedir cambios</button>
+            <button class="pw-btn primary" [disabled]="busy()" (click)="doRespondPlan(true)">Estoy de acuerdo</button>
+          </div>
+        </div>
+        }
         } @else {
         <p class="pw-muted">Tu evaluador aún no define el plan de evaluación.</p>
         }
@@ -426,6 +521,23 @@
           </div>
           }
         </div>
+
+        @if ((isCandidato() || canActEvaluador()) && stage.status !== 'completed') {
+        <h4 class="pw-subtitle">Agregar evidencia histórica o foto de la evaluación</h4>
+        <div class="pw-grid2">
+          <label class="pw-field">Tipo
+            <select [ngModel]="otherEvidenceType()" (ngModelChange)="otherEvidenceType.set($event)">
+              <option value="historica">Evidencia histórica</option>
+              <option value="foto_evaluacion">Foto tomada en la evaluación</option>
+            </select>
+          </label>
+          <label class="pw-field">Descripción <input type="text" [ngModel]="otherEvidenceDesc()" (ngModelChange)="otherEvidenceDesc.set($event)"></label>
+        </div>
+        <div class="pw-upload">
+          <input type="file" accept="application/pdf,image/*,video/mp4" (change)="onOtherEvidenceSelected($event)">
+          <button class="pw-btn primary xs" [disabled]="busy()" (click)="doUploadOtherEvidence()">Subir evidencia</button>
+        </div>
+        }
 
         @if (otherEvidences().length) {
         <h4 class="pw-subtitle">Otras evidencias</h4>
@@ -526,6 +638,13 @@
                   </span>
                 </div>
               </div>
+              @if (esEmergente(r.reactivos)) {
+              <div class="pw-row-modalidad">
+                <span>Situación emergente: se evaluó por</span>
+                <button type="button" class="pw-yn" [class.on-neutral]="(r.modalidad ?? 'observacion') === 'observacion'" [disabled]="stage.status === 'completed'" (click)="setReactivoModalidad(r, 'observacion')">Observación</button>
+                <button type="button" class="pw-yn" [class.on-neutral]="r.modalidad === 'cuestionario'" [disabled]="stage.status === 'completed'" (click)="setReactivoModalidad(r, 'cuestionario')">Cuestionario</button>
+              </div>
+              }
               @if (isObsOpen(r)) {
               <input type="text" class="pw-row-obs" placeholder="Observaciones de este reactivo" [disabled]="stage.status === 'completed'"
                 [ngModel]="r.observaciones ?? ''" (ngModelChange)="setReactivoObs(r, $event)">
@@ -570,6 +689,12 @@
           <span>Puntaje <strong>{{ c.data.puntaje_obtenido }}</strong> / {{ c.data.puntaje_maximo }}</span>
           <span>Mínimo {{ c.data.puntaje_minimo ?? '—' }}</span>
           <span>Criterios {{ c.data.criterios_cubiertos }}/{{ c.data.criterios_total }}</span>
+        </div>
+        }
+        @if (!isCandidato()) {
+        <div class="pw-actions">
+          <button class="pw-btn" (click)="doViewFormato('cedula')">Cédula (PDF)</button>
+          <button class="pw-btn" (click)="doViewFormato('instrumento')">Instrumento (PDF)</button>
         </div>
         }
         } @else if (canActEvaluador()) {
@@ -619,6 +744,7 @@
             </select>
           </label>
           @if (isAssignedEvaluador()) {
+          <app-signature-pad label="Firma del evaluador" (changed)="judgmentSignature.set($event)"></app-signature-pad>
           <button class="pw-btn primary" [disabled]="busy()" (click)="doEmitJudgment()">Generar cédula y emitir juicio</button>
           } @else {
           <p class="pw-muted">Solo el evaluador asignado puede emitir el juicio.</p>
@@ -630,7 +756,7 @@
       }
 
       <!-- ── 7) Presentación de resultados ── -->
-      @if (stage.stage_code === 'PRESENTACION_RESULTADOS' || stage.stage_code === 'ENCUESTA_SATISFACCION' || stage.stage_code === 'ENCUESTA_PROCESO_CERTIFICACION') {
+      @if (stage.stage_code === 'PRESENTACION_RESULTADOS' || stage.stage_code === 'ENCUESTA_SATISFACCION') {
         @if (!resultsPresentation()?.['presented_at']) {
           @if (canActEvaluador()) {
           <p>Presenta al candidato su cédula de evaluación: podrá verla, manifestar su conformidad y responder la encuesta.</p>
@@ -654,6 +780,11 @@
             }
             @if (c.data.recomendaciones) { <p><strong>Recomendaciones:</strong> {{ c.data.recomendaciones }}</p> }
             @if (c.data.incidencias) { <p><strong>Incidencias:</strong> {{ c.data.incidencias }}</p> }
+            <p class="pw-muted small">El juicio de competencia emitido está sujeto a la ratificación del Grupo de Dictamen.</p>
+            <div class="pw-actions">
+              <button class="pw-btn" (click)="doViewFormato('cedula')">Cédula (PDF)</button>
+              <button class="pw-btn" (click)="doViewFormato('instrumento')">Instrumento (PDF)</button>
+            </div>
           </div>
           }
 
@@ -669,28 +800,8 @@
             </div>
             <label class="pw-field">Comentarios <textarea rows="2" [ngModel]="candidateComments()" (ngModelChange)="candidateComments.set($event)"></textarea></label>
           </div>
-          <h4 class="pw-subtitle">Encuesta de satisfacción</h4>
-          <label class="pw-field">¿Cómo calificarías tu proceso de certificación?
-            <select [ngModel]="surveyAnswers()['calificacion_general'] ?? ''" (ngModelChange)="setSurveyAnswer('calificacion_general', $event)">
-              <option value="">Selecciona…</option>
-              <option value="excelente">Excelente</option>
-              <option value="bueno">Bueno</option>
-              <option value="regular">Regular</option>
-              <option value="malo">Malo</option>
-            </select>
-          </label>
-          <label class="pw-field">¿Cómo fue la atención de tu evaluador?
-            <select [ngModel]="surveyAnswers()['atencion_evaluador'] ?? ''" (ngModelChange)="setSurveyAnswer('atencion_evaluador', $event)">
-              <option value="">Selecciona…</option>
-              <option value="excelente">Excelente</option>
-              <option value="buena">Buena</option>
-              <option value="regular">Regular</option>
-              <option value="mala">Mala</option>
-            </select>
-          </label>
-          <label class="pw-field">Sugerencias (opcional)
-            <textarea rows="2" [ngModel]="surveyAnswers()['comentarios'] ?? ''" (ngModelChange)="setSurveyAnswer('comentarios', $event)"></textarea>
-          </label>
+          <h4 class="pw-subtitle">{{ survey()?.name ?? 'Encuesta de satisfacción' }}</h4>
+          <ng-container *ngTemplateOutlet="surveyForm"></ng-container>
           <button class="pw-btn primary" [disabled]="busy()" (click)="doRespondResults()">Enviar mi respuesta</button>
           } @else {
           <p class="pw-muted">Esperando la conformidad del candidato.</p>
@@ -698,32 +809,148 @@
         }
       }
 
-      <!-- ── 8) Trámite de certificado ── -->
-      @if (stage.stage_code === 'TRAMITE_CERTIFICADO') {
-        @if (!isAdmin()) {
-          @if (myCertificate()) {
-          <p class="pw-ok">🎓 Tu certificado fue emitido con folio <strong>{{ myCertificate()!.folio }}</strong>.</p>
+      <!-- ── Ratificación del Grupo de Dictamen ── -->
+      @if (stage.stage_code === 'RATIFICACION_DICTAMEN') {
+        @if (dictamen(); as d) {
+          @if (d.decision === 'ratificado') {
+          <p class="pw-ok">✓ El Grupo de Dictamen ratificó el juicio el {{ d.decided_at | date:'dd/MM/yyyy' }}.</p>
           } @else {
-          <p class="pw-muted">El administrador gestiona la emisión del certificado una vez emitido el juicio COMPETENTE.</p>
-          }
-        } @else {
-          @if (process()!.judgment?.result !== 'competente') {
-          <p class="pw-muted">El juicio debe ser COMPETENTE para iniciar el trámite.</p>
-          } @else if (!certRequests().length) {
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doCreateCertRequest()">Iniciar trámite de certificado</button>
-          } @else {
-            @for (req of certRequests(); track req.id) {
-            <div class="pw-cert-request">
-              <span>Estado: <strong>{{ req.status }}</strong></span>
-              @if (req.status === 'pendiente' || req.status === 'en_revision') {
-              <div class="pw-actions">
-                <button class="pw-btn danger xs" [disabled]="busy()" (click)="doReviewCertRequest(req, false)">Rechazar</button>
-                <button class="pw-btn primary xs" [disabled]="busy()" (click)="doReviewCertRequest(req, true)">Aprobar y emitir</button>
-              </div>
-              }
-            </div>
+          <div class="pw-readiness-warning">
+            <strong>El Grupo de Dictamen no ratificó el juicio.</strong>
+            @if (isCandidato()) {
+            <p>Tu proceso de evaluación se repondrá sin costo y con un evaluador distinto.</p>
+            } @else if (d.notas) {
+            <p>{{ d.notas }}</p>
+            }
+          </div>
+          @if (isAdmin()) {
+            @if (!reposicionEvaluadores().length) {
+            <p class="pw-muted">No hay otro evaluador calificado para este estándar.</p>
+            } @else {
+            <label class="pw-field">Nuevo evaluador
+              <select [ngModel]="reposicionEvaluatorId()" (ngModelChange)="reposicionEvaluatorId.set($event)">
+                <option value="">Selecciona…</option>
+                @for (ev of reposicionEvaluadores(); track ev.evaluator_id) { <option [value]="ev.evaluator_id">{{ ev.full_name }}</option> }
+              </select>
+            </label>
+            <button class="pw-btn primary" [disabled]="busy()" (click)="doReponerProceso()">Reponer proceso</button>
             }
           }
+          }
+        } @else if (resultsPresentation()?.['participant_accepted'] == null) {
+        <p class="pw-muted">El expediente llega aquí cuando el candidato recibe sus resultados.</p>
+        } @else if (canDecideDictamen()) {
+        <p>Revisa el expediente y confirma que el evaluador trabajó en apego a la normatividad del CONOCER y a lo solicitado en el Estándar de Competencia.</p>
+        <div class="pw-actions">
+          <button class="pw-btn" (click)="doViewDiagnosticoPdf()">Diagnóstico</button>
+          <button class="pw-btn" (click)="doViewFormato('carta-interes')">Carta de interés</button>
+          <button class="pw-btn" (click)="doViewFormato('plan')">Plan</button>
+          <button class="pw-btn" (click)="doViewFormato('instrumento')">Instrumento</button>
+          <button class="pw-btn" (click)="doViewFormato('cedula')">Cédula</button>
+        </div>
+        <label class="pw-field">Notas (obligatorias si no se ratifica) <textarea rows="2" [ngModel]="dictamenNotas()" (ngModelChange)="dictamenNotas.set($event)"></textarea></label>
+        <div class="pw-actions">
+          <button class="pw-btn danger" [disabled]="busy()" (click)="doDecideDictamen('no_ratificado')">No ratificar</button>
+          <button class="pw-btn primary" [disabled]="busy()" (click)="doDecideDictamen('ratificado')">Ratificar juicio</button>
+        </div>
+        } @else {
+        <p class="pw-muted">El Grupo de Dictamen está revisando este expediente.</p>
+        }
+      }
+
+      <!-- ── 8) Trámite de certificado ── -->
+      @if (stage.stage_code === 'TRAMITE_CERTIFICADO') {
+        @if (tramite(); as req) {
+          <ol class="pw-tramite">
+            @for (paso of tramitePasos; track paso.estado; let i = $index) {
+            <li [class.done]="req.status === 'aprobada' && i <= tramitePasoIndex()" [class.first]="i === 0">{{ paso.label }}</li>
+            }
+          </ol>
+          @if (req.folio_oficial) { <p>Folio del certificado CONOCER: <strong>{{ req.folio_oficial }}</strong></p> }
+
+          @if (req.tramite_estado !== 'entregado' && (isCandidato() || isAdmin())) {
+          <h4 class="pw-subtitle">Entrega del certificado</h4>
+          <div class="pw-grid2">
+            <label class="pw-field">Modalidad
+              <select [ngModel]="entregaModalidad()" (ngModelChange)="entregaModalidad.set($event)">
+                <option value="">Selecciona…</option>
+                <option value="fisica">Física</option>
+                <option value="digital">Digital</option>
+                <option value="fisica_digital">Física y digital</option>
+              </select>
+            </label>
+            <label class="pw-field">Fotografía
+              <select [ngModel]="entregaConFoto()" (ngModelChange)="entregaConFoto.set($event === true || $event === 'true')">
+                <option [ngValue]="true">Con foto</option>
+                <option [ngValue]="false">Sin foto</option>
+              </select>
+            </label>
+          </div>
+          <button class="pw-btn" [disabled]="busy()" (click)="doSavePreferencias(req)">Guardar preferencias</button>
+          } @else if (req.modalidad_entrega) {
+          <p class="pw-muted">Entrega: {{ req.modalidad_entrega === 'fisica' ? 'Física' : (req.modalidad_entrega === 'digital' ? 'Digital' : 'Física y digital') }} · {{ req.con_foto ? 'Con foto' : 'Sin foto' }}</p>
+          }
+
+          @if (isAdmin()) {
+            @if (req.status === 'pendiente' || req.status === 'en_revision') {
+            <div class="pw-actions">
+              <button class="pw-btn danger xs" [disabled]="busy()" (click)="doReviewCertRequest(req, false)">Rechazar</button>
+              <button class="pw-btn primary xs" [disabled]="busy()" (click)="doReviewCertRequest(req, true)">Aprobar y enviar a la ECE/OC</button>
+            </div>
+            } @else if (tramiteSiguiente(); as next) {
+            <h4 class="pw-subtitle">Siguiente paso: {{ next.label }}</h4>
+            @if (next.estado === 'expedido' || next.estado === 'entregado') {
+            <div class="pw-grid2">
+              @if (next.estado === 'expedido') {
+              <label class="pw-field">Folio del certificado CONOCER <input type="text" [ngModel]="tramiteFolio()" (ngModelChange)="tramiteFolio.set($event)"></label>
+              }
+              <label class="pw-field">Fecha (opcional) <input type="date" [ngModel]="tramiteFecha()" (ngModelChange)="tramiteFecha.set($event)"></label>
+            </div>
+            }
+            <button class="pw-btn primary" [disabled]="busy()" (click)="doAdvanceTramite(req, next.estado)">Registrar: {{ next.label }}</button>
+            }
+          }
+        } @else if (process()!.judgment?.result !== 'competente') {
+        <p class="pw-muted">El trámite solo procede con un juicio COMPETENTE ratificado por el Grupo de Dictamen.</p>
+        } @else if (dictamen()?.decision !== 'ratificado') {
+        <p class="pw-muted">El juicio debe estar ratificado por el Grupo de Dictamen para iniciar el trámite.</p>
+        } @else if (isAdmin()) {
+        <button class="pw-btn primary" [disabled]="busy()" (click)="doCreateCertRequest()">Iniciar trámite de certificado</button>
+        } @else {
+        <p class="pw-muted">Tu juicio fue ratificado. La administración iniciará el trámite y se pondrá en contacto contigo.</p>
+        }
+      }
+
+      <!-- ── Encuesta del proceso de certificación ── -->
+      @if (stage.stage_code === 'ENCUESTA_PROCESO_CERTIFICACION') {
+        @if (stage.status === 'completed') {
+          @if (isCandidato() && processSurveyResponse()?.edit_enabled) {
+          <p>Puedes corregir la fecha y tus respuestas una vez. Debes volver a firmar.</p>
+          <ng-container *ngTemplateOutlet="surveyForm"></ng-container>
+          <button class="pw-btn primary" [disabled]="busy()" (click)="doCorrectSurvey()">Guardar corrección</button>
+          } @else {
+          <p class="pw-ok">✓ Encuesta respondida
+            @if (processSurveyResponse()?.fecha_respuesta) { el {{ processSurveyResponse()!.fecha_respuesta | date:'dd/MM/yyyy' }} }.
+          </p>
+          @if (isAdmin() && processSurveyResponse(); as r) {
+            @if (r.history?.length) { <p class="pw-muted small">Corregida {{ r.history!.length }} vez(es). Las versiones anteriores quedan guardadas.</p> }
+            @if (r.edit_enabled) {
+            <p class="pw-muted">En espera de la corrección del candidato.</p>
+            } @else {
+            <button class="pw-btn" [disabled]="busy()" (click)="doAllowSurveyCorrection()">Permitir corrección</button>
+            }
+          }
+          }
+        } @else if (tramite()?.tramite_estado !== 'entregado') {
+        <p class="pw-muted">Esta encuesta se responde al recibir el certificado.</p>
+        } @else if (isCandidato()) {
+        <ng-container *ngTemplateOutlet="surveyForm"></ng-container>
+        <button class="pw-btn primary" [disabled]="busy()" (click)="doSubmitProcessSurvey()">Enviar encuesta</button>
+        } @else if (isAdmin() && process()!.status === 'EMISION') {
+        <p class="pw-muted">El expediente cierra cuando el candidato responde esta encuesta.</p>
+        <button class="pw-btn" [disabled]="busy()" (click)="doCloseProcess()">Cerrar expediente sin encuesta</button>
+        } @else {
+        <p class="pw-muted">En espera de la respuesta del candidato.</p>
         }
       }
       }
@@ -732,3 +959,26 @@
   </div>
   }
 </div>
+
+<!-- Preguntas de la encuesta activa, con la escala de 4 opciones del formato -->
+<ng-template #surveyForm>
+  <div class="pw-survey">
+    @for (q of survey()?.questions ?? []; track q.key; let i = $index) {
+    <fieldset class="pw-survey-q">
+      <legend>{{ i + 1 }}. {{ q.label }}</legend>
+      <div class="pw-survey-scale">
+        @for (o of surveyScale; track o.value) {
+        <label [class.on]="surveyAnswers()[q.key] === o.value">
+          <input type="radio" [name]="'survey-' + q.key" [checked]="surveyAnswers()[q.key] === o.value" (change)="setSurveyAnswer(q.key, o.value)">
+          {{ o.label }}
+        </label>
+        }
+      </div>
+    </fieldset>
+    } @empty {
+    <p class="pw-muted">No se pudo cargar la encuesta.</p>
+    }
+    <label class="pw-field">Fecha <input type="date" [ngModel]="surveyFecha()" (ngModelChange)="surveyFecha.set($event)"></label>
+    <app-signature-pad label="Firma del candidato" (changed)="surveyFirma.set($event)"></app-signature-pad>
+  </div>
+</ng-template>

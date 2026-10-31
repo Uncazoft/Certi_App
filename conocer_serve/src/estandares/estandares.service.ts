@@ -270,6 +270,13 @@ export class EstandaresService {
       reactivosCreados += rows.length;
     }
 
+    if (dto.retroalimentacion && Object.keys(dto.retroalimentacion).length) {
+      const { error: retroErr } = await this.supabase.admin.from('estandares')
+        .update({ retroalimentacion: dto.retroalimentacion, updated_at: new Date().toISOString() })
+        .eq('id', estandarId);
+      if (retroErr) throw new ConflictException(`No se pudo guardar la retroalimentación: ${retroErr.message}. ¿Ya corriste supabase_formatos_conocer.sql?`);
+    }
+
     return { guias: guiasCreadas, reactivos: reactivosCreados };
   }
 }

@@ -24,13 +24,13 @@ export class EnrollmentFormsController {
   @Post()
   @HttpCode(HttpStatus.OK)
   upsert(@Body() dto: CreateEnrollmentFormDto, @Request() req: any) {
-    return this.svc.upsert(dto, req.user.sub);
+    return this.svc.upsert(dto, req.user.id);
   }
 
   // GET /enrollment-forms/all — vista admin con datos de participante
   @Get('all')
   getAllWithParticipant(@Request() req: any) {
-    return this.svc.getAllWithParticipant(req.user.sub);
+    return this.svc.getAllWithParticipant(req.user.id);
   }
 
   // GET /enrollment-forms/status/:enrollmentId — estado de formularios de una inscripción
@@ -39,7 +39,7 @@ export class EnrollmentFormsController {
     @Param('enrollmentId', ParseUUIDPipe) enrollmentId: string,
     @Request() req: any,
   ) {
-    return this.svc.getMyFormStatus(enrollmentId, req.user.sub);
+    return this.svc.getMyFormStatus(enrollmentId, req.user.id);
   }
 
   // GET /enrollment-forms/:enrollmentId — todos los formularios de una inscripción (admin)
@@ -48,7 +48,7 @@ export class EnrollmentFormsController {
     @Param('enrollmentId', ParseUUIDPipe) enrollmentId: string,
     @Request() req: any,
   ) {
-    return this.svc.getByEnrollment(enrollmentId, req.user.sub);
+    return this.svc.getByEnrollment(enrollmentId, req.user.id);
   }
 
   // GET /enrollment-forms/:enrollmentId/:type — formulario específico (admin)
@@ -58,7 +58,7 @@ export class EnrollmentFormsController {
     @Param('type') formType: string,
     @Request() req: any,
   ) {
-    return this.svc.getOne(enrollmentId, formType, req.user.sub);
+    return this.svc.getOne(enrollmentId, formType, req.user.id);
   }
 
   // DELETE /enrollment-forms/:id — solo SUPER_ADMIN
@@ -68,6 +68,6 @@ export class EnrollmentFormsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: any,
   ) {
-    return this.svc.remove(id, req.user.sub);
+    return this.svc.remove(id, req.user.id);
   }
 }

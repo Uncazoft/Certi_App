@@ -13,15 +13,17 @@ import { CertificationProcessService, JwtUser } from '../certification-process/c
 import { StagesService } from '../certification-process/stages.service';
 import { CreateCertificateRequestDto } from './dto/create-certificate-request.dto';
 import { ReviewCertificateRequestDto } from './dto/review-certificate-request.dto';
+import { PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
+import { isNextTramite } from '../certification-process/process-rules';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
 /**
- * Trámite y emisión del certificado (pasos 18-19 del flujo). En la base real,
- * un certificado SIEMPRE nace de un certificate_request aprobado, y un
- * certificate_request SIEMPRE está ligado a un certification_process cuyo
- * dictamen (process_judgments.result) debe ser 'competente' — es la barrera
- * que bloquea emitir un certificado con juicio 'aun_no_competente'.
+ * Trámite del certificado. El certificado oficial lo emite CONOCER a través de
+ * la ECE/OC: aquí solo se da seguimiento manual (sin plazos: puede tardar horas
+ * o semanas). La fila de `certificates` es una constancia interna con QR que
+ * nace cuando se registra la entrega. Solo se tramita un juicio 'competente'
+ * ratificado por el Grupo de Dictamen.
  */
 @Injectable()
 export class CertificatesService {
@@ -58,6 +60,13 @@ export class CertificatesService {
     if (process.status === 'CANCELADO') {
       throw new ConflictException('Este proceso está cancelado.');
     }
+    const { data: dictamen } = await this.supabase.admin
+      .from('process_dictamenes').select('decision')
+      .eq('process_id', dto.process_id).eq('vigente', true)
+      .order('decided_at', { ascending: false }).limit(1).maybeSingle();
+    if (dictamen?.decision !== 'ratificado') {
+      throw new ConflictException('El juicio debe estar ratificado por el Grupo de Dictamen antes de iniciar el trámite.');
+    }
 
     const { data: existing } = await this.supabase.admin
       .from('certificate_requests').select('id, status').eq('process_id', dto.process_id).maybeSingle();
@@ -71,6 +80,9 @@ export class CertificatesService {
       .select('*')
       .single();
     if (error) throw new ConflictException(error.message);
+
+    // El candidato elige cómo recibir su certificado.
+    await this.stages.enableStageForCandidate(dto.process_id, 'TRAMITE_CERTIFICADO');
 
     await this.stages.markStage(dto.process_id, 'TRAMITE_CERTIFICADO', 'in_progress', user, 'Trámite de certificado iniciado.');
     if (['DICTAMEN', 'RESULTADOS'].includes(process.status)) {
@@ -86,7 +98,11 @@ export class CertificatesService {
   }
 
   async listRequests(user: JwtUser, processId?: string) {
-    this.requireAdmin(user);
+    // Candidato, evaluador y Grupo de Dictamen solo consultan el de su expediente.
+    if (ADMIN_ROLES.includes(user.role) === false) {
+      if (!processId) throw new ForbiddenException('No tienes permisos para esta acción.');
+      await this.processes.getProcessForActor(processId, user);
+    }
     let q = this.supabase.admin
       .from('certificate_requests')
       .select('*, certification_processes ( folio, participant_id, estandar_id ) ')
@@ -97,7 +113,7 @@ export class CertificatesService {
     return data ?? [];
   }
 
-  /** Aprobar el trámite EMITE el certificado de inmediato (folio + token + QR). Rechazarlo no. */
+  /** Aprobar el trámite significa enviarlo a la ECE/OC; el certificado lo emite CONOCER. */
   async reviewRequest(id: string, dto: ReviewCertificateRequestDto, user: JwtUser) {
     this.requireAdmin(user);
 
@@ -125,21 +141,79 @@ export class CertificatesService {
 
     const { data: approvedRequest, error: approveErr } = await this.supabase.admin
       .from('certificate_requests')
-      .update({ status: 'aprobada', reviewed_by: user.id, reviewed_at: now, notes: dto.notes ?? null })
+      .update({ status: 'aprobada', tramite_estado: 'enviado_ece', reviewed_by: user.id, reviewed_at: now, notes: dto.notes ?? null })
       .eq('id', id).select('*').single();
     if (approveErr || !approvedRequest) throw new ConflictException('No se pudo aprobar el trámite.');
 
-    const certificate = await this.issueFromApprovedRequest(approvedRequest, user);
-
     await this.auditLogs.log({
       user_id: user.id, action: 'CERTIFICATE_REQUEST_APPROVED', entity: 'certificate_requests', entityid: id,
-      old_data: { status: request.status }, metadata: { status: 'aprobada' },
+      old_data: { status: request.status }, metadata: { status: 'aprobada', tramite_estado: 'enviado_ece' },
     });
 
-    return { request: approvedRequest, certificate };
+    return { request: approvedRequest, certificate: null };
   }
 
-  private async issueFromApprovedRequest(request: { id: string; process_id: string }, user: JwtUser) {
+  /** El candidato elige modalidad de entrega y si su certificado lleva foto. */
+  async setPreferences(id: string, dto: PreferenciasEntregaDto, user: JwtUser) {
+    const request = await this.getRequest(id);
+    const process = await this.processes.getProcessForActor(request.process_id, user);
+    if (user.role === 'CANDIDATO') await this.processes.assertStageUnlockedForCandidate(process.id, 'TRAMITE_CERTIFICADO', user);
+    else this.requireAdmin(user);
+    if (request.tramite_estado === 'entregado') throw new ConflictException('El certificado ya fue entregado.');
+    const { data, error } = await this.supabase.admin
+      .from('certificate_requests')
+      .update({ modalidad_entrega: dto.modalidad_entrega, con_foto: dto.con_foto })
+      .eq('id', id).select('*').single();
+    if (error) throw new ConflictException(error.message);
+    return data;
+  }
+
+  /** El administrador registra cada paso del certificado oficial. */
+  async updateTramite(id: string, dto: UpdateTramiteDto, user: JwtUser) {
+    this.requireAdmin(user);
+    const request = await this.getRequest(id);
+    if (request.status !== 'aprobada') throw new ConflictException('Primero aprueba el trámite.');
+    if (!isNextTramite(request.tramite_estado, dto.estado)) {
+      throw new ConflictException(`El trámite no puede pasar de "${request.tramite_estado}" a "${dto.estado}".`);
+    }
+    const folioOficial = dto.folio_oficial?.trim() || request.folio_oficial;
+    if (dto.estado === 'expedido' && !folioOficial) {
+      throw new ConflictException('Captura el folio del certificado emitido por CONOCER.');
+    }
+
+    const { data, error } = await this.supabase.admin
+      .from('certificate_requests')
+      .update({
+        tramite_estado: dto.estado,
+        folio_oficial: folioOficial ?? null,
+        fecha_expedicion: dto.fecha_expedicion ?? request.fecha_expedicion ?? null,
+        fecha_entrega: dto.fecha_entrega ?? request.fecha_entrega ?? null,
+      })
+      .eq('id', id).select('*').single();
+    if (error) throw new ConflictException(error.message);
+
+    await this.auditLogs.log({
+      user_id: user.id, action: 'CERTIFICATE_TRAMITE_UPDATED', entity: 'certificate_requests', entityid: id,
+      old_data: { tramite_estado: request.tramite_estado }, metadata: { tramite_estado: dto.estado, folio_oficial: folioOficial ?? null },
+    });
+
+    if (dto.estado === 'entregado') {
+      const certificate = await this.issueInternalRecord(data, user);
+      await this.stages.enableStageForCandidate(request.process_id, 'ENCUESTA_PROCESO_CERTIFICACION');
+      return { request: data, certificate };
+    }
+    return { request: data, certificate: null };
+  }
+
+  private async getRequest(id: string) {
+    const { data, error } = await this.supabase.admin
+      .from('certificate_requests').select('*').eq('id', id).single();
+    if (error || !data) throw new NotFoundException('Trámite de certificado no encontrado.');
+    return data;
+  }
+
+  /** Constancia interna verificable con QR. No sustituye al certificado de CONOCER. */
+  private async issueInternalRecord(request: { id: string; process_id: string }, user: JwtUser) {
     const process = await this.processes.getProcessRaw(request.process_id);
 
     const { data: estandar } = await this.supabase.admin
@@ -173,9 +247,9 @@ export class CertificatesService {
       .single();
     if (error) throw new ConflictException(error.message);
 
-    await this.stages.markStage(process.id, 'TRAMITE_CERTIFICADO', 'completed', user, 'Certificado emitido.');
+    await this.stages.markStage(process.id, 'TRAMITE_CERTIFICADO', 'completed', user, 'Certificado entregado.');
+    // El expediente cierra al responder la encuesta 2 (o lo cierra el administrador).
     await this.processes.advanceStatus(process.id, 'EMISION', user);
-    await this.processes.closeProcess(process.id, user);
 
     await this.auditLogs.log({
       user_id: user.id, action: 'CERTIFICATE_ISSUED', entity: 'certificates', entityid: certificate.id,
@@ -266,7 +340,7 @@ export class CertificatesService {
       const { data } = await this.supabase.admin
         .from('certificates')
         .select(`
-          folio, status, issued_at, expires_at, final_grade,
+          folio, status, issued_at, expires_at, final_grade, certificate_request_id,
           participants ( full_name ),
           courses ( name, code )
         `)
@@ -274,12 +348,17 @@ export class CertificatesService {
         .maybeSingle<{
           folio: string; status: string; issued_at: string; expires_at: string | null;
           final_grade: number | null;
+          certificate_request_id: string | null;
           participants: { full_name: string } | null;
           courses: { name: string; code: string } | null;
         }>();
 
       if (data) {
         found = true;
+        const { data: tramite } = data.certificate_request_id
+          ? await this.supabase.admin.from('certificate_requests')
+              .select('folio_oficial, fecha_expedicion').eq('id', data.certificate_request_id).maybeSingle()
+          : { data: null };
         const expired = data.expires_at ? new Date(data.expires_at) < new Date() : false;
         result = {
           valid: data.status === 'vigente' && !expired,
@@ -291,6 +370,8 @@ export class CertificatesService {
           issued_at: data.issued_at,
           expires_at: data.expires_at,
           final_grade: data.final_grade,
+          folio_oficial: tramite?.folio_oficial ?? null,
+          fecha_expedicion: tramite?.fecha_expedicion ?? null,
         };
       }
     }

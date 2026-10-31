@@ -4,6 +4,9 @@ import { AuthService, User } from '../../core/services/auth.service';
 import { ParticipantsService, Participant } from '../../core/services/participants.service';
 import { DocumentsService, CandidateDocument } from '../../core/services/documents.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import {
+  EVALUATOR_DOC_STATUS_LABEL, EVALUATOR_DOCUMENT_TYPES, EvaluatorDocument, EvaluatorDocumentsService, evaluatorDocsPendientes,
+} from '../../core/services/evaluator-documents.service';
 
 /**
  * Detalle de un usuario, abierto desde la tabla de "Usuarios" (o desde una
@@ -29,6 +32,7 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 export class UserDetailModalComponent implements OnInit {
   private readonly participantsSvc = inject(ParticipantsService);
   private readonly docsSvc = inject(DocumentsService);
+  private readonly evaluatorDocsSvc = inject(EvaluatorDocumentsService);
   private readonly confirmSvc = inject(ConfirmDialogService);
   readonly auth = inject(AuthService);
 
@@ -45,6 +49,14 @@ export class UserDetailModalComponent implements OnInit {
   avatarActionBusy = signal(false);
   docActionBusyId = signal<string | null>(null);
 
+  readonly evaluatorDocTypes = EVALUATOR_DOCUMENT_TYPES;
+  readonly evaluatorDocStatus = EVALUATOR_DOC_STATUS_LABEL;
+  isEvaluador = computed(() => this.user().role === 'EVALUADOR');
+  evaluatorDocs = signal<EvaluatorDocument[]>([]);
+  evaluatorDocsLoading = signal(false);
+  evaluatorDocError = signal('');
+  evaluatorDocsPendientes = computed(() => evaluatorDocsPendientes(this.evaluatorDocs()));
+
   /** Igual que en la tabla de Usuarios: un ADMIN no puede tocar a otro ADMIN ni a un SUPER_ADMIN. */
   locked = computed(() => {
     const u = this.user();
@@ -53,6 +65,11 @@ export class UserDetailModalComponent implements OnInit {
   });
 
   async ngOnInit() {
+    if (this.isEvaluador()) {
+      this.participantLoading.set(false);
+      await this.loadEvaluatorDocs();
+      return;
+    }
     this.participantLoading.set(true);
     const p = await this.participantsSvc.getByUserId(this.user().id);
     this.participant.set(p);
@@ -66,6 +83,37 @@ export class UserDetailModalComponent implements OnInit {
     this.documentsLoading.set(true);
     this.documents.set(await this.docsSvc.list(p.id));
     this.documentsLoading.set(false);
+  }
+
+  async loadEvaluatorDocs() {
+    this.evaluatorDocsLoading.set(true);
+    this.evaluatorDocs.set(await this.evaluatorDocsSvc.listFor(this.user().id));
+    this.evaluatorDocsLoading.set(false);
+  }
+
+  evaluatorDocsOf(type: string): EvaluatorDocument[] {
+    return this.evaluatorDocs().filter(d => d.type === type);
+  }
+
+  async viewEvaluatorDoc(d: EvaluatorDocument) {
+    const url = await this.evaluatorDocsSvc.getUrl(d.id);
+    if (url) window.open(url, '_blank', 'noopener');
+    else this.evaluatorDocError.set('No se pudo abrir el documento.');
+  }
+
+  async reviewEvaluatorDoc(d: EvaluatorDocument, status: 'validated' | 'rejected') {
+    let motivo: string | undefined;
+    if (status === 'rejected') {
+      // El evaluador corrige a partir de este motivo.
+      motivo = window.prompt('¿Qué debe corregir el evaluador?')?.trim();
+      if (!motivo) return;
+    }
+    this.docActionBusyId.set(d.id);
+    this.evaluatorDocError.set('');
+    const res = await this.evaluatorDocsSvc.review(d.id, status, motivo);
+    if (res.ok) await this.loadEvaluatorDocs();
+    else this.evaluatorDocError.set(res.error ?? 'No se pudo revisar el documento.');
+    this.docActionBusyId.set(null);
   }
 
   avatarStatusLabel(): string {

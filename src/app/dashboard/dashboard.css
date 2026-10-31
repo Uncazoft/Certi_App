@@ -15,6 +15,11 @@
   --role-accent-strong: #6366f1;
   --role-rgb: 129, 140, 248;
 }
+.dash-layout[data-role="GRUPO_DICTAMEN"] {
+  --role-accent: #c084fc;
+  --role-accent-strong: #a855f7;
+  --role-rgb: 192, 132, 252;
+}
 .dash-layout[data-role="ADMIN"] {
   --role-accent: #fbbf24;
   --role-accent-strong: #f59e0b;
@@ -1430,3 +1435,5 @@
   }
 }
 
+
+.badge-dictamen { background: #f3e8ff; color: #7e22ce; }

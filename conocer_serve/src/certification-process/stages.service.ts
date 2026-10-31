@@ -21,6 +21,10 @@ import { EmitJudgmentDto } from './dto/emit-judgment.dto';
 import { PresentResultsDto } from './dto/present-results.dto';
 import { SubmitSurveyDto } from './dto/submit-survey.dto';
 import { RespondResultsDto } from './dto/respond-results.dto';
+import { RespondPlanDto } from './dto/respond-plan.dto';
+import { NotificationsService } from '../notifications/notifications.service';
+import { CorrectSurveyDto } from './dto/correct-survey.dto';
+import { aplicarCorreccion, calcularJuicio, errorFirmaEncuesta } from './process-rules';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
@@ -41,6 +45,7 @@ export interface CedulaReactivo {
   tipo: string;
   respuesta: boolean | null;
   observaciones: string | null;
+  modalidad: string | null;
   puntaje: number;
 }
 
@@ -75,12 +80,20 @@ const PROTECTED_DIAGNOSTIC_KEYS = [
   'modality', 'answers', 'auto_score', 'max_auto_score', 'candidate_signature', 'submitted_at',
 ];
 
+const PROCESS_SURVEY_CODE = 'ENCUESTA_PROCESO_CERTIFICACION';
+
+/** Fecha de hoy (YYYY-MM-DD) en la zona horaria de la ECE. */
+function hoyMexico(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+}
+
 @Injectable()
 export class StagesService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly auditLogs: AuditLogsService,
     private readonly processes: CertificationProcessService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ════════════════════════════════════════════════════════════════════════
@@ -182,6 +195,17 @@ export class StagesService {
       .single();
     if (error || !data) throw new ConflictException('No se pudo actualizar la etapa.');
     return data;
+  }
+
+  /** Uso interno: libera una etapa al candidato cuando le toca actuar en ella (no depende del evaluador). */
+  async enableStageForCandidate(processId: string, stageCode: string) {
+    const { data: stage } = await this.supabase.admin
+      .from('certification_process_stages').select('id, metadata')
+      .eq('process_id', processId).eq('stage_code', stageCode).maybeSingle();
+    if (!stage) return;
+    await this.supabase.admin.from('certification_process_stages')
+      .update({ metadata: { ...(stage.metadata ?? {}), candidate_enabled: true } })
+      .eq('id', stage.id);
   }
 
   private requireEvaluatorOrAdmin(process: { evaluator_id: string }, user: JwtUser) {
@@ -393,6 +417,9 @@ export class StagesService {
     // candidato ni la calificación automática del examen.
     const evaluatorData = { ...(dto.data ?? {}) };
     for (const key of PROTECTED_DIAGNOSTIC_KEYS) delete evaluatorData[key];
+    if (!evaluatorData['decision']) {
+      throw new ConflictException('Registra la decisión del candidato: participar o tomar un curso-taller.');
+    }
 
     const existing = await this.getDiagnosticRaw(processId);
     const { data, error } = await this.supabase.admin
@@ -432,6 +459,20 @@ export class StagesService {
     await this.requireCandidateOwner(process, user);
     await this.processes.assertStageUnlockedForCandidate(processId, 'CARTA_COMPROMISO', user);
 
+    if (dto.signed) {
+      const { data: diagnostic } = await this.supabase.admin
+        .from('diagnostics').select('result, data').eq('process_id', processId).maybeSingle();
+      if (!diagnostic?.result) {
+        throw new ConflictException('La carta se firma después de concluir el diagnóstico.');
+      }
+      if (diagnostic.data?.decision === 'curso_taller') {
+        throw new ConflictException('En el diagnóstico decidiste tomar un curso-taller; tu evaluador debe actualizar esa decisión antes de firmar.');
+      }
+      if (!dto.signature_path?.startsWith('data:image')) {
+        throw new ConflictException('Dibuja tu firma: respalda tu Plan, Instrumento y Cédula de evaluación.');
+      }
+    }
+
     const now = new Date().toISOString();
     const { data, error } = await this.supabase.admin
       .from('commitment_letters')
@@ -466,6 +507,16 @@ export class StagesService {
     const process = await this.processes.getProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
 
+    if (dto.submit) {
+      const actividades = (dto.criteria?.['actividades'] ?? []) as { fecha?: string }[];
+      if (!dto.planned_start || !dto.location) {
+        throw new ConflictException('Indica la fecha y el lugar de la evaluación.');
+      }
+      if (actividades.some((a) => !a.fecha)) {
+        throw new ConflictException('Establece la fecha de cada actividad del plan.');
+      }
+    }
+
     const { data, error } = await this.supabase.admin
       .from('evaluation_plans')
       .upsert({
@@ -476,28 +527,62 @@ export class StagesService {
         modality: dto.modality ?? null,
         criteria: dto.criteria ?? {},
         evaluator_id: process.evaluator_id,
-        // El evaluador fija el plan; al confirmarlo queda acordado (ya no
-        // pasa por aprobación del admin).
-        status: dto.submit ? 'aprobado' : 'borrador',
-        approved_at: dto.submit ? new Date().toISOString() : null,
-        approved_by: dto.submit ? user.id : null,
+        // El evaluador propone; queda acordado cuando el candidato lo acepta.
+        status: dto.submit ? 'propuesto' : 'borrador',
+        approved_at: null,
+        approved_by: null,
         observations: dto.observations ?? null,
       }, { onConflict: 'process_id' })
       .select('*')
       .single();
     if (error) throw new ConflictException(error.message);
 
-    await this.markStageIfPresent(processId, 'PLAN_EVALUACION', dto.submit ? 'completed' : 'in_progress', user);
-    await this.markStage(processId, 'PREPARACION_EVALUACION', dto.submit ? 'completed' : 'in_progress', user,
-      dto.submit ? 'Plan de evaluación acordado.' : undefined);
-    if (dto.submit && ['PREPARACION', 'DIAGNOSTICO'].includes(process.status)) {
-      await this.processes.advanceStatus(processId, 'EVALUACION', user);
+    await this.markStageIfPresent(processId, 'PLAN_EVALUACION', 'in_progress', user);
+    await this.markStage(processId, 'PREPARACION_EVALUACION', 'in_progress', user);
+    if (dto.submit) await this.enableStageForCandidate(processId, 'PREPARACION_EVALUACION');
+    return data;
+  }
+
+  /** "Estoy de acuerdo": la firma de la carta de interés respalda este plan. */
+  async respondPlan(processId: string, dto: RespondPlanDto, user: JwtUser) {
+    const process = await this.processes.getProcessForActor(processId, user);
+    await this.requireCandidateOwner(process, user);
+    await this.processes.assertStageUnlockedForCandidate(processId, 'PREPARACION_EVALUACION', user);
+
+    const { data: plan } = await this.supabase.admin
+      .from('evaluation_plans').select('*').eq('process_id', processId).maybeSingle();
+    if (plan?.status !== 'propuesto') {
+      throw new ConflictException('Tu evaluador aún no te propone un plan de evaluación.');
+    }
+    const { data: carta } = await this.supabase.admin
+      .from('commitment_letters').select('signed').eq('process_id', processId).maybeSingle();
+    if (dto.accepted && !carta?.signed) {
+      throw new ConflictException('Primero firma tu carta de solicitud de interés.');
+    }
+
+    const now = new Date().toISOString();
+    const { data, error } = await this.supabase.admin
+      .from('evaluation_plans')
+      .update(dto.accepted
+        ? { status: 'aprobado', approved_at: now, approved_by: user.id }
+        : { status: 'borrador', observations: [plan.observations, dto.comentarios ? `Comentarios del candidato: ${dto.comentarios}` : 'El candidato pidió cambios.'].filter(Boolean).join('\n') })
+      .eq('process_id', processId)
+      .select('*')
+      .single();
+    if (error) throw new ConflictException(error.message);
+
+    if (dto.accepted) {
+      await this.markStageIfPresent(processId, 'PLAN_EVALUACION', 'completed', user);
+      await this.markStage(processId, 'PREPARACION_EVALUACION', 'completed', user, 'Plan de evaluación acordado.');
+      if (['PREPARACION', 'DIAGNOSTICO'].includes(process.status)) {
+        await this.processes.advanceStatus(processId, 'EVALUACION', user);
+      }
     }
     return data;
   }
 
   async reviewPlan(processId: string, dto: ReviewPlanDto, user: JwtUser) {
-    this.processes.getProcessRaw(processId); // valida que exista
+    await this.processes.getProcessRaw(processId); // valida que exista
     if (!ADMIN_ROLES.includes(user.role)) {
       throw new ForbiddenException('Solo un administrador puede aprobar o rechazar el plan de evaluación.');
     }
@@ -639,7 +724,7 @@ export class StagesService {
       .select(`
         *,
         reactivos (
-          id, codigo_reactivo, descripcion, peso, es_actitud_valor, orden,
+          id, codigo_reactivo, descripcion, peso, es_actitud_valor, orden, criterio,
           guias_observacion ( * )
         )
       `)
@@ -703,6 +788,7 @@ export class StagesService {
         reactivo_id: r.reactivo_id,
         respuesta: r.respuesta ?? null,
         observaciones: r.observaciones ?? null,
+        ...(r.modalidad ? { modalidad: r.modalidad } : {}),
         evaluated_by: user.id,
         evaluated_at: now,
       }));
@@ -713,10 +799,14 @@ export class StagesService {
       if (error) throw new ConflictException(error.message);
     }
     for (const r of toUpdate) {
-      await this.supabase.admin
+      const { error } = await this.supabase.admin
         .from('evaluation_reactivos')
-        .update({ respuesta: r.respuesta ?? null, observaciones: r.observaciones ?? null, evaluated_by: user.id, evaluated_at: now })
+        .update({
+          respuesta: r.respuesta ?? null, observaciones: r.observaciones ?? null, evaluated_by: user.id, evaluated_at: now,
+          ...(r.modalidad ? { modalidad: r.modalidad } : {}),
+        })
         .eq('id', existingMap.get(r.reactivo_id));
+      if (error) throw new ConflictException(error.message);
     }
 
     const allReactivoIds = await this.vigentReactivoIds(process.estandar_id);
@@ -749,17 +839,25 @@ export class StagesService {
   }
 
   async computeCedula(processId: string, estandarId: string): Promise<CedulaCalculada> {
-    const [{ data: estandar }, { data: guias }, { data: answers }] = await Promise.all([
+    const [{ data: estandar }, { data: answers }] = await Promise.all([
       this.supabase.admin.from('estandares').select('*').eq('id', estandarId).single(),
-      this.supabase.admin.from('guias_observacion').select('*, reactivos ( * )')
-        .eq('estandar_id', estandarId).eq('vigente', true).order('orden'),
-      this.supabase.admin.from('evaluation_reactivos').select('reactivo_id, respuesta, observaciones').eq('process_id', processId),
+      this.supabase.admin.from('evaluation_reactivos').select('*, reactivos ( guia_id )').eq('process_id', processId),
     ]);
     const answerBy = new Map((answers ?? []).map((a: any) => [a.reactivo_id, a]));
+    // Un proceso ya iniciado conserva el instrumento con el que empezó, aunque
+    // después se actualice el del estándar.
+    const guiaIds = [...new Set((answers ?? []).map((a: any) => a.reactivos?.guia_id).filter(Boolean))];
+    const guiasQuery = this.supabase.admin.from('guias_observacion').select('*, reactivos ( * )');
+    const { data: guias } = guiaIds.length
+      ? await guiasQuery.in('id', guiaIds).order('orden')
+      : await guiasQuery.eq('estandar_id', estandarId).eq('vigente', true).order('orden');
+    const retro = (estandar?.retroalimentacion ?? {}) as Record<string, string>;
 
     const reactivos: CedulaReactivo[] = [];
     for (const g of (guias ?? []) as any[]) {
-      const rs = [...(g.reactivos ?? [])].sort((a: any, b: any) => (a.orden ?? 0) - (b.orden ?? 0));
+      const rs = [...(g.reactivos ?? [])]
+        .filter((r: any) => !guiaIds.length || answerBy.has(r.id))
+        .sort((a: any, b: any) => (a.orden ?? 0) - (b.orden ?? 0));
       for (const r of rs) {
         const a: any = answerBy.get(r.id);
         const respuesta: boolean | null = a ? a.respuesta : null;
@@ -778,6 +876,7 @@ export class StagesService {
           tipo: g.tipo ?? 'guia_observacion',
           respuesta,
           observaciones: a?.observaciones ?? null,
+          modalidad: a?.modalidad ?? null,
           puntaje,
         });
       }
@@ -785,18 +884,9 @@ export class StagesService {
 
     const puntajeMaximo = reactivos.filter((r) => !r.es_actitud_valor).reduce((s, r) => s + r.peso, 0);
     const penalizacion = reactivos.filter((r) => r.es_actitud_valor && r.respuesta === false).reduce((s, r) => s + r.peso, 0);
-    const obtenido = reactivos.reduce((s, r) => s + r.puntaje, 0);
     const contestados = reactivos.filter((r) => r.respuesta !== null).length;
-
-    const criterios = [...new Set(reactivos.map((r) => r.criterio))];
-    const sinCubrir = criterios.filter((c) => !reactivos.some((r) => r.criterio === c && r.respuesta === true));
-
     const minimo = estandar?.puntaje_minimo != null ? Number(estandar.puntaje_minimo) : null;
-    const completo = reactivos.length > 0 && contestados === reactivos.length;
-    let juicio: CedulaCalculada['juicio_sugerido'] = null;
-    if (completo && minimo != null) {
-      juicio = obtenido >= minimo && sinCubrir.length === 0 ? 'competente' : 'aun_no_competente';
-    }
+    const { obtenido, criterios, sinCubrir, completo, juicio } = calcularJuicio(reactivos, minimo);
 
     return {
       puntaje_maximo: round2(puntajeMaximo),
@@ -817,7 +907,7 @@ export class StagesService {
           codigo: r.codigo,
           criterio: r.criterio,
           descripcion: r.descripcion,
-          retroalimentacion: `Reforzar: ${r.descripcion.replace(/[,;.\s]+$/, '')}.`,
+          retroalimentacion: retro[r.criterio] || retro[r.criterio.toUpperCase()] || `Reforzar: ${r.descripcion.replace(/[,;.\s]+$/, '')}.`,
         })),
       reactivos,
     };
@@ -826,7 +916,7 @@ export class StagesService {
   /** Guarda la cédula calculada (se llama al emitir el juicio). */
   async closeCedula(
     processId: string,
-    dto: CloseCedulaDto & { mejores_practicas?: string; recomendaciones?: string; incidencias?: string },
+    dto: CloseCedulaDto & { mejores_practicas?: string; recomendaciones?: string; incidencias?: string; evaluator_signature?: string },
     user: JwtUser,
   ) {
     const process = await this.processes.getProcessForActor(processId, user);
@@ -838,6 +928,11 @@ export class StagesService {
     }
     const porcentaje = cedula.puntaje_maximo > 0
       ? round2((cedula.puntaje_obtenido / cedula.puntaje_maximo) * 100) : 0;
+
+    // La cédula debe empatar con la fecha final establecida en el plan.
+    const { data: plan } = await this.supabase.admin
+      .from('evaluation_plans').select('planned_start, planned_end').eq('process_id', processId).maybeSingle();
+    const fechaDocumento = plan?.planned_end ?? plan?.planned_start ?? new Date().toISOString().slice(0, 10);
 
     const { data, error: upsertErr } = await this.supabase.admin
       .from('evaluation_cedulas')
@@ -854,6 +949,8 @@ export class StagesService {
           mejores_practicas: dto.mejores_practicas ?? null,
           recomendaciones: dto.recomendaciones ?? null,
           incidencias: dto.incidencias ?? null,
+          fecha_documento: fechaDocumento,
+          evaluator_signature: dto.evaluator_signature ?? null,
         },
       }, { onConflict: 'process_id' })
       .select('*')
@@ -889,7 +986,7 @@ export class StagesService {
 
     const { data: plan } = await this.supabase.admin
       .from('evaluation_plans').select('status').eq('process_id', processId).maybeSingle();
-    if (!plan || !['aprobado', 'propuesto'].includes(plan.status)) missing.push('No se ha acordado el plan de evaluación.');
+    if (plan?.status !== 'aprobado') missing.push('El candidato aún no acepta el plan de evaluación.');
 
     const productos = await this.requiredProductsStatus(processId, process.estandar_id);
     const faltantes = productos.filter((p) => !p.entregado);
@@ -935,6 +1032,7 @@ export class StagesService {
       mejores_practicas: dto.mejores_practicas,
       recomendaciones: dto.recomendaciones,
       incidencias: dto.incidencias,
+      evaluator_signature: dto.evaluator_signature,
     }, user);
     const finalScore = dto.final_score ?? Number((cedula?.data as any)?.puntaje_obtenido ?? 0);
 
@@ -1015,6 +1113,18 @@ export class StagesService {
     if (!presentation?.presented_at) {
       throw new ConflictException('Tu evaluador aún no te presenta tus resultados.');
     }
+    if (presentation.participant_accepted !== null && presentation.participant_accepted !== undefined) {
+      throw new ConflictException('Ya registraste tu conformidad con el juicio.');
+    }
+
+    const { data: surveyDef } = await this.supabase.admin
+      .from('survey_definitions').select('id, questions').eq('code', 'ENCUESTA_SATISFACCION').maybeSingle();
+    const faltantes = ((surveyDef?.questions ?? []) as { key: string }[]).filter((q) => !dto.survey?.[q.key]);
+    if (surveyDef && faltantes.length) {
+      throw new ConflictException('Responde todas las preguntas de la encuesta de satisfacción.');
+    }
+    const errorFirma = surveyDef ? errorFirmaEncuesta(dto.survey_firma, dto.survey_fecha, hoyMexico()) : null;
+    if (errorFirma) throw new ConflictException(errorFirma);
 
     const { data, error } = await this.supabase.admin
       .from('results_presentations')
@@ -1028,18 +1138,26 @@ export class StagesService {
       .single();
     if (error) throw new ConflictException(error.message);
 
-    if (dto.survey && Object.keys(dto.survey).length) {
-      const { data: survey } = await this.supabase.admin
-        .from('survey_definitions').select('id').eq('code', 'ENCUESTA_SATISFACCION').maybeSingle();
-      if (survey) {
-        await this.supabase.admin.from('survey_responses').insert({
-          process_id: processId,
-          survey_definition_id: survey.id,
-          respondent_user_id: user.id,
-          responses: dto.survey,
-        });
-        await this.markStageIfPresent(processId, 'ENCUESTA_SATISFACCION', 'completed', user);
-      }
+    if (surveyDef && dto.survey) {
+      const { error: surveyErr } = await this.supabase.admin.from('survey_responses').insert({
+        process_id: processId,
+        survey_definition_id: surveyDef.id,
+        respondent_user_id: user.id,
+        responses: dto.survey,
+        fecha_respuesta: dto.survey_fecha?.slice(0, 10) ?? hoyMexico(),
+        firma: dto.survey_firma,
+      });
+      if (surveyErr) throw new ConflictException(surveyErr.message);
+      await this.markStageIfPresent(processId, 'ENCUESTA_SATISFACCION', 'completed', user);
+    }
+
+    if (!dto.accepted) {
+      await this.notifications.notifyAdmins({
+        type: 'JUICIO_NO_CONFORME',
+        title: 'Candidato no conforme con su juicio',
+        message: `El candidato del expediente ${process.folio} no está de acuerdo con su juicio. El Grupo de Dictamen lo verá al revisar el expediente.`,
+        payload: { process_id: processId, comments: dto.comments ?? null },
+      });
     }
 
     await this.markStage(processId, 'PRESENTACION_RESULTADOS', 'completed', user, dto.comments);
@@ -1060,13 +1178,41 @@ export class StagesService {
   //  12/13) ENCUESTAS — CANDIDATO
   // ════════════════════════════════════════════════════════════════════════
 
+  /** Preguntas de una encuesta, para que la pantalla no las tenga fijas. */
+  async getSurveyDefinition(processId: string, code: string, user: JwtUser) {
+    await this.processes.getProcessForActor(processId, user);
+    const { data, error } = await this.supabase.admin
+      .from('survey_definitions').select('code, name, description, questions').eq('code', code).eq('is_active', true).maybeSingle();
+    if (error) throw new ConflictException(error.message);
+    if (!data) throw new NotFoundException('Encuesta no encontrada o inactiva.');
+    return data;
+  }
+
   async submitSurvey(processId: string, dto: SubmitSurveyDto, user: JwtUser) {
     const process = await this.processes.getProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
 
     const { data: survey, error: surveyErr } = await this.supabase.admin
-      .from('survey_definitions').select('id').eq('code', dto.survey_code).eq('is_active', true).single();
+      .from('survey_definitions').select('id, questions').eq('code', dto.survey_code).eq('is_active', true).single();
     if (surveyErr || !survey) throw new NotFoundException('Encuesta no encontrada o inactiva.');
+
+    const { data: previa } = await this.supabase.admin
+      .from('survey_responses').select('id').eq('process_id', processId).eq('survey_definition_id', survey.id).limit(1);
+    if (previa?.length) throw new ConflictException('Ya respondiste esta encuesta.');
+    if (((survey.questions ?? []) as { key: string }[]).some((q) => !dto.responses?.[q.key])) {
+      throw new ConflictException('Responde todas las preguntas de la encuesta.');
+    }
+    const errorFirma = errorFirmaEncuesta(dto.firma, dto.fecha_respuesta, hoyMexico());
+    if (errorFirma) throw new ConflictException(errorFirma);
+
+    // La encuesta 2 trata sobre la entrega, así que se abre al entregar el certificado.
+    if (dto.survey_code === 'ENCUESTA_PROCESO_CERTIFICACION') {
+      const { data: tramite } = await this.supabase.admin
+        .from('certificate_requests').select('tramite_estado').eq('process_id', processId).maybeSingle();
+      if (tramite?.tramite_estado !== 'entregado') {
+        throw new ConflictException('Esta encuesta se responde cuando recibes tu certificado.');
+      }
+    }
 
     const { data, error } = await this.supabase.admin
       .from('survey_responses')
@@ -1075,17 +1221,85 @@ export class StagesService {
         survey_definition_id: survey.id,
         respondent_user_id: user.id,
         responses: dto.responses,
+        fecha_respuesta: dto.fecha_respuesta?.slice(0, 10) ?? hoyMexico(),
+        firma: dto.firma,
       })
       .select('*')
       .single();
     if (error) throw new ConflictException(error.message);
 
     await this.markStageIfPresent(processId, dto.survey_code, 'completed', user);
+    if (dto.survey_code === 'ENCUESTA_PROCESO_CERTIFICACION' && process.status === 'EMISION') {
+      await this.processes.closeProcess(processId, user);
+    }
     return data;
+  }
+
+  private async getProcessSurveyResponse(processId: string) {
+    const { data: survey } = await this.supabase.admin
+      .from('survey_definitions').select('id, questions').eq('code', PROCESS_SURVEY_CODE).maybeSingle();
+    if (!survey) throw new NotFoundException('Encuesta no encontrada.');
+    const { data: response } = await this.supabase.admin
+      .from('survey_responses').select('*').eq('process_id', processId).eq('survey_definition_id', survey.id).maybeSingle();
+    if (!response) throw new ConflictException('El candidato aún no responde esta encuesta.');
+    return { survey, response };
+  }
+
+  /** El administrador autoriza una corrección de la encuesta 2. Nunca cambia las respuestas él mismo. */
+  async allowSurveyCorrection(processId: string, user: JwtUser) {
+    if (!ADMIN_ROLES.includes(user.role)) throw new ForbiddenException('Solo un administrador puede autorizar la corrección.');
+    await this.processes.getProcessRaw(processId);
+    const { response } = await this.getProcessSurveyResponse(processId);
+    const { data, error } = await this.supabase.admin
+      .from('survey_responses').update({ edit_enabled: true }).eq('id', response.id).select('*').single();
+    if (error) throw new ConflictException(error.message);
+    await this.auditLogs.log({
+      user_id: user.id, action: 'SURVEY_CORRECTION_ALLOWED', entity: 'survey_responses', entityid: response.id, metadata: { process_id: processId },
+    });
+    return data;
+  }
+
+  /** Solo el candidato corrige. No cambia el estado del expediente, así que sirve aunque ya esté cerrado. */
+  async correctSurvey(processId: string, dto: CorrectSurveyDto, user: JwtUser) {
+    if (user.role !== 'CANDIDATO') throw new ForbiddenException('Solo el candidato corrige su encuesta.');
+    const process = await this.processes.getProcessForActor(processId, user);
+    await this.requireCandidateOwner(process, user);
+
+    const { survey, response } = await this.getProcessSurveyResponse(processId);
+    if (!response.edit_enabled) throw new ConflictException('La corrección de esta encuesta no está autorizada.');
+    if (((survey.questions ?? []) as { key: string }[]).some((q) => !dto.responses?.[q.key])) {
+      throw new ConflictException('Responde todas las preguntas de la encuesta.');
+    }
+    const errorFirma = errorFirmaEncuesta(dto.firma, dto.fecha_respuesta, hoyMexico());
+    if (errorFirma) throw new ConflictException(errorFirma);
+
+    const { data, error } = await this.supabase.admin
+      .from('survey_responses')
+      .update(aplicarCorreccion(response, { ...dto, fecha_respuesta: dto.fecha_respuesta.slice(0, 10) }, user.id, new Date().toISOString()))
+      .eq('id', response.id)
+      .eq('edit_enabled', true)
+      .select('*')
+      .maybeSingle();
+    if (error) throw new ConflictException(error.message);
+    if (!data) throw new ConflictException('La corrección ya se había guardado.');
+    await this.auditLogs.log({
+      user_id: user.id, action: 'SURVEY_CORRECTED', entity: 'survey_responses', entityid: response.id, metadata: { process_id: processId },
+    });
+    return data;
+  }
+
+  /** El administrador cierra el expediente si el candidato ya no responde la encuesta 2. */
+  async closeWithoutSurvey(processId: string, user: JwtUser) {
+    if (!ADMIN_ROLES.includes(user.role)) throw new ForbiddenException('Solo un administrador puede cerrar el expediente.');
+    const process = await this.processes.getProcessRaw(processId);
+    if (process.status !== 'EMISION') throw new ConflictException('El expediente se cierra después de entregar el certificado.');
+    return this.processes.closeProcess(processId, user);
   }
 
   async getSurveyResponses(processId: string, user: JwtUser) {
     await this.processes.getProcessForActor(processId, user);
+    // Las encuestas opinan sobre el evaluador y llevan la firma del candidato.
+    if (user.role === 'EVALUADOR') throw new ForbiddenException('No tienes permisos para ver estas respuestas.');
     const { data } = await this.supabase.admin
       .from('survey_responses').select('*, survey_definitions ( code, name )').eq('process_id', processId);
     return data ?? [];

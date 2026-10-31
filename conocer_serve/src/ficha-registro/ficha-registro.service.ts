@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  BadRequestException,
   InternalServerErrorException,
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -40,30 +41,37 @@ export class FichaRegistroService {
     // que la regla de negocio "una ficha por estándar" se valida aquí.
     const { data: existing } = await client
       .from('fichas_registro')
-      .select('id')
+      .select('id, status')
       .eq('user_id', userId)
       .eq('estandar_id', estandar.id)
       .maybeSingle();
-    if (existing) {
+    // Una ficha rechazada se corrige: se reenvía sobre la misma fila.
+    if (existing && existing.status !== 'rechazada') {
       throw new ConflictException('Ya tienes una ficha registrada para este estándar.');
     }
 
     // status real: 'borrador' | 'enviada' | 'validada' | 'rechazada' (NOT NULL,
     // sin default) — se envía directo en 'enviada' porque el candidato la
     // manda de una vez desde el formulario.
-    const { data, error } = await client
-      .from('fichas_registro')
-      .insert({
-        user_id: userId,
-        estandar_id: estandar.id,
-        estandar_codigo: estandar.codigo,
-        estandar_nombre: estandar.nombre,
-        form_data: dto.form_data,
-        status: 'enviada',
-        submitted_at: new Date().toISOString(),
-      })
-      .select('*')
-      .single();
+    const fields = {
+      estandar_codigo: estandar.codigo,
+      estandar_nombre: estandar.nombre,
+      form_data: dto.form_data,
+      status: 'enviada',
+      submitted_at: new Date().toISOString(),
+    };
+    const { data, error } = existing
+      ? await client
+          .from('fichas_registro')
+          .update({ ...fields, motivo_rechazo: null, validated_by: null, validated_at: null })
+          .eq('id', existing.id)
+          .select('*')
+          .single()
+      : await client
+          .from('fichas_registro')
+          .insert({ user_id: userId, estandar_id: estandar.id, ...fields })
+          .select('*')
+          .single();
 
     if (error) {
       throw new InternalServerErrorException('No se pudo guardar la ficha de registro: ' + error.message);
@@ -154,12 +162,20 @@ export class FichaRegistroService {
   // ──────────────────────────────────────────────────────────────────────────
   // PATCH estado de una ficha — solo admin
   // ──────────────────────────────────────────────────────────────────────────
-  async updateStatus(id: string, status: 'validada' | 'rechazada', requester: { id: string; role: string }) {
+  async updateStatus(id: string, status: 'validada' | 'rechazada', requester: { id: string; role: string }, motivo?: string) {
     this.requireAdmin(requester.role);
+    if (status === 'rechazada' && !motivo?.trim()) {
+      throw new BadRequestException('Indica el motivo del rechazo para que el candidato pueda corregir su ficha.');
+    }
 
     const { data, error } = await this.supabase.admin
       .from('fichas_registro')
-      .update({ status, validated_by: requester.id, validated_at: new Date().toISOString() })
+      .update({
+        status,
+        motivo_rechazo: status === 'rechazada' ? motivo!.trim() : null,
+        validated_by: requester.id,
+        validated_at: new Date().toISOString(),
+      })
       .eq('id', id)
       .select('*')
       .single();

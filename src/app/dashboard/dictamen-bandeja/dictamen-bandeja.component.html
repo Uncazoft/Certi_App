@@ -1,0 +1,39 @@
+<div class="db-wrap">
+  @if (selectedId()) {
+  <app-process-workspace [processId]="selectedId()!" (closed)="onClosed()"></app-process-workspace>
+  } @else {
+  <div class="db-header">
+    <h2 class="db-title">Grupo de Dictamen</h2>
+    <p class="db-sub">Expedientes en espera de que se ratifique el juicio del evaluador.</p>
+  </div>
+
+  @if (loading()) {
+  <p class="db-muted">Cargando…</p>
+  } @else if (!pendientes().length) {
+  <div class="db-empty">
+    <h3>No hay expedientes por revisar</h3>
+    <p>Aparecerán aquí cuando el candidato responda a sus resultados.</p>
+  </div>
+  } @else {
+  <div class="db-list">
+    @for (p of pendientes(); track p.id) {
+    <button type="button" class="db-row" (click)="open(p.id)">
+      <span class="db-row-main">
+        <strong>{{ p.participants?.full_name }}</strong>
+        <span class="db-muted">{{ p.estandares?.codigo }} · {{ p.estandares?.nombre }}</span>
+        <span class="db-muted">Folio {{ p.folio }} · Evaluador: {{ p.users?.full_name }}</span>
+      </span>
+      <span class="db-row-side">
+        <span class="db-chip" [class.ok]="p.judgment_result === 'competente'">
+          {{ p.judgment_result === 'competente' ? 'Competente' : 'Todavía no competente' }}
+        </span>
+        @if (p.participant_accepted === false) {
+        <span class="db-chip bad">Candidato no conforme</span>
+        }
+      </span>
+    </button>
+    }
+  </div>
+  }
+  }
+</div>

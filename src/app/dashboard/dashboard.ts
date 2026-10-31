@@ -21,6 +21,9 @@ import { Estandar } from '../core/services/estandares.service';
 import { MiCertificacionComponent } from './mi-certificacion/mi-certificacion.component';
 import { GruposAdminComponent } from './grupos-admin/grupos-admin.component';
 import { EvaluadorProcesosComponent } from './evaluador-procesos/evaluador-procesos.component';
+import { DictamenBandejaComponent } from './dictamen-bandeja/dictamen-bandeja.component';
+import { EvaluadorDocumentosComponent } from './evaluador-documentos/evaluador-documentos.component';
+import { EvaluatorDocumentsService, evaluatorDocsPendientes } from '../core/services/evaluator-documents.service';
 import { ConfirmDialogService } from '../shared/confirm-dialog/confirm-dialog.service';
 import { FaceAnalysisService, FaceCheckResult } from '../core/services/face-analysis.service';
 import { UserDetailModalComponent } from './user-detail-modal/user-detail-modal.component';
@@ -44,6 +47,8 @@ import { PendingEstandarService } from '../core/services/pending-estandar.servic
     MiCertificacionComponent,
     GruposAdminComponent,
     EvaluadorProcesosComponent,
+    DictamenBandejaComponent,
+    EvaluadorDocumentosComponent,
     UserDetailModalComponent,
   ],
   templateUrl: './dashboard.html',
@@ -55,6 +60,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly certSvc = inject(CertificationsService);
   private readonly coursesSvc = inject(CoursesService);
   private readonly docsSvc = inject(DocumentsService);
+  private readonly evaluatorDocsSvc = inject(EvaluatorDocumentsService);
   private readonly certificatesSvc = inject(CertificatesService);
   private readonly auditSvc = inject(AuditLogsService);
   private router = inject(Router);
@@ -317,6 +323,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.loadMyDocuments();
       this.loadMyCertificates();
     }
+    if (this.role === 'EVALUADOR') this.loadEvaluatorDocsAlert();
     if (['ADMIN', 'SUPER_ADMIN'].includes(this.role ?? '')) {
       this.loadAllCertificates();
     }
@@ -358,6 +365,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // ─── Mis documentos ────────────────────────────────────────────────────────
   /** Mensaje de error si la última carga de "mis documentos" falló (null = sin error). */
   myDocumentsLoadError = signal<string | null>(null);
+
+  /** Aviso de Inicio para el evaluador: documentos rechazados o que faltan por validar. */
+  evaluatorDocsRejected = signal(0);
+  evaluatorDocsPending = signal(0);
+
+  async loadEvaluatorDocsAlert() {
+    const docs = await this.evaluatorDocsSvc.listMine();
+    this.evaluatorDocsRejected.set(docs.filter(d => d.status === 'rejected').length);
+    this.evaluatorDocsPending.set(evaluatorDocsPendientes(docs).length);
+  }
+
+  openMyEvaluatorDocs() {
+    this.setTab('perfil');
+    this.activeProfileCard.set('documentos');
+  }
 
   async loadMyDocuments() {
     try {
@@ -602,6 +624,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       { value: 'TODOS', label: 'Todos los roles' },
       { value: 'CANDIDATO', label: 'Candidato' },
       { value: 'EVALUADOR', label: 'Evaluador' },
+      { value: 'GRUPO_DICTAMEN', label: 'Grupo de Dictamen' },
       { value: 'ADMIN', label: 'Admin' },
     ];
     if (this.auth.isSuperAdmin()) {
@@ -858,6 +881,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       ADMIN: 'Admin',
       EVALUADOR: 'Evaluador',
       CANDIDATO: 'Candidato',
+      GRUPO_DICTAMEN: 'Grupo de Dictamen',
     };
     return labels[role] ?? role;
   }
@@ -868,6 +892,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       ADMIN: 'badge-admin',
       EVALUADOR: 'badge-evaluador',
       CANDIDATO: 'badge-candidato',
+      GRUPO_DICTAMEN: 'badge-dictamen',
     };
     return classes[role] ?? 'badge-default';
   }
@@ -879,6 +904,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       ADMIN: 'Administración',
       EVALUADOR: 'Panel del evaluador',
       CANDIDATO: 'Mi certificación',
+      GRUPO_DICTAMEN: 'Grupo de Dictamen',
     };
     return labels[this.role ?? ''] ?? 'Menú';
   }
@@ -897,11 +923,16 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'perfil', label: 'Mi perfil' },
     { id: 'asistencia', label: 'Asistencia' },
     ];
+    if (role === 'GRUPO_DICTAMEN') return [...base,
+    { id: 'dictamen', label: 'Expedientes por revisar' },
+    { id: 'perfil', label: 'Mi perfil' },
+    ];
     if (role === 'ADMIN') return [...base,
     { id: 'usuarios', label: 'Usuarios' },
     { id: 'estandares', label: 'Estándares' },
     { id: 'solicitudes', label: 'Solicitudes de Ficha' },
     { id: 'solicitudes-certificacion', label: 'Grupos' },
+    { id: 'dictamen', label: 'Grupo de Dictamen' },
     { id: 'certificados', label: 'Certificados' },
     { id: 'formularios', label: 'Formularios' },
     { id: 'reportes', label: 'Reportes' },
@@ -911,6 +942,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'estandares', label: 'Estándares' },
     { id: 'solicitudes', label: 'Solicitudes de Ficha' },
     { id: 'solicitudes-certificacion', label: 'Grupos' },
+    { id: 'dictamen', label: 'Grupo de Dictamen' },
     { id: 'certificados', label: 'Certificados' },
     { id: 'formularios', label: 'Formularios' },
     { id: 'reportes', label: 'Reportes' },

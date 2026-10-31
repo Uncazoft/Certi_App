@@ -57,6 +57,6 @@ export class FichaRegistroController {
     @Body() dto: UpdateFichaStatusDto,
     @Request() req: Req,
   ) {
-    return this.svc.updateStatus(id, dto.status, req.user);
+    return this.svc.updateStatus(id, dto.status, req.user, dto.motivo);
   }
 }

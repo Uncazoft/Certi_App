@@ -21,4 +21,8 @@ export class EmitJudgmentDto {
 
   @IsOptional() @IsString()
   incidencias?: string;
+
+  /** Firma del evaluador en la cédula (data URL). */
+  @IsOptional() @IsString()
+  evaluator_signature?: string;
 }

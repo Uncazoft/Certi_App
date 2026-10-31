@@ -10,7 +10,8 @@ export type UserRole =
   | 'SUPER_ADMIN'
   | 'ADMIN'
   | 'EVALUADOR'
-  | 'CANDIDATO';
+  | 'CANDIDATO'
+  | 'GRUPO_DICTAMEN';
 
 export class RegisterDto {
   @IsString({ message: 'El nombre completo es requerido.' })

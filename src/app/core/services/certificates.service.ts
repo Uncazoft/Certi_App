@@ -36,7 +36,11 @@ export interface CertificateVerification {
   expires_at?: string | null;
   final_grade?: number | null;
   attendance_percentage?: number | null;
+  folio_oficial?: string | null;
+  fecha_expedicion?: string | null;
 }
+
+export type TramiteEstado = 'pendiente' | 'enviado_ece' | 'solicitado_conocer' | 'expedido' | 'entregado';
 
 export interface CertificateRequest {
   id: string;
@@ -47,6 +51,12 @@ export interface CertificateRequest {
   reviewed_by: string | null;
   reviewed_at: string | null;
   notes: string | null;
+  tramite_estado?: TramiteEstado;
+  folio_oficial?: string | null;
+  fecha_expedicion?: string | null;
+  fecha_entrega?: string | null;
+  modalidad_entrega?: 'fisica' | 'digital' | 'fisica_digital' | null;
+  con_foto?: boolean | null;
 }
 
 export interface ValidationLogEntry {
@@ -82,7 +92,27 @@ export class CertificatesService {
     catch { return []; }
   }
 
-  /** Aprobar EMITE el certificado de inmediato; rechazar solo cierra el trámite. */
+  /** El candidato elige cómo recibe su certificado. */
+  async setPreferences(id: string, modalidad_entrega: string, con_foto: boolean): Promise<{ ok: boolean; error?: string }> {
+    try {
+      await firstValueFrom(this.api.patch(`/certificate-requests/${id}/preferencias`, { modalidad_entrega, con_foto }, this.token()));
+      return { ok: true };
+    } catch (err: unknown) {
+      return { ok: false, error: this.extractError(err) };
+    }
+  }
+
+  /** El administrador registra el avance del certificado oficial. */
+  async updateTramite(id: string, dto: { estado: TramiteEstado; folio_oficial?: string; fecha_expedicion?: string; fecha_entrega?: string }): Promise<{ ok: boolean; error?: string }> {
+    try {
+      await firstValueFrom(this.api.patch(`/certificate-requests/${id}/tramite`, dto, this.token()));
+      return { ok: true };
+    } catch (err: unknown) {
+      return { ok: false, error: this.extractError(err) };
+    }
+  }
+
+  /** Aprobar envía el trámite a la ECE/OC; rechazar solo cierra el trámite. */
   async reviewRequest(id: string, approve: boolean, notes?: string): Promise<{ ok: boolean; error?: string }> {
     try {
       await firstValueFrom(this.api.patch(`/certificate-requests/${id}/review`, { approve, notes }, this.token()));

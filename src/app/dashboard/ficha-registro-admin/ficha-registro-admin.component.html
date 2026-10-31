@@ -62,7 +62,7 @@
                   [class]="'status-' + f.status"
                   [value]="f.status"
                   [disabled]="updatingId() === f.id"
-                  (change)="changeStatus(f, $any($event.target).value)"
+                  (change)="changeStatus(f, $any($event.target).value, $any($event.target))"
                 >
                   <option value="enviada" disabled>Enviada</option>
                   <option value="validada">Validada</option>

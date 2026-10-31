@@ -20,12 +20,26 @@ import type { Response, Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PdfService } from './pdf.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { nivelPorResultado } from '../certification-process/process-rules';
+import {
+  cartaDiagnosticoTemplate, cartaInteresTemplate, cedulaEvaluacionTemplate,
+  instrumentoEvaluacionTemplate, InstrumentoGrupo, planEvaluacionTemplate,
+} from './formatos.template';
 
 interface AuthReq extends Request {
   user: { id: string; role: string };
 }
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
+
+interface ProcesoPdf {
+  participant_id: string;
+  estandar_id: string;
+  evaluator_id: string;
+  estandares: { codigo: string; nombre: string; puntaje_minimo: number | null } | null;
+  participants: { full_name: string; user_id: string } | null;
+  users: { full_name: string } | null;
+}
 
 @Controller('pdf')
 export class PdfController {
@@ -128,6 +142,7 @@ export class PdfController {
       .from('diagnostics').select('*').eq('process_id', processId).maybeSingle<{
         result: string | null;
         observations: string | null;
+        applied_at: string | null;
         data: Record<string, any> | null;
       }>();
     if (!diagnostic) throw new NotFoundException('Este proceso todavía no tiene un diagnóstico registrado.');
@@ -168,9 +183,8 @@ export class PdfController {
       nombreCandidato: process.participants?.full_name ?? '',
       evaluatorName: process.users?.full_name ?? '',
       lugar: diagnostic.data?.['lugar'] ?? '',
-      fechaAplicacion: diagnostic.data?.['submitted_at']
-        ? new Date(diagnostic.data['submitted_at']).toLocaleDateString('es-MX')
-        : new Date().toLocaleDateString('es-MX'),
+      fechaAplicacion: new Date(diagnostic.data?.['submitted_at'] ?? diagnostic.applied_at ?? Date.now())
+        .toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City' }),
       modality: modality ?? 'presencial',
       questions,
       answers: diagnostic.data?.['answers'] ?? [],
@@ -197,5 +211,192 @@ export class PdfController {
         'Content-Length': pdfBuffer.length,
       })
       .end(pdfBuffer);
+  }
+
+  // ── Formatos de la ECE (dueño, evaluador asignado, administrador o Grupo de Dictamen) ──
+
+  private async procesoPdf(processId: string, req: AuthReq) {
+    const { data: process, error } = await this.supabase.admin
+      .from('certification_processes')
+      .select('participant_id, estandar_id, evaluator_id, estandares ( codigo, nombre, puntaje_minimo ), participants ( full_name, user_id ), users:evaluator_id ( full_name )')
+      .eq('id', processId)
+      .single<ProcesoPdf>();
+    if (error || !process) throw new NotFoundException('Proceso de certificación no encontrado.');
+
+    const esCandidato = process.participants?.user_id === req.user.id;
+    if (!esCandidato && process.evaluator_id !== req.user.id && req.user.role !== 'GRUPO_DICTAMEN' && !ADMIN_ROLES.includes(req.user.role)) {
+      throw new ForbiddenException('No tienes permisos para acceder a este documento.');
+    }
+    return { process, esCandidato };
+  }
+
+  private async diagnosticoYCarta(processId: string) {
+    const [{ data: diagnostic }, { data: carta }] = await Promise.all([
+      this.supabase.admin.from('diagnostics').select('*').eq('process_id', processId).maybeSingle(),
+      this.supabase.admin.from('commitment_letters').select('*').eq('process_id', processId).maybeSingle(),
+    ]);
+    // La carta de interés y la de diagnóstico llevan la misma fecha que el diagnóstico.
+    const fecha: string = diagnostic?.data?.submitted_at ?? diagnostic?.applied_at ?? carta?.signed_at ?? new Date().toISOString();
+    return { diagnostic, carta, fecha, firmaCandidato: (carta?.signature_path as string | null) ?? null };
+  }
+
+  /** Candidato: la cédula y el instrumento se muestran una vez presentados los resultados. */
+  private async exigirResultadosPresentados(processId: string, esCandidato: boolean) {
+    if (!esCandidato) return;
+    const { data } = await this.supabase.admin
+      .from('results_presentations').select('presented_at').eq('process_id', processId).maybeSingle();
+    if (!data?.presented_at) throw new ForbiddenException('Tu evaluador aún no te presenta tus resultados.');
+  }
+
+  private async enviar(res: Response, doc: Record<string, any>, nombre: string) {
+    const buffer = await this.pdfSvc.generate(doc);
+    res.status(HttpStatus.OK)
+      .set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="${nombre}.pdf"`,
+        'Content-Length': buffer.length,
+      })
+      .end(buffer);
+  }
+
+  @Get('carta-diagnostico/:processId')
+  @UseGuards(JwtAuthGuard)
+  async getCartaDiagnostico(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
+    const { process } = await this.procesoPdf(processId, req);
+    const { diagnostic, fecha, firmaCandidato } = await this.diagnosticoYCarta(processId);
+    if (!diagnostic?.result) throw new NotFoundException('El diagnóstico todavía no concluye.');
+    await this.enviar(res, cartaDiagnosticoTemplate({
+      estandarCodigo: process.estandares?.codigo ?? '',
+      estandarNombre: process.estandares?.nombre ?? '',
+      fecha,
+      modalidad: diagnostic.data?.modality ?? 'presencial',
+      nivelCarta: nivelPorResultado(diagnostic.result)?.carta ?? null,
+      decision: diagnostic.data?.decision ?? null,
+      nombre: process.participants?.full_name ?? '',
+      firma: diagnostic.data?.candidate_signature ?? firmaCandidato,
+    }), 'carta-diagnostico');
+  }
+
+  @Get('carta-interes/:processId')
+  @UseGuards(JwtAuthGuard)
+  async getCartaInteres(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
+    const { process } = await this.procesoPdf(processId, req);
+    const { fecha, firmaCandidato } = await this.diagnosticoYCarta(processId);
+    await this.enviar(res, cartaInteresTemplate({
+      estandarCodigo: process.estandares?.codigo ?? '',
+      estandarNombre: process.estandares?.nombre ?? '',
+      fecha,
+      nombre: process.participants?.full_name ?? '',
+      firma: firmaCandidato,
+    }), 'carta-solicitud-interes');
+  }
+
+  @Get('plan/:processId')
+  @UseGuards(JwtAuthGuard)
+  async getPlan(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
+    const { process, esCandidato } = await this.procesoPdf(processId, req);
+    const { data: plan } = await this.supabase.admin
+      .from('evaluation_plans').select('*').eq('process_id', processId).maybeSingle();
+    if (!plan || (esCandidato && plan.status === 'borrador')) throw new NotFoundException('Todavía no hay un plan de evaluación.');
+    const { diagnostic, firmaCandidato } = await this.diagnosticoYCarta(processId);
+    const nivel = nivelPorResultado(diagnostic?.result);
+    const c = (plan.criteria ?? {}) as Record<string, any>;
+    await this.enviar(res, planEvaluacionTemplate({
+      evaluador: process.users?.full_name ?? '',
+      candidato: process.participants?.full_name ?? '',
+      estandarCodigo: process.estandares?.codigo ?? '',
+      estandarNombre: process.estandares?.nombre ?? '',
+      fecha: plan.planned_start ?? plan.created_at,
+      resultadoDiagnostico: nivel?.carta ?? diagnostic?.result ?? '',
+      sugirioCapacitacion: nivel?.carta === 'Bajo',
+      actividades: c.actividades ?? [],
+      requerimientos: c.requerimientos ?? [],
+      responsableInsumos: c.responsable_insumos ?? '',
+      puntajeMinimo: process.estandares?.puntaje_minimo ?? null,
+      evaluacion: c.evaluacion ?? { lugar: plan.location, fecha: plan.planned_start },
+      presentacion: c.presentacion ?? {},
+      firmaEvaluador: c.evaluator_signature ?? null,
+      firmaCandidato,
+      aceptado: plan.status === 'aprobado',
+    }), 'plan-evaluacion');
+  }
+
+  @Get('cedula/:processId')
+  @UseGuards(JwtAuthGuard)
+  async getCedula(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
+    const { process, esCandidato } = await this.procesoPdf(processId, req);
+    await this.exigirResultadosPresentados(processId, esCandidato);
+    const [{ data: cedula }, { data: judgment }, { data: results }] = await Promise.all([
+      this.supabase.admin.from('evaluation_cedulas').select('*').eq('process_id', processId).maybeSingle(),
+      this.supabase.admin.from('process_judgments').select('result').eq('process_id', processId).maybeSingle(),
+      this.supabase.admin.from('results_presentations').select('participant_accepted, observations').eq('process_id', processId).maybeSingle(),
+    ]);
+    if (!cedula) throw new NotFoundException('La cédula de evaluación todavía no se genera.');
+    const { firmaCandidato } = await this.diagnosticoYCarta(processId);
+    const d = (cedula.data ?? {}) as Record<string, any>;
+    const areas = (d.areas_oportunidad ?? []) as { codigo: string; retroalimentacion: string }[];
+    await this.enviar(res, cedulaEvaluacionTemplate({
+      evaluador: process.users?.full_name ?? '',
+      candidato: process.participants?.full_name ?? '',
+      estandarCodigo: process.estandares?.codigo ?? '',
+      estandarNombre: process.estandares?.nombre ?? '',
+      fecha: d.fecha_documento ?? cedula.generated_at,
+      puntajeObtenido: d.puntaje_obtenido ?? null,
+      puntajeMinimo: d.puntaje_minimo ?? null,
+      juicio: judgment?.result ?? null,
+      mejoresPracticas: d.mejores_practicas ?? null,
+      areasOportunidad: [...new Set(areas.map((a) => a.retroalimentacion))],
+      noCubiertos: areas.map((a) => a.codigo),
+      recomendaciones: d.recomendaciones ?? null,
+      incidencias: d.incidencias ?? null,
+      aceptado: results?.participant_accepted ?? null,
+      comentarios: results?.observations ?? null,
+      firmaEvaluador: d.evaluator_signature ?? null,
+      firmaCandidato,
+    }), 'cedula-evaluacion');
+  }
+
+  @Get('instrumento/:processId')
+  @UseGuards(JwtAuthGuard)
+  async getInstrumento(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
+    const { process, esCandidato } = await this.procesoPdf(processId, req);
+    await this.exigirResultadosPresentados(processId, esCandidato);
+    const { data: rows } = await this.supabase.admin
+      .from('evaluation_reactivos')
+      .select('respuesta, observaciones, modalidad, reactivos ( codigo_reactivo, descripcion, peso, es_actitud_valor, orden, guias_observacion ( id, titulo, tipo, orden ) )')
+      .eq('process_id', processId);
+    if (!rows?.length) throw new NotFoundException('El instrumento todavía no se aplica.');
+
+    const grupos = new Map<string, InstrumentoGrupo & { orden: number }>();
+    const ordenadas = [...(rows as any[])].sort((a, b) => (a.reactivos?.orden ?? 0) - (b.reactivos?.orden ?? 0));
+    for (const r of ordenadas) {
+      const g = r.reactivos?.guias_observacion;
+      const key = g?.id ?? 'sin-guia';
+      if (!grupos.has(key)) grupos.set(key, { titulo: g?.titulo ?? 'Instrumento', tipo: g?.tipo ?? 'guia_observacion', orden: g?.orden ?? 0, filas: [] });
+      grupos.get(key)!.filas.push({
+        codigo: r.reactivos?.codigo_reactivo ?? '',
+        descripcion: r.reactivos?.descripcion ?? '',
+        peso: Number(r.reactivos?.peso ?? 0),
+        ahv: !!r.reactivos?.es_actitud_valor,
+        respuesta: r.respuesta,
+        modalidad: r.modalidad ?? null,
+        observaciones: r.observaciones ?? null,
+      });
+    }
+    const [{ data: cedula }, { data: plan }, { firmaCandidato }] = await Promise.all([
+      this.supabase.admin.from('evaluation_cedulas').select('data').eq('process_id', processId).maybeSingle(),
+      this.supabase.admin.from('evaluation_plans').select('planned_start, planned_end, criteria').eq('process_id', processId).maybeSingle(),
+      this.diagnosticoYCarta(processId),
+    ]);
+    await this.enviar(res, instrumentoEvaluacionTemplate({
+      evaluador: process.users?.full_name ?? '',
+      candidato: process.participants?.full_name ?? '',
+      estandarCodigo: process.estandares?.codigo ?? '',
+      estandarNombre: process.estandares?.nombre ?? '',
+      fecha: cedula?.data?.fecha_documento ?? plan?.planned_end ?? plan?.planned_start ?? new Date().toISOString(),
+      grupos: [...grupos.values()].sort((a, b) => a.orden - b.orden),
+      firmaEvaluador: cedula?.data?.evaluator_signature ?? plan?.criteria?.evaluator_signature ?? null,
+      firmaCandidato,
+    }), 'instrumento-evaluacion');
   }
 }

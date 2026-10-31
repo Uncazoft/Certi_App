@@ -13,6 +13,7 @@ import { SolicitudesService } from '../solicitudes/solicitudes.service';
 import { CreateProcessDto } from './dto/create-process.dto';
 import { FormarGrupoDto } from './dto/formar-grupo.dto';
 import { DeleteGroupDto } from './dto/delete-group.dto';
+import { canTransition } from './process-rules';
 
 export interface FormarGrupoResultItem {
   ficha_id: string;
@@ -238,7 +239,8 @@ export class CertificationProcessService {
    */
   async getProcessForActor(id: string, user: JwtUser) {
     const process = await this.getProcessRaw(id);
-    if (ADMIN_ROLES.includes(user.role)) return process;
+    // El Grupo de Dictamen revisa cualquier expediente; no puede modificarlo.
+    if (ADMIN_ROLES.includes(user.role) || user.role === 'GRUPO_DICTAMEN') return process;
 
     if (user.role === 'EVALUADOR') {
       if (process.evaluator_id !== user.id) {
@@ -425,6 +427,9 @@ export class CertificationProcessService {
   async advanceStatus(processId: string, toStatus: string, user: JwtUser, extra: Record<string, unknown> = {}) {
     const process = await this.getProcessRaw(processId);
     if (process.status === toStatus) return process;
+    if (!canTransition(process.status, toStatus)) {
+      throw new ConflictException(`El proceso no puede pasar de ${process.status} a ${toStatus}.`);
+    }
     const { data, error } = await this.supabase.admin
       .from('certification_processes')
       .update({ status: toStatus, ...extra })

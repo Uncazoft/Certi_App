@@ -112,12 +112,23 @@ export class FichaRegistroAdminComponent implements OnInit {
     }
   }
 
-  async changeStatus(f: FichaRegistroWithUser, status: 'validada' | 'rechazada') {
+  async changeStatus(f: FichaRegistroWithUser, status: 'validada' | 'rechazada', select?: HTMLSelectElement) {
     if (status === f.status) return;
+    let motivo: string | undefined;
+    if (status === 'rechazada') {
+      // El candidato corrige su ficha a partir de este motivo.
+      motivo = window.prompt('¿Qué debe corregir el candidato?')?.trim();
+      if (!motivo) {
+        if (select) select.value = f.status;
+        return;
+      }
+    }
     this.updatingId.set(f.id);
-    const ok = await this.svc.updateStatus(f.id, status);
+    const ok = await this.svc.updateStatus(f.id, status, motivo);
     if (ok) {
-      this.fichas.update(list => list.map(x => x.id === f.id ? { ...x, status } : x));
+      this.fichas.update(list => list.map(x => x.id === f.id ? { ...x, status, motivo_rechazo: motivo ?? null } : x));
+    } else if (select) {
+      select.value = f.status;
     }
     this.updatingId.set(null);
   }

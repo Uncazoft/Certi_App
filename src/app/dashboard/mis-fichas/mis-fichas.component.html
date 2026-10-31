@@ -240,6 +240,9 @@
                 {{ fichaStatusLabel(ficha.status) }}
               </span>
             </div>
+            @if (ficha.status === 'rechazada' && ficha.motivo_rechazo) {
+            <p class="ec-ficha-motivo">Por corregir: {{ ficha.motivo_rechazo }}</p>
+            }
             <button type="button" class="ec-btn-pdf" (click)="verPdf(ficha, $event)"
               [disabled]="downloadingId() === ficha.id" title="Descargar PDF de mi ficha">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -263,7 +266,7 @@
           <!-- Botón / footer de la carta -->
           <div class="ec-card-action">
             <span class="ec-action-text">
-              {{ fichasByEstandarId().has(e.id) ? 'Llenar nueva ficha' : 'Llenar Ficha de Registro' }}
+              {{ fichasByEstandarId().get(e.id)?.status === 'rechazada' ? 'Corregir y reenviar' : (fichasByEstandarId().has(e.id) ? 'Llenar nueva ficha' : 'Llenar Ficha de Registro') }}
             </span>
             <span class="ec-action-icon">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -309,6 +312,9 @@
         <div class="mf-row-info">
           <h4 class="mf-row-name">{{ f.estandar_nombre }}</h4>
           <span class="mf-row-date">Enviada el {{ f.submitted_at | date:'dd/MM/yyyy · HH:mm' }} hrs</span>
+          @if (f.status === 'rechazada' && f.motivo_rechazo) {
+          <span class="ec-ficha-motivo">Por corregir: {{ f.motivo_rechazo }}</span>
+          }
         </div>
       </div>
 
@@ -353,7 +359,7 @@
     </div>
 
     <!-- Componente completo de la Ficha de Registro para el estándar elegido -->
-    <app-ficha-registro-page [estandar]="chosenEstandar()!" (saved)="onFichaSaved()"></app-ficha-registro-page>
+    <app-ficha-registro-page [estandar]="chosenEstandar()!" [datosPrevios]="datosPrevios()" (saved)="onFichaSaved()"></app-ficha-registro-page>
   </div>
   }
 

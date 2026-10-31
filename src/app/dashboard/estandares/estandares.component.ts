@@ -283,6 +283,7 @@ export class EstandaresComponent implements OnInit {
     this.iecImporting.set(true);
     const res = await this.svc.importIec(est.id, {
       replace: this.iecReplace(),
+      retroalimentacion: preview.retroalimentacion,
       instrumentos: preview.instrumentos.map(i => ({
         titulo: i.titulo, tipo: i.tipo, producto: i.producto, elemento: i.elemento, reactivos: i.reactivos,
       })),

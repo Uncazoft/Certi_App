@@ -55,6 +55,19 @@ export class PdfService {
     });
   }
 
+  /** Genera un PDF a partir de una definición de documento (formatos de la ECE). */
+  generate(docDefinition: Record<string, any>): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+      pm.createPdf(docDefinition).pdfDocumentPromise.then((pdfDoc: any) => {
+        const chunks: Buffer[] = [];
+        pdfDoc.on('data', (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
+        pdfDoc.on('end', () => resolve(Buffer.concat(chunks)));
+        pdfDoc.on('error', (err: Error) => reject(err));
+        pdfDoc.end();
+      }).catch((err: Error) => reject(err));
+    });
+  }
+
   /** Genera el PDF de la Evaluación Diagnóstica de un proceso como Buffer. */
   generateDiagnosticoPdf(data: Record<string, any>): Promise<Buffer> {
     return new Promise((resolve, reject) => {

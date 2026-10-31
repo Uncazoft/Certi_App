@@ -79,6 +79,15 @@ export class PdfService {
     return URL.createObjectURL(blob);
   }
 
+  /** Formatos de la ECE de un proceso (carta, plan, cédula, instrumento) como blob URL. */
+  async getFormatoBlobUrl(formato: string, processId: string, token?: string | null): Promise<string> {
+    if (!this.isBrowser) throw new Error('PDF preview only available in browser.');
+    if (!token) throw new Error('Se requiere autenticación para generar el PDF.');
+
+    const blob = await this.fetchRawBlob(`${this.baseUrl}/pdf/${formato}/${processId}`, token);
+    return URL.createObjectURL(blob);
+  }
+
   // ──────────────────────────────────────────────────────────────────────────
   // Helpers privados
   // ──────────────────────────────────────────────────────────────────────────

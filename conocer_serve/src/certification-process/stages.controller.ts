@@ -20,6 +20,8 @@ import { PresentResultsDto } from './dto/present-results.dto';
 import { SubmitSurveyDto } from './dto/submit-survey.dto';
 import { StageCandidateAccessDto } from './dto/stage-candidate-access.dto';
 import { RespondResultsDto } from './dto/respond-results.dto';
+import { RespondPlanDto } from './dto/respond-plan.dto';
+import { CorrectSurveyDto } from './dto/correct-survey.dto';
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
@@ -91,6 +93,11 @@ export class StagesController {
   @Post('plan')
   savePlan(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SavePlanDto, @Request() req: Req) {
     return this.svc.savePlan(id, dto, req.user);
+  }
+  /** El candidato acepta el plan o pide cambios. */
+  @Post('plan/respond')
+  respondPlan(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RespondPlanDto, @Request() req: Req) {
+    return this.svc.respondPlan(id, dto, req.user);
   }
   @Post('plan/review')
   reviewPlan(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReviewPlanDto, @Request() req: Req) {
@@ -174,6 +181,23 @@ export class StagesController {
   }
 
   // ── 12/13) Encuestas ──
+  @Get('surveys/definition/:code')
+  getSurveyDefinition(@Param('id', ParseUUIDPipe) id: string, @Param('code') code: string, @Request() req: Req) {
+    return this.svc.getSurveyDefinition(id, code, req.user);
+  }
+  @Post('close')
+  closeWithoutSurvey(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.closeWithoutSurvey(id, req.user);
+  }
+  /** Encuesta 2: el administrador autoriza la corrección y el candidato la hace. */
+  @Post('surveys/correction/allow')
+  allowSurveyCorrection(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.allowSurveyCorrection(id, req.user);
+  }
+  @Post('surveys/correction')
+  correctSurvey(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CorrectSurveyDto, @Request() req: Req) {
+    return this.svc.correctSurvey(id, dto, req.user);
+  }
   @Get('surveys')
   getSurveyResponses(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
     return this.svc.getSurveyResponses(id, req.user);

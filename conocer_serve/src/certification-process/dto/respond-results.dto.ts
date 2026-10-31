@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional, IsString, IsObject } from 'class-validator';
+import { IsBoolean, IsDateString, IsOptional, IsString, IsObject } from 'class-validator';
 
 /** El candidato revisa su cédula, manifiesta su conformidad y responde la encuesta. */
 export class RespondResultsDto {
@@ -12,4 +12,12 @@ export class RespondResultsDto {
   @IsOptional()
   @IsObject()
   survey?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsDateString()
+  survey_fecha?: string;
+
+  @IsOptional()
+  @IsString()
+  survey_firma?: string;
 }

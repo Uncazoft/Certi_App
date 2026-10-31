@@ -11,6 +11,7 @@ export interface Reactivo {
   peso: number;
   es_actitud_valor: boolean;
   orden: number;
+  criterio?: string | null;
   created_at: string;
 }
 
@@ -102,6 +103,7 @@ export class EstandaresService {
   /** Carga el Instrumento de Evaluación completo (importado del Excel). */
   async importIec(estandarId: string, dto: {
     replace: boolean;
+    retroalimentacion?: Record<string, string>;
     instrumentos: { titulo: string; tipo: InstrumentoTipo; producto: string | null; elemento: number | null;
       reactivos: { codigo_reactivo: string; criterio: string; descripcion: string; peso: number; es_actitud_valor: boolean }[] }[];
   }): Promise<{ ok: boolean; data?: { guias: number; reactivos: number }; error?: string }> {

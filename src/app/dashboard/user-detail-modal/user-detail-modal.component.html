@@ -41,7 +41,46 @@
 
       <!-- ── Documentos ───────────────────────────────────────────────── -->
       <h4 class="udm-subtitle">Documentos</h4>
-      @if (participantLoading()) {
+      @if (isEvaluador()) {
+        @if (evaluatorDocsLoading()) {
+        <p class="udm-muted">Cargando documentos…</p>
+        } @else {
+          @if (evaluatorDocsPendientes().length) {
+          <p class="udm-locked-notice">Expediente incompleto. Falta validar: {{ evaluatorDocsPendientes().length }} de {{ evaluatorDocTypes.length }}. Esto no impide asignarle candidatos.</p>
+          } @else {
+          <p class="udm-status" data-doc-status="validated">Expediente completo</p>
+          }
+          @if (evaluatorDocError()) { <p class="udm-doc-error" role="alert">{{ evaluatorDocError() }}</p> }
+          <div class="udm-doc-list">
+            @for (t of evaluatorDocTypes; track t.value) {
+              @for (d of evaluatorDocsOf(t.value); track d.id) {
+              <div class="udm-doc-row">
+                <div class="udm-doc-info">
+                  <span class="udm-doc-type">{{ t.label }}</span>
+                  <span class="udm-doc-name">{{ d.file_name }}</span>
+                  @if (d.status === 'rejected' && d.motivo_rechazo) { <span class="udm-doc-name">Motivo: {{ d.motivo_rechazo }}</span> }
+                </div>
+                <span class="udm-status" [attr.data-doc-status]="d.status">{{ evaluatorDocStatus[d.status] }}</span>
+                <div class="udm-doc-actions">
+                  <button type="button" class="udm-btn" (click)="viewEvaluatorDoc(d)">Ver</button>
+                  @if (d.status !== 'validated') {
+                  <button type="button" class="udm-btn primary" [disabled]="docActionBusyId() === d.id" (click)="reviewEvaluatorDoc(d, 'validated')">Validar</button>
+                  }
+                  @if (d.status !== 'rejected') {
+                  <button type="button" class="udm-btn danger" [disabled]="docActionBusyId() === d.id" (click)="reviewEvaluatorDoc(d, 'rejected')">Rechazar</button>
+                  }
+                </div>
+              </div>
+              } @empty {
+              <div class="udm-doc-row">
+                <div class="udm-doc-info"><span class="udm-doc-type">{{ t.label }}</span></div>
+                <span class="udm-status">Sin subir</span>
+              </div>
+              }
+            }
+          </div>
+        }
+      } @else if (participantLoading()) {
       <p class="udm-muted">Cargando…</p>
       } @else if (!participant()) {
       <p class="udm-muted">Este usuario aún no tiene expediente de participante (no ha llenado una ficha ni generado una solicitud), así que no hay documentos que revisar todavía.</p>

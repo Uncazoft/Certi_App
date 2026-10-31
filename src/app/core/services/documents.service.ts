@@ -25,6 +25,7 @@ export const DOCUMENT_TYPES: { value: string; label: string; requirement?: DocRe
   { value: 'CURP', label: 'CURP' },
   { value: 'COMPROBANTE_ESTUDIOS', label: 'Comprobante de estudios', requirement: 'optional' },
   { value: 'FOTOGRAFIA', label: 'Fotografía' },
+  { value: 'CURRICULUM', label: 'Currículum vitae', requirement: 'optional' },
   { value: 'OTRO', label: 'Otro' },
 ];
 

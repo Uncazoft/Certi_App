@@ -36,11 +36,12 @@ export interface ReactivoRow {
   reactivo_id: string;
   respuesta: boolean | null;
   observaciones: string | null;
+  modalidad?: ReactivoModalidad | null;
   evaluated_by: string | null;
   evaluated_at: string | null;
   reactivos?: {
     id: string; codigo_reactivo: string; descripcion: string; peso: number;
-    es_actitud_valor: boolean; orden: number;
+    es_actitud_valor: boolean; orden: number; criterio?: string | null;
     guias_observacion?: {
       id: string; titulo: string; orden: number; instrucciones: string | null; vigente: boolean;
       tipo?: InstrumentoTipo; producto?: string | null; elemento?: number | null;
@@ -49,6 +50,31 @@ export interface ReactivoRow {
 }
 
 export type InstrumentoTipo = 'guia_observacion' | 'lista_cotejo' | 'cuestionario';
+/** Situación emergente: se evalúa por observación si ocurre, o por el cuestionario si no. */
+export type ReactivoModalidad = 'observacion' | 'cuestionario';
+export type PdfFormato = 'carta-diagnostico' | 'carta-interes' | 'plan' | 'cedula' | 'instrumento';
+
+export interface PlanActividad { tipo: 'desempeno' | 'producto' | 'conocimiento' | 'ahv' | 'emergente'; descripcion: string; fecha: string }
+export interface PlanRequerimiento { cantidad: string; requerimiento: string }
+export interface SurveyQuestion { key: string; label: string; type: string }
+export interface SurveyResponse {
+  id: string; responses: Record<string, string>; fecha_respuesta: string | null;
+  edit_enabled?: boolean; history?: unknown[];
+  survey_definitions?: { code: string; name: string } | null;
+}
+export interface SurveyDefinition { code: string; name: string; description: string | null; questions: SurveyQuestion[] }
+
+export interface Dictamen {
+  id?: string; decision: 'ratificado' | 'no_ratificado'; notas?: string | null; decided_at: string;
+  evaluator_id?: string; judgment_result?: string; vigente?: boolean;
+}
+export interface DictamenPendiente {
+  id: string; folio: string; status: string;
+  participant_accepted: boolean | null; judgment_result: string | null;
+  estandares: { codigo: string; nombre: string } | null;
+  participants: { full_name: string; email: string } | null;
+  users: { full_name: string } | null;
+}
 
 /** Producto que pide el EC (lista de cotejo) y su estado de entrega en este proceso. */
 export interface RequiredProduct {
@@ -140,13 +166,15 @@ export class StagesService {
 
   // 3) Carta compromiso
   getCommitment(id: string) { return this.get<Record<string, unknown> | null>(`${this.base(id)}/commitment`, null); }
-  signCommitment(id: string, signed: boolean, content?: string) { return this.post(`${this.base(id)}/commitment`, { signed, content }); }
+  signCommitment(id: string, signed: boolean, signature_path?: string) { return this.post(`${this.base(id)}/commitment`, { signed, signature_path }); }
 
   // 4) Plan de evaluación
   getPlan(id: string) { return this.get<Record<string, unknown> | null>(`${this.base(id)}/plan`, null); }
-  savePlan(id: string, dto: { planned_start?: string; planned_end?: string; location?: string; modality?: string; observations?: string; submit?: boolean }) {
+  savePlan(id: string, dto: { planned_start?: string; planned_end?: string; location?: string; modality?: string; observations?: string; criteria?: Record<string, unknown>; submit?: boolean }) {
     return this.post(`${this.base(id)}/plan`, dto);
   }
+  /** El candidato acepta el plan ("Estoy de acuerdo") o pide cambios. */
+  respondPlan(id: string, accepted: boolean, comentarios?: string) { return this.post(`${this.base(id)}/plan/respond`, { accepted, comentarios }); }
   reviewPlan(id: string, approve: boolean, observations?: string) { return this.post(`${this.base(id)}/plan/review`, { approve, observations }); }
 
   // 5) Preparación de la evaluación
@@ -158,7 +186,7 @@ export class StagesService {
   // 7) Instrumento de evaluación
   getInstrument(id: string) { return this.get<ReactivoRow[]>(`${this.base(id)}/instrument`, []); }
   initInstrument(id: string) { return this.post<{ created: number }>(`${this.base(id)}/instrument/init`, {}); }
-  bulkSaveReactivos(id: string, records: { reactivo_id: string; respuesta: boolean | null; observaciones?: string }[]) {
+  bulkSaveReactivos(id: string, records: { reactivo_id: string; respuesta: boolean | null; observaciones?: string; modalidad?: ReactivoModalidad }[]) {
     return this.post(`${this.base(id)}/instrument/bulk`, { records });
   }
 
@@ -176,7 +204,7 @@ export class StagesService {
   getJudgment(id: string) { return this.get<Record<string, unknown> | null>(`${this.base(id)}/judgment`, null); }
   emitJudgment(id: string, dto: {
     result: 'competente' | 'aun_no_competente'; observations?: string;
-    mejores_practicas?: string; recomendaciones?: string; incidencias?: string;
+    mejores_practicas?: string; recomendaciones?: string; incidencias?: string; evaluator_signature?: string;
   }) {
     return this.post(`${this.base(id)}/judgment`, dto);
   }
@@ -188,15 +216,30 @@ export class StagesService {
     return this.post(`${this.base(id)}/results-presentation`, { participant_accepted, observations });
   }
   /** El candidato manifiesta su conformidad con la cédula y responde la encuesta. */
-  respondResults(id: string, accepted: boolean, comments?: string, survey?: Record<string, unknown>) {
-    return this.post(`${this.base(id)}/results-presentation/respond`, { accepted, comments, survey });
+  respondResults(id: string, accepted: boolean, comments: string | undefined, survey: Record<string, unknown>, survey_fecha: string, survey_firma: string) {
+    return this.post(`${this.base(id)}/results-presentation/respond`, { accepted, comments, survey, survey_fecha, survey_firma });
   }
 
   // 12/13) Encuestas
-  getSurveyResponses(id: string) { return this.get<Record<string, unknown>[]>(`${this.base(id)}/surveys`, []); }
-  submitSurvey(id: string, survey_code: 'ENCUESTA_SATISFACCION' | 'ENCUESTA_PROCESO_CERTIFICACION', responses: Record<string, unknown>) {
-    return this.post(`${this.base(id)}/surveys`, { survey_code, responses });
+  getSurveyResponses(id: string) { return this.get<SurveyResponse[]>(`${this.base(id)}/surveys`, []); }
+  submitSurvey(id: string, survey_code: 'ENCUESTA_SATISFACCION' | 'ENCUESTA_PROCESO_CERTIFICACION', responses: Record<string, unknown>, fecha_respuesta: string, firma: string) {
+    return this.post(`${this.base(id)}/surveys`, { survey_code, responses, fecha_respuesta, firma });
   }
+  /** Encuesta 2: el administrador autoriza la corrección y el candidato la hace. */
+  allowSurveyCorrection(id: string) { return this.post(`${this.base(id)}/surveys/correction/allow`, {}); }
+  correctSurvey(id: string, responses: Record<string, unknown>, fecha_respuesta: string, firma: string) {
+    return this.post(`${this.base(id)}/surveys/correction`, { responses, fecha_respuesta, firma });
+  }
+
+  getSurveyDefinition(id: string, code: string) { return this.get<SurveyDefinition | null>(`${this.base(id)}/surveys/definition/${code}`, null); }
+  /** Cierra el expediente cuando el candidato ya no responde la encuesta del proceso. */
+  closeProcess(id: string) { return this.post(`${this.base(id)}/close`, {}); }
+
+  // Grupo de Dictamen
+  listDictamenPendientes() { return this.get<DictamenPendiente[]>('/dictamen/pendientes', []); }
+  getDictamen(id: string) { return this.get<{ vigente: Dictamen | null; historial: Dictamen[] }>(`${this.base(id)}/dictamen`, { vigente: null, historial: [] }); }
+  decideDictamen(id: string, decision: 'ratificado' | 'no_ratificado', notas?: string) { return this.post(`${this.base(id)}/dictamen`, { decision, notas }); }
+  reponerProceso(id: string, evaluator_id: string) { return this.post(`${this.base(id)}/dictamen/reposicion`, { evaluator_id }); }
 
   private extractError(err: unknown): string {
     if (

@@ -76,3 +76,5 @@
 .udm-doc-type { font-size: 0.85rem; font-weight: 700; color: #0f172a; }
 .udm-doc-name { font-size: 0.75rem; color: #64748b; }
 .udm-doc-actions { display: flex; align-items: center; gap: 0.5rem; }
+
+.udm-doc-error { margin: 0; font-size: 0.82rem; font-weight: 600; color: #b91c1c; }

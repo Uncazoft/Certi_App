@@ -19,7 +19,8 @@ export type UserRole =
   | 'SUPER_ADMIN'
   | 'ADMIN'
   | 'EVALUADOR'
-  | 'CANDIDATO';
+  | 'CANDIDATO'
+  | 'GRUPO_DICTAMEN';
 
 export interface DbUser {
   id: string;

@@ -28,6 +28,8 @@ export interface IecInstrumentoImport {
 }
 
 export interface IecImportPreview {
+  /** Hoja "Catálogos": retroalimentación para los criterios no cubiertos. */
+  retroalimentacion: Record<string, string>;
   hoja: string;
   instrumentos: IecInstrumentoImport[];
   totalReactivos: number;
@@ -83,6 +85,25 @@ function readCatalog(sheets: XlsxSheet[]): Map<string, string> {
         const key = (row?.[c] ?? '').trim();
         const desc = (row?.[c + 1] ?? '').trim();
         if (key && desc && !map.has(key.toUpperCase())) map.set(key.toUpperCase(), desc);
+      }
+      return map;
+    }
+  }
+  return map;
+}
+
+/** Catálogo opcional Criterio → Retroalimentación (hoja "Catálogos"), usado en la cédula. */
+function readRetroalimentacion(sheets: XlsxSheet[]): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const sheet of sheets) {
+    for (let r = 0; r < Math.min(sheet.rows.length, 10); r++) {
+      const cells = (sheet.rows[r] ?? []).map(normalize);
+      const c = cells.findIndex((v, i) => v === 'criterio' && cells[i + 1] === 'retroalimentacion');
+      if (c < 0) continue;
+      for (const row of sheet.rows.slice(r + 1)) {
+        const key = (row?.[c] ?? '').trim();
+        const texto = (row?.[c + 1] ?? '').trim();
+        if (key && texto) map[key.toUpperCase()] = texto;
       }
       return map;
     }
@@ -158,6 +179,7 @@ export function buildIecPreview(sheets: XlsxSheet[]): IecImportPreview {
 
   const puntajeMaximo = reactivos.filter(r => !r.es_actitud_valor).reduce((s, r) => s + r.peso, 0);
   return {
+    retroalimentacion: readRetroalimentacion(sheets),
     hoja: sheet.name,
     instrumentos: [...grupos.values()],
     totalReactivos: reactivos.length,

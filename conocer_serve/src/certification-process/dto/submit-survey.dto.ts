@@ -1,4 +1,4 @@
-import { IsIn, IsObject } from 'class-validator';
+import { IsDateString, IsIn, IsObject, IsOptional, IsString } from 'class-validator';
 
 export class SubmitSurveyDto {
   @IsIn(['ENCUESTA_SATISFACCION', 'ENCUESTA_PROCESO_CERTIFICACION'])
@@ -6,4 +6,10 @@ export class SubmitSurveyDto {
 
   @IsObject()
   responses: Record<string, unknown>;
+
+  @IsOptional() @IsDateString()
+  fecha_respuesta?: string;
+
+  @IsOptional() @IsString()
+  firma?: string;
 }

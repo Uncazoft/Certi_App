@@ -1,4 +1,4 @@
-import { IsUUID, IsBoolean, IsOptional, IsString, IsArray, ValidateNested } from 'class-validator';
+import { IsUUID, IsBoolean, IsIn, IsOptional, IsString, IsArray, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ReactivoRespuestaDto {
@@ -10,6 +10,10 @@ export class ReactivoRespuestaDto {
 
   @IsOptional() @IsString()
   observaciones?: string;
+
+  // Situación emergente: se evaluó por observación o por cuestionario.
+  @IsOptional() @IsIn(['observacion', 'cuestionario'])
+  modalidad?: 'observacion' | 'cuestionario';
 }
 
 export class BulkReactivosDto {

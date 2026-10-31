@@ -9,7 +9,8 @@ export type UserRole =
   | 'SUPER_ADMIN'
   | 'ADMIN'
   | 'EVALUADOR'
-  | 'CANDIDATO';
+  | 'CANDIDATO'
+  | 'GRUPO_DICTAMEN';
 
 // Tipo que coincide con la respuesta del backend (SafeUser)
 export interface User {

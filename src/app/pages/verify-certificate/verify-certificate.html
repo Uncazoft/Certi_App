@@ -25,9 +25,13 @@
       @if (result()?.valid) {
         <div class="verify-result valid">
           <div class="verify-result-icon">✅</div>
-          <h2>Certificado vigente</h2>
+          <h2>Constancia vigente</h2>
+          <p>Constancia interna del proceso. El certificado oficial lo emite CONOCER y se consulta en el RENAP.</p>
           <div class="verify-detail-grid">
             <div><span class="verify-label">Folio</span><span class="verify-value">{{ result()?.folio }}</span></div>
+            @if (result()?.folio_oficial) {
+              <div><span class="verify-label">Folio del certificado CONOCER</span><span class="verify-value">{{ result()?.folio_oficial }}</span></div>
+            }
             <div><span class="verify-label">Candidato</span><span class="verify-value">{{ result()?.participant_name }}</span></div>
             <div><span class="verify-label">Curso / Estándar</span><span class="verify-value">{{ result()?.course_name }} ({{ result()?.course_code }})</span></div>
             <div><span class="verify-label">Emitido</span><span class="verify-value">{{ result()?.issued_at | date:'dd/MM/yyyy' }}</span></div>

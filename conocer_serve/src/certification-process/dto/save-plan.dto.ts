@@ -19,9 +19,8 @@ export class SavePlanDto {
   @IsOptional() @IsString()
   observations?: string;
 
-  // El evaluador guarda en 'borrador'; al enviarlo con submit=true pasa a
-  // 'propuesto' y queda a la espera de que ADMIN lo apruebe/rechace (los
-  // límites del plan los define ADMIN, por eso requiere su aprobación).
+  // El evaluador guarda en 'borrador'; con submit=true pasa a 'propuesto' y
+  // espera a que el candidato lo acepte ("Estoy de acuerdo").
   @IsOptional()
   submit?: boolean;
 }

@@ -5,11 +5,13 @@ import { AuthService } from '../../core/services/auth.service';
 import { CertificationProcessService, CertificationProcessDetail, ProcessStage } from '../../core/services/certification-process.service';
 import {
   StagesService, Readiness, ReactivoRow, DiagnosticQuestion, DiagnosticAnswer,
-  RequiredProduct, CedulaCalculada, InstrumentoTipo,
+  RequiredProduct, CedulaCalculada, InstrumentoTipo, PlanActividad, PlanRequerimiento,
+  ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato,
 } from '../../core/services/stages.service';
 import { EvidencesService, Evidence } from '../../core/services/evidences.service';
 import { EstandaresService, GuiaObservacion } from '../../core/services/estandares.service';
-import { CertificatesService, CertificateRequest } from '../../core/services/certificates.service';
+import { CertificatesService, CertificateRequest, TramiteEstado } from '../../core/services/certificates.service';
+import { QualifiedEvaluator } from '../../core/services/certifications.service';
 import { PdfService } from '../../core/services/pdf.service';
 import { PdfPreviewDialogService } from '../pdf-preview-dialog/pdf-preview-dialog.service';
 import { SignaturePadComponent } from '../signature-pad/signature-pad.component';
@@ -23,34 +25,69 @@ type StageActor = 'candidato' | 'evaluador' | 'ambos' | 'admin';
 
 interface StageInfo { label: string; short: string; actor: StageActor; description: string }
 
-/** Las 8 etapas del Proceso General de certificación (alineación CONOCER). */
+/** Etapas del Proceso General de certificación (alineación CONOCER). */
 const STAGE_INFO: Record<string, StageInfo> = {
   DERECHOS_OBLIGACIONES: { label: 'Derechos y obligaciones', short: 'Derechos', actor: 'candidato',
     description: 'Conoce y acepta tus derechos y obligaciones como candidato.' },
   DIAGNOSTICO: { label: 'Diagnóstico', short: 'Diagnóstico', actor: 'ambos',
     description: 'Examen diagnóstico oficial del estándar: identifica qué tan preparado estás.' },
-  CARTA_COMPROMISO: { label: 'Carta compromiso', short: 'Compromiso', actor: 'candidato',
-    description: 'Firma tu compromiso de participar en el proceso de evaluación.' },
+  CARTA_COMPROMISO: { label: 'Carta de solicitud de interés', short: 'Carta', actor: 'candidato',
+    description: 'Manifiesta tu interés; tu firma respalda tu plan, instrumento y cédula de evaluación.' },
   PREPARACION_EVALUACION: { label: 'Preparación de la evaluación', short: 'Preparación', actor: 'evaluador',
-    description: 'Fecha, lugar y modalidad de la evaluación, y lo que se te va a evaluar.' },
+    description: 'Plan de evaluación: lo que se evaluará, fechas, requerimientos y acuerdos.' },
   RECOPILACION_EVIDENCIAS: { label: 'Recopilación de evidencias', short: 'Evidencias', actor: 'ambos',
     description: 'Entrega tus productos y el evaluador aplica el instrumento de evaluación.' },
   EMISION_JUICIO: { label: 'Emisión de juicio', short: 'Juicio', actor: 'evaluador',
     description: 'Se genera la cédula de evaluación y se emite el juicio de competencia.' },
   PRESENTACION_RESULTADOS: { label: 'Presentación de resultados', short: 'Resultados', actor: 'ambos',
     description: 'Revisa tu cédula, manifiesta tu conformidad y responde la encuesta.' },
+  RATIFICACION_DICTAMEN: { label: 'Ratificación del Grupo de Dictamen', short: 'Dictamen', actor: 'admin',
+    description: 'El Grupo de Dictamen revisa que la evaluación se apegó a la normatividad.' },
   TRAMITE_CERTIFICADO: { label: 'Trámite de certificado', short: 'Certificado', actor: 'admin',
-    description: 'Emisión de tu certificado de competencia.' },
+    description: 'Seguimiento de tu certificado, que emite CONOCER a través de la ECE/OC.' },
   // Etapas fusionadas (solo aparecen si la migración aún no se corre)
   PLAN_EVALUACION: { label: 'Plan de evaluación', short: 'Plan', actor: 'evaluador', description: '' },
   INSTRUMENTO_EVALUACION: { label: 'Instrumento de evaluación', short: 'Instrumento', actor: 'evaluador', description: '' },
   CEDULA_EVALUACION: { label: 'Cédula de evaluación', short: 'Cédula', actor: 'evaluador', description: '' },
   ENCUESTA_SATISFACCION: { label: 'Encuesta de satisfacción', short: 'Encuesta', actor: 'candidato', description: '' },
-  ENCUESTA_PROCESO_CERTIFICACION: { label: 'Encuesta del proceso', short: 'Encuesta', actor: 'candidato', description: '' },
+  ENCUESTA_PROCESO_CERTIFICACION: { label: 'Encuesta del proceso de certificación', short: 'Encuesta', actor: 'candidato',
+    description: 'Se responde al recibir tu certificado.' },
 };
 
 /** Etapas del flujo anterior que ahora viven dentro de otras (no se muestran). */
-const MERGED_STAGES = ['PLAN_EVALUACION', 'INSTRUMENTO_EVALUACION', 'CEDULA_EVALUACION', 'ENCUESTA_SATISFACCION', 'ENCUESTA_PROCESO_CERTIFICACION'];
+const MERGED_STAGES = ['PLAN_EVALUACION', 'INSTRUMENTO_EVALUACION', 'CEDULA_EVALUACION', 'ENCUESTA_SATISFACCION'];
+
+/** Escala de las encuestas de la ECE. */
+const SURVEY_SCALE = [
+  { value: '1', label: 'Totalmente en desacuerdo' },
+  { value: '2', label: 'Parcialmente en desacuerdo' },
+  { value: '3', label: 'De acuerdo' },
+  { value: '4', label: 'Muy de acuerdo' },
+];
+
+/** Los dos nombres de cada nivel del diagnóstico (Evaluación Diagnóstica y Carta de diagnóstico). */
+const DIAG_LEVELS = [
+  { result: 'Excelente', label: 'Excelente · Favorable (9-10)', sugerencia: 'Se sugiere continuar con el proceso de certificación.', min: 9 },
+  { result: 'Se recomienda alineación', label: 'Se recomienda alineación · Suficiente (7-8)', sugerencia: 'Se sugiere alinear algunos conocimientos previos a la certificación.', min: 7 },
+  { result: 'Se recomienda capacitación', label: 'Se recomienda capacitación · Bajo (0-6)', sugerencia: 'Se sugiere tomar capacitación previo a la certificación.', min: 0 },
+];
+
+/** Pasos del certificado oficial, en orden. No dependen de fechas ni plazos. */
+const TRAMITE_PASOS: { estado: TramiteEstado; label: string }[] = [
+  { estado: 'pendiente', label: 'Trámite iniciado' },
+  { estado: 'enviado_ece', label: 'Enviado a la ECE/OC' },
+  { estado: 'solicitado_conocer', label: 'Solicitado a CONOCER' },
+  { estado: 'expedido', label: 'Certificado expedido' },
+  { estado: 'entregado', label: 'Certificado entregado' },
+];
+
+const PDF_TITULOS: Record<PdfFormato, string> = {
+  'carta-diagnostico': 'Carta de diagnóstico',
+  'carta-interes': 'Carta de Solicitud de Interés',
+  plan: 'Plan de Evaluación',
+  cedula: 'Cédula de Evaluación',
+  instrumento: 'Instrumento de Evaluación',
+};
 
 const TIPO_LABEL: Record<InstrumentoTipo, string> = {
   guia_observacion: 'Guía de observación · Desempeño',
@@ -61,6 +98,12 @@ const TIPO_LABEL: Record<InstrumentoTipo, string> = {
 /** Grupo del instrumento aplicado: un instrumento (guía/lista/cuestionario) con sus reactivos. */
 interface InstrumentGroup {
   key: string; titulo: string; tipo: InstrumentoTipo; producto: string | null; instrucciones: string | null; rows: ReactivoRow[];
+}
+
+/** Fecha de hoy (YYYY-MM-DD) en la hora del navegador. */
+function hoyLocal(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 @Component({
@@ -85,6 +128,9 @@ export class ProcessWorkspaceComponent implements OnInit {
   private readonly confirmSvc = inject(ConfirmDialogService);
 
   readonly tipoLabel = TIPO_LABEL;
+  readonly surveyScale = SURVEY_SCALE;
+  readonly diagLevels = DIAG_LEVELS;
+  readonly tramitePasos = TRAMITE_PASOS;
 
   loading = signal(true);
   process = signal<CertificationProcessDetail | null>(null);
@@ -121,10 +167,25 @@ export class ProcessWorkspaceComponent implements OnInit {
 
   // 3) Carta compromiso
   commitment = signal<Record<string, unknown> | null>(null);
+  cartaSignature = signal<string | null>(null);
 
   // 4) Preparación (plan de evaluación)
   plan = signal<Record<string, unknown> | null>(null);
   planStart = signal(''); planEnd = signal(''); planLocation = signal(''); planModality = signal('Presencial'); planObservations = signal('');
+  planActividades = signal<PlanActividad[]>([]);
+  planRequerimientos = signal<PlanRequerimiento[]>([]);
+  planResponsable = signal('Candidato');
+  planHorario = signal('');
+  presentLugar = signal(''); presentFecha = signal(''); presentHorario = signal('');
+  planEvaluatorSignature = signal<string | null>(null);
+  planComentarios = signal('');
+  readonly actividadSecciones: { tipo: PlanActividad['tipo']; titulo: string }[] = [
+    { tipo: 'desempeno', titulo: 'Desempeños' },
+    { tipo: 'producto', titulo: 'Productos' },
+    { tipo: 'conocimiento', titulo: 'Conocimientos' },
+    { tipo: 'ahv', titulo: 'Actitudes, hábitos y valores' },
+    { tipo: 'emergente', titulo: 'Situaciones emergentes' },
+  ];
   /** Estructura del instrumento del EC (para mostrar "lo que se te va a evaluar"). */
   guias = signal<GuiaObservacion[]>([]);
 
@@ -132,6 +193,10 @@ export class ProcessWorkspaceComponent implements OnInit {
   products = signal<RequiredProduct[]>([]);
   evidences = signal<Evidence[]>([]);
   productFiles: Record<string, File | null> = {};
+  /** Evidencia sin producto asociado: histórica o foto tomada durante la evaluación. */
+  otherEvidenceFile: File | null = null;
+  otherEvidenceType = signal<'historica' | 'foto_evaluacion'>('historica');
+  otherEvidenceDesc = signal('');
   uploadingProduct = signal<string | null>(null);
   instrument = signal<ReactivoRow[]>([]);
   instrumentDirty = signal(false);
@@ -154,6 +219,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   mejoresPracticas = signal('');
   recomendaciones = signal('');
   incidencias = signal('No se presentó ninguna.');
+  judgmentSignature = signal<string | null>(null);
 
   // 7) Presentación de resultados
   cedula = signal<{ total_score: number; observations: string | null; data: CedulaCalculada } | null>(null);
@@ -162,15 +228,28 @@ export class ProcessWorkspaceComponent implements OnInit {
   candidateAgrees = signal<boolean | null>(null);
   candidateComments = signal('');
   surveyAnswers = signal<Record<string, string>>({});
+  survey = signal<SurveyDefinition | null>(null);
+  surveyFecha = signal('');
+  surveyFirma = signal<string | null>(null);
+  /** Respuesta guardada de la encuesta 2 (para candidato y administrador). */
+  processSurveyResponse = signal<SurveyResponse | null>(null);
 
   // 8) Trámite
   certRequests = signal<CertificateRequest[]>([]);
   myCertificate = signal<{ folio: string; status: string } | null>(null);
+  dictamen = signal<Dictamen | null>(null);
+  dictamenNotas = signal('');
+  reposicionEvaluadores = signal<QualifiedEvaluator[]>([]);
+  reposicionEvaluatorId = signal('');
+  entregaModalidad = signal(''); entregaConFoto = signal(true);
+  tramiteFolio = signal(''); tramiteFecha = signal('');
 
   role = computed(() => this.auth.userRole());
   isAdmin = computed(() => this.auth.canManageUsers());
   isEvaluador = computed(() => this.role() === 'EVALUADOR');
   isCandidato = computed(() => this.role() === 'CANDIDATO');
+  isGrupoDictamen = computed(() => this.role() === 'GRUPO_DICTAMEN');
+  canDecideDictamen = computed(() => this.isGrupoDictamen() || this.role() === 'SUPER_ADMIN');
   isAssignedEvaluador = computed(() => this.isEvaluador() && this.process()?.evaluator_id === this.auth.currentUser()?.id);
   canActEvaluador = computed(() => this.isAdmin() || this.isAssignedEvaluador());
 
@@ -266,6 +345,30 @@ export class ProcessWorkspaceComponent implements OnInit {
 
   productsDelivered = computed(() => this.products().filter(p => p.entregado).length);
 
+  /** Nivel que corresponde a la calificación del diagnóstico en línea. */
+  diagNivelSugerido = computed(() => DIAG_LEVELS.find(n => this.diagCalificacion() >= n.min) ?? DIAG_LEVELS[2]);
+  diagNivelActual = computed(() => DIAG_LEVELS.find(n => n.result === this.diagResult()) ?? null);
+  /** La carta lleva la misma fecha que el diagnóstico. */
+  diagFecha = computed(() => {
+    const d = this.diagnostic();
+    const data = d?.['data'] as Record<string, unknown> | undefined;
+    return (data?.['submitted_at'] as string | undefined) ?? (d?.['applied_at'] as string | undefined) ?? null;
+  });
+  planStatus = computed(() => (this.plan()?.['status'] as string | undefined) ?? null);
+  surveyComplete = computed(() => {
+    const def = this.survey();
+    return !!def && def.questions.every(q => !!this.surveyAnswers()[q.key]);
+  });
+  /** Trámite vigente del expediente (uno rechazado no cuenta). */
+  tramite = computed<CertificateRequest | null>(() =>
+    this.certRequests().find(r => r.status !== 'rechazada' && r.status !== 'cancelada') ?? null);
+  tramitePasoIndex = computed(() => TRAMITE_PASOS.findIndex(p => p.estado === (this.tramite()?.tramite_estado ?? 'pendiente')));
+  tramiteSiguiente = computed(() => {
+    const t = this.tramite();
+    if (t?.status !== 'aprobada') return null;
+    return TRAMITE_PASOS[this.tramitePasoIndex() + 1] ?? null;
+  });
+
   async ngOnInit() {
     await this.load();
     const accessible = this.stages().filter(s => !this.isCandidato() || s.candidate_access);
@@ -340,8 +443,8 @@ export class ProcessWorkspaceComponent implements OnInit {
   statusLabel(status: string): string {
     const map: Record<string, string> = {
       PREPARACION: 'Preparación', DIAGNOSTICO: 'Diagnóstico', EVALUACION: 'Evaluación',
-      DICTAMEN: 'Dictamen emitido', RESULTADOS: 'Resultados presentados', TRAMITE: 'Trámite de certificado',
-      EMISION: 'Certificado emitido', CIERRE: 'Cerrado', AUN_NO_COMPETENTE: 'Aún no competente', CANCELADO: 'Cancelado',
+      DICTAMEN: 'Juicio emitido', RESULTADOS: 'Resultados presentados', TRAMITE: 'Trámite de certificado',
+      EMISION: 'Certificado entregado', CIERRE: 'Cerrado', AUN_NO_COMPETENTE: 'Aún no competente', CANCELADO: 'Cancelado',
     };
     return map[status] ?? status;
   }
@@ -350,7 +453,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   candidateNextStep = computed<string>(() => {
     const cur = this.currentStage();
     if (!cur) {
-      if (this.myCertificate()) return '¡Felicidades! Tu certificado ya fue emitido.';
+      if (this.myCertificate()) return '¡Felicidades! Tu certificado ya fue entregado.';
       if (this.stages().some(s => !s.candidate_access)) return 'Tu evaluador te habilitará la siguiente etapa cuando corresponda.';
       return 'Tu proceso está completo.';
     }
@@ -361,8 +464,11 @@ export class ProcessWorkspaceComponent implements OnInit {
         if (this.diagModality() === 'en_linea' && !this.diagIsSubmitted()) return 'Contesta tu examen diagnóstico en línea.';
         if (this.diagModality() === 'presencial' && !this.diagPhotoUrl()) return 'Sube la foto de tu examen diagnóstico contestado.';
         return 'Tu evaluador está revisando tu diagnóstico.';
-      case 'CARTA_COMPROMISO': return 'Firma tu carta compromiso.';
-      case 'PREPARACION_EVALUACION': return 'Tu evaluador está definiendo la fecha, el lugar y la modalidad de tu evaluación.';
+      case 'CARTA_COMPROMISO': return 'Lee y firma tu carta de solicitud de interés.';
+      case 'PREPARACION_EVALUACION':
+        return this.planStatus() === 'propuesto'
+          ? 'Revisa tu plan de evaluación y confirma si estás de acuerdo.'
+          : 'Tu evaluador está preparando tu plan de evaluación.';
       case 'RECOPILACION_EVIDENCIAS': {
         const total = this.products().length;
         if (total && this.productsDelivered() < total) return `Sube tus productos: llevas ${this.productsDelivered()} de ${total}.`;
@@ -373,7 +479,9 @@ export class ProcessWorkspaceComponent implements OnInit {
         return this.resultsPresentation()?.['presented_at']
           ? 'Revisa tu cédula de evaluación y confirma si estás de acuerdo.'
           : 'Pronto tu evaluador te presentará tus resultados.';
-      case 'TRAMITE_CERTIFICADO': return 'Tu certificado está en trámite.';
+      case 'RATIFICACION_DICTAMEN': return 'El Grupo de Dictamen está revisando tu expediente.';
+      case 'TRAMITE_CERTIFICADO': return 'Tu certificado está en trámite. Indica cómo quieres recibirlo.';
+      case 'ENCUESTA_PROCESO_CERTIFICACION': return 'Responde la encuesta del proceso de certificación.';
       default: return this.info(cur.stage_code).description;
     }
   });
@@ -405,8 +513,12 @@ export class ProcessWorkspaceComponent implements OnInit {
         await this.loadDiagnosticSubpanel();
         break;
       }
-      case 'CARTA_COMPROMISO':
-        this.commitment.set(await this.stagesSvc.getCommitment(id)); break;
+      case 'CARTA_COMPROMISO': {
+        const [c, d] = await Promise.all([this.stagesSvc.getCommitment(id), this.stagesSvc.getDiagnostic(id)]);
+        this.commitment.set(c);
+        this.diagnostic.set(d);
+        break;
+      }
       case 'PREPARACION_EVALUACION':
       case 'PLAN_EVALUACION': {
         const [p, products] = await Promise.all([this.stagesSvc.getPlan(id), this.stagesSvc.getRequiredProducts(id), this.loadGuias()]);
@@ -419,6 +531,7 @@ export class ProcessWorkspaceComponent implements OnInit {
           this.planModality.set(String(p['modality'] ?? 'Presencial'));
           this.planObservations.set(String(p['observations'] ?? ''));
         }
+        this.loadPlanCriteria(p);
         break;
       }
       case 'RECOPILACION_EVIDENCIAS':
@@ -447,14 +560,49 @@ export class ProcessWorkspaceComponent implements OnInit {
       case 'PRESENTACION_RESULTADOS':
       case 'ENCUESTA_SATISFACCION':
       case 'ENCUESTA_PROCESO_CERTIFICACION': {
-        const [rp, cedula] = await Promise.all([this.stagesSvc.getResultsPresentation(id), this.stagesSvc.getCedula(id)]);
+        const [rp, cedula, survey] = await Promise.all([
+          this.stagesSvc.getResultsPresentation(id), this.stagesSvc.getCedula(id),
+          this.isCandidato() ? this.stagesSvc.getSurveyDefinition(id, stageCode === 'ENCUESTA_PROCESO_CERTIFICACION' ? stageCode : 'ENCUESTA_SATISFACCION') : Promise.resolve(null),
+        ]);
         this.resultsPresentation.set(rp);
         this.cedula.set(cedula);
+        this.survey.set(survey);
+        this.surveyAnswers.set({});
+        this.surveyFecha.set(hoyLocal());
+        this.surveyFirma.set(null);
+        if (stageCode === 'ENCUESTA_PROCESO_CERTIFICACION') {
+          this.certRequests.set(await this.certificatesSvc.listRequests(id));
+          const responses = this.isCandidato() || this.isAdmin() ? await this.stagesSvc.getSurveyResponses(id) : [];
+          const own = responses.find(r => r.survey_definitions?.code === stageCode) ?? null;
+          this.processSurveyResponse.set(own);
+          if (own?.edit_enabled && this.isCandidato()) {
+            this.surveyAnswers.set({ ...own.responses });
+            this.surveyFecha.set(own.fecha_respuesta ?? hoyLocal());
+          }
+        }
         break;
       }
-      case 'TRAMITE_CERTIFICADO':
-        if (this.isAdmin()) this.certRequests.set(await this.certificatesSvc.listRequests(id));
+      case 'RATIFICACION_DICTAMEN': {
+        const [{ vigente }, rp] = await Promise.all([this.stagesSvc.getDictamen(id), this.stagesSvc.getResultsPresentation(id)]);
+        this.dictamen.set(vigente);
+        this.resultsPresentation.set(rp);
+        const estandarId = this.process()?.estandar_id;
+        if (this.isAdmin() && vigente?.decision === 'no_ratificado' && estandarId) {
+          const evaluadores = await this.processSvc.getQualifiedEvaluators(estandarId);
+          this.reposicionEvaluadores.set(evaluadores.filter(e => e.evaluator_id !== this.process()?.evaluator_id));
+        }
         break;
+      }
+      case 'TRAMITE_CERTIFICADO': {
+        const [requests, dictamen] = await Promise.all([this.certificatesSvc.listRequests(id), this.stagesSvc.getDictamen(id)]);
+        this.certRequests.set(requests);
+        this.dictamen.set(dictamen.vigente);
+        const t = this.tramite();
+        this.entregaModalidad.set(t?.modalidad_entrega ?? '');
+        this.entregaConFoto.set(t?.con_foto ?? true);
+        this.tramiteFolio.set(t?.folio_oficial ?? '');
+        break;
+      }
     }
   }
 
@@ -520,6 +668,7 @@ export class ProcessWorkspaceComponent implements OnInit {
         }
       }
       this.diagAnswerDraft.set(draft);
+      if (!this.diagIsFinalized()) this.diagResult.set(this.diagNivelSugerido().result);
     } else if (modality === 'presencial') {
       const evs = await this.evidencesSvc.list(this.processId());
       const photo = evs.filter(e => e.evidence_type === 'diagnostico').sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
@@ -538,6 +687,7 @@ export class ProcessWorkspaceComponent implements OnInit {
 
   setAbiertaGrade(questionId: string, correct: boolean) {
     this.diagAbiertaGrades.update(g => ({ ...g, [questionId]: correct }));
+    this.diagResult.set(this.diagNivelSugerido().result);
   }
 
   optionsFor(q: DiagnosticQuestion): DiagOptionDraft[] {
@@ -605,6 +755,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   }
 
   async doSaveDiagnostic() {
+    if (!this.diagDecision()) { this.feedback.set('Registra la decisión del candidato.'); return; }
     const abiertaGrades = this.diagQuestions()
       .filter(q => q.type === 'abierta')
       .map(q => ({ question_id: q.id, correct: this.diagAbiertaGrades()[q.id] === true }));
@@ -635,22 +786,112 @@ export class ProcessWorkspaceComponent implements OnInit {
     }
   }
 
-  // ─── 3) Carta compromiso ─────────────────────────────────────────────────
+  /** Abre en vista previa un formato de la ECE generado por el backend. */
+  async doViewFormato(formato: PdfFormato) {
+    try {
+      const url = await this.pdfSvc.getFormatoBlobUrl(formato, this.processId(), this.auth.getToken());
+      const name = this.process()?.participant?.full_name ?? this.processId();
+      this.pdfPreview.open({
+        title: PDF_TITULOS[formato],
+        blobUrl: url,
+        fileName: `${formato}_${name.replace(/\s+/g, '-').toLowerCase()}`,
+      });
+    } catch {
+      this.feedback.set(`No se pudo generar: ${PDF_TITULOS[formato]}.`);
+    }
+  }
+
+  // ─── 3) Carta de solicitud de interés ────────────────────────────────────
   async doSignCommitment() {
-    await this.run(() => this.stagesSvc.signCommitment(this.processId(), true), '✅ Carta compromiso firmada.');
+    if (!this.cartaSignature()) { this.feedback.set('Dibuja tu firma sin salir del recuadro.'); return; }
+    await this.run(() => this.stagesSvc.signCommitment(this.processId(), true, this.cartaSignature() ?? undefined), '✅ Carta de solicitud de interés firmada.');
   }
 
   // ─── 4) Preparación de la evaluación ─────────────────────────────────────
+  private loadPlanCriteria(p: Record<string, unknown> | null) {
+    const c = (p?.['criteria'] ?? {}) as Record<string, any>;
+    this.planActividades.set(c['actividades']?.length ? c['actividades'] : this.actividadesDelInstrumento());
+    this.planRequerimientos.set(c['requerimientos'] ?? []);
+    this.planResponsable.set(c['responsable_insumos'] ?? 'Candidato');
+    this.planHorario.set(c['evaluacion']?.horario ?? '');
+    this.presentLugar.set(c['presentacion']?.lugar ?? '');
+    this.presentFecha.set(c['presentacion']?.fecha ?? '');
+    this.presentHorario.set(c['presentacion']?.horario ?? '');
+    this.planEvaluatorSignature.set(c['evaluator_signature'] ?? null);
+  }
+
+  /** Lo que se evaluará, tomado del instrumento del estándar. El evaluador pone las fechas. */
+  private actividadesDelInstrumento(): PlanActividad[] {
+    const fila = (tipo: PlanActividad['tipo'], descripcion: string): PlanActividad => ({ tipo, descripcion, fecha: '' });
+    const base: PlanActividad[] = [];
+    const ahv: PlanActividad[] = [];
+    const emergentes: PlanActividad[] = [];
+    for (const g of this.guias()) {
+      const propios = (g.reactivos ?? []).filter(r => !r.es_actitud_valor && !this.esEmergente(r));
+      if (g.tipo === 'lista_cotejo') base.push(fila('producto', g.producto ?? g.titulo));
+      else if (propios.length) base.push(fila(g.tipo === 'cuestionario' ? 'conocimiento' : 'desempeno', g.titulo));
+      for (const r of g.reactivos ?? []) {
+        if (r.es_actitud_valor) ahv.push(fila('ahv', r.descripcion));
+        else if (this.esEmergente(r)) emergentes.push(fila('emergente', r.descripcion));
+      }
+    }
+    return [...base, ...ahv, ...emergentes];
+  }
+
+  /** Situación emergente: criterio R… (se deduce del código si el reactivo no trae criterio). */
+  esEmergente(r: { criterio?: string | null; codigo_reactivo?: string } | null | undefined): boolean {
+    const codigo = r?.codigo_reactivo ?? '';
+    const criterio = r?.criterio || (codigo.includes('-') ? codigo.slice(codigo.lastIndexOf('-') + 1) : codigo);
+    return /^R\d/i.test(criterio.trim());
+  }
+
+  actividadesDe(tipo: PlanActividad['tipo']): PlanActividad[] {
+    return this.planActividades().filter(a => a.tipo === tipo);
+  }
+  setActividadFecha(actividad: PlanActividad, fecha: string) {
+    this.planActividades.update(list => list.map(a => a === actividad ? { ...a, fecha } : a));
+  }
+  /** Atajo: usa la fecha de la evaluación en las actividades que aún no tienen fecha. */
+  fillActividadesFecha() {
+    const fecha = this.planStart();
+    if (!fecha) { this.feedback.set('Indica primero la fecha de evaluación.'); return; }
+    this.planActividades.update(list => list.map(a => a.fecha ? a : { ...a, fecha }));
+  }
+  addRequerimiento() {
+    this.planRequerimientos.update(list => [...list, { cantidad: '1', requerimiento: '' }]);
+  }
+  setRequerimiento(i: number, patch: Partial<PlanRequerimiento>) {
+    this.planRequerimientos.update(list => list.map((r, idx) => idx === i ? { ...r, ...patch } : r));
+  }
+  removeRequerimiento(i: number) {
+    this.planRequerimientos.update(list => list.filter((_, idx) => idx !== i));
+  }
+
   async doSavePlan(submit: boolean) {
-    if (submit && (!this.planStart() || !this.planLocation())) {
-      this.feedback.set('Indica al menos la fecha y el lugar de la evaluación.');
-      return;
+    if (submit) {
+      if (!this.planStart() || !this.planLocation()) { this.feedback.set('Indica la fecha y el lugar de la evaluación.'); return; }
+      if (this.planActividades().some(a => !a.fecha)) { this.feedback.set('Establece la fecha de cada actividad del plan.'); return; }
+      if (!this.planEvaluatorSignature()) { this.feedback.set('Firma el plan antes de enviarlo al candidato.'); return; }
     }
     await this.run(() => this.stagesSvc.savePlan(this.processId(), {
       planned_start: this.planStart() || undefined, planned_end: this.planEnd() || undefined,
       location: this.planLocation() || undefined, modality: this.planModality() || undefined,
       observations: this.planObservations() || undefined, submit,
-    }), submit ? '✅ Plan de evaluación acordado. El candidato ya puede entregar sus productos.' : '✅ Borrador guardado.');
+      criteria: {
+        actividades: this.planActividades(),
+        requerimientos: this.planRequerimientos().filter(r => r.requerimiento.trim()),
+        responsable_insumos: this.planResponsable(),
+        evaluacion: { lugar: this.planLocation(), fecha: this.planStart(), horario: this.planHorario() },
+        presentacion: { lugar: this.presentLugar(), fecha: this.presentFecha(), horario: this.presentHorario() },
+        evaluator_signature: this.planEvaluatorSignature(),
+      },
+    }), submit ? '✅ Plan enviado. Queda acordado cuando el candidato lo acepte.' : '✅ Borrador guardado.');
+  }
+
+  async doRespondPlan(accepted: boolean) {
+    if (!accepted && !this.planComentarios().trim()) { this.feedback.set('Indica qué te gustaría cambiar del plan.'); return; }
+    await this.run(() => this.stagesSvc.respondPlan(this.processId(), accepted, this.planComentarios() || undefined),
+      accepted ? '✅ Plan de evaluación acordado.' : 'Tu evaluador recibirá tus comentarios.');
   }
 
   async doEnableForCandidate() {
@@ -720,7 +961,27 @@ export class ProcessWorkspaceComponent implements OnInit {
     }
   }
 
-  /** Evidencias sueltas (sin producto asociado) — p. ej. subidas antes del nuevo flujo. */
+  onOtherEvidenceSelected(e: Event) {
+    const input = e.target as HTMLInputElement;
+    this.otherEvidenceFile = input.files?.[0] ?? null;
+  }
+
+  async doUploadOtherEvidence() {
+    if (!this.otherEvidenceFile) { this.feedback.set('Selecciona el archivo.'); return; }
+    this.busy.set(true);
+    const res = await this.evidencesSvc.upload(this.processId(), this.otherEvidenceFile, this.otherEvidenceType(), this.otherEvidenceDesc() || undefined);
+    this.busy.set(false);
+    if (res.ok) {
+      this.otherEvidenceFile = null;
+      this.otherEvidenceDesc.set('');
+      this.feedback.set('✅ Evidencia agregada al expediente.');
+      await this.loadPanel('RECOPILACION_EVIDENCIAS');
+    } else {
+      this.feedback.set(res.error ?? 'No se pudo subir la evidencia.');
+    }
+  }
+
+  /** Evidencias sueltas (sin producto asociado): históricas, fotos de la evaluación o del flujo anterior. */
   otherEvidences = computed(() => this.evidences().filter(e => !e.guia_id && e.evidence_type !== 'diagnostico'));
 
   // ─── 5) Recopilación de evidencias: instrumento ──────────────────────────
@@ -751,6 +1012,10 @@ export class ProcessWorkspaceComponent implements OnInit {
 
   setReactivoRespuesta(row: ReactivoRow, value: boolean) {
     this.instrument.update(list => list.map(r => r.id === row.id ? { ...r, respuesta: value } : r));
+    this.markDirty(row);
+  }
+  setReactivoModalidad(row: ReactivoRow, modalidad: ReactivoModalidad) {
+    this.instrument.update(list => list.map(r => r.id === row.id ? { ...r, modalidad } : r));
     this.markDirty(row);
   }
   setReactivoObs(row: ReactivoRow, value: string) {
@@ -820,7 +1085,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   async doSaveGroup(group: InstrumentGroup) {
     const ids = new Set(group.rows.map(r => r.id));
     const records = this.instrument().filter(r => ids.has(r.id))
-      .map(r => ({ reactivo_id: r.reactivo_id, respuesta: r.respuesta, observaciones: r.observaciones ?? undefined }));
+      .map(r => ({ reactivo_id: r.reactivo_id, respuesta: r.respuesta, observaciones: r.observaciones ?? undefined, modalidad: r.modalidad ?? undefined }));
     this.savingGroup.set(group.key);
     const res = await this.stagesSvc.bulkSaveReactivos(this.processId(), records);
     this.savingGroup.set(null);
@@ -834,7 +1099,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   }
 
   async doSaveReactivos() {
-    const records = this.instrument().map(r => ({ reactivo_id: r.reactivo_id, respuesta: r.respuesta, observaciones: r.observaciones ?? undefined }));
+    const records = this.instrument().map(r => ({ reactivo_id: r.reactivo_id, respuesta: r.respuesta, observaciones: r.observaciones ?? undefined, modalidad: r.modalidad ?? undefined }));
     this.busy.set(true);
     const res = await this.stagesSvc.bulkSaveReactivos(this.processId(), records);
     this.busy.set(false);
@@ -854,6 +1119,7 @@ export class ProcessWorkspaceComponent implements OnInit {
 
   // ─── 6) Emisión de juicio ────────────────────────────────────────────────
   async doEmitJudgment() {
+    if (!this.judgmentSignature()) { this.feedback.set('Firma la cédula antes de emitir el juicio.'); return; }
     await this.run(
       () => this.stagesSvc.emitJudgment(this.processId(), {
         result: this.judgmentResult(),
@@ -861,6 +1127,7 @@ export class ProcessWorkspaceComponent implements OnInit {
         mejores_practicas: this.mejoresPracticas() || undefined,
         recomendaciones: this.recomendaciones() || undefined,
         incidencias: this.incidencias() || undefined,
+        evaluator_signature: this.judgmentSignature() ?? undefined,
       }),
       '✅ Cédula generada y juicio emitido.',
     );
@@ -878,13 +1145,97 @@ export class ProcessWorkspaceComponent implements OnInit {
 
   async doRespondResults() {
     if (this.candidateAgrees() === null) { this.feedback.set('Indica si estás de acuerdo con el juicio de evaluación.'); return; }
+    if (!this.surveyReady()) return;
     await this.run(
-      () => this.stagesSvc.respondResults(this.processId(), this.candidateAgrees()!, this.candidateComments() || undefined, this.surveyAnswers()),
+      () => this.stagesSvc.respondResults(this.processId(), this.candidateAgrees()!, this.candidateComments() || undefined, this.surveyAnswers(), this.surveyFecha(), this.surveyFirma()!),
       '✅ ¡Gracias! Tu respuesta quedó registrada.',
     );
   }
 
+  // ─── Encuesta del proceso de certificación ───────────────────────────────
+  async doSubmitProcessSurvey() {
+    if (!this.surveyReady()) return;
+    await this.run(() => this.stagesSvc.submitSurvey(this.processId(), 'ENCUESTA_PROCESO_CERTIFICACION', this.surveyAnswers(), this.surveyFecha(), this.surveyFirma()!),
+      '✅ ¡Gracias! Tu proceso de certificación quedó concluido.');
+  }
+
+  private surveyReady(): boolean {
+    if (!this.surveyComplete()) { this.feedback.set('Responde todas las preguntas de la encuesta.'); return false; }
+    if (!this.surveyFecha()) { this.feedback.set('Indica la fecha de la encuesta.'); return false; }
+    if (!this.surveyFirma()) { this.feedback.set('Firma la encuesta antes de enviarla.'); return false; }
+    return true;
+  }
+
+  async doAllowSurveyCorrection() {
+    const ok = await this.confirmSvc.ask({
+      title: 'Permitir corrección',
+      message: '¿Permitir que el candidato corrija esta encuesta?',
+      detail: 'El candidato podrá cambiar la fecha y sus respuestas una vez, y deberá volver a firmar. La versión anterior queda guardada.',
+    });
+    if (!ok) return;
+    await this.run(() => this.stagesSvc.allowSurveyCorrection(this.processId()), '✅ El candidato ya puede corregir su encuesta.');
+  }
+
+  async doCorrectSurvey() {
+    if (!this.surveyReady()) return;
+    await this.run(() => this.stagesSvc.correctSurvey(this.processId(), this.surveyAnswers(), this.surveyFecha(), this.surveyFirma()!),
+      '✅ Tu corrección quedó guardada.');
+  }
+
+  async doCloseProcess() {
+    const ok = await this.confirmSvc.ask({
+      title: 'Cerrar expediente',
+      message: '¿Cerrar el expediente sin la encuesta del candidato?',
+      detail: 'El candidato ya no podrá responderla.',
+    });
+    if (!ok) return;
+    await this.run(() => this.stagesSvc.closeProcess(this.processId()), '✅ Expediente cerrado.');
+  }
+
+  // ─── Grupo de Dictamen ───────────────────────────────────────────────────
+  async doDecideDictamen(decision: 'ratificado' | 'no_ratificado') {
+    if (decision === 'no_ratificado' && !this.dictamenNotas().trim()) {
+      this.feedback.set('Indica por qué no se ratifica el juicio.');
+      return;
+    }
+    const ok = await this.confirmSvc.ask({
+      title: decision === 'ratificado' ? 'Ratificar juicio' : 'No ratificar juicio',
+      message: decision === 'ratificado' ? '¿Ratificar el juicio del evaluador?' : '¿Confirmas que el evaluador no se apegó a la normatividad?',
+      detail: decision === 'ratificado'
+        ? 'Si el juicio es Competente, podrá iniciarse el trámite del certificado.'
+        : 'El proceso se repondrá al candidato, sin costo y con un evaluador distinto.',
+    });
+    if (!ok) return;
+    await this.run(() => this.stagesSvc.decideDictamen(this.processId(), decision, this.dictamenNotas() || undefined), '✅ Dictamen registrado.');
+  }
+
+  async doReponerProceso() {
+    if (!this.reposicionEvaluatorId()) { this.feedback.set('Elige al nuevo evaluador.'); return; }
+    const ok = await this.confirmSvc.ask({
+      title: 'Reponer proceso',
+      message: '¿Reponer la evaluación con el evaluador elegido?',
+      detail: 'Se reinician plan, instrumento, cédula, juicio y resultados. La evaluación anterior queda guardada en el dictamen; el diagnóstico y la carta se conservan.',
+    });
+    if (!ok) return;
+    await this.run(() => this.stagesSvc.reponerProceso(this.processId(), this.reposicionEvaluatorId()), '✅ Proceso repuesto con el nuevo evaluador.');
+  }
+
   // ─── 8) Trámite de certificado ───────────────────────────────────────────
+  async doSavePreferencias(req: CertificateRequest) {
+    if (!this.entregaModalidad()) { this.feedback.set('Elige la modalidad de entrega.'); return; }
+    await this.run(() => this.certificatesSvc.setPreferences(req.id, this.entregaModalidad(), this.entregaConFoto()), '✅ Preferencias de entrega guardadas.');
+  }
+
+  async doAdvanceTramite(req: CertificateRequest, estado: TramiteEstado) {
+    await this.run(() => this.certificatesSvc.updateTramite(req.id, {
+      estado,
+      folio_oficial: estado === 'expedido' ? this.tramiteFolio() || undefined : undefined,
+      fecha_expedicion: estado === 'expedido' ? this.tramiteFecha() || undefined : undefined,
+      fecha_entrega: estado === 'entregado' ? this.tramiteFecha() || undefined : undefined,
+    }), '✅ Trámite actualizado.');
+    this.tramiteFecha.set('');
+  }
+
   async doCreateCertRequest() {
     this.busy.set(true);
     const res = await this.certificatesSvc.createRequest(this.processId());
@@ -903,7 +1254,7 @@ export class ProcessWorkspaceComponent implements OnInit {
     const res = await this.certificatesSvc.reviewRequest(req.id, approve);
     this.busy.set(false);
     if (res.ok) {
-      this.feedback.set(approve ? '✅ Certificado emitido.' : 'Trámite rechazado.');
+      this.feedback.set(approve ? '✅ Trámite enviado a la ECE/OC.' : 'Trámite rechazado.');
       this.certRequests.set(await this.certificatesSvc.listRequests(this.processId()));
       await this.load();
     } else {

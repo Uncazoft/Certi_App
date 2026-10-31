@@ -13,6 +13,7 @@ export interface FichaRegistro {
   estandar_nombre: string;
   form_data: Record<string, any>;
   status: FichaRegistroStatus;
+  motivo_rechazo?: string | null;
   submitted_at: string;
   created_at: string;
 }
@@ -25,6 +26,7 @@ export interface FichaRegistroWithUser {
   estandar_codigo: string;
   estandar_nombre: string;
   status: FichaRegistroStatus;
+  motivo_rechazo?: string | null;
   submitted_at: string;
   created_at: string;
   users: { full_name: string; email: string } | null;
@@ -52,8 +54,8 @@ export class FichaRegistroService {
     catch { return []; }
   }
 
-  async updateStatus(id: string, status: 'validada' | 'rechazada'): Promise<boolean> {
-    try { await firstValueFrom(this.api.patch(`/ficha-registro/${id}/status`, { status }, this.token())); return true; }
+  async updateStatus(id: string, status: 'validada' | 'rechazada', motivo?: string): Promise<boolean> {
+    try { await firstValueFrom(this.api.patch(`/ficha-registro/${id}/status`, { status, motivo }, this.token())); return true; }
     catch { return false; }
   }
 
