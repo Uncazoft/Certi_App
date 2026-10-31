@@ -34,15 +34,15 @@ export class EvidencesService {
     catch { return []; }
   }
 
-  async upload(processId: string, file: File, evidenceType: string, description?: string, guiaId?: string): Promise<{ ok: boolean; error?: string }> {
+  async upload(processId: string, file: File, evidenceType: string, description?: string, guiaId?: string): Promise<{ ok: boolean; id?: string; error?: string }> {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('evidence_type', evidenceType);
     if (description) fd.append('description', description);
     if (guiaId) fd.append('guia_id', guiaId);
     try {
-      await firstValueFrom(this.api.postFormData(`/certification-process/${processId}/evidences`, fd, this.token()));
-      return { ok: true };
+      const created = await firstValueFrom(this.api.postFormData<{ id: string }>(`/certification-process/${processId}/evidences`, fd, this.token()));
+      return { ok: true, id: created.id };
     } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
   }
 

@@ -49,6 +49,7 @@
                 <div class="fa-candidato">
                   <span class="fa-candidato-nombre">{{ f.users?.full_name ?? '—' }}</span>
                   <span class="fa-candidato-email">{{ f.users?.email ?? '' }}</span>
+                  @if (f.users?.folio_interno) { <span class="fa-candidato-email">Folio {{ f.users?.folio_interno }}</span> }
                 </div>
               </td>
               <td>

@@ -208,6 +208,7 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
       idiomas: ['Español'],
       trabajaActualmente: ['', Validators.required],
       puestoTrabajo: [''],
+      sectorProductivo: [''],
       experienciaLaboral: [''],
       observaciones: [''],
       cuentaCertificacion: ['', Validators.required],

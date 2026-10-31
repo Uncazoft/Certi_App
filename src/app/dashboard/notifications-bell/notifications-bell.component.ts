@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { NotificationsService, AppNotification } from '../../core/services/notifications.service';
 
 const POLL_INTERVAL_MS = 30_000;
+/** Solo informan: no llevan a una pantalla de administración. */
+const INFO_ONLY_TYPES = ['PROCESO', 'DOCUMENTO', 'COTIZACION'];
 
 /** Campanita de notificaciones in-app, visible solo para ADMIN/SUPER_ADMIN. */
 @Component({
@@ -78,6 +80,7 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
   actionLabel(n: AppNotification): string {
     if (n.type === 'AVATAR_UPLOADED') return 'Ver usuario';
     if (n.type === 'DOCUMENT_UPLOADED') return 'Ver documentos';
+    if (INFO_ONLY_TYPES.includes(n.type)) return 'Marcar como leída';
     return 'Ver solicitud';
   }
 
@@ -91,6 +94,7 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
   async handleAction(n: AppNotification, ev: Event) {
     ev.stopPropagation();
     if (!n.read) await this.markRead(n, ev);
+    if (INFO_ONLY_TYPES.includes(n.type)) return;
     this.close();
     if (n.type === 'AVATAR_UPLOADED') {
       this.openUsuario.emit({

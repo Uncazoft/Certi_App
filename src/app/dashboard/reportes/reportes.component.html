@@ -1,0 +1,116 @@
+@if (selectedId()) {
+<app-process-workspace [processId]="selectedId()!" (closed)="onClosed()"></app-process-workspace>
+} @else {
+<div class="rp-head">
+  <h2 class="rp-title">Reportes</h2>
+  <button type="button" class="rp-btn" [disabled]="downloading()" (click)="downloadCsv()">
+    {{ downloading() ? 'Descargando…' : 'Descargar informe general (CSV)' }}
+  </button>
+</div>
+
+<div class="rp-tabs" role="tablist">
+  <button type="button" role="tab" [class.on]="seccion() === 'indicadores'" (click)="open('indicadores')">Indicadores</button>
+  <button type="button" role="tab" [class.on]="seccion() === 'evaluadores'" (click)="open('evaluadores')">Evaluadores</button>
+  <button type="button" role="tab" [class.on]="seccion() === 'fotos'" (click)="open('fotos')">Informe gráfico</button>
+  <button type="button" role="tab" [class.on]="seccion() === 'cotizaciones'" (click)="open('cotizaciones')">
+    Cotizaciones @if (quotesNuevas()) { <span class="rp-count">{{ quotesNuevas() }}</span> }
+  </button>
+</div>
+
+@if (feedback()) { <p class="rp-error" role="alert">{{ feedback() }}</p> }
+
+@if (loading()) {
+<p class="rp-muted">Cargando…</p>
+} @else if (error()) {
+<p class="rp-error" role="alert">{{ error() }} <button type="button" class="rp-btn" (click)="load()">Reintentar</button></p>
+} @else if (summary(); as s) {
+
+  @if (seccion() === 'indicadores') {
+  <div class="rp-tiles">
+    <div class="rp-tile"><strong>{{ s.candidatos_registrados }}</strong><span>Candidatos registrados</span></div>
+    <div class="rp-tile"><strong>{{ s.procesos.pendientes }}</strong><span>Procesos pendientes</span></div>
+    <div class="rp-tile"><strong>{{ s.procesos.concluidos }}</strong><span>Procesos concluidos</span></div>
+    <div class="rp-tile"><strong>{{ s.competentes }}</strong><span>Competentes</span></div>
+    <div class="rp-tile"><strong>{{ s.todavia_no_competentes }}</strong><span>Todavía no competentes</span></div>
+    <div class="rp-tile"><strong>{{ s.expedientes_incompletos.length }}</strong><span>Expedientes incompletos</span></div>
+    <div class="rp-tile"><strong>{{ s.encuestas.recibidas }}</strong><span>Encuestas recibidas</span></div>
+    <div class="rp-tile"><strong>{{ s.encuestas.promedio_general ?? '—' }}</strong><span>Satisfacción promedio (1 a 4)</span></div>
+  </div>
+  <p class="rp-muted">
+    Evaluación: {{ s.encuestas.evaluacion.promedio ?? '—' }} ({{ s.encuestas.evaluacion.respuestas }} respuestas) ·
+    Certificación: {{ s.encuestas.certificacion.promedio ?? '—' }} ({{ s.encuestas.certificacion.respuestas }} respuestas) ·
+    Fichas por revisar: {{ s.fichas.enviadas }} · Procesos cancelados: {{ s.procesos.cancelados }}
+  </p>
+
+  <h3 class="rp-subtitle">Expedientes incompletos</h3>
+  @if (!s.expedientes_incompletos.length) {
+  <p class="rp-muted">Todos los expedientes en curso tienen lo que corresponde a su etapa.</p>
+  } @else {
+  <div class="rp-table-wrap">
+    <table class="rp-table">
+      <thead><tr><th>Folio</th><th>Candidato</th><th>Estándar</th><th>Evaluador</th><th>Falta</th></tr></thead>
+      <tbody>
+        @for (e of s.expedientes_incompletos; track e.id) {
+        <tr>
+          <td><button type="button" class="rp-link" (click)="selectedId.set(e.id)">{{ e.folio }}</button></td>
+          <td>{{ e.candidato }}</td><td>{{ e.estandar }}</td><td>{{ e.evaluador }}</td>
+          <td>{{ e.faltantes.join(' · ') }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+  }
+
+  @if (seccion() === 'evaluadores') {
+  <div class="rp-table-wrap">
+    <table class="rp-table">
+      <thead><tr><th>Nombre</th><th>Estándares vigentes</th><th>Teléfono</th><th>Correo</th><th>Estatus</th><th>Candidatos</th><th>Activos</th><th>Concluidos</th><th>Documentos sin validar</th></tr></thead>
+      <tbody>
+        @for (e of s.evaluadores; track e.id) {
+        <tr>
+          <td>{{ e.nombre }}</td><td>{{ e.estandares.join(', ') || '—' }}</td><td>{{ e.telefono ?? '—' }}</td><td>{{ e.correo }}</td>
+          <td>{{ e.activo ? 'Activo' : 'Inactivo' }}</td><td>{{ e.candidatos }}</td><td>{{ e.procesos_activos }}</td><td>{{ e.procesos_concluidos }}</td>
+          <td>{{ e.documentos_pendientes }}</td>
+        </tr>
+        } @empty { <tr><td colspan="9" class="rp-muted">Aún no hay evaluadores.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  }
+
+  @if (seccion() === 'fotos') {
+    @if (photos() === null) {
+    <p class="rp-muted">Cargando fotos…</p>
+    } @else {
+    <div class="rp-photos">
+      @for (f of photos(); track f.id) {
+      <figure class="rp-photo">
+        @if (f.url) { <img [src]="f.url" [alt]="f.descripcion || 'Foto de la evaluación de ' + f.candidato" loading="lazy"> }
+        <figcaption><strong>{{ f.candidato }}</strong> · {{ f.estandar }}<br>{{ f.descripcion }} {{ f.fecha | date:'dd/MM/yyyy' }}</figcaption>
+      </figure>
+      } @empty { <p class="rp-muted">Aún no hay fotos del proceso. El evaluador las sube en Recopilación de evidencias.</p> }
+    </div>
+    }
+  }
+
+  @if (seccion() === 'cotizaciones') {
+  <div class="rp-table-wrap">
+    <table class="rp-table">
+      <thead><tr><th>Fecha</th><th>Nombre</th><th>Contacto</th><th>Organización</th><th>Estándar</th><th>Personas</th><th>Mensaje</th><th>Estado</th></tr></thead>
+      <tbody>
+        @for (q of quotes(); track q.id) {
+        <tr>
+          <td>{{ q.created_at | date:'dd/MM/yyyy' }}</td><td>{{ q.nombre }}</td>
+          <td><a [href]="'mailto:' + q.correo">{{ q.correo }}</a>@if (q.telefono) { <br>{{ q.telefono }} }</td>
+          <td>{{ q.organizacion ?? '—' }}</td><td>{{ q.estandar ?? '—' }}</td><td>{{ q.participantes ?? '—' }}</td><td>{{ q.mensaje ?? '—' }}</td>
+          <td><button type="button" class="rp-btn" (click)="toggleQuote(q)">{{ q.status === 'nueva' ? 'Marcar atendida' : 'Atendida · reabrir' }}</button></td>
+        </tr>
+        } @empty { <tr><td colspan="8" class="rp-muted">Aún no hay solicitudes.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  }
+}
+}

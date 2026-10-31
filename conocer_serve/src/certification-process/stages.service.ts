@@ -24,6 +24,7 @@ import { RespondResultsDto } from './dto/respond-results.dto';
 import { RespondPlanDto } from './dto/respond-plan.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CorrectSurveyDto } from './dto/correct-survey.dto';
+import { PaperSignatureDto } from './dto/paper-signature.dto';
 import { aplicarCorreccion, calcularJuicio, errorFirmaEncuesta } from './process-rules';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
@@ -180,7 +181,7 @@ export class StagesService {
    * El candidato nunca puede tocar esto (getOne ya filtra por este flag).
    */
   async setStageCandidateAccess(processId: string, stageCode: string, enabled: boolean, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
     if (ALWAYS_VISIBLE_STAGES.includes(stageCode) && !enabled) {
       throw new ConflictException('"Derechos y obligaciones" siempre está visible para el candidato.');
@@ -194,6 +195,7 @@ export class StagesService {
       .select('*')
       .single();
     if (error || !data) throw new ConflictException('No se pudo actualizar la etapa.');
+    if (enabled) await this.notifyCandidate(process, 'Nueva etapa disponible', 'Tu evaluador liberó una nueva etapa de tu proceso de certificación.');
     return data;
   }
 
@@ -206,6 +208,39 @@ export class StagesService {
     await this.supabase.admin.from('certification_process_stages')
       .update({ metadata: { ...(stage.metadata ?? {}), candidate_enabled: true } })
       .eq('id', stage.id);
+  }
+
+  /** IEC, instrucción 2: el instrumento se aplica con base en el plan acordado. */
+  private async assertPlanAcordado(processId: string) {
+    const { data: plan } = await this.supabase.admin
+      .from('evaluation_plans').select('status').eq('process_id', processId).maybeSingle();
+    if (plan?.status !== 'aprobado') {
+      throw new ConflictException('El instrumento se aplica cuando el candidato acepta el plan de evaluación.');
+    }
+  }
+
+  /** Cerrada la recopilación o emitido el juicio, lo evaluado ya no cambia. */
+  private async assertEvaluacionAbierta(processId: string) {
+    const [{ data: juicio }, { data: etapa }] = await Promise.all([
+      this.supabase.admin.from('process_judgments').select('id').eq('process_id', processId).maybeSingle(),
+      this.supabase.admin.from('certification_process_stages').select('status')
+        .eq('process_id', processId).eq('stage_code', 'RECOPILACION_EVIDENCIAS').maybeSingle(),
+    ]);
+    if (juicio || etapa?.status === 'completed') {
+      throw new ConflictException('La recopilación de evidencias ya se cerró; la evaluación ya no se puede modificar.');
+    }
+  }
+
+  private async notifyEvaluator(process: { id: string; evaluator_id: string }, title: string, message: string) {
+    await this.notifications.notifyUser(process.evaluator_id, { type: 'PROCESO', title, message, payload: { process_id: process.id } });
+  }
+
+  private async notifyCandidate(process: { id: string; participant_id: string }, title: string, message: string) {
+    const { data: participant } = await this.supabase.admin
+      .from('participants').select('user_id').eq('id', process.participant_id).maybeSingle();
+    if (participant?.user_id) {
+      await this.notifications.notifyUser(participant.user_id, { type: 'PROCESO', title, message, payload: { process_id: process.id } });
+    }
   }
 
   private requireEvaluatorOrAdmin(process: { evaluator_id: string }, user: JwtUser) {
@@ -226,6 +261,68 @@ export class StagesService {
     }
   }
 
+  /**
+   * "Registro de firma en la app o escaneo de documento firmado": cuando el
+   * formato se firma en papel, el evaluador sube el escaneo y deja constancia.
+   * Las mismas reglas de orden aplican que para la firma en la app.
+   */
+  async registerPaperSignature(processId: string, dto: PaperSignatureDto, user: JwtUser) {
+    const process = await this.processes.getOpenProcessForActor(processId, user);
+    this.requireEvaluatorOrAdmin(process, user);
+
+    const { data: evidencia } = await this.supabase.admin
+      .from('evidences').select('id, evidence_type, process_id').eq('id', dto.evidence_id).maybeSingle();
+    if (evidencia?.process_id !== processId || evidencia.evidence_type !== 'documento_firmado') {
+      throw new ConflictException('Sube primero el escaneo del documento firmado.');
+    }
+    // Lo subió el propio evaluador: no queda pendiente de revisión.
+    await this.supabase.admin.from('evidences').update({ status: 'validada' }).eq('id', dto.evidence_id);
+    const now = new Date().toISOString();
+    const leer = (tabla: string, columnas: string) =>
+      this.supabase.admin.from(tabla).select(columnas).eq('process_id', processId).maybeSingle();
+    const respaldo = `Firmado en papel. Escaneo: evidencia ${dto.evidence_id}.`;
+    const { data: derechos } = await leer('process_rights_obligations', 'accepted') as { data: { accepted: boolean } | null };
+
+    if (dto.documento === 'derechos') {
+      if (derechos?.accepted) throw new ConflictException('Los derechos y obligaciones ya están aceptados.');
+      const { error } = await this.supabase.admin.from('process_rights_obligations').upsert({
+        process_id: processId, accepted: true, content: { firma_papel: dto.evidence_id }, accepted_at: now, accepted_by: user.id,
+      }, { onConflict: 'process_id' });
+      if (error) throw new ConflictException(error.message);
+      await this.markStage(processId, 'DERECHOS_OBLIGACIONES', 'completed', user, respaldo);
+    } else if (dto.documento === 'carta') {
+      const { data: carta } = await leer('commitment_letters', 'signed') as { data: { signed: boolean } | null };
+      if (carta?.signed) throw new ConflictException('La carta ya está firmada.');
+      if (!derechos?.accepted) throw new ConflictException('Registra primero los derechos y obligaciones.');
+      const { data: diagnostico } = await leer('diagnostics', 'result, data') as { data: { result: string | null; data: Record<string, unknown> } | null };
+      if (!diagnostico?.result) throw new ConflictException('La carta se firma después de concluir el diagnóstico.');
+      if (diagnostico.data?.['decision'] === 'curso_taller') throw new ConflictException('El candidato decidió tomar un curso-taller; actualiza esa decisión primero.');
+      const { error } = await this.supabase.admin.from('commitment_letters').upsert({
+        process_id: processId, content: respaldo, signed: true, signed_at: now, signature_path: null, signed_by: user.id,
+      }, { onConflict: 'process_id' });
+      if (error) throw new ConflictException(error.message);
+      await this.markStage(processId, 'CARTA_COMPROMISO', 'completed', user, respaldo);
+    } else {
+      const { data: plan } = await leer('evaluation_plans', 'status, criteria') as { data: { status: string; criteria: Record<string, unknown> } | null };
+      if (plan?.status !== 'propuesto') throw new ConflictException('Primero envía el plan de evaluación.');
+      const { error } = await this.supabase.admin.from('evaluation_plans')
+        .update({ status: 'aprobado', approved_at: now, approved_by: user.id, criteria: { ...plan.criteria, firma_papel: dto.evidence_id } })
+        .eq('process_id', processId);
+      if (error) throw new ConflictException(error.message);
+      await this.markStageIfPresent(processId, 'PLAN_EVALUACION', 'completed', user);
+      await this.markStage(processId, 'PREPARACION_EVALUACION', 'completed', user, respaldo);
+      if (['PREPARACION', 'DIAGNOSTICO'].includes(process.status)) {
+        await this.processes.advanceStatus(processId, 'EVALUACION', user);
+      }
+      await this.enableStageForCandidate(processId, 'RECOPILACION_EVIDENCIAS');
+    }
+    await this.auditLogs.log({
+      user_id: user.id, action: 'PAPER_SIGNATURE_REGISTERED', entity: 'certification_processes', entityid: processId,
+      metadata: { documento: dto.documento, evidence_id: dto.evidence_id },
+    });
+    return { ok: true };
+  }
+
   // ════════════════════════════════════════════════════════════════════════
   //  1) RECIBO DE DERECHOS Y OBLIGACIONES — CANDIDATO
   // ════════════════════════════════════════════════════════════════════════
@@ -238,9 +335,13 @@ export class StagesService {
   }
 
   async acceptRights(processId: string, dto: AcceptRightsDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
     await this.processes.assertStageUnlockedForCandidate(processId, 'DERECHOS_OBLIGACIONES', user);
+
+    const { data: previos } = await this.supabase.admin
+      .from('process_rights_obligations').select('accepted').eq('process_id', processId).maybeSingle();
+    if (previos?.accepted) throw new ConflictException('Ya aceptaste tus derechos y obligaciones.');
 
     const now = new Date().toISOString();
     const { data, error } = await this.supabase.admin
@@ -274,7 +375,7 @@ export class StagesService {
   private async getDiagnosticRaw(processId: string) {
     const { data } = await this.supabase.admin
       .from('diagnostics').select('*').eq('process_id', processId).maybeSingle();
-    return data as { data: Record<string, unknown> } | null;
+    return data as { result?: string | null; applied_at?: string | null; data: Record<string, unknown> } | null;
   }
 
   /**
@@ -283,8 +384,18 @@ export class StagesService {
    * físico) o en línea (el candidato lo contesta dentro de la app).
    */
   async startDiagnostic(processId: string, dto: StartDiagnosticDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
+
+    // El tríptico de derechos es información previa a la decisión del candidato.
+    const { data: derechos } = await this.supabase.admin
+      .from('process_rights_obligations').select('accepted').eq('process_id', processId).maybeSingle();
+    if (!derechos?.accepted) {
+      throw new ConflictException('El candidato debe aceptar primero sus derechos y obligaciones.');
+    }
+    if ((await this.getDiagnosticRaw(processId))?.result) {
+      throw new ConflictException('El diagnóstico ya concluyó.');
+    }
 
     // El examen en línea es el oficial del estándar y lo crea el ADMIN; el
     // evaluador no puede aplicarlo si todavía no existe.
@@ -342,7 +453,7 @@ export class StagesService {
    * preguntas abiertas las revisa el evaluador al finalizar.
    */
   async submitDiagnosticAnswers(processId: string, dto: SubmitDiagnosticAnswersDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
     await this.processes.assertStageUnlockedForCandidate(processId, 'DIAGNOSTICO', user);
 
@@ -350,6 +461,9 @@ export class StagesService {
     const modality = existing?.data?.['modality'];
     if (modality !== 'en_linea') {
       throw new ConflictException('Este diagnóstico no está configurado en modalidad "en línea".');
+    }
+    if (existing?.data?.['submitted_at'] || existing?.result) {
+      throw new ConflictException('Ya enviaste tus respuestas del diagnóstico.');
     }
 
     const { data: questions } = await this.supabase.admin
@@ -410,7 +524,7 @@ export class StagesService {
    * de reemplazarlo, para no perder el intento del candidato.
    */
   async saveDiagnostic(processId: string, dto: SaveDiagnosticDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
 
     // El evaluador solo califica: no puede reescribir el intento del
@@ -422,21 +536,33 @@ export class StagesService {
     }
 
     const existing = await this.getDiagnosticRaw(processId);
+    if (!dto.result) throw new ConflictException('Registra el resultado del diagnóstico.');
+    if (!existing?.data?.['modality']) throw new ConflictException('Elige primero la modalidad del diagnóstico.');
+    if (existing.data['modality'] === 'en_linea' && !existing.data['submitted_at']) {
+      throw new ConflictException('El candidato aún no envía sus respuestas.');
+    }
+    // Ya concluido solo cambia quien había optado por curso-taller y ahora decide participar.
+    const concluido = !!existing.result;
+    if (concluido && existing.data['decision'] !== 'curso_taller') {
+      throw new ConflictException('El diagnóstico ya concluyó y no se puede modificar.');
+    }
+
     const { data, error } = await this.supabase.admin
       .from('diagnostics')
       .upsert({
         process_id: processId,
-        result: dto.result ?? null,
+        result: dto.result,
         observations: dto.observations ?? null,
-        data: { ...(existing?.data ?? {}), ...evaluatorData },
-        applied_at: new Date().toISOString(),
+        data: { ...existing.data, ...evaluatorData },
+        // La carta de interés lleva la fecha en que se aplicó el diagnóstico.
+        applied_at: concluido ? existing.applied_at : new Date().toISOString(),
         applied_by: user.id,
       }, { onConflict: 'process_id' })
       .select('*')
       .single();
     if (error) throw new ConflictException(error.message);
 
-    await this.markStage(processId, 'DIAGNOSTICO', 'completed', user, dto.observations);
+    if (!concluido) await this.markStage(processId, 'DIAGNOSTICO', 'completed', user, dto.observations);
     if (process.status === 'PREPARACION') {
       await this.processes.advanceStatus(processId, 'DIAGNOSTICO', user);
     }
@@ -455,11 +581,18 @@ export class StagesService {
   }
 
   async signCommitment(processId: string, dto: SignCommitmentDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
     await this.processes.assertStageUnlockedForCandidate(processId, 'CARTA_COMPROMISO', user);
 
+    const { data: cartaPrevia } = await this.supabase.admin
+      .from('commitment_letters').select('signed').eq('process_id', processId).maybeSingle();
+    if (cartaPrevia?.signed) throw new ConflictException('La carta ya está firmada.');
+
     if (dto.signed) {
+      const { data: derechos } = await this.supabase.admin
+        .from('process_rights_obligations').select('accepted').eq('process_id', processId).maybeSingle();
+      if (!derechos?.accepted) throw new ConflictException('Acepta primero tus derechos y obligaciones.');
       const { data: diagnostic } = await this.supabase.admin
         .from('diagnostics').select('result, data').eq('process_id', processId).maybeSingle();
       if (!diagnostic?.result) {
@@ -489,6 +622,7 @@ export class StagesService {
     if (error) throw new ConflictException(error.message);
 
     await this.markStage(processId, 'CARTA_COMPROMISO', dto.signed ? 'completed' : 'in_progress', user);
+    if (dto.signed) await this.notifyEvaluator(process, 'Carta firmada', `El candidato del expediente ${process.folio} firmó su carta de interés. Ya puedes preparar el plan.`);
     return data;
   }
 
@@ -504,10 +638,27 @@ export class StagesService {
   }
 
   async savePlan(processId: string, dto: SavePlanDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
 
+    const { data: planActual } = await this.supabase.admin
+      .from('evaluation_plans').select('*').eq('process_id', processId).maybeSingle();
+    const isAdmin = ADMIN_ROLES.includes(user.role);
+    if (planActual?.status === 'aprobado' && !isAdmin) {
+      throw new ConflictException('El plan ya está acordado con el candidato. Para reprogramarlo, pídelo a un administrador.');
+    }
+    await this.assertEvaluacionAbierta(processId);
+
     if (dto.submit) {
+      const [{ data: diagnostico }, { data: carta }] = await Promise.all([
+        this.supabase.admin.from('diagnostics').select('result, data').eq('process_id', processId).maybeSingle(),
+        this.supabase.admin.from('commitment_letters').select('signed').eq('process_id', processId).maybeSingle(),
+      ]);
+      if (!diagnostico?.result || diagnostico.data?.decision === 'curso_taller') {
+        throw new ConflictException('El plan se envía cuando el candidato concluye su diagnóstico y decide participar.');
+      }
+      if (!carta?.signed) throw new ConflictException('El candidato debe firmar primero su carta de interés.');
+
       const actividades = (dto.criteria?.['actividades'] ?? []) as { fecha?: string }[];
       if (!dto.planned_start || !dto.location) {
         throw new ConflictException('Indica la fecha y el lugar de la evaluación.');
@@ -517,6 +668,16 @@ export class StagesService {
       }
     }
 
+    // Reprogramar un plan ya acordado deja rastro de las fechas anteriores.
+    const previas = (planActual?.criteria?.reprogramaciones ?? []) as unknown[];
+    const reprogramaciones = planActual?.status === 'aprobado'
+      ? [...previas, {
+          planned_start: planActual.planned_start, planned_end: planActual.planned_end, location: planActual.location,
+          evaluacion: planActual.criteria?.evaluacion ?? null, presentacion: planActual.criteria?.presentacion ?? null,
+          approved_at: planActual.approved_at, replaced_at: new Date().toISOString(), replaced_by: user.id,
+        }]
+      : previas;
+
     const { data, error } = await this.supabase.admin
       .from('evaluation_plans')
       .upsert({
@@ -525,7 +686,7 @@ export class StagesService {
         planned_end: dto.planned_end ?? null,
         location: dto.location ?? null,
         modality: dto.modality ?? null,
-        criteria: dto.criteria ?? {},
+        criteria: { ...(dto.criteria ?? {}), ...(reprogramaciones.length ? { reprogramaciones } : {}) },
         evaluator_id: process.evaluator_id,
         // El evaluador propone; queda acordado cuando el candidato lo acepta.
         status: dto.submit ? 'propuesto' : 'borrador',
@@ -539,13 +700,16 @@ export class StagesService {
 
     await this.markStageIfPresent(processId, 'PLAN_EVALUACION', 'in_progress', user);
     await this.markStage(processId, 'PREPARACION_EVALUACION', 'in_progress', user);
-    if (dto.submit) await this.enableStageForCandidate(processId, 'PREPARACION_EVALUACION');
+    if (dto.submit) {
+      await this.enableStageForCandidate(processId, 'PREPARACION_EVALUACION');
+      await this.notifyCandidate(process, 'Plan de evaluación listo', 'Tu evaluador te envió el plan de evaluación. Revísalo y confirma si estás de acuerdo.');
+    }
     return data;
   }
 
   /** "Estoy de acuerdo": la firma de la carta de interés respalda este plan. */
   async respondPlan(processId: string, dto: RespondPlanDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
     await this.processes.assertStageUnlockedForCandidate(processId, 'PREPARACION_EVALUACION', user);
 
@@ -577,7 +741,14 @@ export class StagesService {
       if (['PREPARACION', 'DIAGNOSTICO'].includes(process.status)) {
         await this.processes.advanceStatus(processId, 'EVALUACION', user);
       }
+      // Con el plan acordado, al candidato le toca entregar sus productos.
+      await this.enableStageForCandidate(processId, 'RECOPILACION_EVIDENCIAS');
     }
+    await this.notifyEvaluator(process,
+      dto.accepted ? 'Plan aceptado' : 'El candidato pide cambios al plan',
+      dto.accepted
+        ? `El candidato del expediente ${process.folio} aceptó el plan. Ya puedes aplicar el instrumento.`
+        : `El candidato del expediente ${process.folio} pidió cambios: ${dto.comentarios ?? 'sin comentarios'}.`);
     return data;
   }
 
@@ -589,6 +760,7 @@ export class StagesService {
     const { data: current } = await this.supabase.admin
       .from('evaluation_plans').select('*').eq('process_id', processId).maybeSingle();
     if (!current) throw new NotFoundException('El evaluador aún no ha propuesto un plan de evaluación.');
+    if (dto.approve) throw new ConflictException('El plan queda acordado cuando el candidato lo acepta.');
 
     const now = new Date().toISOString();
     const { data, error } = await this.supabase.admin
@@ -620,8 +792,9 @@ export class StagesService {
   // ════════════════════════════════════════════════════════════════════════
 
   async completePreparacion(processId: string, dto: CompleteGenericStageDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
+    await this.assertPlanAcordado(processId);
     return this.markStage(processId, 'PREPARACION_EVALUACION', 'completed', user, dto.notes, dto.metadata);
   }
 
@@ -663,7 +836,8 @@ export class StagesService {
         producto: g.producto || g.titulo,
         elemento: g.elemento ?? null,
         instrucciones: g.instrucciones ?? null,
-        entregado: mine.length > 0,
+        // Una entrega rechazada no cuenta: el candidato debe volver a subirlo.
+        entregado: mine.some((e) => e.status !== 'rechazada'),
         validado: mine.some((e) => e.status === 'validada'),
         pendiente: mine.some((e) => e.status === 'pendiente'),
         evidencias: mine,
@@ -676,7 +850,7 @@ export class StagesService {
    * (todos los reactivos con SÍ/NO) y no quedan productos por revisar.
    */
   async completeEvidenceStage(processId: string, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
 
     const { data: evidences } = await this.supabase.admin
@@ -742,8 +916,10 @@ export class StagesService {
   }
 
   async initInstrument(processId: string, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
+    await this.assertPlanAcordado(processId);
+    await this.assertEvaluacionAbierta(processId);
 
     const reactivoIds = await this.vigentReactivoIds(process.estandar_id);
     if (!reactivoIds.length) {
@@ -769,8 +945,10 @@ export class StagesService {
   }
 
   async bulkSaveReactivos(processId: string, dto: BulkReactivosDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
+    await this.assertPlanAcordado(processId);
+    await this.assertEvaluacionAbierta(processId);
 
     const reactivoIds = dto.records.map((r) => r.reactivo_id);
     const { data: existing } = await this.supabase.admin
@@ -919,8 +1097,11 @@ export class StagesService {
     dto: CloseCedulaDto & { mejores_practicas?: string; recomendaciones?: string; incidencias?: string; evaluator_signature?: string },
     user: JwtUser,
   ) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
+    const { data: juicioPrevio } = await this.supabase.admin
+      .from('process_judgments').select('id').eq('process_id', processId).maybeSingle();
+    if (juicioPrevio) throw new ConflictException('El juicio ya se emitió; la cédula ya no se puede modificar.');
 
     const cedula = await this.computeCedula(processId, process.estandar_id);
     if (!cedula.completo) {
@@ -1012,9 +1193,25 @@ export class StagesService {
   // ════════════════════════════════════════════════════════════════════════
 
   async emitJudgment(processId: string, dto: EmitJudgmentDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     if (user.role !== 'EVALUADOR' || process.evaluator_id !== user.id) {
       throw new ForbiddenException('Solo el evaluador asignado puede emitir el juicio de este proceso.');
+    }
+    const { data: juicioPrevio } = await this.supabase.admin
+      .from('process_judgments').select('id').eq('process_id', processId).maybeSingle();
+    if (juicioPrevio) throw new ConflictException('El juicio de este expediente ya se emitió.');
+
+    const { data: recopilacion } = await this.supabase.admin
+      .from('certification_process_stages').select('status')
+      .eq('process_id', processId).eq('stage_code', 'RECOPILACION_EVIDENCIAS').maybeSingle();
+    if (recopilacion?.status !== 'completed') {
+      throw new ConflictException('Cierra primero la recopilación de evidencias.');
+    }
+
+    // IEC, sección VI: el juicio resulta de la regla, no de una elección libre.
+    const calculo = await this.computeCedula(processId, process.estandar_id);
+    if (calculo.juicio_sugerido && calculo.juicio_sugerido !== dto.result) {
+      throw new ConflictException(`El juicio no coincide con el resultado del instrumento (${calculo.puntaje_obtenido} de ${calculo.puntaje_minimo} mínimo).`);
     }
 
     if (dto.result === 'competente') {
@@ -1070,13 +1267,18 @@ export class StagesService {
   // ════════════════════════════════════════════════════════════════════════
 
   async presentResults(processId: string, dto: PresentResultsDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
 
     const { data: judgment } = await this.supabase.admin
       .from('process_judgments').select('result').eq('process_id', processId).maybeSingle();
     if (!judgment) {
       throw new ConflictException('No se pueden presentar resultados: el juicio aún no ha sido emitido.');
+    }
+    const { data: presentada } = await this.supabase.admin
+      .from('results_presentations').select('participant_accepted').eq('process_id', processId).maybeSingle();
+    if (presentada?.participant_accepted !== null && presentada?.participant_accepted !== undefined) {
+      throw new ConflictException('El candidato ya respondió a estos resultados.');
     }
 
     const answered = dto.participant_accepted !== undefined;
@@ -1099,12 +1301,14 @@ export class StagesService {
     if (answered && process.status === 'DICTAMEN') {
       await this.processes.advanceStatus(processId, 'RESULTADOS', user);
     }
+    await this.enableStageForCandidate(processId, 'PRESENTACION_RESULTADOS');
+    await this.notifyCandidate(process, 'Resultados disponibles', 'Tu evaluador te presentó tus resultados. Revisa tu cédula y responde la encuesta.');
     return data;
   }
 
   /** El candidato revisa su cédula, dice si está de acuerdo, comenta y responde la encuesta. */
   async respondResults(processId: string, dto: RespondResultsDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
     await this.processes.assertStageUnlockedForCandidate(processId, 'PRESENTACION_RESULTADOS', user);
 
@@ -1151,6 +1355,7 @@ export class StagesService {
       await this.markStageIfPresent(processId, 'ENCUESTA_SATISFACCION', 'completed', user);
     }
 
+    await this.notifyEvaluator(process, 'Resultados respondidos', `El candidato del expediente ${process.folio} respondió a sus resultados.`);
     if (!dto.accepted) {
       await this.notifications.notifyAdmins({
         type: 'JUICIO_NO_CONFORME',
@@ -1189,7 +1394,7 @@ export class StagesService {
   }
 
   async submitSurvey(processId: string, dto: SubmitSurveyDto, user: JwtUser) {
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
 
     const { data: survey, error: surveyErr } = await this.supabase.admin

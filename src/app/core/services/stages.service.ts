@@ -52,7 +52,8 @@ export interface ReactivoRow {
 export type InstrumentoTipo = 'guia_observacion' | 'lista_cotejo' | 'cuestionario';
 /** Situación emergente: se evalúa por observación si ocurre, o por el cuestionario si no. */
 export type ReactivoModalidad = 'observacion' | 'cuestionario';
-export type PdfFormato = 'carta-diagnostico' | 'carta-interes' | 'plan' | 'cedula' | 'instrumento';
+export type PdfFormato = 'carta-diagnostico' | 'carta-interes' | 'plan' | 'cedula' | 'instrumento' | 'constancia-participacion';
+export type DocumentoFirmado = 'derechos' | 'carta' | 'plan';
 
 export interface PlanActividad { tipo: 'desempeno' | 'producto' | 'conocimiento' | 'ahv' | 'emergente'; descripcion: string; fecha: string }
 export interface PlanRequerimiento { cantidad: string; requerimiento: string }
@@ -130,6 +131,11 @@ export class StagesService {
   private async get<T>(path: string, fallback: T): Promise<T> {
     try { return await firstValueFrom(this.api.get<T>(path, this.token())); }
     catch { return fallback; }
+  }
+
+  /** El formato se firmó en papel: el evaluador registra el escaneo ya subido. */
+  registerPaperSignature(id: string, documento: DocumentoFirmado, evidence_id: string) {
+    return this.post(`${this.base(id)}/paper-signature`, { documento, evidence_id });
   }
 
   /** El evaluador/admin decide si el candidato puede ver esta etapa — reemplaza el badge de estado en su vista. */

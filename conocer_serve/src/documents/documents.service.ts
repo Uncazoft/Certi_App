@@ -155,6 +155,7 @@ export class DocumentsService {
       CURP: 'su CURP',
       COMPROBANTE_ESTUDIOS: 'su comprobante de estudios',
       FOTOGRAFIA: 'una fotografía',
+      CURRICULUM: 'su currículum',
       OTRO: 'un documento',
     };
     return labels[type] ?? `un documento (${type})`;
@@ -212,15 +213,28 @@ export class DocumentsService {
   //  VALIDAR / RECHAZAR
   // ════════════════════════════════════════════════════════════════════════════
 
-  async updateStatus(id: string, status: 'validated' | 'rejected', user: JwtUser) {
+  async updateStatus(id: string, status: 'validated' | 'rejected', user: JwtUser, observaciones?: string) {
     this.requireAdmin(user);
+    const motivo = observaciones?.trim();
+    if (status === 'rejected' && !motivo) throw new BadRequestException('Indica qué debe corregir el candidato.');
     const { data, error } = await this.supabase.admin
       .from('documents')
-      .update({ status, reviewed_by: user.id })
+      .update({ status, reviewed_by: user.id, observaciones: motivo || null })
       .eq('id', id)
       .select('*')
       .single();
     if (error || !data) throw new NotFoundException('Documento no encontrado.');
+
+    if (status === 'rejected' && data.participant_id) {
+      const { data: participante } = await this.supabase.admin
+        .from('participants').select('user_id').eq('id', data.participant_id).maybeSingle();
+      if (participante?.user_id) {
+        await this.notifications.notifyUser(participante.user_id, {
+          type: 'DOCUMENTO', title: 'Documento por corregir', message: `${this.typeLabel(data.type)}: ${motivo}`,
+          payload: { document_id: id },
+        });
+      }
+    }
 
     await this.auditLogs.log({
       user_id: user.id,

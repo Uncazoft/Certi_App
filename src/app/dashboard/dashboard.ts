@@ -23,6 +23,7 @@ import { GruposAdminComponent } from './grupos-admin/grupos-admin.component';
 import { EvaluadorProcesosComponent } from './evaluador-procesos/evaluador-procesos.component';
 import { DictamenBandejaComponent } from './dictamen-bandeja/dictamen-bandeja.component';
 import { EvaluadorDocumentosComponent } from './evaluador-documentos/evaluador-documentos.component';
+import { ReportesComponent } from './reportes/reportes.component';
 import { EvaluatorDocumentsService, evaluatorDocsPendientes } from '../core/services/evaluator-documents.service';
 import { ConfirmDialogService } from '../shared/confirm-dialog/confirm-dialog.service';
 import { FaceAnalysisService, FaceCheckResult } from '../core/services/face-analysis.service';
@@ -49,6 +50,7 @@ import { PendingEstandarService } from '../core/services/pending-estandar.servic
     EvaluadorProcesosComponent,
     DictamenBandejaComponent,
     EvaluadorDocumentosComponent,
+    ReportesComponent,
     UserDetailModalComponent,
   ],
   templateUrl: './dashboard.html',

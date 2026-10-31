@@ -380,3 +380,4 @@
   .pw-survey-scale { grid-template-columns: 1fr 1fr; }
   .pw-plan-row { flex-direction: column; align-items: flex-start; }
 }
+.pw-paper { margin: 0.75rem 0; padding: 0.6rem 0.8rem; border: 1px dashed #cbd5e1; border-radius: 10px; }

@@ -6,12 +6,13 @@ import { CertificationProcessService, CertificationProcessDetail, ProcessStage }
 import {
   StagesService, Readiness, ReactivoRow, DiagnosticQuestion, DiagnosticAnswer,
   RequiredProduct, CedulaCalculada, InstrumentoTipo, PlanActividad, PlanRequerimiento,
-  ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato,
+  ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato, DocumentoFirmado,
 } from '../../core/services/stages.service';
 import { EvidencesService, Evidence } from '../../core/services/evidences.service';
 import { EstandaresService, GuiaObservacion } from '../../core/services/estandares.service';
 import { CertificatesService, CertificateRequest, TramiteEstado } from '../../core/services/certificates.service';
 import { QualifiedEvaluator } from '../../core/services/certifications.service';
+import { ReportsService } from '../../core/services/reports.service';
 import { PdfService } from '../../core/services/pdf.service';
 import { PdfPreviewDialogService } from '../pdf-preview-dialog/pdf-preview-dialog.service';
 import { SignaturePadComponent } from '../signature-pad/signature-pad.component';
@@ -87,6 +88,7 @@ const PDF_TITULOS: Record<PdfFormato, string> = {
   plan: 'Plan de Evaluación',
   cedula: 'Cédula de Evaluación',
   instrumento: 'Instrumento de Evaluación',
+  'constancia-participacion': 'Constancia de participación',
 };
 
 const TIPO_LABEL: Record<InstrumentoTipo, string> = {
@@ -126,6 +128,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   private readonly pdfSvc = inject(PdfService);
   private readonly pdfPreview = inject(PdfPreviewDialogService);
   private readonly confirmSvc = inject(ConfirmDialogService);
+  private readonly reportsSvc = inject(ReportsService);
 
   readonly tipoLabel = TIPO_LABEL;
   readonly surveyScale = SURVEY_SCALE;
@@ -179,6 +182,9 @@ export class ProcessWorkspaceComponent implements OnInit {
   presentLugar = signal(''); presentFecha = signal(''); presentHorario = signal('');
   planEvaluatorSignature = signal<string | null>(null);
   planComentarios = signal('');
+  /** Un administrador reabre un plan ya acordado para cambiar sus fechas. */
+  planReprogramando = signal(false);
+  paperFile: File | null = null;
   readonly actividadSecciones: { tipo: PlanActividad['tipo']; titulo: string }[] = [
     { tipo: 'desempeno', titulo: 'Desempeños' },
     { tipo: 'producto', titulo: 'Productos' },
@@ -536,9 +542,10 @@ export class ProcessWorkspaceComponent implements OnInit {
       }
       case 'RECOPILACION_EVIDENCIAS':
       case 'INSTRUMENTO_EVALUACION': {
-        const [products, evidences] = await Promise.all([this.stagesSvc.getRequiredProducts(id), this.evidencesSvc.list(id)]);
+        const [products, evidences, plan] = await Promise.all([this.stagesSvc.getRequiredProducts(id), this.evidencesSvc.list(id), this.stagesSvc.getPlan(id)]);
         this.products.set(products);
         this.evidences.set(evidences);
+        this.plan.set(plan);
         if (this.canActEvaluador()) await this.loadInstrument();
         break;
       }
@@ -886,6 +893,32 @@ export class ProcessWorkspaceComponent implements OnInit {
         evaluator_signature: this.planEvaluatorSignature(),
       },
     }), submit ? '✅ Plan enviado. Queda acordado cuando el candidato lo acepte.' : '✅ Borrador guardado.');
+    this.planReprogramando.set(false);
+  }
+
+  /** Formato firmado en papel: sube el escaneo y lo registra como firma. */
+  onPaperFile(e: Event) {
+    this.paperFile = (e.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
+  async doPaperSignature(documento: DocumentoFirmado) {
+    if (!this.paperFile) { this.feedback.set('Selecciona el escaneo del documento firmado.'); return; }
+    const file = this.paperFile;
+    await this.run(async () => {
+      const subida = await this.evidencesSvc.upload(this.processId(), file, 'documento_firmado', `Firmado en papel: ${documento}`);
+      if (!subida.ok || !subida.id) return subida;
+      return this.stagesSvc.registerPaperSignature(this.processId(), documento, subida.id);
+    }, '✅ Firma en papel registrada.');
+    this.paperFile = null;
+  }
+
+  async doBackup() {
+    const p = this.process();
+    if (!p) return;
+    this.busy.set(true);
+    const ok = await this.reportsSvc.downloadBackup(p.id, p.folio);
+    this.busy.set(false);
+    this.feedback.set(ok ? '✅ Respaldo descargado. Sus enlaces a archivos duran 30 minutos.' : 'No se pudo generar el respaldo.');
   }
 
   async doRespondPlan(accepted: boolean) {
@@ -988,7 +1021,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   private async loadInstrument() {
     let rows = await this.stagesSvc.getInstrument(this.processId());
     // Se prepara solo la primera vez que el evaluador abre la etapa.
-    if (!rows.length && !this.selectedStage()?.locked) {
+    if (!rows.length && this.planStatus() === 'aprobado') {
       const init = await this.stagesSvc.initInstrument(this.processId());
       if (init.ok) rows = await this.stagesSvc.getInstrument(this.processId());
     }

@@ -22,6 +22,7 @@ import { StageCandidateAccessDto } from './dto/stage-candidate-access.dto';
 import { RespondResultsDto } from './dto/respond-results.dto';
 import { RespondPlanDto } from './dto/respond-plan.dto';
 import { CorrectSurveyDto } from './dto/correct-survey.dto';
+import { PaperSignatureDto } from './dto/paper-signature.dto';
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
@@ -41,6 +42,12 @@ export class StagesController {
     @Request() req: Req,
   ) {
     return this.svc.setStageCandidateAccess(id, code, dto.enabled, req.user);
+  }
+
+  /** El formato se firmó en papel y el evaluador registra el escaneo. */
+  @Post('paper-signature')
+  registerPaperSignature(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PaperSignatureDto, @Request() req: Req) {
+    return this.svc.registerPaperSignature(id, dto, req.user);
   }
 
   // ── 1) Derechos y obligaciones ──

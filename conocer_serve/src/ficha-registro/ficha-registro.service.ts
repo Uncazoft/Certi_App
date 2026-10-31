@@ -6,6 +6,7 @@ import {
   BadRequestException,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { randomBytes } from 'crypto';
 import { SupabaseService } from '../supabase/supabase.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateFichaRegistroDto } from './dto/create-ficha-registro.dto';
@@ -87,6 +88,13 @@ export class FichaRegistroService {
         .is('curp', null);
     }
 
+    // Folio interno del registro general: uno por candidato, sin importar cuántas fichas llene.
+    await client
+      .from('users')
+      .update({ folio_interno: `CAND-${new Date().getFullYear()}-${randomBytes(4).toString('hex').toUpperCase()}` })
+      .eq('id', userId)
+      .is('folio_interno', null);
+
     // 4. Notificar a los admins (best-effort, nunca rompe el submit)
     const { data: requester } = await client
       .from('users')
@@ -116,7 +124,7 @@ export class FichaRegistroService {
   async findMine(userId: string) {
     const { data, error } = await this.supabase.admin
       .from('fichas_registro')
-      .select('*')
+      .select('*, users!user_id ( folio_interno )')
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
@@ -152,7 +160,7 @@ export class FichaRegistroService {
 
     const { data, error } = await this.supabase.admin
       .from('fichas_registro')
-      .select('id, user_id, estandar_id, estandar_codigo, estandar_nombre, status, submitted_at, created_at, users!user_id ( full_name, email )')
+      .select('id, user_id, estandar_id, estandar_codigo, estandar_nombre, status, submitted_at, created_at, motivo_rechazo, users!user_id ( full_name, email, folio_interno )')
       .order('submitted_at', { ascending: false });
 
     if (error) throw new InternalServerErrorException(error.message);

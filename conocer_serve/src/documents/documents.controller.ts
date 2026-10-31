@@ -67,7 +67,7 @@ export class DocumentsController {
     @Body() dto: UpdateDocumentStatusDto,
     @Request() req: Req,
   ) {
-    return this.svc.updateStatus(id, dto.status, req.user);
+    return this.svc.updateStatus(id, dto.status, req.user, dto.observaciones);
   }
 
   @Delete(':id')

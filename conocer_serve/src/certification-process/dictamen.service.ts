@@ -78,6 +78,7 @@ export class DictamenService {
       throw new ForbiddenException('Solo el Grupo de Dictamen puede ratificar el juicio.');
     }
     const process = await this.processes.getProcessRaw(processId);
+    if (['CIERRE', 'CANCELADO'].includes(process.status)) throw new ConflictException('Este expediente está cerrado o cancelado.');
 
     const [{ data: judgment }, { data: results }, { data: vigente }] = await Promise.all([
       this.supabase.admin.from('process_judgments').select('result').eq('process_id', processId).maybeSingle(),
@@ -113,6 +114,24 @@ export class DictamenService {
       user_id: user.id, action: dto.decision === 'ratificado' ? 'JUICIO_RATIFICADO' : 'JUICIO_NO_RATIFICADO',
       entity: ENTITY, entityid: data.id, metadata: { process_id: processId, judgment_result: judgment.result },
     });
+    await this.notifications.notifyUser(process.evaluator_id, {
+      type: 'PROCESO',
+      title: dto.decision === 'ratificado' ? 'Juicio ratificado' : 'Juicio no ratificado',
+      message: `Expediente ${process.folio}: el Grupo de Dictamen ${dto.decision === 'ratificado' ? 'ratificó' : 'no ratificó'} tu juicio.`,
+      payload: { process_id: processId },
+    });
+    const { data: participante } = await this.supabase.admin
+      .from('participants').select('user_id').eq('id', process.participant_id).maybeSingle();
+    if (participante?.user_id) {
+      await this.notifications.notifyUser(participante.user_id, {
+        type: 'PROCESO',
+        title: 'Revisión del Grupo de Dictamen',
+        message: dto.decision === 'ratificado'
+          ? 'El Grupo de Dictamen ratificó tu juicio.'
+          : 'Tu proceso se repondrá sin costo y con un evaluador distinto.',
+        payload: { process_id: processId },
+      });
+    }
     await this.notifications.notifyAdmins({
       type: 'DICTAMEN_EMITIDO',
       title: dto.decision === 'ratificado' ? 'Juicio ratificado' : 'Juicio no ratificado: reponer proceso',
@@ -141,7 +160,7 @@ export class DictamenService {
     await this.certifications.assertEvaluatorQualified(dto.evaluator_id, process.estandar_id);
 
     // Se conserva lo evaluado en el dictamen que ordenó reponer, antes de borrarlo.
-    const tablas = ['evaluation_plans', 'evaluation_reactivos', 'evaluation_cedulas', 'process_judgments', 'results_presentations'];
+    const tablas = ['evaluation_plans', 'evaluation_reactivos', 'evaluation_cedulas', 'process_judgments', 'results_presentations', 'survey_responses'];
     const copias = await Promise.all(
       tablas.map((t) => this.supabase.admin.from(t).select('*').eq('process_id', processId)),
     );
@@ -162,7 +181,7 @@ export class DictamenService {
     if (stagesErr) throw new ConflictException(stagesErr.message);
     // El evaluador nuevo revisa de nuevo los productos entregados.
     await this.supabase.admin.from('evidences').update({ status: 'pendiente' })
-      .eq('process_id', processId).neq('evidence_type', 'diagnostico');
+      .eq('process_id', processId).neq('evidence_type', 'diagnostico').neq('evidence_type', 'documento_firmado');
 
     const { error: evalErr } = await this.supabase.admin
       .from('certification_processes').update({ evaluator_id: dto.evaluator_id, completed_at: null }).eq('id', processId);

@@ -161,14 +161,14 @@ export class UserDetailModalComponent implements OnInit {
   }
 
   async rejectDocument(d: CandidateDocument) {
-    const ok = await this.confirmSvc.ask({
-      title: 'Rechazar documento',
-      message: `¿Rechazar "${this.docTypeLabel(d.type)}" (${d.file_name})? El usuario deberá volver a subirlo.`,
-      confirmText: 'Sí, rechazar',
-    });
-    if (!ok) return;
+    // El candidato corrige a partir de estas observaciones.
+    const pregunta = d.type === 'FOTOGRAFIA'
+      ? '¿Por qué no cumple la fotografía? (claridad, fondo blanco, etc.)'
+      : `¿Qué debe corregir en "${this.docTypeLabel(d.type)}"?`;
+    const observaciones = window.prompt(pregunta)?.trim();
+    if (!observaciones) return;
     this.docActionBusyId.set(d.id);
-    await this.docsSvc.updateStatus(d.id, 'rejected');
+    await this.docsSvc.updateStatus(d.id, 'rejected', observaciones);
     await this.loadDocuments();
     this.docActionBusyId.set(null);
   }

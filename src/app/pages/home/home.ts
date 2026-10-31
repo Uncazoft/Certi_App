@@ -1,5 +1,6 @@
 import { Component, OnInit, HostListener, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { QuoteRequestFormComponent } from './quote-request-form.component';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LandingContentService, LandingContent, DEFAULT_LANDING_CONTENT } from '../../core/services/landing-content.service';
@@ -14,7 +15,7 @@ const FEATURED_COUNT = 6;
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, EstandarSignupModalComponent],
+  imports: [CommonModule, EstandarSignupModalComponent, QuoteRequestFormComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })

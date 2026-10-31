@@ -13,6 +13,7 @@ export interface CandidateDocument {
   size_bytes: number | null;
   status: 'pending' | 'validated' | 'rejected';
   reviewed_by: string | null;
+  observaciones?: string | null;
   uploaded_at: string;
   participants?: { id: string; full_name: string; email: string } | null;
 }
@@ -22,9 +23,9 @@ export type DocRequirement = 'required' | 'optional' | undefined;
 export const DOCUMENT_TYPES: { value: string; label: string; requirement?: DocRequirement }[] = [
   { value: 'INE', label: 'Identificación oficial (INE)', requirement: 'required' },
   { value: 'COMPROBANTE_DOMICILIO', label: 'Comprobante de domicilio' },
-  { value: 'CURP', label: 'CURP' },
+  { value: 'CURP', label: 'CURP', requirement: 'required' },
   { value: 'COMPROBANTE_ESTUDIOS', label: 'Comprobante de estudios', requirement: 'optional' },
-  { value: 'FOTOGRAFIA', label: 'Fotografía' },
+  { value: 'FOTOGRAFIA', label: 'Fotografía', requirement: 'required' },
   { value: 'CURRICULUM', label: 'Currículum vitae', requirement: 'optional' },
   { value: 'OTRO', label: 'Otro' },
 ];
@@ -77,8 +78,8 @@ export class DocumentsService {
     } catch { return null; }
   }
 
-  async updateStatus(id: string, status: 'validated' | 'rejected'): Promise<CandidateDocument | null> {
-    try { return await firstValueFrom(this.api.patch<CandidateDocument>(`/documents/${id}/status`, { status }, this.token())); }
+  async updateStatus(id: string, status: 'validated' | 'rejected', observaciones?: string): Promise<CandidateDocument | null> {
+    try { return await firstValueFrom(this.api.patch<CandidateDocument>(`/documents/${id}/status`, { status, observaciones }, this.token())); }
     catch { return null; }
   }
 

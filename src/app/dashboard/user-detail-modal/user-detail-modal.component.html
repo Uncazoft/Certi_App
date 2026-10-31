@@ -95,6 +95,7 @@
           <div class="udm-doc-info">
             <span class="udm-doc-type">{{ docTypeLabel(d.type) }}</span>
             <span class="udm-doc-name">{{ d.file_name }}</span>
+            @if (d.status === 'rejected' && d.observaciones) { <span class="udm-doc-name">Observaciones: {{ d.observaciones }}</span> }
           </div>
           <span class="udm-status" [attr.data-doc-status]="d.status">{{ docStatusLabel(d.status) }}</span>
           @if (!locked()) {
@@ -102,11 +103,11 @@
             <button type="button" class="udm-btn" (click)="viewDocument(d)">Ver</button>
             @if (d.status !== 'validated') {
             <button type="button" class="udm-btn primary" [disabled]="docActionBusyId() === d.id"
-              (click)="validateDocument(d)">Validar</button>
+              (click)="validateDocument(d)">{{ d.type === 'FOTOGRAFIA' ? 'Cumple' : 'Validar' }}</button>
             }
             @if (d.status !== 'rejected') {
             <button type="button" class="udm-btn danger" [disabled]="docActionBusyId() === d.id"
-              (click)="rejectDocument(d)">Rechazar</button>
+              (click)="rejectDocument(d)">{{ d.type === 'FOTOGRAFIA' ? 'No cumple' : 'Rechazar' }}</button>
             }
           </div>
           } @else {

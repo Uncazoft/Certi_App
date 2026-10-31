@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 
 export interface AppNotification {
   id: string;
-  target_role: 'ADMIN' | 'SUPER_ADMIN';
+  target_role: 'ADMIN' | 'SUPER_ADMIN' | 'USER';
   type: string;
   title: string;
   message: string;

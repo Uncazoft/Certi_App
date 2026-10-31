@@ -70,15 +70,23 @@ export class CertificatesService {
 
     const { data: existing } = await this.supabase.admin
       .from('certificate_requests').select('id, status').eq('process_id', dto.process_id).maybeSingle();
-    if (existing) {
+    // Un trámite rechazado se retoma sobre la misma fila; las notas anteriores quedan en auditoría.
+    if (existing && !['rechazada', 'cancelada'].includes(existing.status)) {
       throw new ConflictException(`Ya existe un trámite de certificado para este proceso (estado: ${existing.status}).`);
     }
 
-    const { data, error } = await this.supabase.admin
-      .from('certificate_requests')
-      .insert({ process_id: dto.process_id, requested_by: user.id, status: 'pendiente' })
-      .select('*')
-      .single();
+    const { data, error } = existing
+      ? await this.supabase.admin
+          .from('certificate_requests')
+          .update({ requested_by: user.id, status: 'pendiente', reviewed_by: null, reviewed_at: null })
+          .eq('id', existing.id)
+          .select('*')
+          .single()
+      : await this.supabase.admin
+          .from('certificate_requests')
+          .insert({ process_id: dto.process_id, requested_by: user.id, status: 'pendiente' })
+          .select('*')
+          .single();
     if (error) throw new ConflictException(error.message);
 
     // El candidato elige cómo recibir su certificado.
@@ -181,6 +189,9 @@ export class CertificatesService {
       throw new ConflictException('Captura el folio del certificado emitido por CONOCER.');
     }
 
+    // Primero la constancia: si falla, el trámite sigue en su paso y se puede reintentar.
+    const certificate = dto.estado === 'entregado' ? await this.issueInternalRecord(request, user) : null;
+
     const { data, error } = await this.supabase.admin
       .from('certificate_requests')
       .update({
@@ -198,11 +209,9 @@ export class CertificatesService {
     });
 
     if (dto.estado === 'entregado') {
-      const certificate = await this.issueInternalRecord(data, user);
       await this.stages.enableStageForCandidate(request.process_id, 'ENCUESTA_PROCESO_CERTIFICACION');
-      return { request: data, certificate };
     }
-    return { request: data, certificate: null };
+    return { request: data, certificate };
   }
 
   private async getRequest(id: string) {
@@ -215,6 +224,10 @@ export class CertificatesService {
   /** Constancia interna verificable con QR. No sustituye al certificado de CONOCER. */
   private async issueInternalRecord(request: { id: string; process_id: string }, user: JwtUser) {
     const process = await this.processes.getProcessRaw(request.process_id);
+
+    const { data: previo } = await this.supabase.admin
+      .from('certificates').select('*').eq('certificate_request_id', request.id).maybeSingle();
+    if (previo) return previo;
 
     const { data: estandar } = await this.supabase.admin
       .from('estandares').select('codigo').eq('id', process.estandar_id).single();

@@ -366,6 +366,31 @@ export function cedulaEvaluacionTemplate(d: CedulaPdfData): any {
   };
 }
 
+// ─── Constancia de participación ────────────────────────────────────────────
+
+export interface ConstanciaData { estandarCodigo: string; estandarNombre: string; nombre: string; folio: string; fecha: string; evaluador: string }
+
+/** Solo hace constar la participación: no expresa el juicio ni sustituye al certificado de CONOCER. */
+export function constanciaParticipacionTemplate(d: ConstanciaData): any {
+  return {
+    ...baseDoc,
+    pageMargins: [60, 40, 60, 50],
+    content: [
+      membrete(),
+      { text: 'Constancia de participación', bold: true, fontSize: 16, alignment: 'center', margin: [0, 40, 0, 30] },
+      { text: 'Se hace constar que', alignment: 'center', margin: [0, 0, 0, 10] },
+      { text: d.nombre, bold: true, fontSize: 14, alignment: 'center', margin: [0, 0, 0, 10] },
+      { text: 'participó en el proceso de evaluación con fines de certificación en el Estándar de Competencia', alignment: 'center', margin: [0, 0, 0, 10] },
+      { text: `${d.estandarCodigo}.- ${d.estandarNombre}`, bold: true, alignment: 'center', margin: [0, 0, 0, 24] },
+      { text: `Expediente: ${d.folio}`, alignment: 'center' },
+      { text: `Evaluador: ${d.evaluador}`, alignment: 'center' },
+      { text: `Fecha: ${fechaLarga(d.fecha)}`, alignment: 'center', margin: [0, 0, 0, 30] },
+      { text: ECE_NOMBRE, bold: true, alignment: 'center', margin: [0, 0, 0, 30] },
+      { text: 'Este documento no es un certificado de competencia. El certificado oficial lo emite el CONOCER y se consulta en el RENAP.', fontSize: 8.5, italics: true, alignment: 'center', color: '#555555' },
+    ],
+  };
+}
+
 // ─── Instrumento de Evaluación ──────────────────────────────────────────────
 
 export interface InstrumentoGrupo {
@@ -375,6 +400,7 @@ export interface InstrumentoGrupo {
 export interface InstrumentoData {
   evaluador: string; candidato: string; estandarCodigo: string; estandarNombre: string; fecha: string;
   grupos: InstrumentoGrupo[]; firmaEvaluador: string | null; firmaCandidato: string | null;
+  resumen: { cumplidos: number; ahv: number; total: number; minimo: number | null; juicio: string | null };
 }
 
 /** El IEC lleva firmas en cada página: van en el pie para que se repitan solas. */
@@ -437,7 +463,30 @@ export function instrumentoEvaluacionTemplate(d: InstrumentoData): any {
         },
         margin: [0, 0, 0, 10],
       })),
-      { text: '* Actitud, hábito o valor: vale 0 si se cumple y resta su peso si no se cumple.', fontSize: 7.5, italics: true },
+      { text: '* Actitud, hábito o valor: vale 0 si se cumple y resta su peso si no se cumple.', fontSize: 7.5, italics: true, margin: [0, 0, 0, 10] },
+      {
+        table: {
+          widths: ['*', 70],
+          dontBreakRows: true,
+          body: [
+            encabezadoTabla('Cuantificación de los pesos relativos', 2),
+            [{ text: '1. Peso obtenido de los reactivos cumplidos', fontSize: 8.5 }, { text: String(d.resumen.cumplidos), fontSize: 8.5, alignment: 'right' }],
+            [{ text: '2. Peso de las actitudes, hábitos y valores que no se presentaron', fontSize: 8.5 }, { text: String(d.resumen.ahv), fontSize: 8.5, alignment: 'right' }],
+            [{ text: '3. Total (1 menos 2)', fontSize: 8.5, bold: true }, { text: String(d.resumen.total), fontSize: 8.5, bold: true, alignment: 'right' }],
+          ],
+        },
+        margin: [0, 0, 0, 10],
+        unbreakable: true,
+      },
+      {
+        stack: [
+          { text: 'Juicio de competencia', bold: true, fontSize: 9, margin: [0, 0, 0, 4] },
+          { text: `Competente: suma igual o mayor a ${d.resumen.minimo ?? '—'} y al menos un reactivo cumplido por cada criterio de evaluación.`, fontSize: 8 },
+          opcion(d.resumen.juicio === 'competente', 'COMPETENTE'),
+          opcion(d.resumen.juicio === 'aun_no_competente', 'TODAVÍA NO COMPETENTE'),
+        ],
+        unbreakable: true,
+      },
     ],
   };
 }

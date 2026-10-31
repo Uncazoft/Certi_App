@@ -125,7 +125,12 @@ export class CertificationProcessService {
         stage_code: s.code,
         status: 'pending',
       }));
-      await this.supabase.admin.from('certification_process_stages').insert(stageRows);
+      const { error: stagesErr } = await this.supabase.admin.from('certification_process_stages').insert(stageRows);
+      if (stagesErr) {
+        // Sin etapas el expediente no se puede operar: no se deja a medias.
+        await this.supabase.admin.from('certification_processes').delete().eq('id', process.id);
+        throw new ConflictException(`No se pudieron crear las etapas del proceso: ${stagesErr.message}`);
+      }
     }
 
     await this.auditLogs.log({
@@ -178,6 +183,15 @@ export class CertificationProcessService {
       }
     }
     return results;
+  }
+
+  /** Como getProcessForActor, para acciones que modifican: un expediente cerrado o cancelado ya no cambia. */
+  async getOpenProcessForActor(id: string, user: JwtUser) {
+    const process = await this.getProcessForActor(id, user);
+    if (['CIERRE', 'CANCELADO'].includes(process.status)) {
+      throw new ConflictException('Este expediente está cerrado o cancelado.');
+    }
+    return process;
   }
 
   /** Cierra el proceso (CIERRE) y marca la solicitud origen como completada. */

@@ -311,7 +311,7 @@
         <span class="mf-row-code">{{ f.estandar_codigo }}</span>
         <div class="mf-row-info">
           <h4 class="mf-row-name">{{ f.estandar_nombre }}</h4>
-          <span class="mf-row-date">Enviada el {{ f.submitted_at | date:'dd/MM/yyyy · HH:mm' }} hrs</span>
+          <span class="mf-row-date">Enviada el {{ f.submitted_at | date:'dd/MM/yyyy · HH:mm' }} hrs @if (f.users?.folio_interno) { · Folio {{ f.users?.folio_interno }} }</span>
           @if (f.status === 'rechazada' && f.motivo_rechazo) {
           <span class="ec-ficha-motivo">Por corregir: {{ f.motivo_rechazo }}</span>
           }

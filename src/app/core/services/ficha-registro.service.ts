@@ -16,6 +16,7 @@ export interface FichaRegistro {
   motivo_rechazo?: string | null;
   submitted_at: string;
   created_at: string;
+  users?: { folio_interno: string | null } | null;
 }
 
 /** Fila de la vista admin "Solicitudes" — incluye datos del candidato. */
@@ -29,7 +30,7 @@ export interface FichaRegistroWithUser {
   motivo_rechazo?: string | null;
   submitted_at: string;
   created_at: string;
-  users: { full_name: string; email: string } | null;
+  users: { full_name: string; email: string; folio_interno?: string | null } | null;
 }
 
 @Injectable({ providedIn: 'root' })

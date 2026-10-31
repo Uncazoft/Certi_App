@@ -20,9 +20,9 @@ import type { Response, Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PdfService } from './pdf.service';
 import { SupabaseService } from '../supabase/supabase.service';
-import { nivelPorResultado } from '../certification-process/process-rules';
+import { calcularJuicio, nivelPorResultado } from '../certification-process/process-rules';
 import {
-  cartaDiagnosticoTemplate, cartaInteresTemplate, cedulaEvaluacionTemplate,
+  cartaDiagnosticoTemplate, cartaInteresTemplate, cedulaEvaluacionTemplate, constanciaParticipacionTemplate,
   instrumentoEvaluacionTemplate, InstrumentoGrupo, planEvaluacionTemplate,
 } from './formatos.template';
 
@@ -363,7 +363,7 @@ export class PdfController {
     await this.exigirResultadosPresentados(processId, esCandidato);
     const { data: rows } = await this.supabase.admin
       .from('evaluation_reactivos')
-      .select('respuesta, observaciones, modalidad, reactivos ( codigo_reactivo, descripcion, peso, es_actitud_valor, orden, guias_observacion ( id, titulo, tipo, orden ) )')
+      .select('respuesta, observaciones, modalidad, reactivos ( codigo_reactivo, descripcion, peso, es_actitud_valor, orden, criterio, guias_observacion ( id, titulo, tipo, orden ) )')
       .eq('process_id', processId);
     if (!rows?.length) throw new NotFoundException('El instrumento todavía no se aplica.');
 
@@ -383,6 +383,22 @@ export class PdfController {
         observaciones: r.observaciones ?? null,
       });
     }
+    const calculo = (ordenadas as any[]).map((r) => {
+      const codigo: string = r.reactivos?.codigo_reactivo ?? '';
+      return {
+        criterio: r.reactivos?.criterio || (codigo.includes('-') ? codigo.slice(codigo.lastIndexOf('-') + 1) : codigo),
+        peso: Number(r.reactivos?.peso ?? 0),
+        es_actitud_valor: !!r.reactivos?.es_actitud_valor,
+        respuesta: r.respuesta as boolean | null,
+      };
+    });
+    const minimo = process.estandares?.puntaje_minimo ?? null;
+    const redondear = (n: number) => Math.round(n * 100) / 100;
+    const cumplidos = redondear(calculo.filter((r) => !r.es_actitud_valor && r.respuesta === true).reduce((s, r) => s + r.peso, 0));
+    const ahv = redondear(calculo.filter((r) => r.es_actitud_valor && r.respuesta === false).reduce((s, r) => s + r.peso, 0));
+    const { data: juicio } = await this.supabase.admin
+      .from('process_judgments').select('result').eq('process_id', processId).maybeSingle();
+
     const [{ data: cedula }, { data: plan }, { firmaCandidato }] = await Promise.all([
       this.supabase.admin.from('evaluation_cedulas').select('data').eq('process_id', processId).maybeSingle(),
       this.supabase.admin.from('evaluation_plans').select('planned_start, planned_end, criteria').eq('process_id', processId).maybeSingle(),
@@ -397,6 +413,30 @@ export class PdfController {
       grupos: [...grupos.values()].sort((a, b) => a.orden - b.orden),
       firmaEvaluador: cedula?.data?.evaluator_signature ?? plan?.criteria?.evaluator_signature ?? null,
       firmaCandidato,
+      resumen: {
+        cumplidos, ahv, total: redondear(calcularJuicio(calculo, minimo).obtenido), minimo: minimo === null ? null : Number(minimo),
+        juicio: juicio?.result ?? null,
+      },
     }), 'instrumento-evaluacion');
+  }
+
+  @Get('constancia-participacion/:processId')
+  @UseGuards(JwtAuthGuard)
+  async getConstancia(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
+    const { process, esCandidato } = await this.procesoPdf(processId, req);
+    await this.exigirResultadosPresentados(processId, esCandidato);
+    const [{ data: juicio }, { data: folio }] = await Promise.all([
+      this.supabase.admin.from('process_judgments').select('issued_at').eq('process_id', processId).maybeSingle(),
+      this.supabase.admin.from('certification_processes').select('folio').eq('id', processId).maybeSingle(),
+    ]);
+    if (!juicio) throw new NotFoundException('La constancia se genera al concluir la evaluación.');
+    await this.enviar(res, constanciaParticipacionTemplate({
+      estandarCodigo: process.estandares?.codigo ?? '',
+      estandarNombre: process.estandares?.nombre ?? '',
+      nombre: process.participants?.full_name ?? '',
+      folio: folio?.folio ?? '',
+      fecha: juicio.issued_at,
+      evaluador: process.users?.full_name ?? '',
+    }), 'constancia-participacion');
   }
 }

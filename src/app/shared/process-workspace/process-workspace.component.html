@@ -10,7 +10,9 @@
     <div>
       <button class="pw-back" (click)="close()">← Volver</button>
       <h2 class="pw-title">{{ process()!.estandar?.nombre }} <span class="pw-codigo">({{ process()!.estandar?.codigo }})</span></h2>
-      <p class="pw-folio">Folio: <strong>{{ process()!.folio }}</strong></p>
+      <p class="pw-folio">Folio: <strong>{{ process()!.folio }}</strong>
+        @if (isAdmin()) { <button type="button" class="pw-btn xs" [disabled]="busy()" (click)="doBackup()">Descargar respaldo</button> }
+      </p>
     </div>
     <span class="pw-status-badge" [attr.data-status]="process()!.status">{{ statusLabel(process()!.status) }}</span>
   </div>
@@ -148,6 +150,7 @@
         <button class="pw-btn primary" [disabled]="busy()" (click)="doAcceptRights()">He leído y acepto</button>
         } @else {
         <p class="pw-muted">Pendiente de aceptación por el candidato.</p>
+        @if (canActEvaluador()) { <ng-container *ngTemplateOutlet="paperForm; context: { $implicit: 'derechos' }"></ng-container> }
         }
       }
 
@@ -301,6 +304,10 @@
             <p class="pw-ok">✓ Resultado: <strong>{{ diagnostic()!['result'] }}</strong></p>
             @if ($any(diagnostic()!['data'])?.decision === 'curso_taller') {
             <p class="pw-muted">Decisión: tomar capacitación o alineación antes de la evaluación.</p>
+            @if (canActEvaluador()) {
+            <p class="pw-muted small">Cuando el candidato concluya su capacitación y decida participar, regístralo aquí.</p>
+            <button type="button" class="pw-btn" [disabled]="busy()" (click)="diagDecision.set('participar'); doSaveDiagnostic()">El candidato decide participar</button>
+            }
             }
           }
 
@@ -335,14 +342,19 @@
           }
         } @else {
         <p class="pw-muted">Pendiente de firma por el candidato.</p>
+        @if (canActEvaluador() && diagnostic()?.['result']) { <ng-container *ngTemplateOutlet="paperForm; context: { $implicit: 'carta' }"></ng-container> }
         }
       }
 
       <!-- ── 4) Preparación de la evaluación ── -->
       @if (stage.stage_code === 'PREPARACION_EVALUACION' || stage.stage_code === 'PLAN_EVALUACION') {
-        @if (canActEvaluador() && stage.status !== 'completed') {
+        @if (canActEvaluador() && (stage.status !== 'completed' || planReprogramando())) {
         @if (planStatus() === 'propuesto') {
         <div class="pw-locked soft">En espera de que el candidato acepte el plan. Si lo modificas y lo vuelves a enviar, deberá aceptarlo de nuevo.</div>
+        <ng-container *ngTemplateOutlet="paperForm; context: { $implicit: 'plan' }"></ng-container>
+        }
+        @if (planReprogramando()) {
+        <div class="pw-locked soft">Reprogramación: las fechas anteriores quedan en el historial y el candidato deberá aceptar el plan de nuevo.</div>
         }
         <div class="pw-grid2">
           <label class="pw-field">Fecha de evaluación <input type="date" [ngModel]="planStart()" (ngModelChange)="planStart.set($event)"></label>
@@ -434,6 +446,9 @@
         </div>
         @if (planStatus() === 'aprobado') {
         <p class="pw-ok">✓ Plan acordado: el candidato está de acuerdo.</p>
+        @if (isAdmin() && !process()!.judgment) {
+        <button type="button" class="pw-btn" (click)="planReprogramando.set(true)">Reprogramar plan</button>
+        }
         } @else if (isCandidato() && planStatus() === 'propuesto') {
         <div class="pw-agree">
           <p>Se me proporcionó información suficiente y detallada respecto a los desempeños, productos y conocimientos a demostrar durante la evaluación, así como los lugares, fechas y horarios en que se realizará. Mi firma de la carta de solicitud de interés respalda este plan.</p>
@@ -560,7 +575,11 @@
         @if (canActEvaluador()) {
         <h4 class="pw-subtitle">Instrumento de evaluación (IEC)</h4>
         @if (!instrument().length) {
-        <p class="pw-muted">El estándar no tiene instrumento configurado. El administrador lo captura en <strong>Estándares</strong>.</p>
+          @if (planStatus() !== 'aprobado') {
+          <p class="pw-muted">El instrumento se aplica cuando el candidato acepta el plan de evaluación.</p>
+          } @else {
+          <p class="pw-muted">El estándar no tiene instrumento configurado. El administrador lo captura en <strong>Estándares</strong>.</p>
+          }
         } @else {
         <div class="pw-score">
           <div class="pw-score-main">
@@ -738,7 +757,7 @@
             <label class="pw-field">Observaciones <textarea rows="2" [ngModel]="judgmentObservations()" (ngModelChange)="judgmentObservations.set($event)"></textarea></label>
           </div>
           <label class="pw-field">Juicio de competencia
-            <select [ngModel]="judgmentResult()" (ngModelChange)="judgmentResult.set($event)">
+            <select [ngModel]="judgmentResult()" [disabled]="!!cedulaPreview()?.juicio_sugerido" (ngModelChange)="judgmentResult.set($event)">
               <option value="competente">Competente</option>
               <option value="aun_no_competente">Todavía no competente</option>
             </select>
@@ -784,6 +803,7 @@
             <div class="pw-actions">
               <button class="pw-btn" (click)="doViewFormato('cedula')">Cédula (PDF)</button>
               <button class="pw-btn" (click)="doViewFormato('instrumento')">Instrumento (PDF)</button>
+              <button class="pw-btn" (click)="doViewFormato('constancia-participacion')">Constancia de participación (PDF)</button>
             </div>
           </div>
           }
@@ -959,6 +979,17 @@
   </div>
   }
 </div>
+
+<!-- Formato firmado en papel: el evaluador sube el escaneo -->
+<ng-template #paperForm let-documento>
+  <div class="pw-paper">
+    <p class="pw-muted small">¿Se firmó en papel? Sube el escaneo para registrarlo.</p>
+    <div class="pw-upload">
+      <input type="file" accept="application/pdf,image/*" (change)="onPaperFile($event)">
+      <button type="button" class="pw-btn xs" [disabled]="busy()" (click)="doPaperSignature(documento)">Registrar firma en papel</button>
+    </div>
+  </div>
+</ng-template>
 
 <!-- Preguntas de la encuesta activa, con la escala de 4 opciones del formato -->
 <ng-template #surveyForm>

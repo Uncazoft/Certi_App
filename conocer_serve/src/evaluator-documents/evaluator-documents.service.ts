@@ -137,6 +137,12 @@ export class EvaluatorDocumentsService {
       user_id: user.id, action: dto.status === 'validated' ? 'EVALUATOR_DOCUMENT_VALIDATED' : 'EVALUATOR_DOCUMENT_REJECTED',
       entity: TABLE, entityid: id,
     });
+    if (dto.status === 'rejected') {
+      await this.notifications.notifyUser(data.user_id, {
+        type: 'DOCUMENTO', title: 'Documento por corregir', message: `Un documento de tu expediente fue rechazado: ${motivo}`,
+        payload: { document_id: id },
+      });
+    }
     return data;
   }
 

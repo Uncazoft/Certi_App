@@ -1,0 +1,47 @@
+@if (!open()) {
+<button type="button" class="qr-toggle" (click)="open.set(true)">Solicitar cotización</button>
+} @else if (sent()) {
+<div class="qr-card qr-sent" role="status">¡Gracias! Recibimos tu solicitud y te contactaremos por correo.</div>
+} @else {
+<form class="qr-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <h3 class="qr-title">Solicitar cotización</h3>
+  <div class="qr-grid">
+    <label class="qr-field">Nombre *
+      <input type="text" formControlName="nombre" autocomplete="name">
+      @if (invalid('nombre')) { <span class="qr-error">Escribe tu nombre.</span> }
+    </label>
+    <label class="qr-field">Correo *
+      <input type="email" formControlName="correo" autocomplete="email">
+      @if (invalid('correo')) { <span class="qr-error">Escribe un correo válido.</span> }
+    </label>
+    <label class="qr-field">Teléfono
+      <input type="tel" formControlName="telefono" autocomplete="tel">
+    </label>
+    <label class="qr-field">Organización
+      <input type="text" formControlName="organizacion" autocomplete="organization">
+    </label>
+    <label class="qr-field">Estándar de interés
+      <input type="text" formControlName="estandar" placeholder="Ej. EC1268">
+    </label>
+    <label class="qr-field">Número de personas
+      <input type="number" min="1" formControlName="participantes">
+      @if (invalid('participantes')) { <span class="qr-error">Escribe un número válido.</span> }
+    </label>
+  </div>
+  <label class="qr-field">Mensaje
+    <textarea rows="3" formControlName="mensaje"></textarea>
+  </label>
+  <!-- Campo trampa para bots: oculto para las personas. -->
+  <label class="qr-trap" aria-hidden="true">Sitio web <input type="text" formControlName="website" tabindex="-1" autocomplete="off"></label>
+  <label class="qr-check">
+    <input type="checkbox" formControlName="acepta_privacidad">
+    Acepto que usen estos datos para responder mi solicitud. *
+  </label>
+  @if (invalid('acepta_privacidad')) { <span class="qr-error">Debes aceptar para poder enviarla.</span> }
+  @if (error()) { <p class="qr-error" role="alert">{{ error() }}</p> }
+  <div class="qr-actions">
+    <button type="button" class="qr-cancel" (click)="open.set(false)">Cancelar</button>
+    <button type="submit" class="qr-submit" [disabled]="sending()">{{ sending() ? 'Enviando…' : 'Enviar solicitud' }}</button>
+  </div>
+</form>
+}

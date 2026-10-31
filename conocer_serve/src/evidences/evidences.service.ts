@@ -20,6 +20,9 @@ const BUCKET = 'evidences';
  * evidencias de otro (se filtra siempre por el process_id, cuya propiedad ya
  * valida CertificationProcessService.getProcessForActor).
  */
+/** diagnostico = foto del examen; producto = lista de cotejo; documento_firmado = formato en papel escaneado. */
+const EVIDENCE_TYPES = ['diagnostico', 'producto', 'historica', 'foto_evaluacion', 'documento_firmado'];
+
 @Injectable()
 export class EvidencesService {
   constructor(
@@ -40,9 +43,31 @@ export class EvidencesService {
         'Archivo inválido, faltante o de un tipo no soportado (PDF, JPG, PNG, WEBP, MP4 — máx. 20 MB).',
       );
     }
-    const process = await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getOpenProcessForActor(processId, user);
     if (user.role === 'EVALUADOR' && process.evaluator_id !== user.id) {
       throw new ForbiddenException('No puedes subir evidencias a un proceso que no tienes asignado.');
+    }
+    if (!EVIDENCE_TYPES.includes(dto.evidence_type)) {
+      throw new BadRequestException('Tipo de evidencia no válido.');
+    }
+    if (dto.evidence_type === 'documento_firmado' && user.role === 'CANDIDATO') {
+      throw new ForbiddenException('El documento firmado en papel lo registra el evaluador.');
+    }
+    if (dto.guia_id) {
+      const { data: guia } = await this.supabase.admin
+        .from('guias_observacion').select('estandar_id').eq('id', dto.guia_id).maybeSingle();
+      if (guia?.estandar_id !== process.estandar_id) {
+        throw new BadRequestException('Ese producto no corresponde al estándar de este expediente.');
+      }
+    }
+    // Un documento firmado se puede escanear después; lo evaluado, no.
+    if (!['diagnostico', 'documento_firmado'].includes(dto.evidence_type) && !ADMIN_ROLES.includes(user.role)) {
+      const { data: etapa } = await this.supabase.admin
+        .from('certification_process_stages').select('status')
+        .eq('process_id', processId).eq('stage_code', 'RECOPILACION_EVIDENCIAS').maybeSingle();
+      if (etapa?.status === 'completed') {
+        throw new ConflictException('La recopilación de evidencias ya se cerró.');
+      }
     }
     if (user.role === 'CANDIDATO') {
       const { data: participant } = await this.supabase.admin
@@ -130,9 +155,17 @@ export class EvidencesService {
       .from('evidences').select('*').eq('id', id).single();
     if (error || !evidence) throw new NotFoundException('Evidencia no encontrada.');
 
-    const process = await this.processes.getProcessForActor(evidence.process_id, user);
+    const process = await this.processes.getOpenProcessForActor(evidence.process_id, user);
     if (!ADMIN_ROLES.includes(user.role) && !(user.role === 'EVALUADOR' && process.evaluator_id === user.id)) {
       throw new ForbiddenException('Solo el evaluador asignado o un administrador puede validar evidencias.');
+    }
+    if (!ADMIN_ROLES.includes(user.role) && evidence.evidence_type !== 'documento_firmado') {
+      const { data: etapa } = await this.supabase.admin
+        .from('certification_process_stages').select('status')
+        .eq('process_id', evidence.process_id).eq('stage_code', 'RECOPILACION_EVIDENCIAS').maybeSingle();
+      if (etapa?.status === 'completed') {
+        throw new ConflictException('La recopilación de evidencias ya se cerró.');
+      }
     }
 
     const { data: updated, error: updErr } = await this.supabase.admin
