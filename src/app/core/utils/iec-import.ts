@@ -46,7 +46,7 @@ function parsePeso(raw: string): number | null {
   return Number.isFinite(n) && String(raw ?? '').trim() !== '' ? n : null;
 }
 
-function criterioDeCodigo(codigo: string): string {
+export function criterioDeCodigo(codigo: string): string {
   const i = codigo.lastIndexOf('-');
   return (i >= 0 ? codigo.slice(i + 1) : codigo).trim();
 }

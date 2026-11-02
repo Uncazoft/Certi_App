@@ -19,6 +19,7 @@ import { PdfService } from '../../core/services/pdf.service';
 import { PdfPreviewDialogService } from '../pdf-preview-dialog/pdf-preview-dialog.service';
 import { SignaturePadComponent } from '../signature-pad/signature-pad.component';
 import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
+import { criterioDeCodigo } from '../../core/utils/iec-import';
 
 interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 interface DiagAnswerDraft { selected_option_id?: string; text?: string; matchByRight?: Record<string, string> }
@@ -359,7 +360,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
       const peso = Number(r.reactivos?.peso ?? 0);
       const ahv = !!r.reactivos?.es_actitud_valor;
       const codigo = r.reactivos?.codigo_reactivo ?? '';
-      const criterio = codigo.includes('-') ? codigo.slice(codigo.lastIndexOf('-') + 1) : codigo;
+      const criterio = criterioDeCodigo(codigo);
       if (!criterios.has(criterio)) criterios.set(criterio, false);
       if (r.respuesta === true) criterios.set(criterio, true);
       if (r.respuesta !== null) answered++;
@@ -894,7 +895,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
   /** Situación emergente: criterio R… (se deduce del código si el reactivo no trae criterio). */
   esEmergente(r: { criterio?: string | null; codigo_reactivo?: string } | null | undefined): boolean {
     const codigo = r?.codigo_reactivo ?? '';
-    const criterio = r?.criterio || (codigo.includes('-') ? codigo.slice(codigo.lastIndexOf('-') + 1) : codigo);
+    const criterio = r?.criterio || criterioDeCodigo(codigo);
     return /^R\d/i.test(criterio.trim());
   }
 

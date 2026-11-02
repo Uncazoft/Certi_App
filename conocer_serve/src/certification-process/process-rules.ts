@@ -133,3 +133,9 @@ export function calcularAciertos(preguntas: PreguntaBateria[], recibidas: Record
   }
   return { respuestas, aciertos, invalidas };
 }
+
+/** Criterio de evaluación del código de reactivo: "1.1/5-D1E1" → "D1E1". */
+export function criterioDe(codigo: string): string {
+  const idx = codigo.lastIndexOf('-');
+  return (idx >= 0 ? codigo.slice(idx + 1) : codigo).trim();
+}

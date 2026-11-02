@@ -21,7 +21,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PdfService } from './pdf.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
-import { calcularJuicio, nivelPorResultado } from '../certification-process/process-rules';
+import { calcularJuicio, criterioDe, nivelPorResultado } from '../certification-process/process-rules';
 import {
   cartaDiagnosticoTemplate, cartaInteresTemplate, cedulaEvaluacionTemplate, constanciaParticipacionTemplate, encuestaTemplate,
   instrumentoEvaluacionTemplate, InstrumentoGrupo, planEvaluacionTemplate,
@@ -447,7 +447,7 @@ export class PdfController {
     const calculo = (ordenadas as any[]).map((r) => {
       const codigo: string = r.reactivos?.codigo_reactivo ?? '';
       return {
-        criterio: r.reactivos?.criterio || (codigo.includes('-') ? codigo.slice(codigo.lastIndexOf('-') + 1) : codigo),
+        criterio: r.reactivos?.criterio || criterioDe(codigo),
         peso: Number(r.reactivos?.peso ?? 0),
         es_actitud_valor: !!r.reactivos?.es_actitud_valor,
         respuesta: r.respuesta as boolean | null,

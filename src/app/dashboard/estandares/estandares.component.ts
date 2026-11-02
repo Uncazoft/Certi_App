@@ -8,7 +8,7 @@ import {
 import { DiagnosticQuestionsService, CreateDiagnosticQuestion, DiagnosticQuestionOption } from '../../core/services/diagnostic-questions.service';
 import { readXlsx } from '../../core/utils/xlsx-reader';
 import { BateriaEditable, BateriaPreguntaEditable } from '../../core/services/estandares.service';
-import { buildIecPreview, IecImportPreview } from '../../core/utils/iec-import';
+import { buildIecPreview, criterioDeCodigo, IecImportPreview } from '../../core/utils/iec-import';
 import { DiagnosticQuestion, DiagnosticQuestionType } from '../../core/services/stages.service';
 
 type View = 'list' | 'detail';
@@ -252,7 +252,7 @@ export class EstandaresComponent implements OnInit {
     const salida: BateriaEditable[] = [];
     for (const g of this.selectedEstandar()?.guias ?? []) {
       for (const r of g.reactivos ?? []) {
-        const criterio = r.criterio || r.codigo_reactivo.slice(r.codigo_reactivo.lastIndexOf('-') + 1);
+        const criterio = r.criterio || criterioDeCodigo(r.codigo_reactivo);
         if (g.tipo === 'cuestionario' || /^R\d/i.test(criterio)) {
           salida.push({ reactivo_id: r.id, codigo_reactivo: r.codigo_reactivo, titulo: r.descripcion, preguntas: [] });
         }

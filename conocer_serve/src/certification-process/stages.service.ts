@@ -27,16 +27,10 @@ import { CorrectSurveyDto } from './dto/correct-survey.dto';
 import { PaperSignatureDto } from './dto/paper-signature.dto';
 import { CorregirReactivoDto, FirmaCandidatoDto, RespuestasBateriaDto } from './dto/precalificacion.dto';
 import { ReactivoRespuestaDto } from './dto/bulk-reactivos.dto';
-import { aplicarCorreccion, calcularAciertos, calcularJuicio, errorFirmaEncuesta, PreguntaBateria } from './process-rules';
+import { aplicarCorreccion, calcularAciertos, calcularJuicio, criterioDe, errorFirmaEncuesta, PreguntaBateria } from './process-rules';
 import { DERECHOS_DOCUMENTO, DERECHOS_VERSION } from './derechos';
 import { ADMIN_ROLES } from '../common/roles';
 
-
-/** Criterio de evaluación del código de reactivo: "1.1/5-D1E1" → "D1E1". */
-export function criterioDe(codigo: string): string {
-  const idx = codigo.lastIndexOf('-');
-  return (idx >= 0 ? codigo.slice(idx + 1) : codigo).trim();
-}
 
 export interface CedulaReactivo {
   reactivo_id: string;

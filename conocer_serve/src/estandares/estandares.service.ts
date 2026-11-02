@@ -14,6 +14,7 @@ import { GuardarBateriasDto } from './dto/baterias.dto';
 import { extraerBaterias } from './baterias.parser';
 import { lineasDeDocumento, TIPOS_BATERIA } from './baterias.reader';
 import { ADMIN_ROLES } from '../common/roles';
+import { criterioDe } from '../certification-process/process-rules';
 
 type JwtUser = { id: string; role: string };
 
@@ -248,11 +249,11 @@ export class EstandaresService {
     }
 
     const { baterias, advertencias } = extraerBaterias(lineas);
-    const criterioDe = (codigo: string) => codigo.slice(codigo.lastIndexOf('-') + 1).toUpperCase();
+    const criterioMayus = (codigo: string) => criterioDe(codigo).toUpperCase();
     const vista = baterias.map((b) => {
       // El código puede variar entre el Excel y el documento; el criterio es el mismo.
       const reactivo = reactivos.find((r) => r.codigo_reactivo === b.codigo_reactivo)
-        ?? reactivos.find((r) => (r.criterio || criterioDe(r.codigo_reactivo)).toUpperCase() === criterioDe(b.codigo_reactivo));
+        ?? reactivos.find((r) => (r.criterio || criterioMayus(r.codigo_reactivo)).toUpperCase() === criterioMayus(b.codigo_reactivo));
       if (!reactivo) advertencias.push(`${b.codigo_reactivo}: no existe en el instrumento de este estándar y no se guardará.`);
       return { ...b, titulo: reactivo?.descripcion ?? b.titulo, reactivo_id: reactivo?.id ?? null };
     });
