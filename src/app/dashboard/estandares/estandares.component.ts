@@ -7,6 +7,7 @@ import {
 } from '../../core/services/estandares.service';
 import { DiagnosticQuestionsService, CreateDiagnosticQuestion, DiagnosticQuestionOption } from '../../core/services/diagnostic-questions.service';
 import { readXlsx } from '../../core/utils/xlsx-reader';
+import { BateriaEditable, BateriaPreguntaEditable } from '../../core/services/estandares.service';
 import { buildIecPreview, IecImportPreview } from '../../core/utils/iec-import';
 import { DiagnosticQuestion, DiagnosticQuestionType } from '../../core/services/stages.service';
 
@@ -237,6 +238,120 @@ export class EstandaresComponent implements OnInit {
       this.showToast('Estándar eliminado.');
       await this.loadEstandares();
     }
+  }
+
+  // ─── Baterías de preguntas ─────────────────────────────────────────────────
+  batEditor = signal<BateriaEditable[] | null>(null);
+  batAdvertencias = signal<string[]>([]);
+  batFileName = signal('');
+  batBusy = signal(false);
+  batError = signal('');
+
+  /** Reactivos que pueden llevar batería: cuestionarios y situaciones emergentes. */
+  private batBase(): BateriaEditable[] {
+    const salida: BateriaEditable[] = [];
+    for (const g of this.selectedEstandar()?.guias ?? []) {
+      for (const r of g.reactivos ?? []) {
+        const criterio = r.criterio || r.codigo_reactivo.slice(r.codigo_reactivo.lastIndexOf('-') + 1);
+        if (g.tipo === 'cuestionario' || /^R\d/i.test(criterio)) {
+          salida.push({ reactivo_id: r.id, codigo_reactivo: r.codigo_reactivo, titulo: r.descripcion, preguntas: [] });
+        }
+      }
+    }
+    return salida;
+  }
+
+  private batMezclar(sobre: { reactivo_id: string | null; preguntas: BateriaPreguntaEditable[] }[], base: BateriaEditable[]) {
+    return base.map(b => {
+      const nueva = sobre.find(s => s.reactivo_id === b.reactivo_id);
+      return nueva ? { ...b, preguntas: nueva.preguntas } : b;
+    });
+  }
+
+  async openBaterias() {
+    const est = this.selectedEstandar();
+    if (!est) return;
+    this.batBusy.set(true);
+    try {
+      this.batEditor.set(this.batMezclar(await this.svc.listBaterias(est.id), this.batBase()));
+      this.batAdvertencias.set([]);
+      this.batError.set('');
+      this.batFileName.set('');
+    } catch (e: any) {
+      this.showToast(e?.error?.message ?? 'No se pudieron cargar las baterías.');
+    }
+    this.batBusy.set(false);
+  }
+
+  async onBateriaFile(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const est = this.selectedEstandar();
+    if (!file || !est) return;
+    this.batBusy.set(true);
+    this.batError.set('');
+    this.batFileName.set(file.name);
+    try {
+      const res = await this.svc.analizarBaterias(est.id, file);
+      this.batEditor.update(actual => this.batMezclar(res.baterias, actual ?? this.batBase()));
+      this.batAdvertencias.set(res.advertencias);
+    } catch (e: any) {
+      const msg = e?.error?.message;
+      this.batError.set(Array.isArray(msg) ? msg.join(', ') : (msg ?? 'No se pudo leer el documento.'));
+    }
+    this.batBusy.set(false);
+  }
+
+  private batPatch(bi: number, pi: number, cambio: (p: BateriaPreguntaEditable) => BateriaPreguntaEditable) {
+    this.batEditor.update(lista => lista && lista.map((b, i) => i !== bi ? b : {
+      ...b, preguntas: b.preguntas.map((p, j) => j === pi ? cambio(p) : p),
+    }));
+  }
+  setBatEnunciado(bi: number, pi: number, enunciado: string) { this.batPatch(bi, pi, p => ({ ...p, enunciado })); }
+  setBatOpcion(bi: number, pi: number, oi: number, texto: string) {
+    this.batPatch(bi, pi, p => ({ ...p, opciones: p.opciones.map((o, k) => k === oi ? { ...o, texto } : o) }));
+  }
+  setBatCorrecta(bi: number, pi: number, correcta: string) { this.batPatch(bi, pi, p => ({ ...p, correcta })); }
+  addBatOpcion(bi: number, pi: number) {
+    this.batPatch(bi, pi, p => ({ ...p, opciones: [...p.opciones, { id: String.fromCharCode(97 + p.opciones.length), texto: '' }] }));
+  }
+  addBatPregunta(bi: number) {
+    this.batEditor.update(lista => lista && lista.map((b, i) => i !== bi ? b : {
+      ...b,
+      preguntas: [...b.preguntas, {
+        orden: Math.max(0, ...b.preguntas.map(p => p.orden)) + 1, enunciado: '', correcta: null,
+        opciones: [{ id: 'a', texto: '' }, { id: 'b', texto: '' }, { id: 'c', texto: '' }],
+      }],
+    }));
+  }
+  removeBatPregunta(bi: number, pi: number) {
+    this.batEditor.update(lista => lista && lista.map((b, i) => i !== bi ? b : { ...b, preguntas: b.preguntas.filter((_, j) => j !== pi) }));
+  }
+
+  async saveBaterias() {
+    const est = this.selectedEstandar();
+    const lista = this.batEditor();
+    if (!est || !lista) return;
+    for (const b of lista) {
+      for (const p of b.preguntas) {
+        const donde = `${b.codigo_reactivo}, pregunta ${p.orden}`;
+        if (!p.enunciado.trim()) { this.batError.set(`${donde}: escribe el enunciado.`); return; }
+        if (p.opciones.length < 2 || p.opciones.some(o => !o.texto.trim())) { this.batError.set(`${donde}: completa sus opciones.`); return; }
+        if (!p.opciones.some(o => o.id === p.correcta)) { this.batError.set(`${donde}: marca la respuesta correcta.`); return; }
+      }
+    }
+    this.batBusy.set(true);
+    this.batError.set('');
+    try {
+      const res = await this.svc.guardarBaterias(est.id, lista.map(b => ({ reactivo_id: b.reactivo_id, preguntas: b.preguntas })));
+      this.showToast(`Baterías guardadas: ${res.preguntas} preguntas.`);
+      this.batEditor.set(null);
+    } catch (e: any) {
+      const msg = e?.error?.message;
+      this.batError.set(Array.isArray(msg) ? msg.join(', ') : (msg ?? 'No se pudieron guardar las baterías.'));
+    }
+    this.batBusy.set(false);
   }
 
   // ─── Importar IEC desde Excel ──────────────────────────────────────────────

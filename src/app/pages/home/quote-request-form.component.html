@@ -1,5 +1,5 @@
 @if (!open()) {
-<button type="button" class="qr-toggle" (click)="open.set(true)">Solicitar cotización</button>
+<button type="button" class="qr-toggle" (click)="abrir()">Solicitar cotización</button>
 } @else if (sent()) {
 <div class="qr-card qr-sent" role="status">¡Gracias! Recibimos tu solicitud y te contactaremos por correo.</div>
 } @else {
@@ -17,15 +17,21 @@
     <label class="qr-field">Teléfono
       <input type="tel" formControlName="telefono" autocomplete="tel">
     </label>
-    <label class="qr-field">Organización
+    <label class="qr-field">Institución *
       <input type="text" formControlName="organizacion" autocomplete="organization">
+      @if (invalid('organizacion')) { <span class="qr-error">Escribe de qué institución vienen.</span> }
     </label>
-    <label class="qr-field">Estándar de interés
-      <input type="text" formControlName="estandar" placeholder="Ej. EC1268">
-    </label>
-    <label class="qr-field">Número de personas
+    <label class="qr-field">Número de personas *
       <input type="number" min="1" formControlName="participantes">
-      @if (invalid('participantes')) { <span class="qr-error">Escribe un número válido.</span> }
+      @if (invalid('participantes')) { <span class="qr-error">Escribe cuántas personas son.</span> }
+    </label>
+    <label class="qr-field qr-wide">Estándar de interés *
+      <select formControlName="estandar">
+        <option value="" disabled>Selecciona un estándar</option>
+        <option [value]="sinEstandar">{{ sinEstandar }}</option>
+        @for (e of estandares(); track e.id) { <option [value]="e.codigo + ' - ' + e.nombre">{{ e.codigo }} - {{ e.nombre }}</option> }
+      </select>
+      @if (invalid('estandar')) { <span class="qr-error">Selecciona un estándar o «{{ sinEstandar }}».</span> }
     </label>
   </div>
   <label class="qr-field">Mensaje

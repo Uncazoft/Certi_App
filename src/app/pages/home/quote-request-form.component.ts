@@ -3,6 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
+import { EstandaresService, Estandar } from '../../core/services/estandares.service';
+
+/** Opción para quien todavía no define el estándar. */
+const SIN_ESTANDAR = 'Aún no lo sé';
 
 /** Solicitud de cotización del módulo público: no requiere cuenta. */
 @Component({
@@ -15,6 +19,10 @@ import { ApiService } from '../../core/services/api.service';
 export class QuoteRequestFormComponent {
   private readonly api = inject(ApiService);
   private readonly fb = inject(FormBuilder);
+  private readonly estandaresSvc = inject(EstandaresService);
+
+  readonly sinEstandar = SIN_ESTANDAR;
+  estandares = signal<Estandar[]>([]);
 
   open = signal(false);
   sending = signal(false);
@@ -25,13 +33,19 @@ export class QuoteRequestFormComponent {
     nombre: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150)]],
     correo: ['', [Validators.required, Validators.email]],
     telefono: ['', Validators.maxLength(30)],
-    organizacion: ['', Validators.maxLength(200)],
-    estandar: ['', Validators.maxLength(200)],
-    participantes: [null as number | null, [Validators.min(1), Validators.max(100000)]],
+    organizacion: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(200)]],
+    estandar: ['', Validators.required],
+    participantes: [null as number | null, [Validators.required, Validators.min(1), Validators.max(100000)]],
     mensaje: ['', Validators.maxLength(2000)],
     acepta_privacidad: [false, Validators.requiredTrue],
     website: [''],
   });
+
+  /** Abre el formulario y carga el catálogo de estándares. */
+  async abrir() {
+    this.open.set(true);
+    if (!this.estandares().length) this.estandares.set(await this.estandaresSvc.listPublic());
+  }
 
   invalid(name: string): boolean {
     const c = this.form.get(name);
@@ -48,9 +62,9 @@ export class QuoteRequestFormComponent {
         nombre: v.nombre,
         correo: v.correo,
         telefono: v.telefono || undefined,
-        organizacion: v.organizacion || undefined,
-        estandar: v.estandar || undefined,
-        participantes: v.participantes ? Number(v.participantes) : undefined,
+        organizacion: v.organizacion,
+        estandar: v.estandar,
+        participantes: Number(v.participantes),
         mensaje: v.mensaje || undefined,
         acepta_privacidad: v.acepta_privacidad,
         website: v.website || undefined,

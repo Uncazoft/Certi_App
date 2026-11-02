@@ -145,6 +145,9 @@
         Importar desde Excel
         <input type="file" accept=".xlsx,.xlsm" hidden (change)="onIecFileSelected($event)">
       </label>
+      @if (selectedEstandar()?.guias?.length) {
+        <button type="button" class="btn-est-secondary" [disabled]="batBusy()" title="Preguntas de los cuestionarios y situaciones emergentes" (click)="openBaterias()">Baterías de preguntas</button>
+      }
     </div>
 
     <div class="est-iec-bar">
@@ -326,6 +329,74 @@
           </label>
           <button type="submit" class="btn-est-primary" [disabled]="loading()">Guardar</button>
         </form>
+      </div>
+    </div>
+  }
+
+  <!-- ══════════ MODAL: Baterías de preguntas ══════════ -->
+  @if (batEditor(); as lista) {
+    <div class="est-modal-backdrop" (click)="batEditor.set(null)">
+      <div class="est-modal-box wide est-modal-flex" (click)="$event.stopPropagation()">
+        <div class="est-modal-header">
+          <div>
+            <h3>Baterías de preguntas</h3>
+            <p class="est-modal-sub">Sube el IEC en PDF o Word para extraer las preguntas, o captúralas a mano. Nada se guarda hasta confirmar.</p>
+          </div>
+          <button class="est-modal-close" (click)="batEditor.set(null)">×</button>
+        </div>
+
+        <div class="est-modal-body">
+          <label class="btn-est-primary est-import-btn">
+            {{ batBusy() ? 'Leyendo…' : 'Extraer de un documento (PDF o Word)' }}
+            <input type="file" accept=".pdf,.docx" hidden [disabled]="batBusy()" (change)="onBateriaFile($event)">
+          </label>
+          @if (batFileName()) { <p class="est-import-note">Documento: {{ batFileName() }}. Revisa las preguntas antes de guardar.</p> }
+          @if (batError()) { <div class="est-import-warn" role="alert">{{ batError() }}</div> }
+          @if (batAdvertencias().length) {
+            <div class="est-import-warn">
+              <strong>Advertencias</strong>
+              <ul>@for (w of batAdvertencias(); track $index) { <li>{{ w }}</li> }</ul>
+            </div>
+          }
+          @if (!lista.length) {
+            <p class="est-import-note">Este instrumento no tiene cuestionarios ni situaciones emergentes.</p>
+          }
+
+          @for (b of lista; track b.reactivo_id; let bi = $index) {
+            <div class="est-bat">
+              <div class="est-import-head">
+                <strong class="est-import-title">{{ b.codigo_reactivo }} · {{ b.titulo }}</strong>
+                <span class="est-import-meta">{{ b.preguntas.length }} preguntas</span>
+              </div>
+              @for (p of b.preguntas; track p.orden; let pi = $index) {
+                <div class="est-bat-q">
+                  <div class="est-bat-q-head">
+                    <span>{{ p.orden }}.</span>
+                    <textarea rows="2" aria-label="Enunciado" [value]="p.enunciado" (change)="setBatEnunciado(bi, pi, $any($event.target).value)"></textarea>
+                    <button type="button" class="est-bat-del" title="Quitar pregunta" (click)="removeBatPregunta(bi, pi)">×</button>
+                  </div>
+                  @for (o of p.opciones; track o.id; let oi = $index) {
+                    <label class="est-bat-op">
+                      <input type="radio" title="Respuesta correcta" [name]="'correcta-' + bi + '-' + pi" [checked]="p.correcta === o.id" (change)="setBatCorrecta(bi, pi, o.id)">
+                      <span>{{ o.id }})</span>
+                      <input type="text" aria-label="Texto de la opción" [value]="o.texto" (change)="setBatOpcion(bi, pi, oi, $any($event.target).value)">
+                    </label>
+                  }
+                  <button type="button" class="est-bat-link" (click)="addBatOpcion(bi, pi)">+ Opción</button>
+                </div>
+              }
+              <button type="button" class="est-bat-link" (click)="addBatPregunta(bi)">+ Pregunta</button>
+            </div>
+          }
+        </div>
+
+        <div class="est-modal-footer">
+          <span class="est-import-note">Marca con el círculo la respuesta correcta. Los expedientes ya iniciados conservan sus preguntas.</span>
+          <div class="est-form-actions">
+            <button type="button" class="btn-est-secondary" (click)="batEditor.set(null)">Cancelar</button>
+            <button type="button" class="btn-est-primary" [disabled]="batBusy()" (click)="saveBaterias()">Guardar baterías</button>
+          </div>
+        </div>
       </div>
     </div>
   }

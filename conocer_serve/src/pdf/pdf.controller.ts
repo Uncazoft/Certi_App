@@ -20,6 +20,7 @@ import type { Response, Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PdfService } from './pdf.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { calcularJuicio, nivelPorResultado } from '../certification-process/process-rules';
 import {
   cartaDiagnosticoTemplate, cartaInteresTemplate, cedulaEvaluacionTemplate, constanciaParticipacionTemplate,
@@ -46,9 +47,23 @@ export class PdfController {
   constructor(
     private readonly pdfSvc: PdfService,
     private readonly supabase: SupabaseService,
+    private readonly auditLogs: AuditLogsService,
   ) {}
 
-  // ── PDF de una ficha de registro (dueño o admin) ──────────────
+  /** El evaluador ve la ficha solo si evalúa a esa persona en ese estándar. */
+  private async evaluaEstaFicha(user: { id: string; role: string }, candidatoUserId: string, estandarId: string) {
+    if (user.role !== 'EVALUADOR') return false;
+    const { data: participantes } = await this.supabase.admin
+      .from('participants').select('id').eq('user_id', candidatoUserId);
+    const ids = (participantes ?? []).map((p: { id: string }) => p.id);
+    if (!ids.length) return false;
+    const { data } = await this.supabase.admin
+      .from('certification_processes').select('id')
+      .in('participant_id', ids).eq('estandar_id', estandarId).eq('evaluator_id', user.id).neq('status', 'CANCELADO').limit(1);
+    return !!data?.length;
+  }
+
+  // ── PDF de una ficha de registro (dueño, admin o evaluador del expediente) ──
   @Get('ficha-registro/:fichaId')
   @UseGuards(JwtAuthGuard)
   async getFichaPdf(
@@ -58,10 +73,11 @@ export class PdfController {
   ) {
     const { data: ficha, error } = await this.supabase.admin
       .from('fichas_registro')
-      .select('user_id, estandar_codigo, estandar_nombre, form_data, submitted_at, users!user_id ( full_name )')
+      .select('user_id, estandar_id, estandar_codigo, estandar_nombre, form_data, submitted_at, users!user_id ( full_name )')
       .eq('id', fichaId)
       .single<{
         user_id: string;
+        estandar_id: string;
         estandar_codigo: string;
         estandar_nombre: string;
         form_data: Record<string, any> | null;
@@ -73,8 +89,14 @@ export class PdfController {
       throw new NotFoundException('Ficha de registro no encontrada.');
     }
 
-    if (ficha.user_id !== req.user.id && !ADMIN_ROLES.includes(req.user.role)) {
+    if (
+      ficha.user_id !== req.user.id && !ADMIN_ROLES.includes(req.user.role)
+      && !(await this.evaluaEstaFicha(req.user, ficha.user_id, ficha.estandar_id))
+    ) {
       throw new ForbiddenException('No tienes permisos para acceder a esta ficha.');
+    }
+    if (req.user.role === 'EVALUADOR') {
+      await this.auditLogs.log({ user_id: req.user.id, action: 'FICHA_VIEWED', entity: 'fichas_registro', entityid: fichaId });
     }
 
     const fechaRegistro = ficha.submitted_at

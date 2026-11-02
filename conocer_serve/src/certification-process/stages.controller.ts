@@ -23,6 +23,8 @@ import { RespondResultsDto } from './dto/respond-results.dto';
 import { RespondPlanDto } from './dto/respond-plan.dto';
 import { CorrectSurveyDto } from './dto/correct-survey.dto';
 import { PaperSignatureDto } from './dto/paper-signature.dto';
+import { ReactivoRespuestaDto } from './dto/bulk-reactivos.dto';
+import { CorregirReactivoDto, FirmaCandidatoDto, RespuestasBateriaDto } from './dto/precalificacion.dto';
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
@@ -48,6 +50,12 @@ export class StagesController {
   @Post('paper-signature')
   registerPaperSignature(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PaperSignatureDto, @Request() req: Req) {
     return this.svc.registerPaperSignature(id, dto, req.user);
+  }
+
+  /** Documentos y ficha del candidato, para el evaluador del expediente. */
+  @Get('candidate-files')
+  getCandidateFiles(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.getCandidateFiles(id, req.user);
   }
 
   // ── 1) Derechos y obligaciones ──
@@ -80,6 +88,12 @@ export class StagesController {
   @Post('diagnostic/answers')
   submitDiagnosticAnswers(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SubmitDiagnosticAnswersDto, @Request() req: Req) {
     return this.svc.submitDiagnosticAnswers(id, dto, req.user);
+  }
+
+  /** Modalidad presencial: el candidato firma en la app. */
+  @Post('diagnostic/candidate-signature')
+  signPresencialDiagnostic(@Param('id', ParseUUIDPipe) id: string, @Body() dto: FirmaCandidatoDto, @Request() req: Req) {
+    return this.svc.signPresencialDiagnostic(id, dto, req.user);
   }
 
   // ── 3) Carta compromiso ──
@@ -135,6 +149,39 @@ export class StagesController {
   @Post('instrument/bulk')
   bulkSaveReactivos(@Param('id', ParseUUIDPipe) id: string, @Body() dto: BulkReactivosDto, @Request() req: Req) {
     return this.svc.bulkSaveReactivos(id, dto, req.user);
+  }
+
+  /** Guarda un reactivo al calificarlo. */
+  @Post('instrument/reactivo')
+  saveReactivo(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReactivoRespuestaDto, @Request() req: Req) {
+    return this.svc.saveReactivo(id, dto, req.user);
+  }
+  @Get('instrument/:reactivoId/bateria')
+  getBateria(@Param('id', ParseUUIDPipe) id: string, @Param('reactivoId', ParseUUIDPipe) reactivoId: string, @Request() req: Req) {
+    return this.svc.getBateria(id, reactivoId, req.user);
+  }
+  @Post('instrument/:reactivoId/bateria')
+  saveBateria(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('reactivoId', ParseUUIDPipe) reactivoId: string,
+    @Body() dto: RespuestasBateriaDto,
+    @Request() req: Req,
+  ) {
+    return this.svc.saveBateria(id, reactivoId, dto, req.user);
+  }
+
+  // ── Pre-calificación ──
+  @Get('precalificacion')
+  getPrecalificacion(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.getPrecalificacion(id, req.user);
+  }
+  @Post('precalificacion')
+  emitPrecalificacion(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.emitPrecalificacion(id, req.user);
+  }
+  @Post('precalificacion/correccion')
+  corregirReactivo(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CorregirReactivoDto, @Request() req: Req) {
+    return this.svc.corregirReactivo(id, dto, req.user);
   }
 
   // ── 8) Cédula de evaluación ──

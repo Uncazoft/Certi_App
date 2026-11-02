@@ -264,3 +264,13 @@
   .est-section-head { flex-direction: column; }
   .est-import-summary { grid-template-columns: 1fr 1fr 1fr; }
 }
+
+/* Editor de baterías */
+.est-bat { margin-top: 0.85rem; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 10px; }
+.est-bat-q { margin-top: 0.65rem; padding-top: 0.6rem; border-top: 1px solid #f1f5f9; }
+.est-bat-q-head { display: flex; align-items: flex-start; gap: 0.45rem; font-weight: 700; font-size: 0.85rem; }
+.est-bat-q-head textarea { flex: 1; min-width: 0; font: inherit; font-weight: 500; padding: 0.35rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 8px; }
+.est-bat-op { display: flex; align-items: center; gap: 0.4rem; margin: 0.3rem 0 0 1.2rem; font-size: 0.82rem; }
+.est-bat-op input[type='text'] { flex: 1; min-width: 0; font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 8px; }
+.est-bat-del { border: 0; background: transparent; color: #b91c1c; font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0.2rem 0.3rem; }
+.est-bat-link { border: 0; background: transparent; color: #0f766e; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; padding: 0.35rem 0; }

@@ -274,3 +274,7 @@ a.contact-info-item:hover { color: var(--teal); }
   .hero-actions, .contact-actions { flex-direction: column; align-items: stretch; }
   .btn-primary, .btn-ghost { justify-content: center; }
 }
+
+.hero-quote { display: inline-block; margin-top: 0.85rem; padding: 0.6rem 1.1rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+.hero-quote:hover { background: rgba(255, 255, 255, 0.16); }
+#cotizacion { scroll-margin-top: 90px; }

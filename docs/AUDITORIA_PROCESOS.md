@@ -10,7 +10,8 @@ Corte: 30 de octubre de 2026, rama `feat/proceso-conocer-formatos`.
 
 1. Correr `conocer_serve/supabase_formatos_conocer.sql`.
 2. Correr `conocer_serve/supabase_documentos_evaluador_encuestas.sql`.
-3. Reiniciar el backend: los módulos nuevos no existen en una instancia ya iniciada.
+3. Correr `conocer_serve/supabase_comentarios_cliente.sql`.
+4. Instalar dependencias en `conocer_serve` (se agregó `pdf2json`) y reiniciar el backend: los módulos nuevos no existen en una instancia ya iniciada.
 
 ## Matriz de correspondencia
 
@@ -69,6 +70,18 @@ Estado: **Implementado** = código con prueba automatizada o build. **Sin abrir*
 | P2 | Tipos de evidencia y producto sin validar | Datos inválidos |
 | P2 | Duplicados posibles por acciones simultáneas | La migración agrega índices únicos si no hay duplicados previos |
 
+## Comentarios del cliente implementados
+
+| Comentario | Cómo quedó | Validar |
+|---|---|---|
+| Derechos y obligaciones | Texto formal redactado a partir del tríptico de CONOCER, casilla obligatoria y versión aceptada guardada (`derechos.ts`) | La ECE debe validar el texto. Incluye los 90 días naturales del tríptico |
+| Diagnóstico firmado | El servidor exige las dos firmas en diagnósticos nuevos. En presencial el candidato firma en la app o se registra el escaneo firmado | Los diagnósticos ya cerrados no cambian |
+| Guardado por reactivo | Cada calificación se guarda al hacerla; observaciones al dejar de escribir; estado por reactivo, reintento y aviso al salir | |
+| Documentos para el evaluador | Sección de solo lectura con documentos y ficha, para el evaluador del expediente; cada apertura queda en auditoría | Las encuestas quedan fuera porque opinan sobre el evaluador |
+| Cotización | Acceso en el menú y el hero; personas, institución y estándar del catálogo obligatorios, con "Aún no lo sé" | Se elige un solo estándar |
+| Pre-calificación | Tras cerrar la recopilación, el evaluador la emite (copia de lo evaluado); corrige reactivos con motivo e historial; sin ella no hay juicio definitivo. El candidato no la ve | Regla propuesta: ningún documento define dos calificaciones |
+| Baterías | Preguntas por reactivo de cuestionario o situación emergente. El administrador las extrae de PDF o Word, las revisa y las guarda. El evaluador captura respuestas y ve aciertos, pero sigue marcando Sí o No. El expediente conserva su copia | Sin umbral de aciertos, porque el IEC no lo fija. Solo se probó con el IEC del EC1268; hace falta otro IEC real, y un Word real |
+
 ## Decisiones pendientes del cliente
 
 1. **Juicio todavía no competente:** ¿cómo se vuelve a evaluar a la persona? Hoy el expediente termina y su ficha del mismo estándar no permite una nueva. No se implementó porque ningún documento lo define.
@@ -83,4 +96,4 @@ Estado: **Implementado** = código con prueba automatizada o build. **Sin abrir*
 
 - Esquema real de Supabase, migraciones y políticas de Storage.
 - Pantallas nuevas con datos reales: Reportes, documentos, firma en papel, avisos para todos los roles.
-- Recorrido completo con los cinco roles en el navegador.
+- Recorrido completo con los cuatro roles en el navegador contra Supabase.

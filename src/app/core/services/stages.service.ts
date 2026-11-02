@@ -39,6 +39,8 @@ export interface ReactivoRow {
   modalidad?: ReactivoModalidad | null;
   evaluated_by: string | null;
   evaluated_at: string | null;
+  /** Preguntas de la batería de este reactivo (0 si no tiene). */
+  bateria_total?: number;
   reactivos?: {
     id: string; codigo_reactivo: string; descripcion: string; peso: number;
     es_actitud_valor: boolean; orden: number; criterio?: string | null;
@@ -53,7 +55,32 @@ export type InstrumentoTipo = 'guia_observacion' | 'lista_cotejo' | 'cuestionari
 /** Situación emergente: se evalúa por observación si ocurre, o por el cuestionario si no. */
 export type ReactivoModalidad = 'observacion' | 'cuestionario';
 export type PdfFormato = 'carta-diagnostico' | 'carta-interes' | 'plan' | 'cedula' | 'instrumento' | 'constancia-participacion';
-export type DocumentoFirmado = 'derechos' | 'carta' | 'plan';
+export type DocumentoFirmado = 'derechos' | 'diagnostico' | 'carta' | 'plan';
+
+export interface DerechosDocumento {
+  version: string; titulo: string; introduccion: string; derechos: string[]; obligaciones: string[]; aceptacion: string;
+}
+export interface DerechosEstado {
+  accepted: boolean; accepted_at?: string | null; content: Record<string, unknown>; documento?: DerechosDocumento;
+}
+
+export interface BateriaPregunta { orden: number; enunciado: string; opciones: { id: string; texto: string }[]; correcta: string }
+export interface BateriaAplicada { preguntas: BateriaPregunta[]; respuestas: Record<string, string>; aciertos: number; total: number }
+
+export interface CorreccionReactivo {
+  reactivo_id: string; codigo: string | null; motivo: string; corrected_at: string;
+  antes: { respuesta: boolean | null; observaciones: string | null };
+  despues: { respuesta: boolean | null; observaciones: string | null };
+}
+export interface Precalificacion {
+  id: string; puntaje_obtenido: number; puntaje_minimo: number | null; juicio_sugerido: 'competente' | 'aun_no_competente' | null;
+  criterios_total: number; criterios_cubiertos: number; correcciones: CorreccionReactivo[]; issued_at: string;
+}
+
+export interface ArchivosCandidato {
+  documentos: { id: string; type: string; file_name: string; status: string; uploaded_at: string }[];
+  ficha: { id: string; status: string; estandar_codigo: string; estandar_nombre: string; submitted_at: string | null } | null;
+}
 
 export interface PlanActividad { tipo: 'desempeno' | 'producto' | 'conocimiento' | 'ahv' | 'emergente'; descripcion: string; fecha: string }
 export interface PlanRequerimiento { cantidad: string; requerimiento: string }
@@ -144,7 +171,7 @@ export class StagesService {
   }
 
   // 1) Derechos y obligaciones
-  getRights(id: string) { return this.get<{ accepted: boolean; content: Record<string, unknown> } | null>(`${this.base(id)}/rights`, null); }
+  getRights(id: string) { return this.get<DerechosEstado | null>(`${this.base(id)}/rights`, null); }
   acceptRights(id: string, accepted: boolean) { return this.post(`${this.base(id)}/rights`, { accepted }); }
 
   // 2) Diagnóstico
@@ -163,6 +190,11 @@ export class StagesService {
   /** El candidato envía sus respuestas (modalidad en línea) — se autocalifica lo objetivo. */
   submitDiagnosticAnswers(id: string, answers: DiagnosticAnswer[], candidate_signature?: string) {
     return this.post(`${this.base(id)}/diagnostic/answers`, { answers, candidate_signature });
+  }
+
+  /** Modalidad presencial: el candidato firma en la app su examen en papel. */
+  signPresencialDiagnostic(id: string, signature: string) {
+    return this.post(`${this.base(id)}/diagnostic/candidate-signature`, { signature });
   }
 
   /** El evaluador revisa y cierra la etapa (resultado, observaciones, decisión, firma). */
@@ -192,6 +224,25 @@ export class StagesService {
   // 7) Instrumento de evaluación
   getInstrument(id: string) { return this.get<ReactivoRow[]>(`${this.base(id)}/instrument`, []); }
   initInstrument(id: string) { return this.post<{ created: number }>(`${this.base(id)}/instrument/init`, {}); }
+  /** Guarda un reactivo en cuanto se califica. */
+  saveReactivo(id: string, record: { reactivo_id: string; respuesta?: boolean | null; observaciones?: string; modalidad?: ReactivoModalidad }) {
+    return this.post(`${this.base(id)}/instrument/reactivo`, record);
+  }
+  getBateria(id: string, reactivoId: string) { return this.get<BateriaAplicada | null>(`${this.base(id)}/instrument/${reactivoId}/bateria`, null); }
+  saveBateria(id: string, reactivoId: string, respuestas: Record<string, string>) {
+    return this.post<BateriaAplicada>(`${this.base(id)}/instrument/${reactivoId}/bateria`, { respuestas });
+  }
+
+  // Pre-calificación
+  getPrecalificacion(id: string) { return this.get<Precalificacion | null>(`${this.base(id)}/precalificacion`, null); }
+  emitPrecalificacion(id: string) { return this.post<Precalificacion>(`${this.base(id)}/precalificacion`, {}); }
+  corregirReactivo(id: string, dto: { reactivo_id: string; respuesta: boolean; observaciones?: string; motivo: string }) {
+    return this.post<Precalificacion>(`${this.base(id)}/precalificacion/correccion`, dto);
+  }
+
+  /** Documentos y ficha del candidato, para el evaluador del expediente. */
+  getCandidateFiles(id: string) { return this.get<ArchivosCandidato | null>(`${this.base(id)}/candidate-files`, null); }
+
   bulkSaveReactivos(id: string, records: { reactivo_id: string; respuesta: boolean | null; observaciones?: string; modalidad?: ReactivoModalidad }[]) {
     return this.post(`${this.base(id)}/instrument/bulk`, { records });
   }

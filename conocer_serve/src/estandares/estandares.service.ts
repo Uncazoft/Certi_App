@@ -3,12 +3,16 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateEstandarDto } from './dto/create-estandar.dto';
 import { CreateGuiaDto } from './dto/create-guia.dto';
 import { CreateReactivoDto } from './dto/create-reactivo.dto';
 import { ImportIecDto } from './dto/import-iec.dto';
+import { GuardarBateriasDto } from './dto/baterias.dto';
+import { extraerBaterias } from './baterias.parser';
+import { lineasDeDocumento, TIPOS_BATERIA } from './baterias.reader';
 
 type JwtUser = { id: string; role: string };
 
@@ -208,6 +212,92 @@ export class EstandaresService {
   // ════════════════════════════════════════════════════════════════════════════
   //  IMPORTAR IEC (desde el Excel del estándar)
   // ════════════════════════════════════════════════════════════════════════════
+
+  // ════════════════════════════════════════════════════════════════════════════
+  //  BATERÍAS DE PREGUNTAS — contienen las respuestas: solo administradores
+  // ════════════════════════════════════════════════════════════════════════════
+
+  private async reactivosVigentes(estandarId: string) {
+    const { data: estandar } = await this.supabase.admin
+      .from('estandares').select('id').eq('id', estandarId).maybeSingle();
+    if (!estandar) throw new NotFoundException('Estándar no encontrado.');
+    const { data: guias } = await this.supabase.admin
+      .from('guias_observacion').select('id, reactivos ( id, codigo_reactivo, criterio, descripcion )')
+      .eq('estandar_id', estandarId).eq('vigente', true);
+    return ((guias ?? []) as any[]).flatMap((g) => g.reactivos ?? []) as
+      { id: string; codigo_reactivo: string; criterio: string | null; descripcion: string }[];
+  }
+
+  async analizarBaterias(estandarId: string, file: Express.Multer.File | undefined, user: JwtUser) {
+    this.requireAdmin(user);
+    if (!file || !Object.values(TIPOS_BATERIA).includes(file.mimetype)) {
+      throw new BadRequestException('Sube el IEC en PDF o Word (.docx).');
+    }
+    const reactivos = await this.reactivosVigentes(estandarId);
+    if (!reactivos.length) throw new ConflictException('Importa primero el instrumento de evaluación de este estándar.');
+
+    let lineas: string[];
+    try {
+      lineas = await lineasDeDocumento(file.buffer, file.mimetype);
+    } catch {
+      throw new BadRequestException('No se pudo leer el archivo. Revisa que no esté dañado ni protegido con contraseña.');
+    }
+    if (lineas.join('').trim().length < 50) {
+      throw new BadRequestException('El documento no tiene texto legible; si está escaneado, captura las preguntas a mano.');
+    }
+
+    const { baterias, advertencias } = extraerBaterias(lineas);
+    const criterioDe = (codigo: string) => codigo.slice(codigo.lastIndexOf('-') + 1).toUpperCase();
+    const vista = baterias.map((b) => {
+      // El código puede variar entre el Excel y el documento; el criterio es el mismo.
+      const reactivo = reactivos.find((r) => r.codigo_reactivo === b.codigo_reactivo)
+        ?? reactivos.find((r) => (r.criterio || criterioDe(r.codigo_reactivo)).toUpperCase() === criterioDe(b.codigo_reactivo));
+      if (!reactivo) advertencias.push(`${b.codigo_reactivo}: no existe en el instrumento de este estándar y no se guardará.`);
+      return { ...b, titulo: reactivo?.descripcion ?? b.titulo, reactivo_id: reactivo?.id ?? null };
+    });
+    if (!vista.length) advertencias.push('No se encontraron preguntas en el documento; revisa que sea el IEC con sus cuestionarios.');
+    return { baterias: vista, advertencias };
+  }
+
+  async listBaterias(estandarId: string, user: JwtUser) {
+    this.requireAdmin(user);
+    const reactivos = await this.reactivosVigentes(estandarId);
+    const { data, error } = await this.supabase.admin
+      .from('reactivo_preguntas').select('reactivo_id, orden, enunciado, opciones, correcta')
+      .in('reactivo_id', reactivos.map((r) => r.id)).order('orden');
+    if (error) throw new ConflictException(`${error.message}. ¿Ya corriste supabase_comentarios_cliente.sql?`);
+    return reactivos
+      .map((r) => ({
+        reactivo_id: r.id, codigo_reactivo: r.codigo_reactivo, titulo: r.descripcion,
+        preguntas: ((data ?? []) as any[]).filter((p) => p.reactivo_id === r.id).map(({ reactivo_id, ...p }) => p),
+      }))
+      .filter((b) => b.preguntas.length);
+  }
+
+  /** Sustituye las preguntas de cada reactivo recibido; los expedientes iniciados conservan su copia. */
+  async guardarBaterias(estandarId: string, dto: GuardarBateriasDto, user: JwtUser) {
+    this.requireAdmin(user);
+    const validos = new Set((await this.reactivosVigentes(estandarId)).map((r) => r.id));
+    for (const b of dto.baterias) {
+      if (!validos.has(b.reactivo_id)) throw new ConflictException('Una batería no corresponde al instrumento de este estándar.');
+      const sinCorrecta = b.preguntas.find((p) => !p.opciones.some((o) => o.id === p.correcta));
+      if (sinCorrecta) throw new ConflictException(`La pregunta «${sinCorrecta.enunciado.slice(0, 60)}» debe tener una respuesta correcta entre sus opciones.`);
+      if (new Set(b.preguntas.map((p) => p.orden)).size !== b.preguntas.length) throw new ConflictException('Hay preguntas con el mismo número en una batería.');
+    }
+
+    let preguntas = 0;
+    for (const b of dto.baterias) {
+      const { error: delErr } = await this.supabase.admin.from('reactivo_preguntas').delete().eq('reactivo_id', b.reactivo_id);
+      if (delErr) throw new ConflictException(`${delErr.message}. ¿Ya corriste supabase_comentarios_cliente.sql?`);
+      if (!b.preguntas.length) continue;
+      const { error } = await this.supabase.admin.from('reactivo_preguntas').insert(b.preguntas.map((p) => ({
+        reactivo_id: b.reactivo_id, orden: p.orden, enunciado: p.enunciado.trim(), opciones: p.opciones, correcta: p.correcta,
+      })));
+      if (error) throw new ConflictException(error.message);
+      preguntas += b.preguntas.length;
+    }
+    return { baterias: dto.baterias.length, preguntas };
+  }
 
   async importIec(estandarId: string, dto: ImportIecDto, user: JwtUser) {
     this.requireAdmin(user);

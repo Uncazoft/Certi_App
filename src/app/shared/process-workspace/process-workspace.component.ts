@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, input, output, OnInit } from '@angular/core';
+import { Component, HostListener, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
@@ -7,12 +7,14 @@ import {
   StagesService, Readiness, ReactivoRow, DiagnosticQuestion, DiagnosticAnswer,
   RequiredProduct, CedulaCalculada, InstrumentoTipo, PlanActividad, PlanRequerimiento,
   ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato, DocumentoFirmado,
+  DerechosEstado, Precalificacion, BateriaAplicada, ArchivosCandidato,
 } from '../../core/services/stages.service';
 import { EvidencesService, Evidence } from '../../core/services/evidences.service';
 import { EstandaresService, GuiaObservacion } from '../../core/services/estandares.service';
 import { CertificatesService, CertificateRequest, TramiteEstado } from '../../core/services/certificates.service';
 import { QualifiedEvaluator } from '../../core/services/certifications.service';
 import { ReportsService } from '../../core/services/reports.service';
+import { DocumentsService, DOCUMENT_TYPES } from '../../core/services/documents.service';
 import { PdfService } from '../../core/services/pdf.service';
 import { PdfPreviewDialogService } from '../pdf-preview-dialog/pdf-preview-dialog.service';
 import { SignaturePadComponent } from '../signature-pad/signature-pad.component';
@@ -115,7 +117,7 @@ function hoyLocal(): string {
   templateUrl: './process-workspace.component.html',
   styleUrl: './process-workspace.component.css',
 })
-export class ProcessWorkspaceComponent implements OnInit {
+export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
   processId = input.required<string>();
   closed = output<void>();
 
@@ -129,6 +131,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   private readonly pdfPreview = inject(PdfPreviewDialogService);
   private readonly confirmSvc = inject(ConfirmDialogService);
   private readonly reportsSvc = inject(ReportsService);
+  private readonly documentsSvc = inject(DocumentsService);
 
   readonly tipoLabel = TIPO_LABEL;
   readonly surveyScale = SURVEY_SCALE;
@@ -143,7 +146,8 @@ export class ProcessWorkspaceComponent implements OnInit {
   feedback = signal('');
 
   // 1) Derechos
-  rights = signal<{ accepted: boolean; content: Record<string, unknown> } | null>(null);
+  rights = signal<DerechosEstado | null>(null);
+  rightsChecked = signal(false);
 
   // 2) Diagnóstico — cierre del evaluador
   diagnostic = signal<Record<string, unknown> | null>(null);
@@ -167,6 +171,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   diagPhotoUrl = signal<string | null>(null);
   diagPhotoFile: File | null = null;
   diagUploadingPhoto = signal(false);
+  diagFirmaPresencial = signal<string | null>(null);
 
   // 3) Carta compromiso
   commitment = signal<Record<string, unknown> | null>(null);
@@ -205,10 +210,16 @@ export class ProcessWorkspaceComponent implements OnInit {
   otherEvidenceDesc = signal('');
   uploadingProduct = signal<string | null>(null);
   instrument = signal<ReactivoRow[]>([]);
-  instrumentDirty = signal(false);
-  /** Secciones del instrumento con cambios sin guardar (por id de guía). */
-  dirtyGroups = signal<Set<string>>(new Set());
-  savingGroup = signal<string | null>(null);
+  /** Estado de guardado de cada reactivo (por id de fila); sin entrada = sin cambios. */
+  rowSave = signal<Record<string, 'saving' | 'saved' | 'error'>>({});
+  private readonly saveQueue = new Map<string, Promise<void>>();
+  private readonly obsTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Cambios más nuevos que el último envío, por fila: el estado final lo fija el último envío. */
+  private readonly rowVersions = new Map<string, number>();
+  unsavedCount = computed(() => Object.values(this.rowSave()).filter(s => s !== 'saved').length);
+  saveFailed = computed(() => Object.values(this.rowSave()).filter(s => s === 'error').length);
+  /** Baterías abiertas (por id de reactivo). */
+  baterias = signal<Record<string, BateriaAplicada>>({});
   /** Sección del instrumento que se está mostrando (una a la vez). */
   activeGroupKey = signal<string | null>(null);
   /** Mostrar todos los reactivos de la sección o solo los que faltan por evaluar. */
@@ -226,6 +237,12 @@ export class ProcessWorkspaceComponent implements OnInit {
   recomendaciones = signal('');
   incidencias = signal('No se presentó ninguna.');
   judgmentSignature = signal<string | null>(null);
+  precal = signal<Precalificacion | null>(null);
+  corrOpen = signal(false);
+  corrReactivo = signal<string | null>(null);
+  corrRespuesta = signal(true);
+  corrObservaciones = signal('');
+  corrMotivo = signal('');
 
   // 7) Presentación de resultados
   cedula = signal<{ total_score: number; observations: string | null; data: CedulaCalculada } | null>(null);
@@ -244,6 +261,9 @@ export class ProcessWorkspaceComponent implements OnInit {
   certRequests = signal<CertificateRequest[]>([]);
   myCertificate = signal<{ folio: string; status: string } | null>(null);
   dictamen = signal<Dictamen | null>(null);
+  // Documentos del candidato (evaluador del expediente)
+  candidateFiles = signal<ArchivosCandidato | null>(null);
+  filesOpen = signal(false);
   dictamenNotas = signal('');
   reposicionEvaluadores = signal<QualifiedEvaluator[]>([]);
   reposicionEvaluatorId = signal('');
@@ -282,6 +302,11 @@ export class ProcessWorkspaceComponent implements OnInit {
     return !!data?.['submitted_at'];
   });
   diagIsFinalized = computed(() => !!this.diagnostic()?.['result']);
+  /** El candidato ya firmó su diagnóstico en la app o en papel. */
+  diagFirmado = computed(() => {
+    const data = this.diagnostic()?.['data'] as Record<string, unknown> | undefined;
+    return !!data?.['candidate_signature'] || !!data?.['firma_papel'];
+  });
   diagServerAnswers = computed<DiagnosticAnswer[]>(() => {
     const data = this.diagnostic()?.['data'] as Record<string, unknown> | undefined;
     return (data?.['answers'] as DiagnosticAnswer[] | undefined) ?? [];
@@ -467,6 +492,7 @@ export class ProcessWorkspaceComponent implements OnInit {
         if (!this.diagModality()) return 'Tu evaluador está preparando tu examen diagnóstico.';
         if (this.diagModality() === 'en_linea' && !this.diagIsSubmitted()) return 'Contesta tu examen diagnóstico en línea.';
         if (this.diagModality() === 'presencial' && !this.diagPhotoUrl()) return 'Sube la foto de tu examen diagnóstico contestado.';
+        if (this.diagModality() === 'presencial' && !this.diagFirmado()) return 'Firma tu examen diagnóstico.';
         return 'Tu evaluador está revisando tu diagnóstico.';
       case 'CARTA_COMPROMISO': return 'Lee y firma tu carta de solicitud de interés.';
       case 'PREPARACION_EVALUACION':
@@ -491,6 +517,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   });
 
   async select(stage: ProcessStage) {
+    if (!(await this.confirmarSalida())) return;
     this.selected.set(stage.stage_code);
     this.feedback.set('');
     await this.loadPanel(stage.stage_code);
@@ -500,7 +527,9 @@ export class ProcessWorkspaceComponent implements OnInit {
     const id = this.processId();
     switch (stageCode) {
       case 'DERECHOS_OBLIGACIONES':
-        this.rights.set(await this.stagesSvc.getRights(id)); break;
+        this.rights.set(await this.stagesSvc.getRights(id));
+        this.rightsChecked.set(false);
+        break;
       case 'DIAGNOSTICO': {
         const d = await this.stagesSvc.getDiagnostic(id);
         this.diagnostic.set(d);
@@ -549,12 +578,15 @@ export class ProcessWorkspaceComponent implements OnInit {
       }
       case 'EMISION_JUICIO':
       case 'CEDULA_EVALUACION': {
-        const [judgment, preview, readiness, cedula] = await Promise.all([
+        const [judgment, preview, readiness, cedula, precal] = await Promise.all([
           this.stagesSvc.getJudgment(id),
           this.canActEvaluador() ? this.stagesSvc.previewCedula(id) : Promise.resolve(null),
           this.canActEvaluador() ? this.stagesSvc.checkReadiness(id) : Promise.resolve(null),
           this.stagesSvc.getCedula(id),
+          this.canActEvaluador() ? this.stagesSvc.getPrecalificacion(id) : Promise.resolve(null),
         ]);
+        this.precal.set(precal);
+        this.corrReactivo.set(null);
         this.judgment.set(judgment);
         this.cedulaPreview.set(preview);
         this.readiness.set(readiness);
@@ -638,6 +670,7 @@ export class ProcessWorkspaceComponent implements OnInit {
   }
 
   async doAcceptRights() {
+    if (!this.rightsChecked()) { this.feedback.set('Marca la casilla para manifestar tu aceptación.'); return; }
     await this.run(() => this.stagesSvc.acceptRights(this.processId(), true), '✅ Derechos y obligaciones aceptados.');
   }
 
@@ -759,8 +792,15 @@ export class ProcessWorkspaceComponent implements OnInit {
     }
   }
 
+  async doSignDiagnosticPresencial() {
+    const firma = this.diagFirmaPresencial();
+    if (!firma) { this.feedback.set('Dibuja tu firma.'); return; }
+    await this.run(() => this.stagesSvc.signPresencialDiagnostic(this.processId(), firma), '✅ Examen firmado.');
+  }
+
   async doSaveDiagnostic() {
     if (!this.diagDecision()) { this.feedback.set('Registra la decisión del candidato.'); return; }
+    if (!this.diagIsFinalized() && !this.diagEvaluatorSignature()) { this.feedback.set('Firma el diagnóstico antes de concluirlo.'); return; }
     const abiertaGrades = this.diagQuestions()
       .filter(q => q.type === 'abierta')
       .map(q => ({ question_id: q.id, correct: this.diagAbiertaGrades()[q.id] === true }));
@@ -1024,8 +1064,8 @@ export class ProcessWorkspaceComponent implements OnInit {
       if (init.ok) rows = await this.stagesSvc.getInstrument(this.processId());
     }
     this.instrument.set(rows);
-    this.instrumentDirty.set(false);
-    this.dirtyGroups.set(new Set());
+    this.rowSave.set({});
+    this.baterias.set({});
     const firstPending = this.instrumentGroups().find(g => g.rows.some(r => r.respuesta === null));
     this.activeGroupKey.set((firstPending ?? this.instrumentGroups()[0])?.key ?? null);
   }
@@ -1033,33 +1073,133 @@ export class ProcessWorkspaceComponent implements OnInit {
   private groupKeyOf(row: ReactivoRow): string {
     return row.reactivos?.guias_observacion?.id ?? 'sin-guia';
   }
-  private markDirty(row: ReactivoRow) {
-    this.instrumentDirty.set(true);
-    this.dirtyGroups.update(s => new Set(s).add(this.groupKeyOf(row)));
+  isGroupUnsaved(group: InstrumentGroup): boolean {
+    const estados = this.rowSave();
+    return group.rows.some(r => estados[r.id] && estados[r.id] !== 'saved');
   }
-  isGroupDirty(group: InstrumentGroup): boolean {
-    return this.dirtyGroups().has(group.key);
+
+  private setRowState(ids: string[], state: 'saving' | 'saved' | 'error') {
+    this.rowSave.update(s => { const n = { ...s }; for (const id of ids) n[id] = state; return n; });
+  }
+
+  /** Los envíos de una misma fila salen en orden, para que el último cambio sea el que quede. */
+  private enqueue(key: string, tarea: () => Promise<void>): Promise<void> {
+    const siguiente = (this.saveQueue.get(key) ?? Promise.resolve()).then(tarea);
+    this.saveQueue.set(key, siguiente);
+    void siguiente.finally(() => { if (this.saveQueue.get(key) === siguiente) this.saveQueue.delete(key); });
+    return siguiente;
+  }
+
+  private touchRow(id: string) {
+    this.rowVersions.set(id, (this.rowVersions.get(id) ?? 0) + 1);
+    this.setRowState([id], 'saving');
+  }
+
+  private persistRow(id: string): Promise<void> {
+    const timer = this.obsTimers.get(id);
+    if (timer) { clearTimeout(timer); this.obsTimers.delete(id); }
+    return this.enqueue(id, async () => {
+      const r = this.instrument().find(f => f.id === id);
+      if (!r) return;
+      const version = this.rowVersions.get(id);
+      const res = await this.stagesSvc.saveReactivo(this.processId(), {
+        reactivo_id: r.reactivo_id, respuesta: r.respuesta, observaciones: r.observaciones ?? undefined, modalidad: r.modalidad ?? undefined,
+      });
+      if (!res.ok) {
+        this.setRowState([id], 'error');
+        this.feedback.set(`No se pudo guardar ${r.reactivos?.codigo_reactivo ?? 'el reactivo'}: ${res.error ?? 'revisa tu conexión'}`);
+      } else if (this.rowVersions.get(id) === version) {
+        this.setRowState([id], 'saved');
+      }
+    });
   }
 
   setReactivoRespuesta(row: ReactivoRow, value: boolean) {
     this.instrument.update(list => list.map(r => r.id === row.id ? { ...r, respuesta: value } : r));
-    this.markDirty(row);
+    this.touchRow(row.id);
+    void this.persistRow(row.id);
   }
   setReactivoModalidad(row: ReactivoRow, modalidad: ReactivoModalidad) {
     this.instrument.update(list => list.map(r => r.id === row.id ? { ...r, modalidad } : r));
-    this.markDirty(row);
+    this.touchRow(row.id);
+    void this.persistRow(row.id);
   }
+  /** Las observaciones se guardan cuando se deja de escribir. */
   setReactivoObs(row: ReactivoRow, value: string) {
     this.instrument.update(list => list.map(r => r.id === row.id ? { ...r, observaciones: value } : r));
-    this.markDirty(row);
+    this.touchRow(row.id);
+    const timer = this.obsTimers.get(row.id);
+    if (timer) clearTimeout(timer);
+    this.obsTimers.set(row.id, setTimeout(() => void this.persistRow(row.id), 800));
   }
+  retryRow(row: ReactivoRow) {
+    this.touchRow(row.id);
+    void this.persistRow(row.id);
+  }
+
+  /** Envía lo pendiente y reintenta lo que falló. Devuelve true si ya no queda nada sin guardar. */
+  async flushInstrument(): Promise<boolean> {
+    const estados = this.rowSave();
+    const pendientes = Object.keys(estados).filter(id => estados[id] === 'error' || this.obsTimers.has(id));
+    for (const id of pendientes) { this.touchRow(id); void this.persistRow(id); }
+    while (this.saveQueue.size) await Promise.all(this.saveQueue.values());
+    return this.unsavedCount() === 0;
+  }
+
+  /** Antes de salir de la pantalla: guarda lo pendiente y, si no se pudo, pide confirmación. */
+  private async confirmarSalida(): Promise<boolean> {
+    if (await this.flushInstrument()) return true;
+    return this.confirmSvc.ask({
+      title: 'Hay reactivos sin guardar',
+      message: `${this.unsavedCount()} reactivo(s) no se pudieron guardar. ¿Salir de todos modos?`,
+      detail: 'Si sales ahora perderás esas calificaciones. Revisa tu conexión y reinténtalo para conservarlas.',
+      confirmText: 'Sí, salir',
+    });
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent) {
+    if (this.unsavedCount() > 0) event.preventDefault();
+  }
+
+  ngOnDestroy() {
+    void this.flushInstrument();
+  }
+
   /** Marca «Cumple» a todos los reactivos sin responder de una sección (atajo para el evaluador). */
   markAllYes(group: InstrumentGroup) {
     const ids = new Set(group.rows.filter(r => r.respuesta === null).map(r => r.id));
     if (!ids.size) return;
     this.instrument.update(list => list.map(r => ids.has(r.id) ? { ...r, respuesta: true } : r));
-    this.instrumentDirty.set(true);
-    this.dirtyGroups.update(s => new Set(s).add(group.key));
+    for (const id of ids) this.touchRow(id);
+    for (const id of ids) void this.persistRow(id);
+  }
+
+  // ─── Baterías de preguntas ───────────────────────────────────────────────
+  /** La batería aplica a cuestionarios y a la situación emergente evaluada por cuestionario. */
+  usaBateria(group: InstrumentGroup, r: ReactivoRow): boolean {
+    return !!r.bateria_total && (group.tipo === 'cuestionario' || (this.esEmergente(r.reactivos) && r.modalidad === 'cuestionario'));
+  }
+  async toggleBateria(r: ReactivoRow) {
+    const abierta = this.baterias()[r.reactivo_id];
+    if (abierta) {
+      this.baterias.update(b => { const n = { ...b }; delete n[r.reactivo_id]; return n; });
+      return;
+    }
+    const bateria = await this.stagesSvc.getBateria(this.processId(), r.reactivo_id);
+    if (bateria) this.baterias.update(b => ({ ...b, [r.reactivo_id]: bateria }));
+    else this.feedback.set('No se pudo abrir la batería.');
+  }
+  setBateriaRespuesta(r: ReactivoRow, orden: number, opcion: string) {
+    const actual = this.baterias()[r.reactivo_id];
+    if (!actual) return;
+    const respuestas: Record<string, string> = { ...actual.respuestas, [orden]: opcion };
+    const aciertos = actual.preguntas.filter(p => respuestas[p.orden] === p.correcta).length;
+    this.baterias.update(b => ({ ...b, [r.reactivo_id]: { ...actual, respuestas, aciertos } }));
+    void this.enqueue(`bateria:${r.reactivo_id}`, async () => {
+      const res = await this.stagesSvc.saveBateria(this.processId(), r.reactivo_id, this.baterias()[r.reactivo_id]?.respuestas ?? respuestas);
+      if (!res.ok) this.feedback.set(`No se guardó la respuesta de la batería: ${res.error ?? 'revisa tu conexión'}`);
+    });
   }
 
   activeGroup = computed<InstrumentGroup | null>(() => {
@@ -1112,40 +1252,61 @@ export class ProcessWorkspaceComponent implements OnInit {
     return { max: round(max), obtenido: round(obtenido), contestados, total: group.rows.length };
   }
 
-  /** Guarda solo los reactivos de una sección del instrumento. */
-  async doSaveGroup(group: InstrumentGroup) {
-    const ids = new Set(group.rows.map(r => r.id));
-    const records = this.instrument().filter(r => ids.has(r.id))
-      .map(r => ({ reactivo_id: r.reactivo_id, respuesta: r.respuesta, observaciones: r.observaciones ?? undefined, modalidad: r.modalidad ?? undefined }));
-    this.savingGroup.set(group.key);
-    const res = await this.stagesSvc.bulkSaveReactivos(this.processId(), records);
-    this.savingGroup.set(null);
-    if (res.ok) {
-      this.dirtyGroups.update(s => { const n = new Set(s); n.delete(group.key); return n; });
-      if (!this.dirtyGroups().size) this.instrumentDirty.set(false);
-      this.feedback.set(`✅ Avance de «${group.titulo}» guardado.`);
-    } else {
-      this.feedback.set(res.error ?? 'No se pudo guardar la sección.');
-    }
-  }
-
-  async doSaveReactivos() {
-    const records = this.instrument().map(r => ({ reactivo_id: r.reactivo_id, respuesta: r.respuesta, observaciones: r.observaciones ?? undefined, modalidad: r.modalidad ?? undefined }));
-    this.busy.set(true);
-    const res = await this.stagesSvc.bulkSaveReactivos(this.processId(), records);
-    this.busy.set(false);
-    if (res.ok) {
-      this.feedback.set('✅ Instrumento guardado.');
-      this.instrumentDirty.set(false);
-      this.dirtyGroups.set(new Set());
-    } else {
-      this.feedback.set(res.error ?? 'No se pudo guardar el instrumento.');
-    }
-  }
-
   async doCompleteEvidenceStage() {
-    if (this.instrumentDirty()) await this.doSaveReactivos();
+    if (!(await this.flushInstrument())) {
+      this.feedback.set(`Quedan ${this.unsavedCount()} reactivo(s) sin guardar. Revisa tu conexión y reintenta antes de cerrar.`);
+      return;
+    }
     await this.run(() => this.stagesSvc.completeEvidenceStage(this.processId()), '✅ Recopilación de evidencias cerrada. Ya puedes emitir el juicio.');
+  }
+
+  // ─── 6) Pre-calificación ─────────────────────────────────────────────────
+  async doEmitPrecalificacion() {
+    await this.run(() => this.stagesSvc.emitPrecalificacion(this.processId()), '✅ Pre-calificación emitida. El candidato no la ve.');
+  }
+  startCorreccion(r: { reactivo_id: string; respuesta: boolean | null; observaciones: string | null }) {
+    this.corrReactivo.set(r.reactivo_id);
+    this.corrRespuesta.set(!r.respuesta);
+    this.corrObservaciones.set(r.observaciones ?? '');
+    this.corrMotivo.set('');
+  }
+  async doCorregirReactivo() {
+    const reactivo_id = this.corrReactivo();
+    if (!reactivo_id) return;
+    if (this.corrMotivo().trim().length < 5) { this.feedback.set('Indica el motivo de la corrección.'); return; }
+    await this.run(() => this.stagesSvc.corregirReactivo(this.processId(), {
+      reactivo_id, respuesta: this.corrRespuesta(), observaciones: this.corrObservaciones(), motivo: this.corrMotivo().trim(),
+    }), '✅ Corrección registrada.');
+  }
+
+  // ─── Documentos del candidato ────────────────────────────────────────────
+  async toggleCandidateFiles() {
+    this.filesOpen.update(v => !v);
+    if (this.filesOpen()) {
+      const archivos = await this.stagesSvc.getCandidateFiles(this.processId());
+      this.candidateFiles.set(archivos);
+      if (!archivos) this.feedback.set('No se pudieron cargar los documentos del candidato.');
+    }
+  }
+  documentLabel(type: string): string {
+    return DOCUMENT_TYPES.find(t => t.value === type)?.label ?? type;
+  }
+  documentStatusLabel(status: string): string {
+    return ({ pending: 'Por validar', validated: 'Validado', rejected: 'Rechazado', enviada: 'Enviada', validada: 'Validada', rechazada: 'Rechazada', borrador: 'Borrador' } as Record<string, string>)[status] ?? status;
+  }
+  async doOpenCandidateDocument(id: string) {
+    const url = await this.documentsSvc.getUrl(id);
+    if (url) window.open(url, '_blank');
+    else this.feedback.set('No se pudo abrir el documento.');
+  }
+  async doViewFicha(fichaId: string) {
+    try {
+      const url = await this.pdfSvc.getFichaRegistroBlobUrlByFichaId(fichaId, this.auth.getToken());
+      const name = this.process()?.participant?.full_name ?? this.processId();
+      this.pdfPreview.open({ title: 'Ficha de registro', blobUrl: url, fileName: `ficha_${name.replace(/\s+/g, '-').toLowerCase()}` });
+    } catch {
+      this.feedback.set('No se pudo generar la ficha de registro.');
+    }
   }
 
   // ─── 6) Emisión de juicio ────────────────────────────────────────────────
@@ -1293,5 +1454,7 @@ export class ProcessWorkspaceComponent implements OnInit {
     }
   }
 
-  close() { this.closed.emit(); }
+  async close() {
+    if (await this.confirmarSalida()) this.closed.emit();
+  }
 }

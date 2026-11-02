@@ -3,7 +3,7 @@ import { FakeSupabase } from '../../test/fake-supabase';
 import { QuoteRequestsService } from './quote-requests.service';
 
 describe('QuoteRequestsService', () => {
-  const base = { nombre: 'Ana', correo: 'ANA@test.com', acepta_privacidad: true };
+  const base = { nombre: 'Ana', correo: 'ANA@test.com', organizacion: 'Universidad', estandar: 'EC1268', participantes: 3, acepta_privacidad: true };
   const montar = () => {
     const db = new FakeSupabase();
     return { db, svc: new QuoteRequestsService(db as never, { notifyAdmins: jest.fn() } as never) };

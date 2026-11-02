@@ -40,9 +40,9 @@ export class QuoteRequestsService {
         nombre: dto.nombre.trim(),
         correo: dto.correo.trim().toLowerCase(),
         telefono: dto.telefono?.trim() || null,
-        organizacion: dto.organizacion?.trim() || null,
-        estandar: dto.estandar?.trim() || null,
-        participantes: dto.participantes ?? null,
+        organizacion: dto.organizacion.trim(),
+        estandar: dto.estandar.trim(),
+        participantes: dto.participantes,
         mensaje: dto.mensaje?.trim() || null,
         status: 'nueva',
       })
@@ -53,7 +53,7 @@ export class QuoteRequestsService {
     await this.notifications.notifyAdmins({
       type: 'COTIZACION',
       title: 'Nueva solicitud de cotización',
-      message: `${dto.nombre.trim()} pidió una cotización${dto.estandar ? ` para ${dto.estandar.trim()}` : ''}. Revísala en Reportes.`,
+      message: `${dto.nombre.trim()} (${dto.organizacion.trim()}) pidió una cotización para ${dto.participantes} persona(s): ${dto.estandar.trim()}. Revísala en Reportes.`,
       payload: { quote_request_id: data.id },
     });
     return { ok: true };

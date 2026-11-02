@@ -160,7 +160,7 @@ export class DictamenService {
     await this.certifications.assertEvaluatorQualified(dto.evaluator_id, process.estandar_id);
 
     // Se conserva lo evaluado en el dictamen que ordenó reponer, antes de borrarlo.
-    const tablas = ['evaluation_plans', 'evaluation_reactivos', 'evaluation_cedulas', 'process_judgments', 'results_presentations', 'survey_responses'];
+    const tablas = ['evaluation_plans', 'evaluation_reactivos', 'process_precalificaciones', 'evaluation_cedulas', 'process_judgments', 'results_presentations', 'survey_responses'];
     const copias = await Promise.all(
       tablas.map((t) => this.supabase.admin.from(t).select('*').eq('process_id', processId)),
     );

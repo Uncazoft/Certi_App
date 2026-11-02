@@ -42,6 +42,33 @@
     }
   </div>
 
+  @if (canActEvaluador()) {
+  <div class="pw-files">
+    <button type="button" class="pw-btn xs" (click)="toggleCandidateFiles()">{{ filesOpen() ? 'Ocultar documentos del candidato' : 'Documentos del candidato' }}</button>
+    @if (filesOpen() && candidateFiles(); as a) {
+    <div class="pw-files-list">
+      @if (a.ficha; as f) {
+      <div class="pw-file">
+        <button type="button" class="pw-file-name" (click)="doViewFicha(f.id)">📋 Ficha de registro · {{ f.estandar_codigo }}</button>
+        <span class="pw-chip">{{ documentStatusLabel(f.status) }}</span>
+      </div>
+      } @else {
+      <p class="pw-muted small">No tiene ficha de registro de este estándar.</p>
+      }
+      @for (d of a.documentos; track d.id) {
+      <div class="pw-file">
+        <button type="button" class="pw-file-name" (click)="doOpenCandidateDocument(d.id)">📎 {{ documentLabel(d.type) }} · {{ d.file_name }}</button>
+        <span class="pw-chip">{{ documentStatusLabel(d.status) }}</span>
+      </div>
+      } @empty {
+      <p class="pw-muted small">Todavía no sube documentos.</p>
+      }
+      <p class="pw-muted small">Solo consulta: la validación es de la administración.</p>
+    </div>
+    }
+  </div>
+  }
+
   @if (process()!.judgment) {
   <div class="pw-judgment-banner" [class.competente]="process()!.judgment!.result === 'competente'">
     Juicio de competencia: <strong>{{ process()!.judgment!.result === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong>
@@ -138,16 +165,25 @@
 
       <!-- ── 1) Derechos y obligaciones ── -->
       @if (stage.stage_code === 'DERECHOS_OBLIGACIONES') {
-        <ul class="pw-list">
-          <li>Recibir información clara del proceso, del estándar y de cómo se te evaluará.</li>
-          <li>Ser evaluado con imparcialidad, confidencialidad y conocer tu resultado y retroalimentación.</li>
-          <li>Presentar tus evidencias en tiempo y forma y conducirte con honestidad.</li>
-        </ul>
+        @if (rights()?.documento; as doc) {
+        <div class="pw-letter pw-derechos">
+          <h4>{{ doc.titulo }}</h4>
+          <p>{{ doc.introduccion }}</p>
+          <h5>Derechos</h5>
+          <ol>@for (d of doc.derechos; track d) { <li>{{ d }}</li> }</ol>
+          <h5>Obligaciones</h5>
+          <ol>@for (o of doc.obligaciones; track o) { <li>{{ o }}</li> }</ol>
+        </div>
+        }
         <a class="pw-link" href="https://conocer.gob.mx/contenido/transparencia/SII_COSU/COSU_Manuales/Anexos%20ECE-OC/DERECHOS_Y_OBLIGACIONES.pdf" target="_blank" rel="noopener">Leer documento oficial de derechos y obligaciones →</a>
         @if (rights()?.['accepted']) {
-        <p class="pw-ok">✓ Aceptado.</p>
+        <p class="pw-ok">✓ Aceptado{{ rights()?.accepted_at ? ' el ' + (rights()!.accepted_at | date:'dd/MM/yyyy') : '' }}.</p>
         } @else if (isCandidato()) {
-        <button class="pw-btn primary" [disabled]="busy()" (click)="doAcceptRights()">He leído y acepto</button>
+        <label class="pw-check">
+          <input type="checkbox" [checked]="rightsChecked()" (change)="rightsChecked.set($any($event.target).checked)">
+          {{ rights()?.documento?.aceptacion }}
+        </label>
+        <button class="pw-btn primary" [disabled]="busy() || !rightsChecked()" (click)="doAcceptRights()">Aceptar derechos y obligaciones</button>
         } @else {
         <p class="pw-muted">Pendiente de aceptación por el candidato.</p>
         @if (canActEvaluador()) { <ng-container *ngTemplateOutlet="paperForm; context: { $implicit: 'derechos' }"></ng-container> }
@@ -187,6 +223,19 @@
               </div>
             } @else if (!isCandidato()) {
               <p class="pw-muted">El candidato aún no sube la foto de su examen.</p>
+            }
+            @if (isCandidato() && !diagIsFinalized() && diagPhoto() && !diagFirmado()) {
+              <div class="pw-diag-signature">
+                <p>Firma tu examen para que tu evaluador pueda concluirlo.</p>
+                <app-signature-pad label="Tu firma" (changed)="diagFirmaPresencial.set($event)"></app-signature-pad>
+                <button type="button" class="pw-btn primary" [disabled]="busy()" (click)="doSignDiagnosticPresencial()">Firmar examen</button>
+              </div>
+            } @else if (isCandidato() && !diagIsFinalized() && diagFirmado()) {
+              <p class="pw-ok">✓ Examen firmado. En espera de tu evaluador.</p>
+            }
+            @if (canActEvaluador() && !diagIsFinalized() && !diagFirmado()) {
+              <p class="pw-muted">Falta la firma del candidato.</p>
+              <ng-container *ngTemplateOutlet="paperForm; context: { $implicit: 'diagnostico' }"></ng-container>
             }
           }
 
@@ -273,7 +322,7 @@
           }
 
           <!-- Cierre del evaluador (ambas modalidades) -->
-          @if (canActEvaluador() && diagModality() && !diagIsFinalized() && (diagModality() === 'presencial' ? diagPhoto() : diagIsSubmitted())) {
+          @if (canActEvaluador() && diagModality() && !diagIsFinalized() && (diagModality() === 'presencial' ? diagFirmado() : diagIsSubmitted())) {
             <div class="pw-diag-finalize">
               <label class="pw-field">Lugar de aplicación
                 <input type="text" placeholder="Ej. Oficinas CONOCER, CDMX" [ngModel]="diagLugar()" (ngModelChange)="diagLugar.set($event)">
@@ -610,7 +659,7 @@
             <span class="pw-tab-title">{{ tipoIcon(group.tipo) }} {{ group.titulo }}</span>
             <span class="pw-tab-meta">
               @if (groupStats(group).contestados === groupStats(group).total) { ✓ } {{ groupStats(group).contestados }}/{{ groupStats(group).total }}
-              @if (isGroupDirty(group)) { <i class="pw-tab-dot" title="Cambios sin guardar"></i> }
+              @if (isGroupUnsaved(group)) { <i class="pw-tab-dot" title="Cambios sin guardar"></i> }
             </span>
             <span class="pw-tab-bar"><span [style.width.%]="groupStats(group).total ? (groupStats(group).contestados / groupStats(group).total) * 100 : 0"></span></span>
           </button>
@@ -657,6 +706,15 @@
                   </span>
                 </div>
               </div>
+              @switch (rowSave()[r.id]) {
+              @case ('saving') { <span class="pw-row-save">Guardando…</span> }
+              @case ('saved') { <span class="pw-row-save ok">✓ Guardado</span> }
+              @case ('error') {
+              <span class="pw-row-save bad">No se guardó
+                <button type="button" class="pw-btn xs" (click)="retryRow(r)">Reintentar</button>
+              </span>
+              }
+              }
               @if (esEmergente(r.reactivos)) {
               <div class="pw-row-modalidad">
                 <span>Situación emergente: se evaluó por</span>
@@ -668,6 +726,28 @@
               <input type="text" class="pw-row-obs" placeholder="Observaciones de este reactivo" [disabled]="stage.status === 'completed'"
                 [ngModel]="r.observaciones ?? ''" (ngModelChange)="setReactivoObs(r, $event)">
               }
+              @if (usaBateria(group, r)) {
+              <button type="button" class="pw-btn xs pw-bateria-toggle" (click)="toggleBateria(r)">
+                {{ baterias()[r.reactivo_id] ? 'Cerrar batería' : 'Aplicar batería (' + r.bateria_total + ' preguntas)' }}
+              </button>
+              @if (baterias()[r.reactivo_id]; as b) {
+              <div class="pw-bateria">
+                <p class="pw-bateria-head">Aciertos: <strong>{{ b.aciertos }} de {{ b.total }}</strong> · Tú decides si el reactivo se cumple. Las respuestas correctas son solo para el evaluador.</p>
+                @for (p of b.preguntas; track p.orden) {
+                <fieldset class="pw-bateria-q">
+                  <legend>{{ p.orden }}. {{ p.enunciado }}</legend>
+                  @for (o of p.opciones; track o.id) {
+                  <label class="pw-bateria-op" [class.correcta]="o.id === p.correcta">
+                    <input type="radio" [name]="'bat-' + r.reactivo_id + '-' + p.orden" [checked]="b.respuestas[p.orden] === o.id"
+                      [disabled]="stage.status === 'completed'" (change)="setBateriaRespuesta(r, p.orden, o.id)">
+                    {{ o.id }}) {{ o.texto }} @if (o.id === p.correcta) { <em>· correcta</em> }
+                  </label>
+                  }
+                </fieldset>
+                }
+              </div>
+              }
+              }
             </div>
             } @empty {
             <p class="pw-rows-empty">✓ Todos los reactivos de esta sección ya están evaluados.</p>
@@ -678,9 +758,6 @@
             <button type="button" class="pw-btn xs" [disabled]="activeGroupIndex() <= 0" (click)="goToGroup(-1)">← Anterior</button>
             @if (stage.status !== 'completed') {
             <button type="button" class="pw-btn xs" [disabled]="groupStats(group).contestados === groupStats(group).total" (click)="markAllYes(group)">Pendientes = «Cumple»</button>
-            <button type="button" class="pw-btn primary xs" [disabled]="savingGroup() === group.key || !isGroupDirty(group)" (click)="doSaveGroup(group)">
-              {{ savingGroup() === group.key ? 'Guardando…' : (isGroupDirty(group) ? 'Guardar avance de esta sección' : '✓ Sección guardada') }}
-            </button>
             }
             <button type="button" class="pw-btn xs" [disabled]="activeGroupIndex() >= instrumentGroups().length - 1" (click)="goToGroup(1)">Siguiente →</button>
           </footer>
@@ -689,7 +766,12 @@
 
         @if (stage.status !== 'completed') {
         <div class="pw-actions sticky">
-          <button class="pw-btn" [disabled]="busy() || !instrumentDirty()" (click)="doSaveReactivos()">{{ instrumentDirty() ? 'Guardar todo' : 'Todo guardado' }}</button>
+          <span class="pw-save-summary" [class.bad]="saveFailed() > 0" role="status">
+            @if (saveFailed() > 0) { {{ saveFailed() }} sin guardar }
+            @else if (unsavedCount() > 0) { Guardando… }
+            @else { ✓ Cada reactivo se guarda al calificarlo }
+          </span>
+          @if (saveFailed() > 0) { <button class="pw-btn" (click)="flushInstrument()">Reintentar</button> }
           <button class="pw-btn primary" [disabled]="busy()" (click)="doCompleteEvidenceStage()">Cerrar recopilación de evidencias</button>
         </div>
         }
@@ -749,7 +831,70 @@
           </div>
           }
 
-          @if (isAssignedEvaluador() || isAdmin()) {
+          @if (cedulaPreview(); as c) {
+          <!-- Pre-calificación: paso previo al juicio definitivo -->
+          @if (!precal()) {
+          <div class="pw-precal">
+            <h4 class="pw-subtitle">Pre-calificación</h4>
+            <p class="pw-muted">Registra este resultado como pre-calificación. El candidato no la ve. Después podrás corregir reactivos, con motivo, antes del juicio definitivo.</p>
+            @if (isAssignedEvaluador()) {
+            <button class="pw-btn primary" [disabled]="busy()" (click)="doEmitPrecalificacion()">Emitir pre-calificación</button>
+            } @else {
+            <p class="pw-muted">Solo el evaluador asignado puede emitirla.</p>
+            }
+          </div>
+          } @else {
+          <div class="pw-precal">
+            <h4 class="pw-subtitle">Pre-calificación del {{ precal()!.issued_at | date:'dd/MM/yyyy HH:mm' }}</h4>
+            <p class="pw-muted">Puntaje {{ precal()!.puntaje_obtenido }} · {{ precal()!.juicio_sugerido === 'competente' ? 'Competente' : 'Todavía no competente' }} · Criterios {{ precal()!.criterios_cubiertos }} de {{ precal()!.criterios_total }}. No es visible para el candidato.</p>
+
+            @if (precal()!.correcciones.length) {
+            <h5 class="pw-precal-h">Correcciones ({{ precal()!.correcciones.length }})</h5>
+            <ul class="pw-list">
+              @for (k of precal()!.correcciones; track k.corrected_at) {
+              <li><code>{{ k.codigo }}</code> {{ k.antes.respuesta ? 'Cumple' : 'No cumple' }} → {{ k.despues.respuesta ? 'Cumple' : 'No cumple' }} · {{ k.corrected_at | date:'dd/MM/yyyy HH:mm' }} · {{ k.motivo }}</li>
+              }
+            </ul>
+            }
+
+            @if (isAssignedEvaluador()) {
+            <button type="button" class="pw-btn xs" (click)="corrOpen.set(!corrOpen())">{{ corrOpen() ? 'Ocultar reactivos' : 'Corregir un reactivo' }}</button>
+            @if (corrOpen()) {
+            <div class="pw-corr-list">
+              @for (r of c.reactivos; track r.reactivo_id) {
+              <div class="pw-corr-row">
+                <div class="pw-corr-main">
+                  <span><code>{{ r.codigo }}</code> {{ r.descripcion }}</span>
+                  <strong [class.bad]="r.respuesta === false">{{ r.respuesta ? 'Cumple' : 'No cumple' }}</strong>
+                  <button type="button" class="pw-btn xs" (click)="startCorreccion(r)">Corregir</button>
+                </div>
+                @if (corrReactivo() === r.reactivo_id) {
+                <div class="pw-corr-form">
+                  <label class="pw-field">Nueva calificación
+                    <select [ngModel]="corrRespuesta()" (ngModelChange)="corrRespuesta.set($event)">
+                      <option [ngValue]="true">Cumple</option>
+                      <option [ngValue]="false">No cumple</option>
+                    </select>
+                  </label>
+                  <label class="pw-field">Observaciones <input type="text" [ngModel]="corrObservaciones()" (ngModelChange)="corrObservaciones.set($event)"></label>
+                  <label class="pw-field">Motivo de la corrección (obligatorio) <textarea rows="2" [ngModel]="corrMotivo()" (ngModelChange)="corrMotivo.set($event)"></textarea></label>
+                  <div class="pw-actions">
+                    <button type="button" class="pw-btn xs" (click)="corrReactivo.set(null)">Cancelar</button>
+                    <button type="button" class="pw-btn primary xs" [disabled]="busy()" (click)="doCorregirReactivo()">Guardar corrección</button>
+                  </div>
+                </div>
+                }
+              </div>
+              }
+            </div>
+            }
+            }
+          </div>
+          }
+          }
+
+          @if (precal() && (isAssignedEvaluador() || isAdmin())) {
+          <h4 class="pw-subtitle">Juicio definitivo</h4>
           <div class="pw-grid2">
             <label class="pw-field">Mejores prácticas <textarea rows="2" [ngModel]="mejoresPracticas()" (ngModelChange)="mejoresPracticas.set($event)"></textarea></label>
             <label class="pw-field">Recomendaciones <textarea rows="2" [ngModel]="recomendaciones()" (ngModelChange)="recomendaciones.set($event)"></textarea></label>
@@ -764,7 +909,8 @@
           </label>
           @if (isAssignedEvaluador()) {
           <app-signature-pad label="Firma del evaluador" (changed)="judgmentSignature.set($event)"></app-signature-pad>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doEmitJudgment()">Generar cédula y emitir juicio</button>
+          <p class="pw-muted small">El juicio definitivo congela la evaluación y ya no se puede corregir.</p>
+          <button class="pw-btn primary" [disabled]="busy()" (click)="doEmitJudgment()">Generar cédula y emitir juicio definitivo</button>
           } @else {
           <p class="pw-muted">Solo el evaluador asignado puede emitir el juicio.</p>
           }

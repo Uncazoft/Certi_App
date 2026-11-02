@@ -10,14 +10,16 @@ export class CreateQuoteRequestDto {
   @IsOptional() @IsString() @MaxLength(30)
   telefono?: string;
 
-  @IsOptional() @IsString() @MaxLength(200)
-  organizacion?: string;
+  /** Institución de la que vienen las personas. */
+  @IsString() @MinLength(2) @MaxLength(200)
+  organizacion: string;
 
-  @IsOptional() @IsString() @MaxLength(200)
-  estandar?: string;
+  /** Estándar del catálogo o "Aún no lo sé". */
+  @IsString() @MinLength(2) @MaxLength(400)
+  estandar: string;
 
-  @IsOptional() @IsInt() @Min(1) @Max(100000)
-  participantes?: number;
+  @IsInt() @Min(1) @Max(100000)
+  participantes: number;
 
   @IsOptional() @IsString() @MaxLength(2000)
   mensaje?: string;

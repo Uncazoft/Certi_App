@@ -112,3 +112,24 @@ export function calcularJuicio(reactivos: ReactivoCalculo[], minimo: number | nu
   }
   return { obtenido, criterios, sinCubrir, completo, juicio, puntajeDe };
 }
+
+export interface PreguntaBateria {
+  orden: number;
+  enunciado: string;
+  opciones: { id: string; texto: string }[];
+  correcta: string;
+}
+
+/** Aciertos de una batería. Solo orientan al evaluador: el IEC no fija un número de aciertos. */
+export function calcularAciertos(preguntas: PreguntaBateria[], recibidas: Record<string, string>) {
+  const respuestas: Record<string, string> = {};
+  const invalidas: string[] = [];
+  let aciertos = 0;
+  for (const [orden, opcion] of Object.entries(recibidas)) {
+    const pregunta = preguntas.find((p) => String(p.orden) === orden);
+    if (!pregunta || !pregunta.opciones.some((o) => o.id === opcion)) { invalidas.push(orden); continue; }
+    respuestas[orden] = opcion;
+    if (pregunta.correcta === opcion) aciertos++;
+  }
+  return { respuestas, aciertos, invalidas };
+}

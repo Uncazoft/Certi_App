@@ -37,7 +37,7 @@ describe('DocumentsService: acceso a documentos de candidatos', () => {
       }
       return { data: [{ id: 'doc' }] };
     }) as never,
-    {} as never, {} as never, {} as never,
+    {} as never, { log: jest.fn() } as never, {} as never,
   );
 
   it('un evaluador no puede listar todos los documentos', async () => {

@@ -1,4 +1,4 @@
-import { Component, OnInit, HostListener, inject, signal } from '@angular/core';
+import { Component, OnInit, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { QuoteRequestFormComponent } from './quote-request-form.component';
 import { Router } from '@angular/router';
@@ -25,6 +25,8 @@ export class HomeComponent implements OnInit {
   private estandaresSvc = inject(EstandaresService);
   private pendingSvc = inject(PendingEstandarService);
   auth = inject(AuthService);
+
+  @ViewChild(QuoteRequestFormComponent) private quoteForm?: QuoteRequestFormComponent;
 
   isScrolled = false;
   mobileMenuOpen = false;
@@ -109,6 +111,12 @@ export class HomeComponent implements OnInit {
   scrollTo(section: string) {
     document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     this.closeMobileMenu();
+  }
+
+  /** Accesos del menú y del hero a la solicitud de cotización. */
+  openQuote() {
+    void this.quoteForm?.abrir();
+    this.scrollTo('cotizacion');
   }
 
   goToLogin() { this.router.navigate(['/login']); }

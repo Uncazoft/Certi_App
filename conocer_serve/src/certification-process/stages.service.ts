@@ -25,7 +25,10 @@ import { RespondPlanDto } from './dto/respond-plan.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CorrectSurveyDto } from './dto/correct-survey.dto';
 import { PaperSignatureDto } from './dto/paper-signature.dto';
-import { aplicarCorreccion, calcularJuicio, errorFirmaEncuesta } from './process-rules';
+import { CorregirReactivoDto, FirmaCandidatoDto, RespuestasBateriaDto } from './dto/precalificacion.dto';
+import { ReactivoRespuestaDto } from './dto/bulk-reactivos.dto';
+import { aplicarCorreccion, calcularAciertos, calcularJuicio, errorFirmaEncuesta, PreguntaBateria } from './process-rules';
+import { DERECHOS_DOCUMENTO, DERECHOS_VERSION } from './derechos';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
@@ -78,7 +81,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Llaves de `diagnostics.data` que escribe el candidato/sistema y el evaluador no puede sobrescribir. */
 const PROTECTED_DIAGNOSTIC_KEYS = [
-  'modality', 'answers', 'auto_score', 'max_auto_score', 'candidate_signature', 'submitted_at',
+  'modality', 'answers', 'auto_score', 'max_auto_score', 'candidate_signature', 'firma_papel', 'submitted_at',
 ];
 
 const PROCESS_SURVEY_CODE = 'ENCUESTA_PROCESO_CERTIFICACION';
@@ -286,10 +289,19 @@ export class StagesService {
     if (dto.documento === 'derechos') {
       if (derechos?.accepted) throw new ConflictException('Los derechos y obligaciones ya están aceptados.');
       const { error } = await this.supabase.admin.from('process_rights_obligations').upsert({
-        process_id: processId, accepted: true, content: { firma_papel: dto.evidence_id }, accepted_at: now, accepted_by: user.id,
+        process_id: processId, accepted: true, content: { firma_papel: dto.evidence_id, version: DERECHOS_VERSION }, accepted_at: now, accepted_by: user.id,
       }, { onConflict: 'process_id' });
       if (error) throw new ConflictException(error.message);
       await this.markStage(processId, 'DERECHOS_OBLIGACIONES', 'completed', user, respaldo);
+    } else if (dto.documento === 'diagnostico') {
+      // Presencial sin acceso a la app: el examen firmado en papel respalda la firma del candidato.
+      const diagnostico = await this.getDiagnosticRaw(processId);
+      if (diagnostico?.data?.['modality'] !== 'presencial') throw new ConflictException('Solo el diagnóstico presencial se firma en papel.');
+      if (diagnostico.result) throw new ConflictException('El diagnóstico ya concluyó.');
+      const { error } = await this.supabase.admin.from('diagnostics').upsert({
+        process_id: processId, data: { ...diagnostico.data, firma_papel: dto.evidence_id },
+      }, { onConflict: 'process_id' });
+      if (error) throw new ConflictException(error.message);
     } else if (dto.documento === 'carta') {
       const { data: carta } = await leer('commitment_letters', 'signed') as { data: { signed: boolean } | null };
       if (carta?.signed) throw new ConflictException('La carta ya está firmada.');
@@ -331,7 +343,7 @@ export class StagesService {
     await this.processes.getProcessForActor(processId, user);
     const { data } = await this.supabase.admin
       .from('process_rights_obligations').select('*').eq('process_id', processId).maybeSingle();
-    return data ?? { process_id: processId, accepted: false, content: {} };
+    return { ...(data ?? { process_id: processId, accepted: false, content: {} }), documento: DERECHOS_DOCUMENTO };
   }
 
   async acceptRights(processId: string, dto: AcceptRightsDto, user: JwtUser) {
@@ -349,7 +361,8 @@ export class StagesService {
       .upsert({
         process_id: processId,
         accepted: dto.accepted,
-        content: dto.content ?? {},
+        // Queda constancia de la versión del texto que la persona leyó y aceptó.
+        content: { ...(dto.content ?? {}), version: DERECHOS_VERSION },
         accepted_at: dto.accepted ? now : null,
         accepted_by: dto.accepted ? user.id : null,
       }, { onConflict: 'process_id' })
@@ -465,6 +478,9 @@ export class StagesService {
     if (existing?.data?.['submitted_at'] || existing?.result) {
       throw new ConflictException('Ya enviaste tus respuestas del diagnóstico.');
     }
+    if (!dto.candidate_signature?.startsWith('data:image')) {
+      throw new ConflictException('Dibuja tu firma para enviar tu diagnóstico.');
+    }
 
     const { data: questions } = await this.supabase.admin
       .from('diagnostic_questions').select('*').eq('estandar_id', process.estandar_id);
@@ -502,7 +518,7 @@ export class StagesService {
       answers: gradedAnswers,
       auto_score: Math.round(autoScore * 100) / 100,
       max_auto_score: maxAutoScore,
-      candidate_signature: dto.candidate_signature ?? existing?.data?.['candidate_signature'] ?? null,
+      candidate_signature: dto.candidate_signature,
       submitted_at: new Date().toISOString(),
     };
 
@@ -514,6 +530,28 @@ export class StagesService {
     if (error) throw new ConflictException(error.message);
 
     await this.markStage(processId, 'DIAGNOSTICO', 'in_progress', user, undefined, { submitted: true });
+    return data;
+  }
+
+  /** Modalidad presencial: el candidato firma en la app el examen que contestó en papel. */
+  async signPresencialDiagnostic(processId: string, dto: FirmaCandidatoDto, user: JwtUser) {
+    const process = await this.processes.getOpenProcessForActor(processId, user);
+    await this.requireCandidateOwner(process, user);
+    await this.processes.assertStageUnlockedForCandidate(processId, 'DIAGNOSTICO', user);
+
+    const existing = await this.getDiagnosticRaw(processId);
+    if (existing?.data?.['modality'] !== 'presencial') {
+      throw new ConflictException('Este diagnóstico no está configurado en modalidad presencial.');
+    }
+    if (existing.result) throw new ConflictException('El diagnóstico ya concluyó.');
+    if (!dto.signature.startsWith('data:image')) throw new ConflictException('Dibuja tu firma.');
+
+    const { data, error } = await this.supabase.admin
+      .from('diagnostics')
+      .upsert({ process_id: processId, data: { ...existing.data, candidate_signature: dto.signature } }, { onConflict: 'process_id' })
+      .select('*')
+      .single();
+    if (error) throw new ConflictException(error.message);
     return data;
   }
 
@@ -545,6 +583,13 @@ export class StagesService {
     const concluido = !!existing.result;
     if (concluido && existing.data['decision'] !== 'curso_taller') {
       throw new ConflictException('El diagnóstico ya concluyó y no se puede modificar.');
+    }
+    // Un diagnóstico nuevo no concluye sin las dos firmas; los ya cerrados no cambian.
+    if (!concluido) {
+      if (!existing.data['candidate_signature'] && !existing.data['firma_papel']) throw new ConflictException('Falta la firma del candidato en el diagnóstico.');
+      if (!String(evaluatorData['evaluator_signature'] ?? '').startsWith('data:image')) {
+        throw new ConflictException('Firma el diagnóstico antes de concluirlo.');
+      }
     }
 
     const { data, error } = await this.supabase.admin
@@ -893,6 +938,8 @@ export class StagesService {
 
   async getInstrument(processId: string, user: JwtUser) {
     const process = await this.processes.getProcessForActor(processId, user);
+    // Contiene la evaluación en curso y las respuestas de las baterías: el candidato no la ve.
+    this.requireEvaluatorOrAdmin(process, user);
     const { data, error } = await this.supabase.admin
       .from('evaluation_reactivos')
       .select(`
@@ -912,7 +959,11 @@ export class StagesService {
       if (gOrdA !== gOrdB) return gOrdA - gOrdB;
       return (a.reactivos?.orden ?? 0) - (b.reactivos?.orden ?? 0);
     });
-    return rows;
+    const { data: preguntas } = await this.supabase.admin
+      .from('reactivo_preguntas').select('reactivo_id').in('reactivo_id', rows.map((r) => r.reactivo_id));
+    const enBanco = new Map<string, number>();
+    for (const p of (preguntas ?? []) as { reactivo_id: string }[]) enBanco.set(p.reactivo_id, (enBanco.get(p.reactivo_id) ?? 0) + 1);
+    return rows.map((r) => ({ ...r, bateria_total: r.bateria?.preguntas?.length ?? enBanco.get(r.reactivo_id) ?? 0 }));
   }
 
   async initInstrument(processId: string, user: JwtUser) {
@@ -933,6 +984,13 @@ export class StagesService {
       .filter((id) => !existingIds.has(id))
       .map((id) => ({ process_id: processId, reactivo_id: id, respuesta: null }));
 
+    // Un expediente iniciado conserva sus preguntas aunque después se actualice el banco.
+    const banco = await this.preguntasDelBanco(toInsert.map((r) => r.reactivo_id));
+    for (const row of toInsert as (typeof toInsert[number] & { bateria?: unknown })[]) {
+      const preguntas = banco.get(row.reactivo_id);
+      if (preguntas) row.bateria = { preguntas, respuestas: {}, aciertos: 0, total: preguntas.length };
+    }
+
     if (toInsert.length) {
       const { error } = await this.supabase.admin.from('evaluation_reactivos').insert(toInsert);
       if (error) throw new ConflictException(error.message);
@@ -942,6 +1000,78 @@ export class StagesService {
     const stage = await this.getStageRow(processId, 'RECOPILACION_EVIDENCIAS');
     if (stage.status === 'pending') await this.markStage(processId, 'RECOPILACION_EVIDENCIAS', 'in_progress', user);
     return { created: toInsert.length };
+  }
+
+  private async preguntasDelBanco(reactivoIds: string[]): Promise<Map<string, PreguntaBateria[]>> {
+    const banco = new Map<string, PreguntaBateria[]>();
+    if (!reactivoIds.length) return banco;
+    const { data } = await this.supabase.admin
+      .from('reactivo_preguntas').select('reactivo_id, orden, enunciado, opciones, correcta').in('reactivo_id', reactivoIds).order('orden');
+    for (const { reactivo_id, ...p } of (data ?? []) as (PreguntaBateria & { reactivo_id: string })[]) {
+      banco.set(reactivo_id, [...(banco.get(reactivo_id) ?? []), p]);
+    }
+    return banco;
+  }
+
+  private async filaDeReactivo(processId: string, reactivoId: string) {
+    const { data } = await this.supabase.admin
+      .from('evaluation_reactivos').select('*').eq('process_id', processId).eq('reactivo_id', reactivoId).maybeSingle();
+    if (!data) throw new NotFoundException('Ese reactivo no pertenece al instrumento de este expediente.');
+    return data;
+  }
+
+  /** Guarda un solo reactivo al calificarlo; solo cambia los campos que recibe. */
+  async saveReactivo(processId: string, dto: ReactivoRespuestaDto, user: JwtUser) {
+    const process = await this.processes.getOpenProcessForActor(processId, user);
+    this.requireEvaluatorOrAdmin(process, user);
+    await this.assertPlanAcordado(processId);
+    await this.assertEvaluacionAbierta(processId);
+
+    const fila = await this.filaDeReactivo(processId, dto.reactivo_id);
+    const { data, error } = await this.supabase.admin
+      .from('evaluation_reactivos')
+      .update({
+        ...(dto.respuesta !== undefined ? { respuesta: dto.respuesta } : {}),
+        ...(dto.observaciones !== undefined ? { observaciones: dto.observaciones || null } : {}),
+        ...(dto.modalidad ? { modalidad: dto.modalidad } : {}),
+        evaluated_by: user.id,
+        evaluated_at: new Date().toISOString(),
+      })
+      .eq('id', fila.id)
+      .select('id, reactivo_id, respuesta, observaciones, modalidad, evaluated_at')
+      .single();
+    if (error) throw new ConflictException(error.message);
+    return data;
+  }
+
+  /** Batería de un reactivo: la copia del expediente o, si aún no tiene, la del banco. */
+  async getBateria(processId: string, reactivoId: string, user: JwtUser) {
+    const process = await this.processes.getProcessForActor(processId, user);
+    this.requireEvaluatorOrAdmin(process, user);
+    const fila = await this.filaDeReactivo(processId, reactivoId);
+    if (fila.bateria) return fila.bateria;
+    const preguntas = (await this.preguntasDelBanco([reactivoId])).get(reactivoId) ?? [];
+    return { preguntas, respuestas: {}, aciertos: 0, total: preguntas.length };
+  }
+
+  /** Respuestas del candidato. Los aciertos orientan al evaluador, que sigue marcando Sí o No. */
+  async saveBateria(processId: string, reactivoId: string, dto: RespuestasBateriaDto, user: JwtUser) {
+    const process = await this.processes.getOpenProcessForActor(processId, user);
+    this.requireEvaluatorOrAdmin(process, user);
+    await this.assertPlanAcordado(processId);
+    await this.assertEvaluacionAbierta(processId);
+
+    const fila = await this.filaDeReactivo(processId, reactivoId);
+    const preguntas: PreguntaBateria[] = fila.bateria?.preguntas ?? (await this.preguntasDelBanco([reactivoId])).get(reactivoId) ?? [];
+    if (!preguntas.length) throw new ConflictException('Este reactivo no tiene batería de preguntas.');
+    const { respuestas, aciertos, invalidas } = calcularAciertos(preguntas, dto.respuestas);
+    if (invalidas.length) throw new ConflictException(`Respuesta no válida en: ${invalidas.join(', ')}.`);
+
+    const bateria = { preguntas, respuestas, aciertos, total: preguntas.length };
+    const { error } = await this.supabase.admin
+      .from('evaluation_reactivos').update({ bateria, evaluated_by: user.id, evaluated_at: new Date().toISOString() }).eq('id', fila.id);
+    if (error) throw new ConflictException(error.message);
+    return bateria;
   }
 
   async bulkSaveReactivos(processId: string, dto: BulkReactivosDto, user: JwtUser) {
@@ -1189,6 +1319,141 @@ export class StagesService {
   }
 
   // ════════════════════════════════════════════════════════════════════════
+  //  PRE-CALIFICACIÓN — resultado previo al juicio definitivo. El candidato
+  //  no la ve; las correcciones posteriores llevan motivo e historial.
+  // ════════════════════════════════════════════════════════════════════════
+
+  private requireEvaluadorAsignado(process: { evaluator_id: string }, user: JwtUser) {
+    if (user.role !== 'EVALUADOR' || process.evaluator_id !== user.id) {
+      throw new ForbiddenException('Solo el evaluador asignado puede pre-calificar este expediente.');
+    }
+  }
+
+  private async juicioEmitido(processId: string) {
+    const { data } = await this.supabase.admin
+      .from('process_judgments').select('id').eq('process_id', processId).maybeSingle();
+    return !!data;
+  }
+
+  async getPrecalificacion(processId: string, user: JwtUser) {
+    const process = await this.processes.getProcessForActor(processId, user);
+    this.requireEvaluatorOrAdmin(process, user);
+    const { data } = await this.supabase.admin
+      .from('process_precalificaciones').select('*').eq('process_id', processId).maybeSingle();
+    return data ?? null;
+  }
+
+  async emitPrecalificacion(processId: string, user: JwtUser) {
+    const process = await this.processes.getOpenProcessForActor(processId, user);
+    this.requireEvaluadorAsignado(process, user);
+
+    const { data: etapa } = await this.supabase.admin
+      .from('certification_process_stages').select('status')
+      .eq('process_id', processId).eq('stage_code', 'RECOPILACION_EVIDENCIAS').maybeSingle();
+    if (etapa?.status !== 'completed') throw new ConflictException('Cierra primero la recopilación de evidencias.');
+    if (await this.juicioEmitido(processId)) throw new ConflictException('El juicio de este expediente ya se emitió.');
+    const { data: previa } = await this.supabase.admin
+      .from('process_precalificaciones').select('id').eq('process_id', processId).maybeSingle();
+    if (previa) throw new ConflictException('La pre-calificación ya se emitió. Corrige los reactivos que hagan falta.');
+
+    const cedula = await this.computeCedula(processId, process.estandar_id);
+    const { data, error } = await this.supabase.admin
+      .from('process_precalificaciones')
+      .insert({
+        process_id: processId,
+        puntaje_obtenido: cedula.puntaje_obtenido,
+        puntaje_minimo: cedula.puntaje_minimo,
+        juicio_sugerido: cedula.juicio_sugerido,
+        criterios_total: cedula.criterios_total,
+        criterios_cubiertos: cedula.criterios_cubiertos,
+        data: {
+          reactivos: cedula.reactivos.map((r) => ({
+            reactivo_id: r.reactivo_id, codigo: r.codigo, respuesta: r.respuesta, observaciones: r.observaciones, modalidad: r.modalidad,
+          })),
+        },
+        correcciones: [],
+        issued_by: user.id,
+        issued_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) throw new ConflictException(error.message);
+
+    await this.markStage(processId, 'EMISION_JUICIO', 'in_progress', user);
+    await this.auditLogs.log({
+      user_id: user.id, action: 'PRECALIFICACION_EMITIDA', entity: 'process_precalificaciones', entityid: data.id,
+      metadata: { process_id: processId, puntaje: cedula.puntaje_obtenido, juicio_sugerido: cedula.juicio_sugerido },
+    });
+    return data;
+  }
+
+  async corregirReactivo(processId: string, dto: CorregirReactivoDto, user: JwtUser) {
+    const process = await this.processes.getOpenProcessForActor(processId, user);
+    this.requireEvaluadorAsignado(process, user);
+    if (await this.juicioEmitido(processId)) throw new ConflictException('El juicio ya se emitió; la evaluación ya no se puede modificar.');
+
+    const { data: precal } = await this.supabase.admin
+      .from('process_precalificaciones').select('*').eq('process_id', processId).maybeSingle();
+    if (!precal) throw new ConflictException('Emite primero la pre-calificación.');
+
+    const motivo = dto.motivo.trim();
+    if (motivo.length < 5) throw new ConflictException('Indica el motivo de la corrección.');
+
+    const fila = await this.filaDeReactivo(processId, dto.reactivo_id);
+    const antes = { respuesta: fila.respuesta, observaciones: fila.observaciones ?? null, modalidad: fila.modalidad ?? null };
+    const despues = {
+      respuesta: dto.respuesta ?? antes.respuesta,
+      observaciones: dto.observaciones !== undefined ? dto.observaciones || null : antes.observaciones,
+      modalidad: dto.modalidad ?? antes.modalidad,
+    };
+    if (JSON.stringify(antes) === JSON.stringify(despues)) throw new ConflictException('La corrección no cambia nada del reactivo.');
+
+    const ahora = new Date().toISOString();
+    const { error } = await this.supabase.admin
+      .from('evaluation_reactivos').update({ ...despues, evaluated_by: user.id, evaluated_at: ahora }).eq('id', fila.id);
+    if (error) throw new ConflictException(error.message);
+
+    const { data: reactivo } = await this.supabase.admin
+      .from('reactivos').select('codigo_reactivo').eq('id', dto.reactivo_id).maybeSingle();
+    const correccion = { reactivo_id: dto.reactivo_id, codigo: reactivo?.codigo_reactivo ?? null, antes, despues, motivo, corrected_by: user.id, corrected_at: ahora };
+    const { data, error: errHistorial } = await this.supabase.admin
+      .from('process_precalificaciones')
+      .update({ correcciones: [...(precal.correcciones ?? []), correccion] })
+      .eq('id', precal.id).select('*').single();
+    if (errHistorial) throw new ConflictException(errHistorial.message);
+
+    await this.auditLogs.log({
+      user_id: user.id, action: 'PRECALIFICACION_CORREGIDA', entity: 'process_precalificaciones', entityid: precal.id,
+      old_data: antes, metadata: { process_id: processId, reactivo_id: dto.reactivo_id, despues, motivo },
+    });
+    return data;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  DOCUMENTOS DEL CANDIDATO — consulta del evaluador del expediente
+  // ════════════════════════════════════════════════════════════════════════
+
+  async getCandidateFiles(processId: string, user: JwtUser) {
+    const process = await this.processes.getProcessForActor(processId, user);
+    this.requireEvaluatorOrAdmin(process, user);
+    const { data: participante } = await this.supabase.admin
+      .from('participants').select('user_id').eq('id', process.participant_id).maybeSingle();
+    const [{ data: documentos }, { data: ficha }] = await Promise.all([
+      this.supabase.admin.from('documents')
+        .select('id, type, file_name, status, uploaded_at').eq('participant_id', process.participant_id).order('uploaded_at', { ascending: false }),
+      participante?.user_id
+        ? this.supabase.admin.from('fichas_registro')
+            .select('id, status, estandar_codigo, estandar_nombre, submitted_at').eq('user_id', participante.user_id).eq('estandar_id', process.estandar_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+    await this.auditLogs.log({
+      user_id: user.id, action: 'CANDIDATE_FILES_VIEWED', entity: 'certification_processes', entityid: processId,
+      metadata: { participant_id: process.participant_id },
+    });
+    return { documentos: documentos ?? [], ficha: ficha ?? null };
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
   //  9) EMISIÓN DE JUICIO — solo el EVALUADOR asignado (ni siquiera ADMIN)
   // ════════════════════════════════════════════════════════════════════════
 
@@ -1207,6 +1472,9 @@ export class StagesService {
     if (recopilacion?.status !== 'completed') {
       throw new ConflictException('Cierra primero la recopilación de evidencias.');
     }
+    const { data: precalificacion } = await this.supabase.admin
+      .from('process_precalificaciones').select('id').eq('process_id', processId).maybeSingle();
+    if (!precalificacion) throw new ConflictException('Emite primero la pre-calificación.');
 
     // IEC, sección VI: el juicio resulta de la regla, no de una elección libre.
     const calculo = await this.computeCedula(processId, process.estandar_id);

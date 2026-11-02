@@ -197,6 +197,12 @@ export class DocumentsService {
       }
     } else {
       await this.assertCanAccessParticipant(doc.participant_id, user);
+      if (user.role === 'EVALUADOR') {
+        await this.auditLogs.log({
+          user_id: user.id, action: 'DOCUMENT_VIEWED', entity: 'documents', entityid: id,
+          metadata: { participant_id: doc.participant_id },
+        });
+      }
     }
 
     const { data, error: signErr } = await this.supabase.admin.storage

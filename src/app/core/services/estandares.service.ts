@@ -61,6 +61,10 @@ export interface EvaluacionReactivo {
   reactivos?: Reactivo & { guias_observacion?: { id: string; titulo: string; orden: number; instrucciones: string | null } };
 }
 
+export interface BateriaPreguntaEditable { orden: number; enunciado: string; opciones: { id: string; texto: string }[]; correcta: string | null }
+export interface BateriaEditable { reactivo_id: string; codigo_reactivo: string; titulo: string; preguntas: BateriaPreguntaEditable[] }
+export interface BateriaAnalizada extends Omit<BateriaEditable, 'reactivo_id'> { reactivo_id: string | null }
+
 @Injectable({ providedIn: 'root' })
 export class EstandaresService {
   private readonly api = inject(ApiService);
@@ -98,6 +102,22 @@ export class EstandaresService {
   async remove(id: string): Promise<boolean> {
     try { await firstValueFrom(this.api.delete(`/estandares/${id}`, this.token())); return true; }
     catch { return false; }
+  }
+
+  // Baterías de preguntas (solo administradores)
+  async listBaterias(estandarId: string): Promise<BateriaEditable[]> {
+    return firstValueFrom(this.api.get<BateriaEditable[]>(`/estandares/${estandarId}/baterias`, this.token()));
+  }
+
+  /** Lee el PDF o Word del IEC; devuelve la vista previa sin guardar nada. */
+  async analizarBaterias(estandarId: string, file: File): Promise<{ baterias: BateriaAnalizada[]; advertencias: string[] }> {
+    const fd = new FormData();
+    fd.append('file', file);
+    return firstValueFrom(this.api.postFormData<{ baterias: BateriaAnalizada[]; advertencias: string[] }>(`/estandares/${estandarId}/baterias/analizar`, fd, this.token()));
+  }
+
+  async guardarBaterias(estandarId: string, baterias: { reactivo_id: string; preguntas: BateriaPreguntaEditable[] }[]): Promise<{ baterias: number; preguntas: number }> {
+    return firstValueFrom(this.api.post<{ baterias: number; preguntas: number }>(`/estandares/${estandarId}/baterias`, { baterias }, this.token()));
   }
 
   /** Carga el Instrumento de Evaluación completo (importado del Excel). */

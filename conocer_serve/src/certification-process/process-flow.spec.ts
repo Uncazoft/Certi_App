@@ -71,11 +71,17 @@ type Ctx = ReturnType<typeof montar>;
 
 const liberar = (c: Ctx, ...codes: string[]) => Promise.all(codes.map((code) => c.stages.enableStageForCandidate(c.id, code)));
 
+async function diagnosticoConcluido(c: Ctx, result = 'Excelente', decision = 'participar') {
+  await c.stages.startDiagnostic(c.id, { modality: 'presencial' }, evaluador);
+  await liberar(c, 'DIAGNOSTICO');
+  await c.stages.signPresencialDiagnostic(c.id, { signature: FIRMA }, candidato);
+  await c.stages.saveDiagnostic(c.id, { result, data: { decision, evaluator_signature: FIRMA } }, evaluador);
+}
+
 async function hastaCartaFirmada(c: Ctx) {
   await c.stages.acceptRights(c.id, { accepted: true }, candidato);
-  await c.stages.startDiagnostic(c.id, { modality: 'presencial' }, evaluador);
-  await c.stages.saveDiagnostic(c.id, { result: 'Excelente', data: { decision: 'participar' } }, evaluador);
-  await liberar(c, 'DIAGNOSTICO', 'CARTA_COMPROMISO');
+  await diagnosticoConcluido(c);
+  await liberar(c, 'CARTA_COMPROMISO');
   await c.stages.signCommitment(c.id, { signed: true, signature_path: FIRMA }, candidato);
 }
 
@@ -107,6 +113,7 @@ async function hastaEvidenciasCerradas(c: Ctx, respuestas: (boolean | null)[] = 
 
 async function hastaResultadosRespondidos(c: Ctx, result: 'competente' | 'aun_no_competente' = 'competente', respuestas?: (boolean | null)[]) {
   await hastaEvidenciasCerradas(c, respuestas);
+  await c.stages.emitPrecalificacion(c.id, evaluador);
   await c.stages.emitJudgment(c.id, { result, evaluator_signature: FIRMA }, evaluador);
   await c.stages.presentResults(c.id, {}, evaluador);
   await c.stages.respondResults(c.id, { accepted: true, survey: encuesta(8), survey_firma: FIRMA, survey_fecha: hoy }, candidato);
@@ -157,8 +164,7 @@ describe('Simulación del proceso de certificación', () => {
     it('no envía el plan sin carta firmada', async () => {
       const c = montar();
       await c.stages.acceptRights(c.id, { accepted: true }, candidato);
-      await c.stages.startDiagnostic(c.id, { modality: 'presencial' }, evaluador);
-      await c.stages.saveDiagnostic(c.id, { result: 'Excelente', data: { decision: 'participar' } }, evaluador);
+      await diagnosticoConcluido(c);
       await expect(c.stages.savePlan(c.id, PLAN, evaluador)).rejects.toThrow(/carta/i);
     });
 
@@ -224,8 +230,7 @@ describe('Simulación del proceso de certificación', () => {
     it('el evaluador puede actualizar la decisión de quien pidió curso-taller y luego vuelve', async () => {
       const c = montar();
       await c.stages.acceptRights(c.id, { accepted: true }, candidato);
-      await c.stages.startDiagnostic(c.id, { modality: 'presencial' }, evaluador);
-      await c.stages.saveDiagnostic(c.id, { result: 'Se recomienda capacitación', data: { decision: 'curso_taller' } }, evaluador);
+      await diagnosticoConcluido(c, 'Se recomienda capacitación', 'curso_taller');
       await liberar(c, 'CARTA_COMPROMISO');
       await expect(c.stages.signCommitment(c.id, { signed: true, signature_path: FIRMA }, candidato)).rejects.toThrow(/curso-taller/);
       await c.stages.saveDiagnostic(c.id, { result: 'Se recomienda capacitación', data: { decision: 'participar' } }, evaluador);
@@ -249,6 +254,7 @@ describe('Simulación del proceso de certificación', () => {
     it('el juicio emitido no se reemite y el instrumento queda congelado', async () => {
       const c = montar();
       await hastaEvidenciasCerradas(c);
+      await c.stages.emitPrecalificacion(c.id, evaluador);
       await c.stages.emitJudgment(c.id, { result: 'competente' }, evaluador);
       await expect(c.stages.emitJudgment(c.id, { result: 'competente', observations: 'otra' }, evaluador)).rejects.toEqual(conflicto);
       await expect(c.stages.bulkSaveReactivos(c.id, { records: [{ reactivo_id: c.reactivos[0].id, respuesta: false }] }, evaluador)).rejects.toEqual(conflicto);
@@ -273,6 +279,7 @@ describe('Simulación del proceso de certificación', () => {
     it('no declara todavía no competente a quien cumple la regla', async () => {
       const c = montar();
       await hastaEvidenciasCerradas(c);
+      await c.stages.emitPrecalificacion(c.id, evaluador);
       await expect(c.stages.emitJudgment(c.id, { result: 'aun_no_competente' }, evaluador)).rejects.toThrow(/instrumento/);
     });
 
@@ -370,7 +377,9 @@ describe('Simulación del proceso de certificación', () => {
       await c.stages.registerPaperSignature(c.id, { documento: 'derechos', evidence_id: await escaneo(c) }, evaluador);
       await c.stages.startDiagnostic(c.id, { modality: 'presencial' }, evaluador);
       await expect(c.stages.registerPaperSignature(c.id, { documento: 'carta', evidence_id: await escaneo(c) }, evaluador)).rejects.toThrow(/diagn/);
-      await c.stages.saveDiagnostic(c.id, { result: 'Excelente', data: { decision: 'participar' } }, evaluador);
+      await expect(c.stages.saveDiagnostic(c.id, { result: 'Excelente', data: { decision: 'participar', evaluator_signature: FIRMA } }, evaluador)).rejects.toThrow(/firma del candidato/);
+      await c.stages.registerPaperSignature(c.id, { documento: 'diagnostico', evidence_id: await escaneo(c) }, evaluador);
+      await c.stages.saveDiagnostic(c.id, { result: 'Excelente', data: { decision: 'participar', evaluator_signature: FIRMA } }, evaluador);
       await c.stages.registerPaperSignature(c.id, { documento: 'carta', evidence_id: await escaneo(c) }, evaluador);
       await c.stages.savePlan(c.id, PLAN, evaluador);
       await c.stages.registerPaperSignature(c.id, { documento: 'plan', evidence_id: await escaneo(c) }, evaluador);
@@ -417,6 +426,215 @@ describe('Simulación del proceso de certificación', () => {
       await expect(c.stages.emitJudgment(c.id, { result: 'competente' }, superAdmin)).rejects.toBeInstanceOf(ForbiddenException);
       await c.dictamen.decide(c.id, { decision: 'ratificado' }, admin);
       await expect(c.certificates.createRequest({ process_id: c.id }, evaluador)).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('derechos y obligaciones', () => {
+    it('entrega el texto y guarda la versión aceptada', async () => {
+      const c = montar();
+      const { documento } = await c.stages.getRights(c.id, candidato);
+      expect(documento.derechos.length).toBeGreaterThan(5);
+      await c.stages.acceptRights(c.id, { accepted: true }, candidato);
+      expect(c.db.one('process_rights_obligations', { process_id: c.id })!.content.version).toBe(documento.version);
+    });
+  });
+
+  describe('firmas del diagnóstico', () => {
+    const preparar = async () => {
+      const c = montar();
+      await c.stages.acceptRights(c.id, { accepted: true }, candidato);
+      return c;
+    };
+
+    it('presencial: no concluye sin la firma del candidato ni la del evaluador', async () => {
+      const c = await preparar();
+      await c.stages.startDiagnostic(c.id, { modality: 'presencial' }, evaluador);
+      await liberar(c, 'DIAGNOSTICO');
+      const datos = { result: 'Excelente', data: { decision: 'participar', evaluator_signature: FIRMA } };
+      await expect(c.stages.saveDiagnostic(c.id, datos, evaluador)).rejects.toThrow(/firma del candidato/);
+      await expect(c.stages.signPresencialDiagnostic(c.id, { signature: 'no-es-firma' }, candidato)).rejects.toEqual(conflicto);
+      await c.stages.signPresencialDiagnostic(c.id, { signature: FIRMA }, candidato);
+      await expect(c.stages.saveDiagnostic(c.id, { result: 'Excelente', data: { decision: 'participar' } }, evaluador)).rejects.toThrow(/Firma el diagnóstico/);
+      await c.stages.saveDiagnostic(c.id, datos, evaluador);
+      expect(c.db.one('diagnostics', { process_id: c.id })!.data.candidate_signature).toBe(FIRMA);
+    });
+
+    it('en línea: el candidato no envía sin firma y el evaluador no reemplaza su firma', async () => {
+      const c = await preparar();
+      c.db.seed('diagnostic_questions', { estandar_id: c.db.rows('estandares')[0].id, type: 'abierta', points: 1, order_index: 1, prompt: 'P' });
+      await c.stages.startDiagnostic(c.id, { modality: 'en_linea' }, evaluador);
+      await liberar(c, 'DIAGNOSTICO');
+      await expect(c.stages.submitDiagnosticAnswers(c.id, { answers: [] }, candidato)).rejects.toThrow(/firma/);
+      await c.stages.submitDiagnosticAnswers(c.id, { answers: [], candidate_signature: FIRMA }, candidato);
+      await c.stages.saveDiagnostic(c.id, { result: 'Excelente', data: { decision: 'participar', evaluator_signature: FIRMA, candidate_signature: 'data:image/otra' } }, evaluador);
+      expect(c.db.one('diagnostics', { process_id: c.id })!.data.candidate_signature).toBe(FIRMA);
+    });
+
+    it('un diagnóstico ya concluido sin firmas puede actualizar la decisión', async () => {
+      const c = await preparar();
+      c.db.seed('diagnostics', { process_id: c.id, result: 'Excelente', data: { modality: 'presencial', decision: 'curso_taller' } });
+      await c.stages.saveDiagnostic(c.id, { result: 'Excelente', data: { decision: 'participar' } }, evaluador);
+      expect(c.db.one('diagnostics', { process_id: c.id })!.data.decision).toBe('participar');
+    });
+  });
+
+  describe('guardado por reactivo', () => {
+    const listo = async () => {
+      const c = montar();
+      await hastaPlanAcordado(c);
+      await c.stages.initInstrument(c.id, evaluador);
+      return c;
+    };
+    const fila = (c: Ctx, i: number) => c.db.one('evaluation_reactivos', { process_id: c.id, reactivo_id: c.reactivos[i].id })!;
+
+    it('guarda un reactivo sin borrar lo que no recibe', async () => {
+      const c = await listo();
+      await c.stages.saveReactivo(c.id, { reactivo_id: c.reactivos[0].id, respuesta: true }, evaluador);
+      await c.stages.saveReactivo(c.id, { reactivo_id: c.reactivos[0].id, observaciones: 'Saludó bien' }, evaluador);
+      expect(fila(c, 0).respuesta).toBe(true);
+      expect(fila(c, 0).observaciones).toBe('Saludó bien');
+      expect(fila(c, 0).evaluated_by).toBe(evaluador.id);
+      expect(fila(c, 1).respuesta).toBeNull();
+    });
+
+    it('respeta permisos, reactivo del expediente y evaluación abierta', async () => {
+      const c = await listo();
+      const dto = { reactivo_id: c.reactivos[0].id, respuesta: true };
+      await expect(c.stages.saveReactivo(c.id, dto, candidato)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(c.stages.saveReactivo(c.id, dto, otroEvaluador)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(c.stages.saveReactivo(c.id, { reactivo_id: 'ajeno', respuesta: true }, evaluador)).rejects.toThrow(/no pertenece/);
+      await expect(c.stages.getInstrument(c.id, candidato)).rejects.toBeInstanceOf(ForbiddenException);
+
+      const cerrado = montar();
+      await hastaEvidenciasCerradas(cerrado);
+      await expect(cerrado.stages.saveReactivo(cerrado.id, { reactivo_id: cerrado.reactivos[0].id, respuesta: false }, evaluador)).rejects.toThrow(/ya se cerró/);
+    });
+
+    it('no se guarda antes de acordar el plan', async () => {
+      const c = montar();
+      await hastaCartaFirmada(c);
+      await expect(c.stages.saveReactivo(c.id, { reactivo_id: c.reactivos[0].id, respuesta: true }, evaluador)).rejects.toThrow(/plan/i);
+    });
+  });
+
+  describe('pre-calificación', () => {
+    const corregir = (c: Ctx, respuesta: boolean, motivo = 'Revisé la evidencia otra vez') =>
+      c.stages.corregirReactivo(c.id, { reactivo_id: c.reactivos[0].id, respuesta, motivo }, evaluador);
+
+    it('no hay juicio sin pre-calificación ni pre-calificación antes de cerrar', async () => {
+      const abierto = montar();
+      await hastaPlanAcordado(abierto);
+      await expect(abierto.stages.emitPrecalificacion(abierto.id, evaluador)).rejects.toThrow(/recopilaci/i);
+
+      const c = montar();
+      await hastaEvidenciasCerradas(c);
+      await expect(c.stages.emitJudgment(c.id, { result: 'competente' }, evaluador)).rejects.toThrow(/pre-calificación/);
+      await expect(corregir(c, false)).rejects.toThrow(/pre-calificación/);
+      await c.stages.emitPrecalificacion(c.id, evaluador);
+      await expect(c.stages.emitPrecalificacion(c.id, evaluador)).rejects.toEqual(conflicto);
+    });
+
+    it('solo el evaluador asignado la emite y el candidato no la ve', async () => {
+      const c = montar();
+      await hastaEvidenciasCerradas(c);
+      await expect(c.stages.emitPrecalificacion(c.id, admin)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(c.stages.emitPrecalificacion(c.id, otroEvaluador)).rejects.toBeInstanceOf(ForbiddenException);
+      await c.stages.emitPrecalificacion(c.id, evaluador);
+      await expect(c.stages.getPrecalificacion(c.id, candidato)).rejects.toBeInstanceOf(ForbiddenException);
+      expect((await c.stages.getPrecalificacion(c.id, admin))!.puntaje_obtenido).toBe(12);
+    });
+
+    it('la corrección exige motivo, deja historial y cambia el juicio definitivo', async () => {
+      const c = montar();
+      await hastaEvidenciasCerradas(c);
+      const precal = await c.stages.emitPrecalificacion(c.id, evaluador);
+      expect(precal.juicio_sugerido).toBe('competente');
+
+      await expect(corregir(c, false, ' no ')).rejects.toThrow(/motivo/);
+      await expect(corregir(c, true)).rejects.toThrow(/no cambia/);
+      const corregida = await corregir(c, false);
+      expect(corregida.correcciones).toHaveLength(1);
+      expect(corregida.correcciones[0]).toMatchObject({ motivo: 'Revisé la evidencia otra vez', corrected_by: evaluador.id });
+      expect(corregida.correcciones[0].antes.respuesta).toBe(true);
+      expect(corregida.correcciones[0].despues.respuesta).toBe(false);
+      // La copia original no cambia y el juicio ya sigue al instrumento corregido.
+      expect(corregida.data.reactivos[0].respuesta).toBe(true);
+      await expect(c.stages.emitJudgment(c.id, { result: 'competente' }, evaluador)).rejects.toThrow(/instrumento/);
+      await c.stages.emitJudgment(c.id, { result: 'aun_no_competente' }, evaluador);
+      await expect(corregir(c, true)).rejects.toThrow(/ya se emitió/);
+    });
+
+    it('fuera de la corrección el instrumento sigue cerrado', async () => {
+      const c = montar();
+      await hastaEvidenciasCerradas(c);
+      await c.stages.emitPrecalificacion(c.id, evaluador);
+      await expect(c.stages.bulkSaveReactivos(c.id, { records: [{ reactivo_id: c.reactivos[0].id, respuesta: false }] }, evaluador)).rejects.toEqual(conflicto);
+    });
+
+    it('la reposición la reinicia y conserva la anterior en el dictamen', async () => {
+      const c = montar();
+      await hastaResultadosRespondidos(c);
+      await c.dictamen.decide(c.id, { decision: 'no_ratificado', notas: 'Revisar' }, admin);
+      await c.dictamen.reponer(c.id, { evaluator_id: otroEvaluador.id }, admin);
+      expect(c.db.rows('process_precalificaciones')).toHaveLength(0);
+      expect(c.db.rows('process_dictamenes')[0].snapshot.process_precalificaciones).toHaveLength(1);
+    });
+  });
+
+  describe('documentos del candidato', () => {
+    it('el evaluador del expediente los consulta y queda registrado', async () => {
+      const c = montar();
+      const participante = c.db.rows('participants')[0];
+      c.db.seed('documents', { participant_id: participante.id, type: 'INE', file_name: 'ine.pdf', status: 'pending' });
+      c.db.seed('documents', { participant_id: c.db.rows('participants')[1].id, type: 'INE', file_name: 'ajeno.pdf', status: 'pending' });
+      c.db.seed('fichas_registro', { user_id: candidato.id, estandar_id: c.db.rows('estandares')[0].id, status: 'validada' });
+
+      const archivos = await c.stages.getCandidateFiles(c.id, evaluador);
+      expect(archivos.documentos.map((d: { file_name: string }) => d.file_name)).toEqual(['ine.pdf']);
+      expect(archivos.ficha).toBeTruthy();
+      await expect(c.stages.getCandidateFiles(c.id, otroEvaluador)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(c.stages.getCandidateFiles(c.id, candidato)).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('baterías', () => {
+    const preguntas = [
+      { orden: 1, enunciado: '¿Uno?', opciones: [{ id: 'a', texto: 'A' }, { id: 'b', texto: 'B' }], correcta: 'b' },
+      { orden: 2, enunciado: '¿Dos?', opciones: [{ id: 'a', texto: 'A' }, { id: 'b', texto: 'B' }], correcta: 'a' },
+    ];
+    const conBateria = async () => {
+      const c = montar();
+      const r = c.reactivos[2];
+      for (const p of preguntas) c.db.seed('reactivo_preguntas', { reactivo_id: r.id, ...p });
+      await hastaPlanAcordado(c);
+      await c.stages.initInstrument(c.id, evaluador);
+      return { c, r };
+    };
+
+    it('cuenta aciertos sin marcar el reactivo: decide el evaluador', async () => {
+      const { c, r } = await conBateria();
+      const b = await c.stages.saveBateria(c.id, r.id, { respuestas: { 1: 'b', 2: 'b' } }, evaluador);
+      expect(b).toMatchObject({ aciertos: 1, total: 2 });
+      expect(c.db.one('evaluation_reactivos', { reactivo_id: r.id })!.respuesta).toBeNull();
+      await expect(c.stages.saveBateria(c.id, r.id, { respuestas: { 1: 'z' } }, evaluador)).rejects.toThrow(/no válida/);
+      await expect(c.stages.saveBateria(c.id, c.reactivos[0].id, { respuestas: {} }, evaluador)).rejects.toThrow(/no tiene batería/);
+    });
+
+    it('las respuestas correctas no llegan al candidato', async () => {
+      const { c, r } = await conBateria();
+      await expect(c.stages.getBateria(c.id, r.id, candidato)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(c.stages.saveBateria(c.id, r.id, { respuestas: {} }, candidato)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(c.stages.getInstrument(c.id, candidato)).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('un expediente iniciado conserva sus preguntas aunque cambie el banco', async () => {
+      const { c, r } = await conBateria();
+      c.db.tables['reactivo_preguntas'] = [];
+      c.db.seed('reactivo_preguntas', { reactivo_id: r.id, orden: 1, enunciado: 'Nueva', opciones: preguntas[0].opciones, correcta: 'a' });
+      const b = await c.stages.getBateria(c.id, r.id, evaluador);
+      expect(b.preguntas.map((p: { enunciado: string }) => p.enunciado)).toEqual(['¿Uno?', '¿Dos?']);
+      const filas = await c.stages.getInstrument(c.id, evaluador);
+      expect(filas.find((f) => f.reactivo_id === r.id)!.bateria_total).toBe(2);
     });
   });
 });
