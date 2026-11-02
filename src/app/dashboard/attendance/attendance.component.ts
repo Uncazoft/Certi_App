@@ -1,6 +1,6 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ParticipantsService, AttendanceRecord, Enrollment } from '../../core/services/participants.service';
+import { ParticipantsService, AttendanceRecord } from '../../core/services/participants.service';
 import { CoursesService, Group, CourseSession } from '../../core/services/courses.service';
 import { AuthService } from '../../core/services/auth.service';
 

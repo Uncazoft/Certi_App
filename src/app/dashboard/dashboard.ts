@@ -1,6 +1,6 @@
 import { Component, inject, signal, computed, viewChild, ElementRef, OnInit, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService, User, UserRole } from '../core/services/auth.service';
 import { EstandaresComponent } from './estandares/estandares.component';
 import { AttendanceComponent } from './attendance/attendance.component';
@@ -65,7 +65,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly evaluatorDocsSvc = inject(EvaluatorDocumentsService);
   private readonly certificatesSvc = inject(CertificatesService);
   private readonly auditSvc = inject(AuditLogsService);
-  private router = inject(Router);
   private readonly confirmSvc = inject(ConfirmDialogService);
   private readonly pendingEstandarSvc = inject(PendingEstandarService);
 

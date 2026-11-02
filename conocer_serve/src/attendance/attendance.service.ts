@@ -4,7 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
-import { BulkAttendanceDto, CreateAttendanceDto } from './dto/create-attendance.dto';
+import { BulkAttendanceDto } from './dto/create-attendance.dto';
 
 type JwtUser = { id: string; role: string };
 

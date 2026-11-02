@@ -1,6 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Delete,
-  Body, Param, Query, Request, UseGuards,
+  Controller, Get, Post, Patch, Body, Param, Query, Request, UseGuards,
   HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
 import { AttendanceService } from './attendance.service';

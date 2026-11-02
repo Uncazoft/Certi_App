@@ -9,7 +9,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-const GRAY = '#CCCCCC';
 
 // Mismos logos que ya usa la Ficha de Registro — así todos los PDF del
 // sistema comparten membrete.

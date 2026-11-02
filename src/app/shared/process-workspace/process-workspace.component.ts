@@ -1078,9 +1078,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
     this.activeGroupKey.set((firstPending ?? this.instrumentGroups()[0])?.key ?? null);
   }
 
-  private groupKeyOf(row: ReactivoRow): string {
-    return row.reactivos?.guias_observacion?.id ?? 'sin-guia';
-  }
   isGroupUnsaved(group: InstrumentGroup): boolean {
     const estados = this.rowSave();
     return group.rows.some(r => estados[r.id] && estados[r.id] !== 'saved');

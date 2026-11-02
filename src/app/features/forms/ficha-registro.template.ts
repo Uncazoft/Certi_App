@@ -15,7 +15,6 @@ const ch = (val: boolean): string => val ? 'X' : '';
 const radio = (current: string, target: string): string => current === target ? '(X)' : '(  )';
 const val = (v: string | undefined | null): string => v || '';
 const GRAY = '#CCCCCC';
-const DARK_GRAY = '#808080';
 
 // ── Textos legales ────────────────────────────────────────────
 
