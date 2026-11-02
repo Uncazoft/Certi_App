@@ -5,8 +5,8 @@ import {
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateEnrollmentFormDto } from './dto/create-enrollment-form.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
 @Injectable()
 export class EnrollmentFormsService {

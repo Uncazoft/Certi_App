@@ -15,8 +15,8 @@ import { CreateCertificateRequestDto } from './dto/create-certificate-request.dt
 import { ReviewCertificateRequestDto } from './dto/review-certificate-request.dto';
 import { PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
 import { isNextTramite } from '../certification-process/process-rules';
+import { ADMIN_ROLES } from '../common/roles';
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
 /**
  * Trámite del certificado. El certificado oficial lo emite CONOCER a través de

@@ -14,6 +14,7 @@ import { CreateProcessDto } from './dto/create-process.dto';
 import { FormarGrupoDto } from './dto/formar-grupo.dto';
 import { DeleteGroupDto } from './dto/delete-group.dto';
 import { canTransition } from './process-rules';
+import { ADMIN_ROLES } from '../common/roles';
 
 export interface FormarGrupoResultItem {
   ficha_id: string;
@@ -25,7 +26,6 @@ export interface FormarGrupoResultItem {
 
 export type JwtUser = { id: string; role: string; email: string };
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const ENTITY = 'certification_processes';
 /** Etapas que el candidato ve siempre, sin permiso del evaluador. */
 export const ALWAYS_VISIBLE_STAGES = ['DERECHOS_OBLIGACIONES'];

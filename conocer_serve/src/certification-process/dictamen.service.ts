@@ -6,8 +6,8 @@ import { CertificationsService } from '../certifications/certifications.service'
 import { CertificationProcessService, JwtUser } from './certification-process.service';
 import { StagesService } from './stages.service';
 import { DictamenDecisionDto, ReposicionDto } from './dto/dictamen.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const ENTITY = 'process_dictamenes';
 /** Etapas que se vuelven a hacer cuando no se ratifica el juicio y se repone el proceso. */
 const REPOSITION_STAGES = [

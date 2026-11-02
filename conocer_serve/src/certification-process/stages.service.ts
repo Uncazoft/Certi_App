@@ -29,8 +29,8 @@ import { CorregirReactivoDto, FirmaCandidatoDto, RespuestasBateriaDto } from './
 import { ReactivoRespuestaDto } from './dto/bulk-reactivos.dto';
 import { aplicarCorreccion, calcularAciertos, calcularJuicio, errorFirmaEncuesta, PreguntaBateria } from './process-rules';
 import { DERECHOS_DOCUMENTO, DERECHOS_VERSION } from './derechos';
+import { ADMIN_ROLES } from '../common/roles';
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
 /** Criterio de evaluación del código de reactivo: "1.1/5-D1E1" → "D1E1". */
 export function criterioDe(codigo: string): string {

@@ -9,6 +9,7 @@ import { CertificationsService } from '../certifications/certifications.service'
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { CreateProgramDto } from './dto/create-program.dto';
 import { CreateCourseDto } from './dto/create-course.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string };
 
@@ -22,7 +23,7 @@ export class CoursesService {
 
   // ─── Guard helper ─────────────────────────────────────────────────────────
   private requireAdmin(user: JwtUser) {
-    if (!['SUPER_ADMIN', 'ADMIN'].includes(user.role)) {
+    if (!ADMIN_ROLES.includes(user.role)) {
       throw new ForbiddenException('No tienes permisos para esta acción.');
     }
   }
@@ -39,7 +40,7 @@ export class CoursesService {
       .single<{ id: string; course_id: string; evaluator_id: string | null }>();
     if (error || !group) throw new NotFoundException('Grupo no encontrado.');
 
-    if (['SUPER_ADMIN', 'ADMIN'].includes(user.role)) return group;
+    if (ADMIN_ROLES.includes(user.role)) return group;
     if (user.role === 'EVALUADOR' && group.evaluator_id === user.id) return group;
     throw new ForbiddenException('Solo el evaluador asignado a este grupo (o un admin) puede editarlo.');
   }
@@ -258,7 +259,7 @@ export class CoursesService {
 
   async updateGroup(id: string, dto: Record<string, unknown>, user: JwtUser) {
     const group = await this.assertAdminOrGroupEvaluador(id, user);
-    const isAdmin = ['SUPER_ADMIN', 'ADMIN'].includes(user.role);
+    const isAdmin = ADMIN_ROLES.includes(user.role);
 
     // Un evaluador solo puede tocar los datos operativos de SU grupo — no
     // reasignar curso ni evaluador; eso sigue siendo exclusivo del admin.

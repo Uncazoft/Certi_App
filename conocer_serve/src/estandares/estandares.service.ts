@@ -13,6 +13,7 @@ import { ImportIecDto } from './dto/import-iec.dto';
 import { GuardarBateriasDto } from './dto/baterias.dto';
 import { extraerBaterias } from './baterias.parser';
 import { lineasDeDocumento, TIPOS_BATERIA } from './baterias.reader';
+import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string };
 
@@ -21,7 +22,7 @@ export class EstandaresService {
   constructor(private readonly supabase: SupabaseService) {}
 
   private requireAdmin(user: JwtUser) {
-    if (!['SUPER_ADMIN', 'ADMIN'].includes(user.role)) {
+    if (!ADMIN_ROLES.includes(user.role)) {
       throw new ForbiddenException('No tienes permisos para esta acción.');
     }
   }

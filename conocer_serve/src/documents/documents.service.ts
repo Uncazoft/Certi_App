@@ -9,6 +9,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { ParticipantsService } from '../participants/participants.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
 type ParticipantRow = { id: string; user_id: string | null };
@@ -25,7 +26,7 @@ export class DocumentsService {
   ) {}
 
   private requireAdmin(user: JwtUser) {
-    if (!['SUPER_ADMIN', 'ADMIN'].includes(user.role)) {
+    if (!ADMIN_ROLES.includes(user.role)) {
       throw new ForbiddenException('No tienes permisos para esta acción.');
     }
   }
@@ -34,7 +35,7 @@ export class DocumentsService {
    * Administrador: cualquiera. Evaluador: solo candidatos que tiene asignados.
    */
   private async assertCanAccessParticipant(participantId: string | null | undefined, user: JwtUser) {
-    if (['SUPER_ADMIN', 'ADMIN'].includes(user.role)) return;
+    if (ADMIN_ROLES.includes(user.role)) return;
     if (!participantId || user.role !== 'EVALUADOR') {
       throw new ForbiddenException('No tienes permisos para esta acción.');
     }

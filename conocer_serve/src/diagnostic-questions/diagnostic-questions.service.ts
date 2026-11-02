@@ -6,10 +6,10 @@ import {
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateDiagnosticQuestionDto } from './dto/create-diagnostic-question.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string };
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
 /**
  * Banco de preguntas de Diagnóstico — un único examen oficial por estándar,
