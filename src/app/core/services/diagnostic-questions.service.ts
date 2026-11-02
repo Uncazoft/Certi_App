@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { DiagnosticQuestion, DiagnosticQuestionType } from './stages.service';
+import { apiErrorMessage } from '../utils/api-error';
 
 export interface DiagnosticQuestionOption { id: string; text?: string; left?: string; right?: string }
 
@@ -46,14 +47,6 @@ export class DiagnosticQuestionsService {
   }
 
   private extractError(err: unknown): string {
-    if (
-      err !== null && typeof err === 'object' && 'error' in err &&
-      (err as { error: unknown }).error !== null && typeof (err as { error: unknown }).error === 'object' &&
-      'message' in (err as { error: Record<string, unknown> }).error
-    ) {
-      const msg = (err as { error: { message: unknown } }).error.message;
-      return Array.isArray(msg) ? (msg as string[]).join(', ') : String(msg);
-    }
-    return 'Ocurrió un error. Intenta de nuevo.';
+    return apiErrorMessage(err);
   }
 }

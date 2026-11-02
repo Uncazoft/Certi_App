@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { QualifiedEvaluator } from './certifications.service';
+import { apiErrorMessage } from '../utils/api-error';
 
 export type ProcessStatus =
   | 'PREPARACION' | 'DIAGNOSTICO' | 'EVALUACION' | 'DICTAMEN' | 'RESULTADOS'
@@ -169,14 +170,6 @@ export class CertificationProcessService {
   }
 
   extractError(err: unknown): string {
-    if (
-      err !== null && typeof err === 'object' && 'error' in err &&
-      (err as { error: unknown }).error !== null && typeof (err as { error: unknown }).error === 'object' &&
-      'message' in (err as { error: Record<string, unknown> }).error
-    ) {
-      const msg = (err as { error: { message: unknown } }).error.message;
-      return Array.isArray(msg) ? (msg as string[]).join(', ') : String(msg);
-    }
-    return 'Ocurrió un error. Intenta de nuevo.';
+    return apiErrorMessage(err);
   }
 }
