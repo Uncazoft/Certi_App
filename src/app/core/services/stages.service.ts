@@ -54,7 +54,7 @@ export interface ReactivoRow {
 export type InstrumentoTipo = 'guia_observacion' | 'lista_cotejo' | 'cuestionario';
 /** Situación emergente: se evalúa por observación si ocurre, o por el cuestionario si no. */
 export type ReactivoModalidad = 'observacion' | 'cuestionario';
-export type PdfFormato = 'carta-diagnostico' | 'carta-interes' | 'plan' | 'cedula' | 'instrumento' | 'constancia-participacion';
+export type PdfFormato = 'carta-diagnostico' | 'carta-interes' | 'plan' | 'cedula' | 'instrumento' | 'constancia-participacion' | 'encuesta-evaluacion' | 'encuesta-certificacion';
 export type DocumentoFirmado = 'derechos' | 'diagnostico' | 'carta' | 'plan';
 
 export interface DerechosDocumento {

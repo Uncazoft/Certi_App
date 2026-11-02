@@ -91,6 +91,8 @@ const PDF_TITULOS: Record<PdfFormato, string> = {
   cedula: 'Cédula de Evaluación',
   instrumento: 'Instrumento de Evaluación',
   'constancia-participacion': 'Constancia de participación',
+  'encuesta-evaluacion': 'Encuesta del proceso de evaluación',
+  'encuesta-certificacion': 'Encuesta del proceso de certificación',
 };
 
 const TIPO_LABEL: Record<InstrumentoTipo, string> = {
@@ -256,6 +258,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
   surveyFirma = signal<string | null>(null);
   /** Respuesta guardada de la encuesta 2 (para candidato y administrador). */
   processSurveyResponse = signal<SurveyResponse | null>(null);
+  /** La encuesta 1 ya se respondió: habilita su PDF. */
+  evaluacionSurveyRespondida = signal(false);
 
   // 8) Trámite
   certRequests = signal<CertificateRequest[]>([]);
@@ -607,6 +611,10 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
         this.surveyAnswers.set({});
         this.surveyFecha.set(hoyLocal());
         this.surveyFirma.set(null);
+        if (stageCode !== 'ENCUESTA_PROCESO_CERTIFICACION' && (this.isCandidato() || this.isAdmin())) {
+          const responses = await this.stagesSvc.getSurveyResponses(id);
+          this.evaluacionSurveyRespondida.set(responses.some(r => r.survey_definitions?.code === 'ENCUESTA_SATISFACCION'));
+        }
         if (stageCode === 'ENCUESTA_PROCESO_CERTIFICACION') {
           this.certRequests.set(await this.certificatesSvc.listRequests(id));
           const responses = this.isCandidato() || this.isAdmin() ? await this.stagesSvc.getSurveyResponses(id) : [];

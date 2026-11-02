@@ -358,22 +358,29 @@ export class SolicitudesService {
     const { data: activeApplications } = participantIds.length
       ? await this.supabase.admin
           .from('course_applications')
-          .select('participant_id, course_id')
+          .select('id, participant_id, course_id')
           .eq('estandar_id', estandarId)
           .in('participant_id', participantIds)
           .not('status', 'in', '(rechazada,cancelada)')
-      : { data: [] as { participant_id: string; course_id: string | null }[] };
+      : { data: [] as { id: string; participant_id: string; course_id: string | null }[] };
 
-    // Solo bloquea a un candidato si YA tiene un grupo formado (curso
-    // asignado) o un proceso de certificación para este estándar — es decir,
-    // "ya se está certificando" o "ya inició el proceso". Una solicitud
+    const applicationIds = (activeApplications ?? []).map((a: { id: string }) => a.id);
+    const { data: processes } = applicationIds.length
+      ? await this.supabase.admin.from('certification_processes').select('application_id').in('application_id', applicationIds)
+      : { data: [] as { application_id: string }[] };
+    const withProcess = new Set((processes ?? []).map((p: { application_id: string }) => p.application_id));
+
+    // Solo bloquea a un candidato si YA tiene un proceso de certificación para
+    // este estándar. Una solicitud con curso pero sin proceso (un intento de
+    // formar grupo que falló a medias) se reintenta: createFromFicha() la
+    // reutiliza. Una solicitud
     // autoservida vieja que quedó en 'pendiente' sin curso asignado (de
     // cuando existía el "+Nueva solicitud" del candidato) no cuenta como
     // bloqueo: createFromFicha() la adopta y la deja lista en vez de dejarla
     // huérfana bloqueando "Formar Grupo" para siempre.
     const busyParticipantIds = new Set(
       (activeApplications ?? [])
-        .filter((a: { course_id: string | null }) => a.course_id)
+        .filter((a: { id: string }) => withProcess.has(a.id))
         .map((a: { participant_id: string }) => a.participant_id),
     );
 

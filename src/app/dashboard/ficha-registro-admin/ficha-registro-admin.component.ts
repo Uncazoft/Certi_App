@@ -39,6 +39,7 @@ export class FichaRegistroAdminComponent implements OnInit {
   highlightId = input<string | null>(null);
 
   loading = signal(true);
+  loadError = signal('');
   fichas = signal<FichaRegistroWithUser[]>([]);
   search = signal('');
   statusFilter = signal<FichaRegistroStatus | 'TODAS'>('TODAS');
@@ -89,7 +90,12 @@ export class FichaRegistroAdminComponent implements OnInit {
 
   async load() {
     this.loading.set(true);
-    this.fichas.set(await this.svc.listAll());
+    this.loadError.set('');
+    try {
+      this.fichas.set(await this.svc.listAll());
+    } catch (e: unknown) {
+      this.loadError.set(e instanceof Error ? e.message : 'No se pudieron cargar las fichas.');
+    }
     this.loading.set(false);
   }
 

@@ -957,6 +957,9 @@
           @if (resultsPresentation()!['participant_accepted'] != null) {
           <p class="pw-ok">✓ El candidato {{ resultsPresentation()!['participant_accepted'] ? 'está de acuerdo' : 'NO está de acuerdo' }} con el juicio de evaluación.</p>
           @if (resultsPresentation()!['observations']) { <p class="pw-muted">{{ resultsPresentation()!['observations'] }}</p> }
+          @if (evaluacionSurveyRespondida()) {
+          <button class="pw-btn" (click)="doViewFormato('encuesta-evaluacion')">Encuesta contestada (PDF)</button>
+          }
           } @else if (isCandidato()) {
           <div class="pw-agree">
             <p>¿Estás de acuerdo con el juicio de evaluación y satisfecho con los comentarios recibidos?</p>
@@ -1098,6 +1101,9 @@
           <p class="pw-ok">✓ Encuesta respondida
             @if (processSurveyResponse()?.fecha_respuesta) { el {{ processSurveyResponse()!.fecha_respuesta | date:'dd/MM/yyyy' }} }.
           </p>
+          @if (processSurveyResponse()) {
+          <button class="pw-btn" (click)="doViewFormato('encuesta-certificacion')">Encuesta contestada (PDF)</button>
+          }
           @if (isAdmin() && processSurveyResponse(); as r) {
             @if (r.history?.length) { <p class="pw-muted small">Corregida {{ r.history!.length }} vez(es). Las versiones anteriores quedan guardadas.</p> }
             @if (r.edit_enabled) {

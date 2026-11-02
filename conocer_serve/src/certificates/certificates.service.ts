@@ -241,6 +241,10 @@ export class CertificatesService {
     const { data: cedula } = await this.supabase.admin
       .from('evaluation_cedulas').select('total_score').eq('process_id', process.id).maybeSingle();
 
+    // El trigger trg_validate_certificate_issuance exige que el proceso ya esté en EMISION.
+    // El expediente cierra al responder la encuesta 2 (o lo cierra el administrador).
+    await this.processes.advanceStatus(process.id, 'EMISION', user);
+
     const { data: certificate, error } = await this.supabase.admin
       .from('certificates')
       .insert({
@@ -258,11 +262,13 @@ export class CertificatesService {
       })
       .select('*')
       .single();
-    if (error) throw new ConflictException(error.message);
+    if (error) {
+      // Sin constancia no hay entrega: el expediente vuelve a su estado y se puede reintentar.
+      await this.supabase.admin.from('certification_processes').update({ status: process.status }).eq('id', process.id);
+      throw new ConflictException(error.message);
+    }
 
     await this.stages.markStage(process.id, 'TRAMITE_CERTIFICADO', 'completed', user, 'Certificado entregado.');
-    // El expediente cierra al responder la encuesta 2 (o lo cierra el administrador).
-    await this.processes.advanceStatus(process.id, 'EMISION', user);
 
     await this.auditLogs.log({
       user_id: user.id, action: 'CERTIFICATE_ISSUED', entity: 'certificates', entityid: certificate.id,

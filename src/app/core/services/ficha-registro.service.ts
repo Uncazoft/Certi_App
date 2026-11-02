@@ -49,10 +49,13 @@ export class FichaRegistroService {
     catch { return null; }
   }
 
-  /** Vista admin "Solicitudes" — todas las fichas de todos los candidatos. */
+  /**
+   * Vista admin "Solicitudes" — todas las fichas de todos los candidatos.
+   * @throws Error con el mensaje del backend: un fallo no debe verse como "no hay fichas".
+   */
   async listAll(): Promise<FichaRegistroWithUser[]> {
     try { return await firstValueFrom(this.api.get<FichaRegistroWithUser[]>('/ficha-registro/all', this.token())); }
-    catch { return []; }
+    catch (err: unknown) { throw new Error(this.extractError(err)); }
   }
 
   async updateStatus(id: string, status: 'validada' | 'rechazada', motivo?: string): Promise<boolean> {

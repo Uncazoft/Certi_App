@@ -163,7 +163,12 @@ export class FichaRegistroService {
       .select('id, user_id, estandar_id, estandar_codigo, estandar_nombre, status, submitted_at, created_at, motivo_rechazo, users!user_id ( full_name, email, folio_interno )')
       .order('submitted_at', { ascending: false });
 
-    if (error) throw new InternalServerErrorException(error.message);
+    if (error) {
+      // 42703: falta una columna, normalmente por una migración sin correr.
+      throw new InternalServerErrorException(error.code === '42703'
+        ? `${error.message}. ¿Ya corriste supabase_formatos_conocer.sql y supabase_documentos_evaluador_encuestas.sql?`
+        : error.message);
+    }
     return data ?? [];
   }
 

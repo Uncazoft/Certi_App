@@ -45,7 +45,6 @@ export class MiCertificacionComponent implements OnInit {
   statusLabel(s: string): string { return STATUS_LABELS[s] ?? s; }
 
   openProcess(g: CertificationProcess) {
-    if (!g.candidate_enabled) return;
     this.selectedProcessId.set(g.id);
     this.view.set('process');
   }

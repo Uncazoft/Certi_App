@@ -125,7 +125,10 @@ export class CertificationProcessService {
         stage_code: s.code,
         status: 'pending',
       }));
-      const { error: stagesErr } = await this.supabase.admin.from('certification_process_stages').insert(stageRows);
+      // La base puede haber creado ya etapas al insertar el proceso: solo se agregan las que falten.
+      const { error: stagesErr } = await this.supabase.admin
+        .from('certification_process_stages')
+        .upsert(stageRows, { onConflict: 'process_id,stage_code', ignoreDuplicates: true });
       if (stagesErr) {
         // Sin etapas el expediente no se puede operar: no se deja a medias.
         await this.supabase.admin.from('certification_processes').delete().eq('id', process.id);

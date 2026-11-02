@@ -490,3 +490,64 @@ export function instrumentoEvaluacionTemplate(d: InstrumentoData): any {
     ],
   };
 }
+
+// ─── Encuestas de satisfacción ──────────────────────────────
+
+/** Escala del formato, con la carita del documento de la ECE. */
+const ESCALA_ENCUESTA = [
+  { valor: '1', texto: 'Totalmente en desacuerdo', cara: 'cara-1.png' },
+  { valor: '2', texto: 'Parcialmente en desacuerdo', cara: 'cara-2.png' },
+  { valor: '3', texto: 'De acuerdo', cara: 'cara-3.png' },
+  { valor: '4', texto: 'Muy de acuerdo', cara: 'cara-4.png' },
+];
+
+export interface EncuestaData {
+  titulo: string;
+  estandarCodigo: string;
+  estandarNombre: string;
+  nombre: string;
+  fecha?: string | null;
+  firma?: string | null;
+  preguntas: { texto: string; respuesta?: string | null }[];
+}
+
+export function encuestaTemplate(d: EncuestaData): any {
+  const encabezado = [
+    { text: 'Pregunta', bold: true, fontSize: 8.5, alignment: 'center', margin: [0, 18, 0, 0], fillColor: SHADE },
+    ...ESCALA_ENCUESTA.map((e) => ({
+      stack: [
+        { ...logo(path.join(ASSETS_DIR, e.cara), 26, 26), alignment: 'center' },
+        { text: e.texto, fontSize: 7, bold: true, alignment: 'center', margin: [0, 2, 0, 0] },
+      ],
+      fillColor: SHADE,
+    })),
+  ];
+  const filas = d.preguntas.map((p, i) => [
+    { text: `${i + 1}. ${p.texto}`, fontSize: 9 },
+    ...ESCALA_ENCUESTA.map((e) => ({
+      text: p.respuesta === e.valor ? 'X' : ' ', bold: true, fontSize: 12, alignment: 'center', margin: [0, 4, 0, 0],
+    })),
+  ]);
+  return {
+    ...baseDoc,
+    pageMargins: [50, 36, 50, 40],
+    content: [
+      membrete(),
+      { text: d.titulo, bold: true, fontSize: 12, alignment: 'center', margin: [0, 0, 0, 3] },
+      { text: 'SU OPINIÓN ES MUY IMPORTANTE', bold: true, fontSize: 9, alignment: 'center', margin: [0, 0, 0, 8] },
+      {
+        table: {
+          widths: [90, '*'],
+          body: [
+            filaDato('Candidato', d.nombre),
+            filaDato('Estándar', `${d.estandarCodigo} ${d.estandarNombre}`.trim()),
+            filaDato('Fecha', fechaLarga(d.fecha)),
+          ],
+        },
+        margin: [0, 0, 0, 10],
+      },
+      { table: { headerRows: 1, dontBreakRows: true, widths: ['*', 58, 58, 58, 58], body: [encabezado, ...filas] }, margin: [0, 0, 0, 16] },
+      firma(d.firma, d.nombre, 'Firma del candidato'),
+    ],
+  };
+}

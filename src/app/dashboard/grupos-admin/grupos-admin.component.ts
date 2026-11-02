@@ -244,7 +244,7 @@ export class GruposAdminComponent implements OnInit {
     this.resetFormarGrupoForm();
 
     this.loadingEstandares.set(true);
-    const fichas = await this.fichaSvc.listAll();
+    const fichas = await this.fichaSvc.listAll().catch(() => []);
     const map = new Map<string, EstandarOpcion>();
     for (const f of fichas) {
       if (f.status === 'validada' && !map.has(f.estandar_id)) {

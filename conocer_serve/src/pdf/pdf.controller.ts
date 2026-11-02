@@ -23,7 +23,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { calcularJuicio, nivelPorResultado } from '../certification-process/process-rules';
 import {
-  cartaDiagnosticoTemplate, cartaInteresTemplate, cedulaEvaluacionTemplate, constanciaParticipacionTemplate,
+  cartaDiagnosticoTemplate, cartaInteresTemplate, cedulaEvaluacionTemplate, constanciaParticipacionTemplate, encuestaTemplate,
   instrumentoEvaluacionTemplate, InstrumentoGrupo, planEvaluacionTemplate,
 } from './formatos.template';
 
@@ -297,6 +297,45 @@ export class PdfController {
       nombre: process.participants?.full_name ?? '',
       firma: diagnostic.data?.candidate_signature ?? firmaCandidato,
     }), 'carta-diagnostico');
+  }
+
+  /** Encuesta contestada. Opina sobre el evaluador: solo la ven el candidato y la administración. */
+  private async enviarEncuesta(processId: string, code: string, nombre: string, req: AuthReq, res: Response) {
+    const { process, esCandidato } = await this.procesoPdf(processId, req);
+    if (!esCandidato && !ADMIN_ROLES.includes(req.user.role)) {
+      throw new ForbiddenException('No tienes permisos para ver esta encuesta.');
+    }
+    const { data: definicion } = await this.supabase.admin
+      .from('survey_definitions').select('id, name, questions').eq('code', code).maybeSingle();
+    const { data: respuesta } = definicion
+      ? await this.supabase.admin.from('survey_responses')
+          .select('responses, firma, fecha_respuesta')
+          .eq('process_id', processId).eq('survey_definition_id', definicion.id).maybeSingle()
+      : { data: null };
+    if (!definicion || !respuesta) throw new NotFoundException('Esta encuesta aún no se ha respondido.');
+
+    const preguntas = (definicion.questions ?? []) as { key: string; label: string }[];
+    await this.enviar(res, encuestaTemplate({
+      titulo: definicion.name,
+      estandarCodigo: process.estandares?.codigo ?? '',
+      estandarNombre: process.estandares?.nombre ?? '',
+      nombre: process.participants?.full_name ?? '',
+      fecha: respuesta.fecha_respuesta,
+      firma: respuesta.firma,
+      preguntas: preguntas.map((q) => ({ texto: q.label, respuesta: respuesta.responses?.[q.key] ?? null })),
+    }), nombre);
+  }
+
+  @Get('encuesta-evaluacion/:processId')
+  @UseGuards(JwtAuthGuard)
+  getEncuestaEvaluacion(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
+    return this.enviarEncuesta(processId, 'ENCUESTA_SATISFACCION', 'encuesta-evaluacion', req, res);
+  }
+
+  @Get('encuesta-certificacion/:processId')
+  @UseGuards(JwtAuthGuard)
+  getEncuestaCertificacion(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
+    return this.enviarEncuesta(processId, 'ENCUESTA_PROCESO_CERTIFICACION', 'encuesta-certificacion', req, res);
   }
 
   @Get('carta-interes/:processId')
