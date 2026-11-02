@@ -213,7 +213,7 @@ export class PdfController {
       .end(pdfBuffer);
   }
 
-  // ── Formatos de la ECE (dueño, evaluador asignado, administrador o Grupo de Dictamen) ──
+  // ── Formatos de la ECE (dueño, evaluador asignado o administrador) ──
 
   private async procesoPdf(processId: string, req: AuthReq) {
     const { data: process, error } = await this.supabase.admin
@@ -224,7 +224,7 @@ export class PdfController {
     if (error || !process) throw new NotFoundException('Proceso de certificación no encontrado.');
 
     const esCandidato = process.participants?.user_id === req.user.id;
-    if (!esCandidato && process.evaluator_id !== req.user.id && req.user.role !== 'GRUPO_DICTAMEN' && !ADMIN_ROLES.includes(req.user.role)) {
+    if (!esCandidato && process.evaluator_id !== req.user.id && !ADMIN_ROLES.includes(req.user.role)) {
       throw new ForbiddenException('No tienes permisos para acceder a este documento.');
     }
     return { process, esCandidato };

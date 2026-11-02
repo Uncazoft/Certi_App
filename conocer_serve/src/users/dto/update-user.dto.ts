@@ -21,6 +21,6 @@ export class UpdateUserDto {
   is_active?: boolean;
 
   @IsOptional()
-  @IsIn(['SUPER_ADMIN', 'ADMIN', 'EVALUADOR', 'CANDIDATO', 'GRUPO_DICTAMEN'], { message: 'Rol inválido.' })
-  role?: 'SUPER_ADMIN' | 'ADMIN' | 'EVALUADOR' | 'CANDIDATO' | 'GRUPO_DICTAMEN';
+  @IsIn(['SUPER_ADMIN', 'ADMIN', 'EVALUADOR', 'CANDIDATO'], { message: 'Rol inválido.' })
+  role?: 'SUPER_ADMIN' | 'ADMIN' | 'EVALUADOR' | 'CANDIDATO';
 }

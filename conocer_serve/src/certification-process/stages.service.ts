@@ -1360,7 +1360,7 @@ export class StagesService {
       await this.notifications.notifyAdmins({
         type: 'JUICIO_NO_CONFORME',
         title: 'Candidato no conforme con su juicio',
-        message: `El candidato del expediente ${process.folio} no está de acuerdo con su juicio. El Grupo de Dictamen lo verá al revisar el expediente.`,
+        message: `El candidato del expediente ${process.folio} no está de acuerdo con su juicio. Tenlo en cuenta al revisar el expediente.`,
         payload: { process_id: processId, comments: dto.comments ?? null },
       });
     }

@@ -32,19 +32,16 @@ export class DocumentsService {
 
   /**
    * Administrador: cualquiera. Evaluador: solo candidatos que tiene asignados.
-   * Grupo de Dictamen: solo candidatos con un expediente en revisión.
    */
   private async assertCanAccessParticipant(participantId: string | null | undefined, user: JwtUser) {
     if (['SUPER_ADMIN', 'ADMIN'].includes(user.role)) return;
-    if (!participantId || !['EVALUADOR', 'GRUPO_DICTAMEN'].includes(user.role)) {
+    if (!participantId || user.role !== 'EVALUADOR') {
       throw new ForbiddenException('No tienes permisos para esta acción.');
     }
-    let q = this.supabase.admin
-      .from('certification_processes').select('id').eq('participant_id', participantId).limit(1);
-    q = user.role === 'EVALUADOR'
-      ? q.eq('evaluator_id', user.id).neq('status', 'CANCELADO')
-      : q.in('status', ['RESULTADOS', 'AUN_NO_COMPETENTE']);
-    const { data } = await q;
+    const { data } = await this.supabase.admin
+      .from('certification_processes').select('id')
+      .eq('participant_id', participantId).eq('evaluator_id', user.id).neq('status', 'CANCELADO')
+      .limit(1);
     if (!data?.length) throw new ForbiddenException('No tienes acceso a los documentos de este candidato.');
   }
 

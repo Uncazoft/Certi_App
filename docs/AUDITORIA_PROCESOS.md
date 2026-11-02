@@ -33,7 +33,7 @@ Estado: **Implementado** = código con prueba automatizada o build. **Sin abrir*
 | Juicio por regla del IEC | IEC, sección VI | Implementado | El evaluador ya no puede contradecir la regla |
 | Cuantificación y juicio en el PDF del instrumento | IEC, secciones V y VI | Implementado | |
 | Cédula, resultados y conformidad | Cédula | Implementado | |
-| Grupo de Dictamen y reposición | Plan, Cédula | Implementado | |
+| Ratificación del juicio y reposición | Plan, Cédula | Implementado | La hacen los administradores, sin rol propio |
 | Trámite manual y entrega del certificado | Plan, App CONOCER | Implementado | Sin plazos, por decisión del cliente |
 | Encuestas 1 y 2 con fecha y firma; corrección de la 2 | Encuestas | Implementado | |
 | Formatos en PDF | App CONOCER 4 | Implementado | |

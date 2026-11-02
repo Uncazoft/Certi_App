@@ -799,7 +799,7 @@
             }
             @if (c.data.recomendaciones) { <p><strong>Recomendaciones:</strong> {{ c.data.recomendaciones }}</p> }
             @if (c.data.incidencias) { <p><strong>Incidencias:</strong> {{ c.data.incidencias }}</p> }
-            <p class="pw-muted small">El juicio de competencia emitido está sujeto a la ratificación del Grupo de Dictamen.</p>
+            <p class="pw-muted small">El juicio de competencia emitido está sujeto a ratificación.</p>
             <div class="pw-actions">
               <button class="pw-btn" (click)="doViewFormato('cedula')">Cédula (PDF)</button>
               <button class="pw-btn" (click)="doViewFormato('instrumento')">Instrumento (PDF)</button>
@@ -829,14 +829,14 @@
         }
       }
 
-      <!-- ── Ratificación del Grupo de Dictamen ── -->
+      <!-- ── Ratificación del juicio ── -->
       @if (stage.stage_code === 'RATIFICACION_DICTAMEN') {
         @if (dictamen(); as d) {
           @if (d.decision === 'ratificado') {
-          <p class="pw-ok">✓ El Grupo de Dictamen ratificó el juicio el {{ d.decided_at | date:'dd/MM/yyyy' }}.</p>
+          <p class="pw-ok">✓ El juicio se ratificó el {{ d.decided_at | date:'dd/MM/yyyy' }}.</p>
           } @else {
           <div class="pw-readiness-warning">
-            <strong>El Grupo de Dictamen no ratificó el juicio.</strong>
+            <strong>El juicio no se ratificó.</strong>
             @if (isCandidato()) {
             <p>Tu proceso de evaluación se repondrá sin costo y con un evaluador distinto.</p>
             } @else if (d.notas) {
@@ -859,7 +859,7 @@
           }
         } @else if (resultsPresentation()?.['participant_accepted'] == null) {
         <p class="pw-muted">El expediente llega aquí cuando el candidato recibe sus resultados.</p>
-        } @else if (canDecideDictamen()) {
+        } @else if (isAdmin()) {
         <p>Revisa el expediente y confirma que el evaluador trabajó en apego a la normatividad del CONOCER y a lo solicitado en el Estándar de Competencia.</p>
         <div class="pw-actions">
           <button class="pw-btn" (click)="doViewDiagnosticoPdf()">Diagnóstico</button>
@@ -874,7 +874,7 @@
           <button class="pw-btn primary" [disabled]="busy()" (click)="doDecideDictamen('ratificado')">Ratificar juicio</button>
         </div>
         } @else {
-        <p class="pw-muted">El Grupo de Dictamen está revisando este expediente.</p>
+        <p class="pw-muted">La administración está revisando este expediente.</p>
         }
       }
 
@@ -931,9 +931,9 @@
             }
           }
         } @else if (process()!.judgment?.result !== 'competente') {
-        <p class="pw-muted">El trámite solo procede con un juicio COMPETENTE ratificado por el Grupo de Dictamen.</p>
+        <p class="pw-muted">El trámite solo procede con un juicio COMPETENTE ratificado.</p>
         } @else if (dictamen()?.decision !== 'ratificado') {
-        <p class="pw-muted">El juicio debe estar ratificado por el Grupo de Dictamen para iniciar el trámite.</p>
+        <p class="pw-muted">El juicio debe estar ratificado para iniciar el trámite.</p>
         } @else if (isAdmin()) {
         <button class="pw-btn primary" [disabled]="busy()" (click)="doCreateCertRequest()">Iniciar trámite de certificado</button>
         } @else {

@@ -19,7 +19,6 @@ const evaluador = { id: 'u-eval', role: 'EVALUADOR', email: 'eval@test' };
 const otroEvaluador = { id: 'u-eval2', role: 'EVALUADOR', email: 'eval2@test' };
 const candidato = { id: 'u-cand', role: 'CANDIDATO', email: 'cand@test' };
 const otroCandidato = { id: 'u-cand2', role: 'CANDIDATO', email: 'cand2@test' };
-const dictaminador = { id: 'u-gd', role: 'GRUPO_DICTAMEN', email: 'gd@test' };
 
 const STAGES = [
   'DERECHOS_OBLIGACIONES', 'DIAGNOSTICO', 'CARTA_COMPROMISO', 'PREPARACION_EVALUACION', 'RECOPILACION_EVIDENCIAS',
@@ -121,9 +120,10 @@ describe('Simulación del proceso de certificación', () => {
     const c = montar();
     await hastaResultadosRespondidos(c);
     expect(estado(c)).toBe('RESULTADOS');
-    expect((await c.dictamen.listPending(dictaminador)).map((p: { id: string }) => p.id)).toEqual([c.id]);
+    await expect(c.dictamen.listPending(evaluador)).rejects.toBeInstanceOf(ForbiddenException);
+    expect((await c.dictamen.listPending(admin)).map((p: { id: string }) => p.id)).toEqual([c.id]);
 
-    await c.dictamen.decide(c.id, { decision: 'ratificado' }, dictaminador);
+    await c.dictamen.decide(c.id, { decision: 'ratificado' }, admin);
     const request = await c.certificates.createRequest({ process_id: c.id }, admin);
     expect(estado(c)).toBe('TRAMITE');
     await c.certificates.setPreferences(request.id, { modalidad_entrega: 'digital', con_foto: true }, candidato);
@@ -280,7 +280,7 @@ describe('Simulación del proceso de certificación', () => {
       const c = montar();
       await hastaResultadosRespondidos(c, 'aun_no_competente', [false, false, true, true]);
       expect(estado(c)).toBe('AUN_NO_COMPETENTE');
-      await c.dictamen.decide(c.id, { decision: 'ratificado' }, dictaminador);
+      await c.dictamen.decide(c.id, { decision: 'ratificado' }, admin);
       await expect(c.certificates.createRequest({ process_id: c.id }, admin)).rejects.toThrow(/competente/);
     });
   });
@@ -289,8 +289,8 @@ describe('Simulación del proceso de certificación', () => {
     it('sin ratificar: repone con otro evaluador, conserva lo anterior y reinicia', async () => {
       const c = montar();
       await hastaResultadosRespondidos(c);
-      await expect(c.dictamen.decide(c.id, { decision: 'no_ratificado' }, dictaminador)).rejects.toThrow(/por qué/);
-      await c.dictamen.decide(c.id, { decision: 'no_ratificado', notas: 'No se apegó' }, dictaminador);
+      await expect(c.dictamen.decide(c.id, { decision: 'no_ratificado' }, admin)).rejects.toThrow(/por qué/);
+      await c.dictamen.decide(c.id, { decision: 'no_ratificado', notas: 'No se apegó' }, admin);
       await expect(c.certificates.createRequest({ process_id: c.id }, admin)).rejects.toThrow(/ratificado/);
       await expect(c.dictamen.reponer(c.id, { evaluator_id: evaluador.id }, admin)).rejects.toThrow(/distinto/);
 
@@ -310,10 +310,17 @@ describe('Simulación del proceso de certificación', () => {
       expect(estado(c)).toBe('EVALUACION');
     });
 
+    it('también un super administrador ratifica', async () => {
+      const c = montar();
+      await hastaResultadosRespondidos(c);
+      await c.dictamen.decide(c.id, { decision: 'ratificado' }, superAdmin);
+      expect(c.db.rows('process_dictamenes')[0].decided_by).toBe(superAdmin.id);
+    });
+
     it('trámite rechazado se puede volver a iniciar', async () => {
       const c = montar();
       await hastaResultadosRespondidos(c);
-      await c.dictamen.decide(c.id, { decision: 'ratificado' }, dictaminador);
+      await c.dictamen.decide(c.id, { decision: 'ratificado' }, admin);
       const request = await c.certificates.createRequest({ process_id: c.id }, admin);
       await c.certificates.reviewRequest(request.id, { approve: false, notes: 'Falta foto' }, admin);
       const nuevo = await c.certificates.createRequest({ process_id: c.id }, admin);
@@ -332,7 +339,7 @@ describe('Simulación del proceso de certificación', () => {
     it('la entrega es reintentable si falla la constancia', async () => {
       const c = montar();
       await hastaResultadosRespondidos(c);
-      await c.dictamen.decide(c.id, { decision: 'ratificado' }, dictaminador);
+      await c.dictamen.decide(c.id, { decision: 'ratificado' }, admin);
       const request = await c.certificates.createRequest({ process_id: c.id }, admin);
       await c.certificates.reviewRequest(request.id, { approve: true }, admin);
       await c.certificates.updateTramite(request.id, { estado: 'solicitado_conocer' }, admin);
@@ -404,12 +411,11 @@ describe('Simulación del proceso de certificación', () => {
       await expect(c.stages.startDiagnostic(c.id, { modality: 'presencial' }, otroEvaluador)).rejects.toBeInstanceOf(ForbiddenException);
       await hastaResultadosRespondidos(c);
       await expect(c.dictamen.decide(c.id, { decision: 'ratificado' }, evaluador)).rejects.toBeInstanceOf(ForbiddenException);
-      await expect(c.dictamen.decide(c.id, { decision: 'ratificado' }, admin)).rejects.toBeInstanceOf(ForbiddenException);
       await expect(c.dictamen.decide(c.id, { decision: 'ratificado' }, candidato)).rejects.toBeInstanceOf(ForbiddenException);
       await expect(c.stages.getSurveyResponses(c.id, evaluador)).rejects.toBeInstanceOf(ForbiddenException);
       await expect(c.stages.allowSurveyCorrection(c.id, evaluador)).rejects.toBeInstanceOf(ForbiddenException);
       await expect(c.stages.emitJudgment(c.id, { result: 'competente' }, superAdmin)).rejects.toBeInstanceOf(ForbiddenException);
-      await c.dictamen.decide(c.id, { decision: 'ratificado' }, dictaminador);
+      await c.dictamen.decide(c.id, { decision: 'ratificado' }, admin);
       await expect(c.certificates.createRequest({ process_id: c.id }, evaluador)).rejects.toBeInstanceOf(ForbiddenException);
     });
   });

@@ -8,7 +8,7 @@ export const PROCESS_TRANSITIONS: Record<string, string[]> = {
   PREPARACION: ['DIAGNOSTICO', 'EVALUACION', 'DICTAMEN', 'AUN_NO_COMPETENTE', 'CANCELADO'],
   DIAGNOSTICO: ['EVALUACION', 'DICTAMEN', 'AUN_NO_COMPETENTE', 'CANCELADO'],
   EVALUACION: ['DICTAMEN', 'AUN_NO_COMPETENTE', 'CANCELADO'],
-  // DIAGNOSTICO desde aquí abajo = reposición ordenada por el Grupo de Dictamen.
+  // DIAGNOSTICO desde aquí abajo = reposición por un juicio no ratificado.
   DICTAMEN: ['RESULTADOS', 'DIAGNOSTICO', 'CANCELADO'],
   RESULTADOS: ['TRAMITE', 'DIAGNOSTICO', 'CANCELADO'],
   AUN_NO_COMPETENTE: ['DIAGNOSTICO', 'CANCELADO'],

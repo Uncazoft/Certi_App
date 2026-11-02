@@ -286,7 +286,7 @@
     </div>
     }
 
-    <!-- ====== GRUPO DE DICTAMEN ====== -->
+    <!-- ====== RATIFICACIÓN DE JUICIOS ====== -->
     @if (activeTab() === 'dictamen') {
     <div class="dash-section">
       <app-dictamen-bandeja></app-dictamen-bandeja>
@@ -869,7 +869,6 @@
                   <select class="role-select" [value]="u.role" (change)="changeRole(u.id, $any($event.target).value)">
                     <option value="CANDIDATO">Candidato</option>
                     <option value="EVALUADOR">Evaluador</option>
-                    <option value="GRUPO_DICTAMEN">Grupo de Dictamen</option>
                     @if (auth.isSuperAdmin()) {
                     <option value="ADMIN">Admin</option>
                     <option value="SUPER_ADMIN">Super Admin</option>

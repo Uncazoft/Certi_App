@@ -23,7 +23,7 @@ const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
  * la ECE/OC: aquí solo se da seguimiento manual (sin plazos: puede tardar horas
  * o semanas). La fila de `certificates` es una constancia interna con QR que
  * nace cuando se registra la entrega. Solo se tramita un juicio 'competente'
- * ratificado por el Grupo de Dictamen.
+ * ratificado por un administrador.
  */
 @Injectable()
 export class CertificatesService {
@@ -65,7 +65,7 @@ export class CertificatesService {
       .eq('process_id', dto.process_id).eq('vigente', true)
       .order('decided_at', { ascending: false }).limit(1).maybeSingle();
     if (dictamen?.decision !== 'ratificado') {
-      throw new ConflictException('El juicio debe estar ratificado por el Grupo de Dictamen antes de iniciar el trámite.');
+      throw new ConflictException('El juicio debe estar ratificado antes de iniciar el trámite.');
     }
 
     const { data: existing } = await this.supabase.admin
@@ -106,7 +106,7 @@ export class CertificatesService {
   }
 
   async listRequests(user: JwtUser, processId?: string) {
-    // Candidato, evaluador y Grupo de Dictamen solo consultan el de su expediente.
+    // Candidato y evaluador solo consultan el de su expediente.
     if (ADMIN_ROLES.includes(user.role) === false) {
       if (!processId) throw new ForbiddenException('No tienes permisos para esta acción.');
       await this.processes.getProcessForActor(processId, user);

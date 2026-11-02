@@ -253,8 +253,7 @@ export class CertificationProcessService {
    */
   async getProcessForActor(id: string, user: JwtUser) {
     const process = await this.getProcessRaw(id);
-    // El Grupo de Dictamen revisa cualquier expediente; no puede modificarlo.
-    if (ADMIN_ROLES.includes(user.role) || user.role === 'GRUPO_DICTAMEN') return process;
+    if (ADMIN_ROLES.includes(user.role)) return process;
 
     if (user.role === 'EVALUADOR') {
       if (process.evaluator_id !== user.id) {

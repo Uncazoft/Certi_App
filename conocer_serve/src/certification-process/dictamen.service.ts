@@ -9,14 +9,14 @@ import { DictamenDecisionDto, ReposicionDto } from './dto/dictamen.dto';
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const ENTITY = 'process_dictamenes';
-/** Etapas que se vuelven a hacer cuando el Grupo de Dictamen ordena reponer el proceso. */
+/** Etapas que se vuelven a hacer cuando no se ratifica el juicio y se repone el proceso. */
 const REPOSITION_STAGES = [
   'PLAN_EVALUACION', 'PREPARACION_EVALUACION', 'RECOPILACION_EVIDENCIAS', 'INSTRUMENTO_EVALUACION',
   'CEDULA_EVALUACION', 'EMISION_JUICIO', 'PRESENTACION_RESULTADOS', 'ENCUESTA_SATISFACCION', 'RATIFICACION_DICTAMEN',
 ];
 
 /**
- * Grupo de Dictamen (notas del Plan de Evaluación y de la Cédula): revisa que el
+ * Ratificación del juicio (notas del Plan de Evaluación y de la Cédula): un administrador revisa que el
  * evaluador trabajó en apego a la normatividad. Si ratifica, procede el trámite;
  * si no, el proceso se repone al candidato, sin costo y con un evaluador distinto.
  */
@@ -33,7 +33,7 @@ export class DictamenService {
 
   /** Expedientes con resultados ya respondidos por el candidato y sin dictamen vigente. */
   async listPending(user: JwtUser) {
-    if (user.role !== 'GRUPO_DICTAMEN' && !ADMIN_ROLES.includes(user.role)) {
+    if (!ADMIN_ROLES.includes(user.role)) {
       throw new ForbiddenException('No tienes permisos para esta acción.');
     }
     const { data: procesos, error } = await this.supabase.admin
@@ -74,8 +74,8 @@ export class DictamenService {
   }
 
   async decide(processId: string, dto: DictamenDecisionDto, user: JwtUser) {
-    if (user.role !== 'GRUPO_DICTAMEN' && user.role !== 'SUPER_ADMIN') {
-      throw new ForbiddenException('Solo el Grupo de Dictamen puede ratificar el juicio.');
+    if (!ADMIN_ROLES.includes(user.role)) {
+      throw new ForbiddenException('Solo un administrador puede ratificar el juicio.');
     }
     const process = await this.processes.getProcessRaw(processId);
     if (['CIERRE', 'CANCELADO'].includes(process.status)) throw new ConflictException('Este expediente está cerrado o cancelado.');
@@ -117,7 +117,7 @@ export class DictamenService {
     await this.notifications.notifyUser(process.evaluator_id, {
       type: 'PROCESO',
       title: dto.decision === 'ratificado' ? 'Juicio ratificado' : 'Juicio no ratificado',
-      message: `Expediente ${process.folio}: el Grupo de Dictamen ${dto.decision === 'ratificado' ? 'ratificó' : 'no ratificó'} tu juicio.`,
+      message: `Expediente ${process.folio}: la administración ${dto.decision === 'ratificado' ? 'ratificó' : 'no ratificó'} tu juicio.`,
       payload: { process_id: processId },
     });
     const { data: participante } = await this.supabase.admin
@@ -125,9 +125,9 @@ export class DictamenService {
     if (participante?.user_id) {
       await this.notifications.notifyUser(participante.user_id, {
         type: 'PROCESO',
-        title: 'Revisión del Grupo de Dictamen',
+        title: 'Revisión de tu juicio',
         message: dto.decision === 'ratificado'
-          ? 'El Grupo de Dictamen ratificó tu juicio.'
+          ? 'La administración ratificó tu juicio.'
           : 'Tu proceso se repondrá sin costo y con un evaluador distinto.',
         payload: { process_id: processId },
       });
@@ -136,8 +136,8 @@ export class DictamenService {
       type: 'DICTAMEN_EMITIDO',
       title: dto.decision === 'ratificado' ? 'Juicio ratificado' : 'Juicio no ratificado: reponer proceso',
       message: dto.decision === 'ratificado'
-        ? `El Grupo de Dictamen ratificó el juicio del expediente ${process.folio}.`
-        : `El Grupo de Dictamen no ratificó el juicio del expediente ${process.folio}. Asigna otro evaluador para reponer el proceso.`,
+        ? `Se ratificó el juicio del expediente ${process.folio}.`
+        : `No se ratificó el juicio del expediente ${process.folio}. Asigna otro evaluador para reponer el proceso.`,
       payload: { process_id: processId, decision: dto.decision },
     });
     return data;

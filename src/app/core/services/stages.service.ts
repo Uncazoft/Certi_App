@@ -241,7 +241,7 @@ export class StagesService {
   /** Cierra el expediente cuando el candidato ya no responde la encuesta del proceso. */
   closeProcess(id: string) { return this.post(`${this.base(id)}/close`, {}); }
 
-  // Grupo de Dictamen
+  // Ratificación del juicio
   listDictamenPendientes() { return this.get<DictamenPendiente[]>('/dictamen/pendientes', []); }
   getDictamen(id: string) { return this.get<{ vigente: Dictamen | null; historial: Dictamen[] }>(`${this.base(id)}/dictamen`, { vigente: null, historial: [] }); }
   decideDictamen(id: string, decision: 'ratificado' | 'no_ratificado', notas?: string) { return this.post(`${this.base(id)}/dictamen`, { decision, notas }); }

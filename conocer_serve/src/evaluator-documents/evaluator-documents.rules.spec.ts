@@ -17,7 +17,6 @@ describe('evaluator-documents.rules', () => {
     expect(puedeVerDocumento({ id: 'admin', role: 'ADMIN' }, owner)).toBe(true);
     expect(puedeVerDocumento({ id: 'root', role: 'SUPER_ADMIN' }, owner)).toBe(true);
     expect(puedeVerDocumento({ id: 'evaluador-2', role: 'EVALUADOR' }, owner)).toBe(false);
-    expect(puedeVerDocumento({ id: 'grupo', role: 'GRUPO_DICTAMEN' }, owner)).toBe(false);
     expect(puedeVerDocumento({ id: 'candidato', role: 'CANDIDATO' }, owner)).toBe(false);
   });
 });

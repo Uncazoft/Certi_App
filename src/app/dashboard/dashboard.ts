@@ -626,7 +626,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       { value: 'TODOS', label: 'Todos los roles' },
       { value: 'CANDIDATO', label: 'Candidato' },
       { value: 'EVALUADOR', label: 'Evaluador' },
-      { value: 'GRUPO_DICTAMEN', label: 'Grupo de Dictamen' },
       { value: 'ADMIN', label: 'Admin' },
     ];
     if (this.auth.isSuperAdmin()) {
@@ -883,7 +882,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       ADMIN: 'Admin',
       EVALUADOR: 'Evaluador',
       CANDIDATO: 'Candidato',
-      GRUPO_DICTAMEN: 'Grupo de Dictamen',
     };
     return labels[role] ?? role;
   }
@@ -894,7 +892,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       ADMIN: 'badge-admin',
       EVALUADOR: 'badge-evaluador',
       CANDIDATO: 'badge-candidato',
-      GRUPO_DICTAMEN: 'badge-dictamen',
     };
     return classes[role] ?? 'badge-default';
   }
@@ -906,7 +903,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       ADMIN: 'Administración',
       EVALUADOR: 'Panel del evaluador',
       CANDIDATO: 'Mi certificación',
-      GRUPO_DICTAMEN: 'Grupo de Dictamen',
     };
     return labels[this.role ?? ''] ?? 'Menú';
   }
@@ -925,16 +921,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'perfil', label: 'Mi perfil' },
     { id: 'asistencia', label: 'Asistencia' },
     ];
-    if (role === 'GRUPO_DICTAMEN') return [...base,
-    { id: 'dictamen', label: 'Expedientes por revisar' },
-    { id: 'perfil', label: 'Mi perfil' },
-    ];
     if (role === 'ADMIN') return [...base,
     { id: 'usuarios', label: 'Usuarios' },
     { id: 'estandares', label: 'Estándares' },
     { id: 'solicitudes', label: 'Solicitudes de Ficha' },
     { id: 'solicitudes-certificacion', label: 'Grupos' },
-    { id: 'dictamen', label: 'Grupo de Dictamen' },
+    { id: 'dictamen', label: 'Ratificación de juicios' },
     { id: 'certificados', label: 'Certificados' },
     { id: 'formularios', label: 'Formularios' },
     { id: 'reportes', label: 'Reportes' },
@@ -944,7 +936,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'estandares', label: 'Estándares' },
     { id: 'solicitudes', label: 'Solicitudes de Ficha' },
     { id: 'solicitudes-certificacion', label: 'Grupos' },
-    { id: 'dictamen', label: 'Grupo de Dictamen' },
+    { id: 'dictamen', label: 'Ratificación de juicios' },
     { id: 'certificados', label: 'Certificados' },
     { id: 'formularios', label: 'Formularios' },
     { id: 'reportes', label: 'Reportes' },

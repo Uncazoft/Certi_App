@@ -42,8 +42,8 @@ const STAGE_INFO: Record<string, StageInfo> = {
     description: 'Se genera la cédula de evaluación y se emite el juicio de competencia.' },
   PRESENTACION_RESULTADOS: { label: 'Presentación de resultados', short: 'Resultados', actor: 'ambos',
     description: 'Revisa tu cédula, manifiesta tu conformidad y responde la encuesta.' },
-  RATIFICACION_DICTAMEN: { label: 'Ratificación del Grupo de Dictamen', short: 'Dictamen', actor: 'admin',
-    description: 'El Grupo de Dictamen revisa que la evaluación se apegó a la normatividad.' },
+  RATIFICACION_DICTAMEN: { label: 'Ratificación del juicio', short: 'Ratificación', actor: 'admin',
+    description: 'La administración revisa que la evaluación se apegó a la normatividad.' },
   TRAMITE_CERTIFICADO: { label: 'Trámite de certificado', short: 'Certificado', actor: 'admin',
     description: 'Seguimiento de tu certificado, que emite CONOCER a través de la ECE/OC.' },
   // Etapas fusionadas (solo aparecen si la migración aún no se corre)
@@ -254,8 +254,6 @@ export class ProcessWorkspaceComponent implements OnInit {
   isAdmin = computed(() => this.auth.canManageUsers());
   isEvaluador = computed(() => this.role() === 'EVALUADOR');
   isCandidato = computed(() => this.role() === 'CANDIDATO');
-  isGrupoDictamen = computed(() => this.role() === 'GRUPO_DICTAMEN');
-  canDecideDictamen = computed(() => this.isGrupoDictamen() || this.role() === 'SUPER_ADMIN');
   isAssignedEvaluador = computed(() => this.isEvaluador() && this.process()?.evaluator_id === this.auth.currentUser()?.id);
   canActEvaluador = computed(() => this.isAdmin() || this.isAssignedEvaluador());
 
@@ -485,7 +483,7 @@ export class ProcessWorkspaceComponent implements OnInit {
         return this.resultsPresentation()?.['presented_at']
           ? 'Revisa tu cédula de evaluación y confirma si estás de acuerdo.'
           : 'Pronto tu evaluador te presentará tus resultados.';
-      case 'RATIFICACION_DICTAMEN': return 'El Grupo de Dictamen está revisando tu expediente.';
+      case 'RATIFICACION_DICTAMEN': return 'La administración está revisando tu expediente.';
       case 'TRAMITE_CERTIFICADO': return 'Tu certificado está en trámite. Indica cómo quieres recibirlo.';
       case 'ENCUESTA_PROCESO_CERTIFICACION': return 'Responde la encuesta del proceso de certificación.';
       default: return this.info(cur.stage_code).description;
@@ -1225,7 +1223,7 @@ export class ProcessWorkspaceComponent implements OnInit {
     await this.run(() => this.stagesSvc.closeProcess(this.processId()), '✅ Expediente cerrado.');
   }
 
-  // ─── Grupo de Dictamen ───────────────────────────────────────────────────
+  // ─── Ratificación del juicio ───────────────────────────────────────────────────
   async doDecideDictamen(decision: 'ratificado' | 'no_ratificado') {
     if (decision === 'no_ratificado' && !this.dictamenNotas().trim()) {
       this.feedback.set('Indica por qué no se ratifica el juicio.');

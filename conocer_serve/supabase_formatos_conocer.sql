@@ -2,15 +2,24 @@
 -- FORMATOS CONOCER — correr una sola vez en el SQL Editor de Supabase
 -- (después de supabase_proceso_simplificado.sql). Es idempotente.
 --
--- Alinea el sistema con los formatos de la ECE: Grupo de Dictamen,
+-- Alinea el sistema con los formatos de la ECE: ratificación del juicio,
 -- seguimiento del certificado oficial, encuestas 1 y 2 reales,
 -- situaciones emergentes y corrección de fichas rechazadas.
 -- ============================================================
 
--- 1) Rol del Grupo de Dictamen
-ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE public.users ADD CONSTRAINT users_role_check
-  CHECK (role = ANY (ARRAY['SUPER_ADMIN','ADMIN','EVALUADOR','CANDIDATO','GRUPO_DICTAMEN']));
+-- 1) Roles: la ratificación del juicio la hacen los administradores, sin rol propio.
+--    Si una versión anterior de este archivo ya agregó GRUPO_DICTAMEN, se retira.
+--    Con usuarios en ese rol no se toca nada: hay que reasignarlos antes.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.users WHERE role = 'GRUPO_DICTAMEN') THEN
+    RAISE NOTICE 'Hay usuarios con rol GRUPO_DICTAMEN: reasígnalos y vuelve a correr este archivo.';
+  ELSE
+    ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_role_check;
+    ALTER TABLE public.users ADD CONSTRAINT users_role_check
+      CHECK (role = ANY (ARRAY['SUPER_ADMIN','ADMIN','EVALUADOR','CANDIDATO']));
+  END IF;
+END $$;
 
 -- 2) Ficha rechazada: motivo visible para que el candidato la corrija
 ALTER TABLE public.fichas_registro ADD COLUMN IF NOT EXISTS motivo_rechazo text;
@@ -26,7 +35,7 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 -- 4) Retroalimentación por criterio (hoja "Catálogos" del Excel del IEC)
 ALTER TABLE public.estandares ADD COLUMN IF NOT EXISTS retroalimentacion jsonb NOT NULL DEFAULT '{}'::jsonb;
 
--- 5) Ratificaciones del Grupo de Dictamen. Una reposición deja la fila anterior
+-- 5) Ratificaciones del juicio, hechas por un administrador. Una reposición deja la fila anterior
 --    con vigente = false, para conservar el historial.
 CREATE TABLE IF NOT EXISTS public.process_dictamenes (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -76,8 +85,8 @@ UPDATE public.certification_stage_catalog SET stage_order = 12,
   description = 'Trámite ante la ECE/OC y seguimiento del certificado oficial que emite CONOCER.'
   WHERE code = 'TRAMITE_CERTIFICADO';
 INSERT INTO public.certification_stage_catalog (code, name, description, stage_order, is_active)
-VALUES ('RATIFICACION_DICTAMEN', 'Ratificación del Grupo de Dictamen',
-        'El Grupo de Dictamen ratifica el juicio o se repone el proceso con otro evaluador.', 11, true)
+VALUES ('RATIFICACION_DICTAMEN', 'Ratificación del juicio',
+        'Un administrador ratifica el juicio o se repone el proceso con otro evaluador.', 11, true)
 ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
   stage_order = EXCLUDED.stage_order, is_active = true;
 

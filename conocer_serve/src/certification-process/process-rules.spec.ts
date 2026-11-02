@@ -33,7 +33,7 @@ describe('process-rules', () => {
       expect(canTransition('CIERRE', 'EVALUACION')).toBe(false);
       expect(canTransition('CANCELADO', 'PREPARACION')).toBe(false);
     });
-    it('permite la reposición ordenada por el Grupo de Dictamen', () => {
+    it('permite la reposición por un juicio no ratificado', () => {
       expect(canTransition('RESULTADOS', 'DIAGNOSTICO')).toBe(true);
       expect(canTransition('AUN_NO_COMPETENTE', 'DIAGNOSTICO')).toBe(true);
       expect(canTransition('TRAMITE', 'DIAGNOSTICO')).toBe(false);

@@ -13,7 +13,7 @@ export function tiposPendientes(docs: { type: string; status: string }[]): Evalu
   return EVALUATOR_DOCUMENT_TYPES.filter((t) => !docs.some((d) => d.type === t && d.status === 'validated'));
 }
 
-/** Quién puede abrir un documento: su dueño o un administrador. El Grupo de Dictamen y otros evaluadores, no. */
+/** Quién puede abrir un documento: su dueño o un administrador. Otros evaluadores, no. */
 export function puedeVerDocumento(user: { id: string; role: string }, ownerId: string): boolean {
   return user.id === ownerId || ['SUPER_ADMIN', 'ADMIN'].includes(user.role);
 }

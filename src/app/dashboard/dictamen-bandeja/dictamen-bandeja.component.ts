@@ -4,9 +4,9 @@ import { ProcessWorkspaceComponent } from '../../shared/process-workspace/proces
 import { StagesService, DictamenPendiente } from '../../core/services/stages.service';
 
 /**
- * Bandeja del Grupo de Dictamen: expedientes con resultados ya presentados que
+ * Bandeja de los administradores: expedientes con resultados ya presentados que
  * esperan ratificación del juicio. La revisión y la decisión se hacen dentro
- * del expediente (etapa "Ratificación del Grupo de Dictamen").
+ * del expediente (etapa "Ratificación del juicio").
  */
 @Component({
   selector: 'app-dictamen-bandeja',

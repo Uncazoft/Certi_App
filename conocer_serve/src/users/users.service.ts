@@ -341,7 +341,7 @@ export class UsersService {
       throw new ForbiddenException('No puedes cambiar tu propio rol.');
     }
 
-    const validRoles = ['SUPER_ADMIN', 'ADMIN', 'EVALUADOR', 'CANDIDATO', 'GRUPO_DICTAMEN'];
+    const validRoles = ['SUPER_ADMIN', 'ADMIN', 'EVALUADOR', 'CANDIDATO'];
     if (!validRoles.includes(role)) {
       throw new ForbiddenException('Rol inválido.');
     }
