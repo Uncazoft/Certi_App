@@ -67,7 +67,6 @@ export class GruposAdminComponent implements OnInit {
   expandedKey = signal<string | null>(null);
   openProcessId = signal<string | null>(null);
   cancellingId = signal<string | null>(null);
-  enablingId = signal<string | null>(null);
   deletingKey = signal<string | null>(null);
   actionFeedback = signal('');
 
@@ -196,17 +195,6 @@ export class GruposAdminComponent implements OnInit {
       await this.load();
     } else {
       this.actionFeedback.set(res.error ?? 'No se pudo eliminar el grupo.');
-    }
-  }
-
-  async enableCandidato(p: CertificationProcess) {
-    this.enablingId.set(p.id);
-    const res = await this.processSvc.enableForCandidate(p.id);
-    this.enablingId.set(null);
-    if (res.ok) {
-      await this.load();
-    } else {
-      this.actionFeedback.set(res.error ?? 'No se pudo habilitar el acceso del candidato.');
     }
   }
 

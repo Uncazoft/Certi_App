@@ -974,10 +974,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
       accepted ? '✅ Plan de evaluación acordado.' : 'Tu evaluador recibirá tus comentarios.');
   }
 
-  async doEnableForCandidate() {
-    await this.run(() => this.processSvc.enableForCandidate(this.processId()), '✅ Acceso del candidato habilitado.');
-  }
-
   // ─── 5) Recopilación de evidencias: productos ────────────────────────────
   onProductFileSelected(guiaId: string, e: Event) {
     const input = e.target as HTMLInputElement;

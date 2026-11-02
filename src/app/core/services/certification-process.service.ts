@@ -153,14 +153,6 @@ export class CertificationProcessService {
     } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
   }
 
-  /** El evaluador asignado (o un admin) habilita el acceso del candidato a su propio expediente. */
-  async enableForCandidate(id: string): Promise<{ ok: boolean; error?: string }> {
-    try {
-      await firstValueFrom(this.api.post(`/certification-process/${id}/enable-candidate`, {}, this.token()));
-      return { ok: true };
-    } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
-  }
-
   /** Elimina definitivamente un grupo ya cancelado (todos sus candidatos en CANCELADO). Solo admin. */
   async deleteCancelledGroup(processIds: string[], groupId?: string): Promise<{ ok: boolean; error?: string }> {
     try {

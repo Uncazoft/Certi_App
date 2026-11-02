@@ -41,7 +41,6 @@ export class EvaluadorProcesosComponent implements OnInit {
   procesos = signal<CertificationProcess[]>([]);
   selectedId = signal<string | null>(null);
   expandedKey = signal<string | null>(null);
-  enablingId = signal<string | null>(null);
   actionFeedback = signal('');
 
   async ngOnInit() { await this.load(); }
@@ -82,14 +81,4 @@ export class EvaluadorProcesosComponent implements OnInit {
     this.actionFeedback.set('');
   }
 
-  async enableCandidato(p: CertificationProcess) {
-    this.enablingId.set(p.id);
-    const res = await this.svc.enableForCandidate(p.id);
-    this.enablingId.set(null);
-    if (res.ok) {
-      await this.load();
-    } else {
-      this.actionFeedback.set(res.error ?? 'No se pudo habilitar el acceso del candidato.');
-    }
-  }
 }
