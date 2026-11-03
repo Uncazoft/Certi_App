@@ -1,0 +1,7 @@
+.pw-link { display: inline-block; font-size: var(--fs-body-sm); font-weight: 600; color: var(--teal-700); margin-bottom: 0.9rem; }
+.pw-derechos h4 { margin: 0 0 0.5rem; font-size: var(--fs-body-lg); color: var(--slate-900); }
+.pw-derechos h5 { margin: 0.75rem 0 0.25rem; font-size: var(--fs-body); color: var(--slate-900); }
+.pw-derechos ol { margin: 0; padding-left: 1.3rem; }
+.pw-derechos li { margin-bottom: 0.2rem; }
+.pw-check { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.75rem 0; font-size: var(--fs-body); font-weight: 600; color: var(--slate-900); }
+.pw-check input { margin-top: 0.2rem; flex-shrink: 0; }

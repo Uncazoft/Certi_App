@@ -15,6 +15,12 @@
 .pw-readiness-warning ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
 .pw-subtitle { font-size: var(--fs-body); font-weight: 800; color: var(--slate-900); margin: 1.25rem 0 0.6rem; }
 .pw-muted.small { font-size: var(--fs-label); margin: 0.25rem 0; }
+/* Cartas y formatos que se leen antes de firmar (Derechos, Carta). */
+.pw-letter { background: var(--slate-50); border-left: 4px solid var(--teal-600); border-radius: var(--radius-sm); padding: 0.9rem 1rem; font-size: var(--fs-body); color: var(--slate-700); line-height: 1.6; margin-bottom: 0.9rem; }
+.pw-letter p { margin: 0 0 0.6rem; }
+.pw-letter ul { margin: 0 0 0.6rem; padding-left: 1.2rem; }
+.pw-letter-date { text-align: right; font-weight: 600; }
+.pw-upload { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; font-size: var(--fs-label); }
 @media (max-width: 600px) {
   .pw-grid2 { grid-template-columns: 1fr; }
 }

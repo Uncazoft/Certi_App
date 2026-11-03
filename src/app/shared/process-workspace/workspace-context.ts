@@ -1,6 +1,6 @@
 import { Signal, WritableSignal } from '@angular/core';
 import { CertificationProcessDetail } from '../../core/services/certification-process.service';
-import { Dictamen, PdfFormato } from '../../core/services/stages.service';
+import { Dictamen, DerechosEstado, PdfFormato } from '../../core/services/stages.service';
 import { CertificateRequest } from '../../core/services/certificates.service';
 import { QualifiedEvaluator } from '../../core/services/certifications.service';
 
@@ -16,7 +16,14 @@ export abstract class WorkspaceContext {
   abstract readonly feedback: WritableSignal<string>;
   abstract readonly isAdmin: Signal<boolean>;
   abstract readonly isCandidato: Signal<boolean>;
+  /** Administrador o evaluador asignado: puede actuar por el evaluador. */
+  abstract readonly canActEvaluador: Signal<boolean>;
 
+  abstract readonly rights: Signal<DerechosEstado | null>;
+  abstract readonly diagnostic: Signal<Record<string, unknown> | null>;
+  /** Fecha del diagnóstico, que también lleva la carta. */
+  abstract readonly diagFecha: Signal<string | null>;
+  abstract readonly commitment: Signal<Record<string, unknown> | null>;
   abstract readonly dictamen: Signal<Dictamen | null>;
   abstract readonly resultsPresentation: Signal<Record<string, unknown> | null>;
   abstract readonly reposicionEvaluadores: Signal<QualifiedEvaluator[]>;

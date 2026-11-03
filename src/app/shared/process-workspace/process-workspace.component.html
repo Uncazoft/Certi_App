@@ -164,31 +164,7 @@
       }
 
       <!-- ── 1) Derechos y obligaciones ── -->
-      @if (stage.stage_code === 'DERECHOS_OBLIGACIONES') {
-        @if (rights()?.documento; as doc) {
-        <div class="pw-letter pw-derechos">
-          <h4>{{ doc.titulo }}</h4>
-          <p>{{ doc.introduccion }}</p>
-          <h5>Derechos</h5>
-          <ol>@for (d of doc.derechos; track d) { <li>{{ d }}</li> }</ol>
-          <h5>Obligaciones</h5>
-          <ol>@for (o of doc.obligaciones; track o) { <li>{{ o }}</li> }</ol>
-        </div>
-        }
-        <a class="pw-link" href="https://conocer.gob.mx/contenido/transparencia/SII_COSU/COSU_Manuales/Anexos%20ECE-OC/DERECHOS_Y_OBLIGACIONES.pdf" target="_blank" rel="noopener">Leer documento oficial de derechos y obligaciones →</a>
-        @if (rights()?.['accepted']) {
-        <p class="pw-ok">✓ Aceptado{{ rights()?.accepted_at ? ' el ' + (rights()!.accepted_at | date:'dd/MM/yyyy') : '' }}.</p>
-        } @else if (isCandidato()) {
-        <label class="pw-check">
-          <input type="checkbox" [checked]="rightsChecked()" (change)="rightsChecked.set($any($event.target).checked)">
-          {{ rights()?.documento?.aceptacion }}
-        </label>
-        <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || !rightsChecked()" (click)="doAcceptRights()">Aceptar derechos y obligaciones</button>
-        } @else {
-        <p class="pw-muted">Pendiente de aceptación por el candidato.</p>
-        @if (canActEvaluador()) { <ng-container *ngTemplateOutlet="paperForm; context: { $implicit: 'derechos' }"></ng-container> }
-        }
-      }
+      @if (stage.stage_code === 'DERECHOS_OBLIGACIONES') { <app-etapa-derechos /> }
 
       <!-- ── 2) Diagnóstico ── -->
       @if (stage.stage_code === 'DIAGNOSTICO') {
@@ -235,7 +211,7 @@
             }
             @if (canActEvaluador() && !diagIsFinalized() && !diagFirmado()) {
               <p class="pw-muted">Falta la firma del candidato.</p>
-              <ng-container *ngTemplateOutlet="paperForm; context: { $implicit: 'diagnostico' }"></ng-container>
+              <app-firma-papel documento="diagnostico" />
             }
           }
 
@@ -369,38 +345,14 @@
       }
 
       <!-- ── 3) Carta de solicitud de interés ── -->
-      @if (stage.stage_code === 'CARTA_COMPROMISO') {
-        <div class="pw-letter">
-          @if (diagFecha()) { <p class="pw-letter-date">Fecha: {{ diagFecha() | date:'dd/MM/yyyy' }}</p> }
-          <p>A quien Corresponda<br>P R E S E N T E.-</p>
-          <p>Por medio de la presente y considerando el resultado obtenido en la evaluación diagnostica, manifiesto mi interés y compromiso para realizar el proceso de evaluación con fines de certificación en el Estándar de Competencia <strong>{{ process()!.estandar?.codigo }}.- {{ process()!.estandar?.nombre }}</strong>.</p>
-          <p>Con la intención de validar el proceso de evaluación y el Portafolio de Evidencias en el Estándar de Competencia en cuestión, mismo que se genera a través de un sistema digital, autorizo que mi firma autógrafa que plasmo en esta carta respalde los siguientes documentos:</p>
-          <ul><li>Plan de evaluación</li><li>Instrumento de evaluación</li><li>Cédula de juicio</li></ul>
-          <p>De igual manera manifiesto que recibí el tríptico de los Derechos y Obligaciones de los Usuarios del Sistema Nacional de Competencias como parte de la información y orientación previa a mi decisión de iniciar el proceso de evaluación.</p>
-          <p>Se extiende la presente para hacer constar mi conformidad.</p>
-        </div>
-        @if (commitment()?.['signed']) {
-        <p class="pw-ok">✓ Firmada.</p>
-        <button type="button" class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('carta-interes')">Ver carta (PDF)</button>
-        } @else if (isCandidato()) {
-          @if (!diagnostic()?.['result']) {
-          <p class="pw-muted">Podrás firmar cuando concluya tu diagnóstico.</p>
-          } @else {
-          <app-signature-pad label="Tu firma (sin salir del recuadro)" (changed)="cartaSignature.set($event)"></app-signature-pad>
-          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSignCommitment()">Firmar carta</button>
-          }
-        } @else {
-        <p class="pw-muted">Pendiente de firma por el candidato.</p>
-        @if (canActEvaluador() && diagnostic()?.['result']) { <ng-container *ngTemplateOutlet="paperForm; context: { $implicit: 'carta' }"></ng-container> }
-        }
-      }
+      @if (stage.stage_code === 'CARTA_COMPROMISO') { <app-etapa-carta /> }
 
       <!-- ── 4) Preparación de la evaluación ── -->
       @if (stage.stage_code === 'PREPARACION_EVALUACION' || stage.stage_code === 'PLAN_EVALUACION') {
         @if (canActEvaluador() && (stage.status !== 'completed' || planReprogramando())) {
         @if (planStatus() === 'propuesto') {
         <div class="pw-locked soft">En espera de que el candidato acepte el plan. Si lo modificas y lo vuelves a enviar, deberá aceptarlo de nuevo.</div>
-        <ng-container *ngTemplateOutlet="paperForm; context: { $implicit: 'plan' }"></ng-container>
+        <app-firma-papel documento="plan" />
         }
         @if (planReprogramando()) {
         <div class="pw-locked soft">Reprogramación: las fechas anteriores quedan en el historial y el candidato deberá aceptar el plan de nuevo.</div>
@@ -1025,17 +977,6 @@
   </div>
   }
 </div>
-
-<!-- Formato firmado en papel: el evaluador sube el escaneo -->
-<ng-template #paperForm let-documento>
-  <div class="pw-paper">
-    <p class="pw-muted small">¿Se firmó en papel? Sube el escaneo para registrarlo.</p>
-    <div class="pw-upload">
-      <input type="file" accept="application/pdf,image/*" (change)="onPaperFile($event)">
-      <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="busy()" (click)="doPaperSignature(documento)">Registrar firma en papel</button>
-    </div>
-  </div>
-</ng-template>
 
 <!-- Preguntas de la encuesta activa, con la escala de 4 opciones del formato -->
 <ng-template #surveyForm>

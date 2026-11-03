@@ -277,10 +277,36 @@ El expediente bajó unas 220 líneas entre plantilla y lógica.
 En el API de prueba no se pudieron probar "Aprobar" ni "Rechazar" sobre un trámite recién creado, porque la base en memoria genera ids que no son UUID. La llamada que envía la pantalla es la correcta.
 
 **Siguiente:** separar del mismo modo las demás etapas. Conviene ir de la más aislada a la más acoplada:
-1. Derechos
-2. Carta
-3. Resultados y encuesta (comparten la plantilla de la encuesta)
-4. Plan
-5. Diagnóstico
-6. Juicio
-7. Evidencias
+1. ~~Derechos~~ y ~~Carta~~ hecho en la fase 10.
+2. Resultados y encuesta (comparten la plantilla de la encuesta)
+3. Plan
+4. Diagnóstico
+5. Juicio
+6. Evidencias
+
+## 13. Fase 10: Derechos, Carta y firma en papel
+
+**Dos etapas más en `etapas/`**, con el patrón de la fase 9:
+- `etapa-derechos`: lectura y aceptación de derechos y obligaciones. La casilla de aceptación ahora vive en la etapa.
+- `etapa-carta`: Carta de solicitud de interés, con la firma del candidato.
+
+El contexto suma lo que estas etapas leen: `canActEvaluador`, `rights`, `diagnostic`, `diagFecha` y `commitment`.
+
+**`<app-firma-papel documento="…">`.** El formulario para registrar un formato firmado en papel era un `ng-template` del expediente. Ahora es un componente y lo usan cuatro etapas: Derechos, Diagnóstico, Carta y Plan. Su campo de archivo tiene nombre accesible ("Escaneo del documento firmado"); antes no tenía ninguno.
+
+**Estilos**
+- La hoja tipo carta (`pw-letter`) y la fila de carga (`pw-upload`) pasan a `pw-comun.css`.
+- Lo propio de cada etapa va en su hoja.
+- El enlace al documento oficial de derechos subió de teal-600 (3.7:1) a teal-700, que cumple AA.
+
+El expediente bajó otras 110 líneas.
+
+**Verificado** con el API de prueba local:
+- Como administrador:
+  - En un expediente nuevo, Derechos dice "Pendiente" y muestra la firma en papel.
+  - Sin archivo, la firma en papel pide el escaneo.
+  - Con archivo, el escaneo se sube y se envía el registro. El API de prueba lo rechaza porque sus ids no son UUID.
+- Como candidato:
+  - El botón se habilita solo con la casilla marcada.
+  - La aceptación queda registrada con su fecha.
+  - Una carta ya firmada muestra "Firmada" y su PDF.

@@ -6,7 +6,7 @@ import { CertificationProcessService, CertificationProcessDetail, ProcessStage }
 import {
   StagesService, Readiness, ReactivoRow, DiagnosticQuestion, DiagnosticAnswer,
   RequiredProduct, CedulaCalculada, InstrumentoTipo, PlanActividad, PlanRequerimiento,
-  ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato, DocumentoFirmado,
+  ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato,
   DerechosEstado, Precalificacion, BateriaAplicada, ArchivosCandidato,
 } from '../../core/services/stages.service';
 import { EvidencesService, Evidence } from '../../core/services/evidences.service';
@@ -23,6 +23,9 @@ import { criterioDeCodigo } from '../../core/utils/iec-import';
 import { WorkspaceContext } from './workspace-context';
 import { EtapaRatificacionComponent } from './etapas/etapa-ratificacion.component';
 import { EtapaTramiteComponent } from './etapas/etapa-tramite.component';
+import { EtapaDerechosComponent } from './etapas/etapa-derechos.component';
+import { EtapaCartaComponent } from './etapas/etapa-carta.component';
+import { FirmaPapelComponent } from './etapas/firma-papel.component';
 
 interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 interface DiagAnswerDraft { selected_option_id?: string; text?: string; matchByRight?: Record<string, string> }
@@ -110,7 +113,8 @@ function hoyLocal(): string {
 @Component({
   selector: 'app-process-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, SignaturePadComponent, EtapaRatificacionComponent, EtapaTramiteComponent],
+  imports: [CommonModule, FormsModule, DatePipe, SignaturePadComponent, EtapaRatificacionComponent, EtapaTramiteComponent,
+    EtapaDerechosComponent, EtapaCartaComponent, FirmaPapelComponent],
   // Las etapas de etapas/ leen el expediente a través de este contexto.
   providers: [{ provide: WorkspaceContext, useExisting: forwardRef(() => ProcessWorkspaceComponent) }],
   templateUrl: './process-workspace.component.html',
@@ -145,7 +149,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   // 1) Derechos
   rights = signal<DerechosEstado | null>(null);
-  rightsChecked = signal(false);
 
   // 2) Diagnóstico — cierre del evaluador
   diagnostic = signal<Record<string, unknown> | null>(null);
@@ -173,7 +176,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   // 3) Carta compromiso
   commitment = signal<Record<string, unknown> | null>(null);
-  cartaSignature = signal<string | null>(null);
 
   // 4) Preparación (plan de evaluación)
   plan = signal<Record<string, unknown> | null>(null);
@@ -187,7 +189,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   planComentarios = signal('');
   /** Un administrador reabre un plan ya acordado para cambiar sus fechas. */
   planReprogramando = signal(false);
-  paperFile: File | null = null;
   readonly actividadSecciones: { tipo: PlanActividad['tipo']; titulo: string }[] = [
     { tipo: 'desempeno', titulo: 'Desempeños' },
     { tipo: 'producto', titulo: 'Productos' },
@@ -518,7 +519,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     switch (stageCode) {
       case 'DERECHOS_OBLIGACIONES':
         this.rights.set(await this.stagesSvc.getRights(id));
-        this.rightsChecked.set(false);
         break;
       case 'DIAGNOSTICO': {
         const d = await this.stagesSvc.getDiagnostic(id);
@@ -657,11 +657,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     } else {
       this.feedback.set(res.error ?? 'Ocurrió un error.');
     }
-  }
-
-  async doAcceptRights() {
-    if (!this.rightsChecked()) { this.feedback.set('Marca la casilla para manifestar tu aceptación.'); return; }
-    await this.run(() => this.stagesSvc.acceptRights(this.processId(), true), '✅ Derechos y obligaciones aceptados.');
   }
 
   // ─── Diagnóstico ─────────────────────────────────────────────────────────
@@ -836,12 +831,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     }
   }
 
-  // ─── 3) Carta de solicitud de interés ────────────────────────────────────
-  async doSignCommitment() {
-    if (!this.cartaSignature()) { this.feedback.set('Dibuja tu firma sin salir del recuadro.'); return; }
-    await this.run(() => this.stagesSvc.signCommitment(this.processId(), true, this.cartaSignature() ?? undefined), '✅ Carta de solicitud de interés firmada.');
-  }
-
   // ─── 4) Preparación de la evaluación ─────────────────────────────────────
   private loadPlanCriteria(p: Record<string, unknown> | null) {
     const c = (p?.['criteria'] ?? {}) as Record<string, any>;
@@ -922,22 +911,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       },
     }), submit ? '✅ Plan enviado. Queda acordado cuando el candidato lo acepte.' : '✅ Borrador guardado.');
     this.planReprogramando.set(false);
-  }
-
-  /** Formato firmado en papel: sube el escaneo y lo registra como firma. */
-  onPaperFile(e: Event) {
-    this.paperFile = (e.target as HTMLInputElement).files?.[0] ?? null;
-  }
-
-  async doPaperSignature(documento: DocumentoFirmado) {
-    if (!this.paperFile) { this.feedback.set('Selecciona el escaneo del documento firmado.'); return; }
-    const file = this.paperFile;
-    await this.run(async () => {
-      const subida = await this.evidencesSvc.upload(this.processId(), file, 'documento_firmado', `Firmado en papel: ${documento}`);
-      if (!subida.ok || !subida.id) return subida;
-      return this.stagesSvc.registerPaperSignature(this.processId(), documento, subida.id);
-    }, '✅ Firma en papel registrada.');
-    this.paperFile = null;
   }
 
   async doBackup() {

@@ -1,0 +1,23 @@
+@if (ctx.rights()?.documento; as doc) {
+<div class="pw-letter pw-derechos">
+  <h4>{{ doc.titulo }}</h4>
+  <p>{{ doc.introduccion }}</p>
+  <h5>Derechos</h5>
+  <ol>@for (d of doc.derechos; track d) { <li>{{ d }}</li> }</ol>
+  <h5>Obligaciones</h5>
+  <ol>@for (o of doc.obligaciones; track o) { <li>{{ o }}</li> }</ol>
+</div>
+}
+<a class="pw-link" href="https://conocer.gob.mx/contenido/transparencia/SII_COSU/COSU_Manuales/Anexos%20ECE-OC/DERECHOS_Y_OBLIGACIONES.pdf" target="_blank" rel="noopener">Leer documento oficial de derechos y obligaciones →</a>
+@if (ctx.rights()?.['accepted']) {
+<p class="pw-ok">✓ Aceptado{{ ctx.rights()?.accepted_at ? ' el ' + (ctx.rights()!.accepted_at | date:'dd/MM/yyyy') : '' }}.</p>
+} @else if (ctx.isCandidato()) {
+<label class="pw-check">
+  <input type="checkbox" [checked]="rightsChecked()" (change)="rightsChecked.set($any($event.target).checked)">
+  {{ ctx.rights()?.documento?.aceptacion }}
+</label>
+<button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy() || !rightsChecked()" (click)="doAcceptRights()">Aceptar derechos y obligaciones</button>
+} @else {
+<p class="pw-muted">Pendiente de aceptación por el candidato.</p>
+@if (ctx.canActEvaluador()) { <app-firma-papel documento="derechos" /> }
+}

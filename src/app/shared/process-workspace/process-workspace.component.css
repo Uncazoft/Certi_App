@@ -167,8 +167,6 @@
 .pw-locked.soft { padding: 0.6rem 0.9rem; font-size: var(--fs-label); font-weight: 500; text-align: left; margin-bottom: 0.9rem; }
 
 .pw-list { margin: 0 0 0.75rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: var(--fs-body); color: var(--slate-700); }
-.pw-link { display: inline-block; font-size: var(--fs-body-sm); font-weight: 600; color: var(--teal-600); margin-bottom: 0.9rem; }
-.pw-letter { background: var(--slate-50); border-left: 4px solid var(--teal-600); border-radius: var(--radius-sm); padding: 0.9rem 1rem; font-size: var(--fs-body); color: var(--slate-700); line-height: 1.6; margin-bottom: 0.9rem; }
 
 .pw-plan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; background: var(--slate-50); border-radius: var(--radius-card); padding: 0.9rem 1rem; }
 .pw-plan > div { display: flex; flex-direction: column; gap: 0.15rem; font-size: var(--fs-body); }
@@ -184,7 +182,6 @@
 .pw-file { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; font-size: var(--fs-label); }
 .pw-file-name { background: none; border: none; padding: 0; font: inherit; color: var(--teal-600); font-weight: 600; cursor: pointer; text-align: left; }
 .pw-file-name:hover { text-decoration: underline; }
-.pw-upload { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; font-size: var(--fs-label); }
 
 .pw-score { position: sticky; top: 0.5rem; z-index: 2; background: var(--navy-900); color: #fff; border-radius: var(--radius-card); padding: 0.9rem 1.1rem; margin-bottom: 0.9rem; }
 .pw-score-main { display: flex; align-items: baseline; gap: 0.4rem; }
@@ -331,9 +328,6 @@
 }
 
 /* Carta, plan, encuestas y trámite (formatos de la ECE) */
-.pw-letter p { margin: 0 0 0.6rem; }
-.pw-letter ul { margin: 0 0 0.6rem; padding-left: 1.2rem; }
-.pw-letter-date { text-align: right; font-weight: 600; }
 .pw-plan-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .pw-plan-section { margin: 0.7rem 0 0.3rem; font-size: var(--fs-label); font-weight: 800; color: var(--teal-700); text-transform: uppercase; letter-spacing: 0.02em; }
 .pw-plan-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.35rem 0; border-bottom: 1px solid var(--slate-100); font-size: var(--fs-body-sm); color: var(--slate-700); }
@@ -352,19 +346,12 @@
   .pw-survey-scale { grid-template-columns: 1fr 1fr; }
   .pw-plan-row { flex-direction: column; align-items: flex-start; }
 }
-.pw-paper { margin: 0.75rem 0; padding: 0.6rem 0.8rem; border: 1px dashed var(--slate-300); border-radius: var(--radius-md); }
 
 /* Documentos del candidato */
 .pw-files { margin: 0.5rem 0 0.9rem; }
 .pw-files-list { margin-top: 0.5rem; padding: 0.75rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: #fff; }
 
 /* Derechos y obligaciones */
-.pw-derechos h4 { margin: 0 0 0.5rem; font-size: var(--fs-body-lg); color: var(--slate-900); }
-.pw-derechos h5 { margin: 0.75rem 0 0.25rem; font-size: var(--fs-body); color: var(--slate-900); }
-.pw-derechos ol { margin: 0; padding-left: 1.3rem; }
-.pw-derechos li { margin-bottom: 0.2rem; }
-.pw-check { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.75rem 0; font-size: var(--fs-body); font-weight: 600; color: var(--slate-900); }
-.pw-check input { margin-top: 0.2rem; flex-shrink: 0; }
 
 /* Guardado por reactivo */
 .pw-row-save { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.3rem; font-size: var(--fs-caption); color: var(--slate-500); }
