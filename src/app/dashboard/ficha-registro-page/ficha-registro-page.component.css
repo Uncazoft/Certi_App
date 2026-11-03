@@ -447,3 +447,8 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
   .fr-submit-row { flex-direction: column; align-items: stretch; }
   .fr-submit-btn { justify-content: center; }
 }
+
+/* Autollenado por código postal */
+.fr-cp-status { display: block; margin-top: 0.3rem; font-size: 0.76rem; color: #64748b; }
+.fr-cp-status[data-tipo='ok'] { color: #047857; font-weight: 600; }
+.fr-cp-status[data-tipo='error'] { color: #b91c1c; font-weight: 600; }

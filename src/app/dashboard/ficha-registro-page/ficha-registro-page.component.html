@@ -154,7 +154,8 @@
               <div class="fr-field" [class.has-error]="invalid('cp')">
                 <label class="fr-label">C.P. <span class="req">*</span></label>
                 <input class="fr-input" type="text" formControlName="cp" placeholder="00000"
-                       maxlength="5" inputmode="numeric">
+                       maxlength="5" inputmode="numeric" autocomplete="postal-code" aria-describedby="cpStatus">
+                <small id="cpStatus" class="fr-cp-status" [attr.data-tipo]="cpStatus()?.tipo" aria-live="polite">{{ cpStatus()?.texto ?? 'Escribe tu C.P. y llenamos los demás datos.' }}</small>
                 @if (invalid('cp')) {
                   @if (f('cp')?.errors?.['required']) {
                     <span class="fr-error">El C.P. es obligatorio</span>
@@ -165,12 +166,15 @@
               </div>
               <div class="fr-field" [class.has-error]="invalid('colonia')">
                 <label class="fr-label">Colonia <span class="req">*</span></label>
-                <input class="fr-input" type="text" formControlName="colonia">
+                <input class="fr-input" type="text" formControlName="colonia" list="colonias-cp" maxlength="150">
+                <datalist id="colonias-cp">
+                  @for (c of colonias(); track c) { <option [value]="c"></option> }
+                </datalist>
                 @if (invalid('colonia')) { <span class="fr-error">Campo obligatorio</span> }
               </div>
               <div class="fr-field" [class.has-error]="invalid('ciudad')">
                 <label class="fr-label">Ciudad / Municipio <span class="req">*</span></label>
-                <input class="fr-input" type="text" formControlName="ciudad">
+                <input class="fr-input" type="text" formControlName="ciudad" maxlength="150">
                 @if (invalid('ciudad')) { <span class="fr-error">Campo obligatorio</span> }
               </div>
             </div>

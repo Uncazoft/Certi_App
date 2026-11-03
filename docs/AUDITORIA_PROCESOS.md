@@ -11,6 +11,7 @@ Corte: 30 de octubre de 2026, rama `feat/proceso-conocer-formatos`.
 1. Correr `conocer_serve/supabase_formatos_conocer.sql`.
 2. Correr `conocer_serve/supabase_documentos_evaluador_encuestas.sql`.
 3. Correr `conocer_serve/supabase_comentarios_cliente.sql`.
+   Y `conocer_serve/supabase_ubicaciones.sql` para el respaldo del autollenado por código postal.
 4. Instalar dependencias en `conocer_serve` (se agregó `pdf2json`) y reiniciar el backend: los módulos nuevos no existen en una instancia ya iniciada.
 
 ## Matriz de correspondencia

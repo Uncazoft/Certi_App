@@ -10,6 +10,7 @@ import { randomBytes } from 'crypto';
 import { SupabaseService } from '../supabase/supabase.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateFichaRegistroDto } from './dto/create-ficha-registro.dto';
+import { UbicacionesService } from '../ubicaciones/ubicaciones.service';
 import { ADMIN_ROLES } from '../common/roles';
 
 
@@ -18,6 +19,7 @@ export class FichaRegistroService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly notifications: NotificationsService,
+    private readonly ubicaciones: UbicacionesService,
   ) {}
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -54,10 +56,13 @@ export class FichaRegistroService {
     // status real: 'borrador' | 'enviada' | 'validada' | 'rechazada' (NOT NULL,
     // sin default) — se envía directo en 'enviada' porque el candidato la
     // manda de una vez desde el formulario.
+    // El CP debe existir; con datos de Sepomex, municipio y entidad salen de ahí.
+    const { form: formData, oficial } = await this.ubicaciones.alinearDomicilio(dto.form_data);
+
     const fields = {
       estandar_codigo: estandar.codigo,
       estandar_nombre: estandar.nombre,
-      form_data: dto.form_data,
+      form_data: formData,
       status: 'enviada',
       submitted_at: new Date().toISOString(),
     };
@@ -77,6 +82,8 @@ export class FichaRegistroService {
     if (error) {
       throw new InternalServerErrorException('No se pudo guardar la ficha de registro: ' + error.message);
     }
+
+    if (oficial) await this.ubicaciones.guardarColonia(oficial, String(formData['colonia'] ?? ''), userId);
 
     // 3. Backfill best-effort del CURP en users (solo si aún no lo tenía)
     const curp = (dto.form_data as any)?.curp;

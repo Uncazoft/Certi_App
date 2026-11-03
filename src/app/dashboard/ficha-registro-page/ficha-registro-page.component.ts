@@ -8,6 +8,8 @@ import { AuthService } from '../../core/services/auth.service';
 import { FichaRegistroService } from '../../core/services/ficha-registro.service';
 import { Estandar } from '../../core/services/estandares.service';
 import { parseCurp, MEXICAN_STATES } from '../../core/utils/curp.util';
+import { UbicacionesService, ResultadoCodigoPostal, entidadDelCatalogo } from '../../core/services/ubicaciones.service';
+import { Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
 
 /**
  * Ficha de Registro del candidato para UN estándar de competencia en
@@ -27,6 +29,7 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly fichaSvc = inject(FichaRegistroService);
+  private readonly ubicacionesSvc = inject(UbicacionesService);
 
   /** Estándar de competencia para el que se está llenando esta ficha. */
   estandar = input.required<Estandar>();
@@ -64,6 +67,13 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
   readonly estadosList = MEXICAN_STATES;
   entidadOtroSelected = signal(false);
 
+  // ─── Autollenado por código postal ────────────────────────────────────────
+  cpStatus = signal<{ texto: string; tipo: 'info' | 'ok' | 'error' } | null>(null);
+  colonias = signal<string[]>([]);
+  /** Lo último que llenó el sistema: solo eso se limpia, nunca lo escrito a mano. */
+  private autollenado: { ciudad?: string; entidad?: string } = {};
+  private cpSub?: Subscription;
+
   // ─── Estudios: solo el nivel (no institución) ─────────────────────────────
   readonly nivelesEstudio = [
     'Primaria',
@@ -95,6 +105,7 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
     this.buildForm(user?.full_name ?? '', user?.email ?? '', user?.phone ?? '');
     this.applyDatosPrevios();
     this.watchCurpAutofill();
+    this.watchCpAutofill();
   }
 
   /**
@@ -156,6 +167,73 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Al completar los 5 dígitos del C.P. se consultan Sepomex (o el respaldo
+   * propio) y se llenan municipio y entidad, con las colonias como sugerencias.
+   * switchMap cancela la consulta anterior si el C.P. cambia antes de responder.
+   * Un C.P. precargado de una ficha anterior solo trae sugerencias: no cambia nada.
+   */
+  private watchCpAutofill() {
+    const ctrl = this.form.get('cp');
+    if (!ctrl) return;
+    const precargado = /^\d{5}$/.test(ctrl.value ?? '') ? ctrl.value as string : null;
+    this.cpSub = ctrl.valueChanges.pipe(
+      map((v: string) => (v ?? '').trim()),
+      distinctUntilChanged(),
+      tap(cp => {
+        if (/^\d{5}$/.test(cp)) { this.cpStatus.set({ texto: 'Buscando el código postal…', tipo: 'info' }); return; }
+        this.limpiarAutollenado();
+        this.cpStatus.set(null);
+      }),
+      filter(cp => /^\d{5}$/.test(cp)),
+      switchMap(cp => this.ubicacionesSvc.consultarCp(cp)),
+    ).subscribe(r => this.aplicarCodigoPostal(r, true));
+    if (precargado) this.ubicacionesSvc.consultarCp(precargado).subscribe(r => this.aplicarCodigoPostal(r, false));
+  }
+
+  private aplicarCodigoPostal(r: ResultadoCodigoPostal, llenar: boolean) {
+    if (r.estado === 'no_existe') {
+      this.limpiarAutollenado();
+      this.cpStatus.set({ texto: 'Este código postal no existe.', tipo: 'error' });
+      return;
+    }
+    if (r.estado === 'sin_servicio') {
+      this.limpiarAutollenado();
+      this.cpStatus.set({ texto: 'No pudimos consultar el código postal. Captura los datos manualmente.', tipo: 'error' });
+      return;
+    }
+    const d = r.datos;
+    this.colonias.set(d.colonias);
+    const lugar = `${d.municipio}, ${d.estado}`;
+    this.cpStatus.set(d.fuente === 'sepomex'
+      ? { texto: `✓ ${lugar} · elige tu colonia de la lista`, tipo: 'ok' }
+      : { texto: `${lugar} (verifica los datos)`, tipo: 'info' });
+    if (!llenar) return;
+
+    this.form.get('ciudad')?.setValue(d.municipio);
+    const entidad = entidadDelCatalogo(d.estado);
+    this.onEntidadSelectChange(entidad ?? 'Otro');
+    if (!entidad) this.form.get('entidadFederativa')?.setValue(d.estado);
+    this.autollenado = { ciudad: d.municipio, entidad: entidad ?? d.estado };
+
+    // La colonia de otro C.P. ya no aplica; con una sola opción se elige sola.
+    const colonia = this.form.get('colonia');
+    if (d.colonias.length === 1) colonia?.setValue(d.colonias[0]);
+    else if (colonia?.value && !d.colonias.includes(colonia.value)) colonia.setValue('');
+  }
+
+  private limpiarAutollenado() {
+    this.colonias.set([]);
+    const ciudad = this.form.get('ciudad');
+    if (this.autollenado.ciudad && ciudad?.value === this.autollenado.ciudad) ciudad.setValue('');
+    const entidad = this.form.get('entidadFederativa');
+    if (this.autollenado.entidad && entidad?.value === this.autollenado.entidad) {
+      entidad.setValue('');
+      this.entidadOtroSelected.set(false);
+    }
+    this.autollenado = {};
+  }
+
   /** Maneja el select de Entidad Federativa del domicilio (con opción "Otro"). */
   onEntidadSelectChange(value: string) {
     if (value === 'Otro') {
@@ -169,6 +247,7 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.drawing = false;
+    this.cpSub?.unsubscribe();
   }
 
   private buildForm(name: string, email: string, phone: string) {

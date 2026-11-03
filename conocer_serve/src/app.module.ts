@@ -22,6 +22,7 @@ import { PdfModule } from './pdf/pdf.module';
 import { EstandaresModule } from './estandares/estandares.module';
 import { EvaluacionesModule } from './evaluaciones/evaluaciones.module';
 import { FichaRegistroModule } from './ficha-registro/ficha-registro.module';
+import { UbicacionesModule } from './ubicaciones/ubicaciones.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { SolicitudesModule } from './solicitudes/solicitudes.module';
 import { CertificationProcessModule } from './certification-process/certification-process.module';
@@ -58,6 +59,7 @@ import { DiagnosticQuestionsModule } from './diagnostic-questions/diagnostic-que
     EvaluacionesModule,
     NotificationsModule,
     FichaRegistroModule,
+    UbicacionesModule,
     SolicitudesModule,
     CertificationProcessModule,
     EvidencesModule,
