@@ -14,7 +14,7 @@
   gap: 0.6rem;
   background: #fff;
   border: 1.5px solid var(--slate-300);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   padding: 0.7rem 0.9rem;
   color: var(--slate-500);
   transition: border-color 0.15s ease;
@@ -36,7 +36,7 @@
   max-height: 320px;
   overflow-y: auto;
   border: 1px solid var(--slate-200);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: #fff;
 }
 .ep-item {

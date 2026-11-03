@@ -8,8 +8,8 @@
   display: flex; align-items: center; gap: 0.5rem;
   background: var(--slate-900); border: 1px solid var(--teal-400);
   color: #fff; font-size: var(--fs-body-sm); font-weight: 700;
-  padding: 0.875rem 1.25rem; border-radius: 12px;
-  box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+  padding: 0.875rem 1.25rem; border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
   animation: attSlide 0.3s ease;
 }
 @keyframes attSlide { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:none; } }
@@ -33,17 +33,17 @@
 /* Group Grid */
 .att-group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
 .att-group-card {
-  background: #fff; border: 1px solid var(--slate-200); border-radius: 16px;
+  background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-panel);
   padding: 1.25rem 1.5rem; cursor: pointer; transition: all 0.2s;
 }
-.att-group-card:hover { border-color: #22d3ee; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+.att-group-card:hover { border-color: #22d3ee; transform: translateY(-2px); box-shadow: var(--shadow-sm); }
 .att-group-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; color: var(--slate-400); }
 .att-group-name { font-size: var(--fs-body-lg); font-weight: 700; color: var(--slate-900); margin-bottom: 0.25rem; }
 .att-group-course { font-size: var(--fs-label); color: var(--slate-500); margin-bottom: 0.5rem; }
 .att-group-dates { font-size: var(--fs-label); color: var(--slate-400); }
 
 /* Status badges */
-.att-status-badge { padding: 0.25rem 0.65rem; border-radius: 20px; font-size: var(--fs-caption); font-weight: 700; }
+.att-status-badge { padding: 0.25rem 0.65rem; border-radius: var(--radius-lg); font-size: var(--fs-caption); font-weight: 700; }
 .att-planned    { background: rgba(100,116,139,0.2); color: var(--slate-400); }
 .att-active     { background: rgba(34,211,238,0.15); color: #22d3ee; }
 .att-done       { background: rgba(45,212,191,0.15); color: var(--teal-400); }
@@ -63,7 +63,7 @@
 .att-session-list { display: flex; flex-direction: column; gap: 0.5rem; }
 .att-session-row {
   display: flex; align-items: center; gap: 1rem;
-  background: #fff; border: 1px solid var(--slate-200); border-radius: 12px;
+  background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card);
   padding: 1rem 1.25rem; cursor: pointer; transition: all 0.2s;
 }
 .att-session-row:hover { border-color: #22d3ee; }
@@ -83,7 +83,7 @@
   display: flex; align-items: center; justify-content: space-between;
   gap: 1rem; flex-wrap: wrap;
   background: linear-gradient(135deg, var(--slate-50), var(--slate-100));
-  border: 1px solid var(--slate-200); border-radius: 14px;
+  border: 1px solid var(--slate-200); border-radius: var(--radius-card);
   padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;
 }
 .att-summary-info { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
@@ -100,7 +100,7 @@
 .att-roster { display: flex; flex-direction: column; gap: 0.5rem; }
 .att-roster-row {
   display: flex; align-items: center; gap: 1rem;
-  background: #fff; border: 1px solid var(--slate-200); border-radius: 12px;
+  background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card);
   padding: 0.875rem 1.25rem; cursor: pointer; transition: all 0.2s;
   user-select: none;
 }
@@ -119,7 +119,7 @@
 .att-roster-id { font-size: var(--fs-label); color: var(--slate-400); }
 .att-roster-toggle { flex-shrink: 0; }
 .att-chip {
-  padding: 0.35rem 0.875rem; border-radius: 20px; font-size: var(--fs-label); font-weight: 700;
+  padding: 0.35rem 0.875rem; border-radius: var(--radius-lg); font-size: var(--fs-label); font-weight: 700;
 }
 .att-chip.present { background: rgba(45,212,191,0.15); color: var(--teal-400); }
 .att-chip.absent  { background: rgba(100,116,139,0.12); color: var(--slate-500); }

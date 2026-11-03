@@ -4,9 +4,9 @@
   z-index: 220; padding: 1rem;
 }
 .udm-box {
-  background: #fff; border-radius: 14px;
+  background: #fff; border-radius: var(--radius-card);
   width: 100%; max-width: 620px; max-height: 88vh; overflow-y: auto;
-  box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  box-shadow: var(--shadow-sm);
 }
 .udm-header {
   display: flex; align-items: center; justify-content: space-between;
@@ -15,7 +15,7 @@
 }
 .udm-header h3 { margin: 0; font-size: var(--fs-h3); font-weight: 800; color: var(--slate-900); }
 .modal-close {
-  width: 32px; height: 32px; border-radius: 8px;
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
   background: var(--slate-100); border: 1px solid var(--slate-200); color: var(--slate-600);
   font-size: var(--fs-h2); line-height: 1; cursor: pointer;
   display: flex; align-items: center; justify-content: center; transition: all 0.15s;
@@ -31,7 +31,7 @@
 .udm-info-grid span span { font-size: var(--fs-body); color: var(--slate-900); font-weight: 600; }
 
 .udm-locked-notice {
-  background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 10px;
+  background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-md);
   padding: 0.7rem 0.9rem; font-size: var(--fs-label); color: var(--slate-500); margin: 0;
 }
 
@@ -41,14 +41,14 @@
 .udm-avatar-review { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .udm-avatar-img {
   width: 96px; height: 96px; border-radius: 50%; object-fit: cover;
-  box-shadow: 0 4px 16px rgba(15,23,42,0.2); flex-shrink: 0;
+  box-shadow: var(--shadow-sm); flex-shrink: 0;
 }
 .udm-avatar-side { display: flex; flex-direction: column; gap: 0.6rem; }
 .udm-avatar-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
 .udm-status {
   align-self: flex-start;
-  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;
+  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); white-space: nowrap;
   color: var(--slate-500); background: var(--slate-100);
 }
 .udm-status[data-doc-status="pending"] { color: var(--amber-700); background: var(--amber-50); }
@@ -58,7 +58,7 @@
 .udm-doc-list { display: flex; flex-direction: column; gap: 0.6rem; }
 .udm-doc-row {
   display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;
-  background: var(--slate-50); border-radius: 8px; padding: 0.6rem 0.85rem;
+  background: var(--slate-50); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem;
 }
 .udm-doc-info { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-width: 160px; }
 .udm-doc-type { font-size: var(--fs-body-sm); font-weight: 700; color: var(--slate-900); }

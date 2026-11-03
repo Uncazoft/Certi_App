@@ -59,7 +59,7 @@ Estas fases sí cambian cómo se ve la app, así que van una por una y con revis
 1. ~~**Botones**~~ hecho en la fase 2 (ver abajo).
 2. ~~**Campos de formulario**~~ hecho en la fase 3 (ver abajo).
 3. ~~**Escala tipográfica**~~ hecho en la fase 4 (ver abajo).
-4. **Radios y sombras:** llevar los 12 radios y las 80 sombras a los tokens.
+4. ~~**Radios y sombras**~~ hecho en la fase 5 (ver abajo).
 5. **Estados vacíos, de carga y errores:** hoy muchas pantallas ocultan los errores de carga y muestran "no hay datos". Esto toca comportamiento y requiere revisar cada servicio.
 6. **Tablas y listados:** la misma cabecera, alineación numérica y adaptación a móvil.
 7. **Pantallas grandes:** dividir el panel (`dashboard.css`, 1 434 líneas) y el expediente en piezas reutilizables.
@@ -127,3 +127,28 @@ Los tokens usan el prefijo `--fs-` porque `--text-body` ya existía como color. 
 - El texto más pequeño mide 12 px.
 - No hay desbordes horizontales ni textos cortados.
 - Cada pantalla usa entre 6 y 8 tamaños.
+
+## 8. Fase 5: esquinas y sombras
+
+**Esquinas.** 336 declaraciones van a la escala:
+
+| Token | Valor | Absorbe |
+|---|---|---|
+| `--radius-xs` | 6 px | 6 y 7 px |
+| `--radius-sm` | 8 px | 8 y 9 px |
+| `--radius-md` | 10 px | 10 y 11 px |
+| `--radius-card` | 12 px | 12 a 14 px |
+| `--radius-panel` | 16 px | 16 px |
+| `--radius-lg` | 20 px | 18 y 20 px |
+| `--radius-pill` | 999 px | 100 a 9999 px |
+
+Se respetan los círculos (`50 %`), los radios de 2 a 4 px y los que difieren por esquina.
+
+**Sombras.** 57 sombras de elevación van a tres niveles, según su desenfoque:
+- `--shadow-sm` (hasta 4 px): controles y filas.
+- `--shadow-md` (hasta 24 px): tarjetas.
+- `--shadow-lg` (más de 24 px): modales y menús.
+
+Las sombras distintas pasaron de 70 a 30. Las que quedan son a propósito: anillos de foco, sombras interiores y brillos de color.
+
+**Corrección de paso.** En pantallas angostas, el panel dejaba un hueco sobre el contenido cuando había poco que mostrar: la cuadrícula repartía el alto sobrante entre la barra superior y el contenido. Ya pasaba en `main`. Ahora la barra ocupa solo su alto.

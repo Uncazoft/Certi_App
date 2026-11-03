@@ -9,7 +9,7 @@
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: #fff;
@@ -23,7 +23,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: var(--red-500);
   color: #fff;
   font-size: var(--fs-caption);
@@ -52,8 +52,8 @@
   max-height: 420px;
   overflow-y: auto;
   background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
   z-index: 201;
   color: var(--slate-900);
 }

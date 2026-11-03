@@ -12,10 +12,10 @@
   background: var(--teal-700);
   color: #fff;
   padding: 0.75rem 1.25rem;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: var(--fs-body);
   font-weight: 500;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
 .le-header {
@@ -63,7 +63,7 @@
 .le-section {
   background: #fff;
   border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   padding: 1.5rem;
 }
 
@@ -159,7 +159,7 @@
 .le-card-item {
   background: #f9fafb;
   border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 1rem 1rem 0.6rem;
   margin-bottom: 0.9rem;
 }
@@ -171,7 +171,7 @@
   width: 32px;
   height: 32px;
   min-width: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   font-size: var(--fs-body-sm);
   font-weight: 700;
@@ -192,7 +192,7 @@
   border: 1px dashed var(--teal-700);
   background: var(--teal-50);
   color: var(--teal-700);
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   padding: 0.5rem 1rem;
   font-size: var(--fs-body-sm);
   font-weight: 600;

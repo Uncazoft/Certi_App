@@ -7,9 +7,9 @@
 
 .verify-card {
   width: 100%; max-width: 560px;
-  background: #ffffff; border-radius: 20px;
+  background: #ffffff; border-radius: var(--radius-lg);
   padding: 2.5rem 2rem;
-  box-shadow: 0 24px 70px rgba(0,0,0,0.35);
+  box-shadow: var(--shadow-sm);
 }
 
 .verify-logo {
@@ -30,7 +30,7 @@
 }
 .verify-input:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 .verify-btn {
-  padding: 0.8rem 1.5rem; border-radius: 10px; border: none;
+  padding: 0.8rem 1.5rem; border-radius: var(--radius-md); border: none;
   background: var(--teal-400); color: var(--slate-900); font-weight: 800; font-size: var(--fs-body);
   cursor: pointer; font-family: inherit; transition: all 0.2s;
 }
@@ -38,7 +38,7 @@
 .verify-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .verify-result {
-  border-radius: 14px; padding: 1.5rem; text-align: center;
+  border-radius: var(--radius-card); padding: 1.5rem; text-align: center;
   animation: verifyFadeIn 0.3s ease;
 }
 @keyframes verifyFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

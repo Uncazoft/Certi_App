@@ -4,14 +4,14 @@
 .ep-sub { font-size: var(--fs-body); color: var(--slate-500); margin: 0.25rem 0 0; }
 .ep-muted { color: var(--slate-400); font-size: var(--fs-body-sm); }
 .ep-empty {
-  background: #fff; border: 1.5px dashed var(--slate-300); border-radius: 16px; padding: 3rem 1.5rem;
+  background: #fff; border: 1.5px dashed var(--slate-300); border-radius: var(--radius-panel); padding: 3rem 1.5rem;
   text-align: center; color: var(--slate-500);
 }
 .ep-empty h3 { font-size: var(--fs-body-lg); color: var(--slate-900); margin: 0 0 0.4rem; }
 .ep-empty p { font-size: var(--fs-body-sm); margin: 0; }
 
 .ep-status {
-  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;
+  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); white-space: nowrap;
   color: var(--slate-500); background: var(--slate-100);
 }
 .ep-status[data-status="EMISION"], .ep-status[data-status="CIERRE"] { color: var(--green-700); background: var(--green-50); }
@@ -19,7 +19,7 @@
 
 /* ─── Grupos (vista tipo LMS) ──────────────────────────────────────────── */
 .ep-groups { display: flex; flex-direction: column; gap: 0.75rem; }
-.ep-group-card { background: #fff; border: 1px solid var(--slate-200); border-radius: 14px; overflow: hidden; }
+.ep-group-card { background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card); overflow: hidden; }
 .ep-group-header {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   background: none; border: none; padding: 1rem 1.25rem; cursor: pointer; text-align: left; font-family: inherit;
@@ -31,7 +31,7 @@
 .ep-group-meta { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
 .ep-group-count {
   font-size: var(--fs-caption); font-weight: 700; color: var(--slate-700); background: var(--slate-100);
-  border-radius: 999px; padding: 0.3rem 0.7rem; white-space: nowrap;
+  border-radius: var(--radius-pill); padding: 0.3rem 0.7rem; white-space: nowrap;
 }
 .ep-chevron { color: var(--slate-400); transition: transform 0.15s; flex-shrink: 0; }
 .ep-chevron.rotated { transform: rotate(180deg); }
@@ -42,7 +42,7 @@
 .ep-roster { display: flex; flex-direction: column; gap: 0.4rem; }
 .ep-roster-row {
   display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
-  background: var(--slate-50); border-radius: 10px; padding: 0.6rem 0.85rem;
+  background: var(--slate-50); border-radius: var(--radius-md); padding: 0.6rem 0.85rem;
 }
 .ep-roster-info { display: flex; flex-direction: column; gap: 0.1rem; }
 .ep-roster-nombre { font-weight: 700; color: var(--slate-900); font-size: var(--fs-body-sm); }

@@ -44,7 +44,7 @@
 .fa-chip {
   background: var(--slate-100);
   border: 1.5px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0.4rem 0.9rem;
   font-size: var(--fs-label);
   font-weight: 600;
@@ -59,7 +59,7 @@
 .fa-empty {
   background: #fff;
   border: 1.5px dashed var(--slate-300);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   padding: 2.5rem 1.5rem;
   text-align: center;
   color: var(--slate-500);
@@ -70,7 +70,7 @@
   width: 100%;
   border-collapse: collapse;
   background: #fff;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   overflow: hidden;
 }
 .fa-table th {

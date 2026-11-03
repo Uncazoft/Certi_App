@@ -8,17 +8,17 @@
 .rp-tabs { display: flex; gap: 0.35rem; flex-wrap: wrap; border-bottom: 1px solid var(--slate-200); margin-bottom: 1rem; }
 .rp-tabs button { padding: 0.5rem 0.8rem; border: none; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: var(--fs-body-sm); font-weight: 700; color: var(--slate-500); cursor: pointer; }
 .rp-tabs button.on { color: var(--slate-900); border-bottom-color: var(--teal-600); }
-.rp-count { display: inline-block; min-width: 18px; padding: 0 0.3rem; border-radius: 999px; background: var(--teal-600); color: #fff; font-size: var(--fs-caption); text-align: center; }
+.rp-count { display: inline-block; min-width: 18px; padding: 0 0.3rem; border-radius: var(--radius-pill); background: var(--teal-600); color: #fff; font-size: var(--fs-caption); text-align: center; }
 .rp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.6rem; }
-.rp-tile { background: #fff; border: 1px solid var(--slate-200); border-radius: 12px; padding: 0.8rem 0.9rem; }
+.rp-tile { background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card); padding: 0.8rem 0.9rem; }
 .rp-tile strong { display: block; font-size: var(--fs-h2); font-weight: 900; color: var(--slate-900); font-variant-numeric: tabular-nums; }
 .rp-tile span { font-size: var(--fs-caption); color: var(--slate-500); }
-.rp-table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--slate-200); border-radius: 12px; }
+.rp-table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card); }
 .rp-table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: var(--fs-label); color: var(--slate-700); }
 .rp-table th { padding: 0.6rem 0.75rem; text-align: left; font-size: var(--fs-caption); color: var(--slate-500); background: var(--slate-50); border-bottom: 1px solid var(--slate-200); white-space: nowrap; }
 .rp-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--slate-100); vertical-align: top; }
 .rp-link { background: none; border: none; padding: 0; font: inherit; font-weight: 700; color: var(--teal-700); text-decoration: underline; cursor: pointer; }
 .rp-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; }
-.rp-photo { margin: 0; background: #fff; border: 1px solid var(--slate-200); border-radius: 10px; overflow: hidden; }
+.rp-photo { margin: 0; background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-md); overflow: hidden; }
 .rp-photo img { display: block; width: 100%; height: 140px; object-fit: cover; }
 .rp-photo figcaption { padding: 0.5rem 0.6rem; font-size: var(--fs-caption); color: var(--slate-600); }

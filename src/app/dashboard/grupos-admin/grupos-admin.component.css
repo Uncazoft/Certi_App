@@ -16,12 +16,12 @@
 .ga-search:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 
 .ga-empty {
-  background: #fff; border: 1.5px dashed var(--slate-300); border-radius: 16px; padding: 2.5rem 1.5rem;
+  background: #fff; border: 1.5px dashed var(--slate-300); border-radius: var(--radius-panel); padding: 2.5rem 1.5rem;
   text-align: center; color: var(--slate-500);
 }
 
 .ga-list { display: flex; flex-direction: column; gap: 0.75rem; }
-.ga-group-card { background: #fff; border: 1px solid var(--slate-200); border-radius: 14px; overflow: hidden; }
+.ga-group-card { background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card); overflow: hidden; }
 .ga-group-header {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   background: none; border: none; padding: 1rem 1.25rem; cursor: pointer; text-align: left; font-family: inherit;
@@ -34,7 +34,7 @@
 .ga-group-meta { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
 .ga-group-count {
   font-size: var(--fs-caption); font-weight: 700; color: var(--slate-700); background: var(--slate-100);
-  border-radius: 999px; padding: 0.3rem 0.7rem; white-space: nowrap;
+  border-radius: var(--radius-pill); padding: 0.3rem 0.7rem; white-space: nowrap;
 }
 .ga-chevron { color: var(--slate-400); transition: transform 0.15s; flex-shrink: 0; }
 .ga-chevron.rotated { transform: rotate(180deg); }
@@ -55,7 +55,7 @@
 .ga-group-footer { display: flex; justify-content: flex-end; padding: 0.75rem 1.25rem; border-top: 1px solid var(--slate-100); }
 
 .ga-status {
-  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;
+  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); white-space: nowrap;
   color: var(--slate-500); background: var(--slate-100);
 }
 .ga-status[data-status="PREPARACION"], .ga-status[data-status="DIAGNOSTICO"],
@@ -73,8 +73,8 @@
   display: flex; align-items: center; justify-content: center; z-index: 550; padding: 1rem;
 }
 .fg-box {
-  background: #fff; border-radius: 14px; width: 100%; max-width: 560px; max-height: 90vh;
-  display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  background: #fff; border-radius: var(--radius-card); width: 100%; max-width: 560px; max-height: 90vh;
+  display: flex; flex-direction: column; box-shadow: var(--shadow-sm);
   animation: fg-pop 0.15s ease-out; overflow: hidden;
 }
 @keyframes fg-pop {
@@ -103,7 +103,7 @@
 .fg-inline-create { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
 .fg-inline-create .fg-input { flex: 1 1 140px; }
 
-.fg-candidatos, .fg-evaluadores { border: 1.5px solid var(--slate-200); border-radius: 10px; max-height: 180px; overflow-y: auto; }
+.fg-candidatos, .fg-evaluadores { border: 1.5px solid var(--slate-200); border-radius: var(--radius-md); max-height: 180px; overflow-y: auto; }
 .fg-candidato-row, .fg-evaluador-row {
   display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.8rem;
   font-size: var(--fs-body-sm); border-bottom: 1px solid var(--slate-100); cursor: pointer;
@@ -113,7 +113,7 @@
 .fg-candidato-email { color: var(--slate-400); font-size: var(--fs-caption); }
 
 .fg-btn {
-  background: var(--slate-100); border: 1.5px solid var(--slate-300); border-radius: 8px; padding: 0.5rem 0.9rem;
+  background: var(--slate-100); border: 1.5px solid var(--slate-300); border-radius: var(--radius-sm); padding: 0.5rem 0.9rem;
   font-size: var(--fs-label); font-weight: 700; color: var(--slate-900); cursor: pointer; white-space: nowrap;
 }
 .fg-btn:hover { background: var(--slate-200); }
@@ -121,7 +121,7 @@
 .fg-feedback { font-size: var(--fs-body-sm); color: var(--amber-700); font-weight: 600; }
 
 .fg-results { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.5rem; }
-.fg-result-row { font-size: var(--fs-label); padding: 0.4rem 0.6rem; border-radius: 6px; }
+.fg-result-row { font-size: var(--fs-label); padding: 0.4rem 0.6rem; border-radius: var(--radius-xs); }
 .fg-result-row.ok { background: var(--green-50); color: var(--green-700); }
 .fg-result-row.error { background: var(--red-50); color: var(--red-700); }
 
