@@ -26,6 +26,12 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    // Expediente a pantalla completa, en su propia pestaña.
+    path: 'expediente/:id',
+    loadComponent: () => import('./pages/expediente/expediente').then(m => m.ExpedientePageComponent),
+    canActivate: [authGuard]
+  },
+  {
     path: 'verificar',
     loadComponent: () => import('./pages/verify-certificate/verify-certificate').then(m => m.VerifyCertificateComponent)
   },

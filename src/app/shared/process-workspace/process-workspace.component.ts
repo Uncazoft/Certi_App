@@ -1,4 +1,4 @@
-import { Component, HostListener, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, effect, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
@@ -123,6 +123,13 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   protected readonly ayudaDe = ayudaDe;
   processId = input.required<string>();
   closed = output<void>();
+  /** Abierto en su propia ventana (/expediente/:id): oculta "Abrir en ventana nueva". */
+  enVentana = input(false);
+
+  /** Abre este expediente a pantalla completa en otra pestaña. */
+  abrirEnVentana() {
+    window.open(`/expediente/${encodeURIComponent(this.processId())}`, '_blank', 'noopener');
+  }
 
   private readonly auth = inject(AuthService);
   private readonly processSvc = inject(CertificationProcessService);
@@ -143,6 +150,13 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   process = signal<CertificationProcessDetail | null>(null);
   /** Etapa abierta en el panel (por defecto la etapa actual). */
   selected = signal<string | null>(null);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  // En móvil las etapas son una tira horizontal: la etapa abierta se desliza a la vista.
+  private readonly verEtapaActiva = effect(() => {
+    if (!this.selected() || typeof window === 'undefined' || window.innerWidth > 860) return;
+    setTimeout(() => this.host.nativeElement.querySelector('.pw-step.selected')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }));
+  });
   busy = signal(false);
   feedback = signal('');
 

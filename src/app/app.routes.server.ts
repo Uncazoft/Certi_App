@@ -17,6 +17,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client
   },
   {
+    path: 'expediente/:id',
+    renderMode: RenderMode.Client
+  },
+  {
     path: 'login',
     renderMode: RenderMode.Client
   },
