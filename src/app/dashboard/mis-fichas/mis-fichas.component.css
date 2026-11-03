@@ -619,6 +619,10 @@
 .ec-ficha-indicator.status-rechazada { color: var(--red-700); }
 .ec-ficha-indicator.status-rechazada .status-dot { background: var(--red-500); }
 
+/* Borrador: todavía no se envía, así que va en neutro (sin estilo, el punto no se veía). */
+.ec-ficha-indicator.status-borrador { color: var(--color-text-secondary); }
+.ec-ficha-indicator.status-borrador .status-dot { background: var(--slate-400); }
+
 .ec-btn-pdf {
   display: inline-flex;
   align-items: center;
@@ -747,6 +751,9 @@
 
 .mf-status-rechazada { color: var(--red-700); background: var(--red-50); border: 1px solid var(--red-200); }
 .mf-status-rechazada .status-dot { background: var(--red-500); }
+
+.mf-status-borrador { color: var(--color-text-secondary); background: var(--slate-100); border: 1px solid var(--slate-200); }
+.mf-status-borrador .status-dot { background: var(--slate-400); }
 
 .mf-btn-download {
   display: inline-flex;
