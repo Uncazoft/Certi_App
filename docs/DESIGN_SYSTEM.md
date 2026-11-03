@@ -1,0 +1,65 @@
+# Design system de CertiApp
+
+Fase 1: los fundamentos. Ya tienen la paleta actual de la app, la escala tipográfica, el espaciado, el foco visible y el movimiento reducido. Ningún color en pantalla cambió: cada HEX se sustituyó por una variable con el mismo valor.
+
+## 1. Auditoría (estado de partida)
+
+**Identidad.** Plataforma de certificación de competencias laborales (CONOCER, ECE065-11) para candidatos, evaluadores y administradores. Debe transmitir formalidad institucional, confianza y claridad en procesos largos con muchos formularios.
+
+**Paleta actual.**
+- **Marca:** marino `#0d2137`, `#071525` y `#132d47`, con turquesa `#0d9488` y `#2dd4bf`.
+- **Neutros:** gris pizarra, de `#f8fafc` a `#0f172a`.
+- **Estados:** rojo, verde y ámbar.
+
+**Medición del frontend** (32 hojas de estilo, 7 934 líneas):
+
+| Aspecto | Encontrado | Problema |
+|---|---|---|
+| Colores | 122 HEX distintos, 1 995 usos dispersos | Un cambio de color exigía tocar decenas de archivos |
+| Tamaños de letra | 75 valores distintos (0.85rem, 0.8rem, 0.78rem, 0.82rem…) | Escala sin jerarquía; tamaños casi iguales que compiten |
+| Radios | 12 valores (6 a 20 px, más 999 px y 50 %) | Esquinas distintas para el mismo tipo de elemento |
+| Sombras | 80 definiciones distintas | Elevación inconsistente |
+| Botones | 54 clases de botón (`btn-*`, `pw-btn`, `ga-btn`, `udm-btn`…) | El mismo propósito con estilos distintos por pantalla |
+| Foco | 27 reglas `outline: none`, ningún `:focus-visible` global | Navegar con teclado no siempre muestra dónde estás |
+| Movimiento | Ninguna regla `prefers-reduced-motion` | Animaciones aunque el sistema pida reducirlas |
+
+## 2. Qué se hizo en esta fase
+
+1. **Tokens en `src/styles.css`.** Hay dos niveles:
+   - **Primitivos:** `--teal-600`, `--slate-200`, `--navy-900`… con los valores actuales.
+   - **Semánticos:** `--color-primary`, `--color-text-muted`, `--color-danger-bg`…
+2. **Sustitución:** 1 449 declaraciones pasaron de HEX a `var(--…)` con el mismo valor. Quedan 328 HEX sin token: blanco, colores de categoría, degradados del asistente antiguo y matices sueltos.
+3. **Foco visible** en enlaces, botones y campos con teclado. Va con `:where()`, de especificidad cero, así que no pisa los estilos de cada pantalla.
+4. **Movimiento reducido:** las animaciones y transiciones se desactivan si el sistema operativo lo pide.
+
+## 3. Reglas de uso
+
+**Color**
+- La acción principal de cada vista usa `--color-primary`, y solo una por vista. Las secundarias van con borde o en gris.
+- El marino (`--color-brand`) es para estructura: barras, panel lateral y encabezados de alto nivel. No es para botones de formulario.
+- El turquesa claro (`--color-accent`) solo va sobre fondos marinos; sobre blanco no tiene contraste.
+- Los estados usan el texto oscuro sobre su fondo tenue (`--color-danger` sobre `--color-danger-bg`). Nunca indicar algo solo con color: acompañar con texto o icono.
+- Código nuevo: usar los tokens semánticos, nunca HEX.
+
+**Tipografía:** `--text-display`, `--text-h1` a `--text-h4`, `--text-body-lg`, `--text-body`, `--text-body-sm`, `--text-label` y `--text-caption`. Un tamaño nuevo solo se agrega a la escala si ninguno existente sirve.
+
+**Espaciado y forma**
+- Espaciado de `--space-1` (4 px) a `--space-10` (40 px).
+- Radios: `--radius-sm` para controles, `--radius-card` para tarjetas y `--radius-pill` para chips.
+- Sombras: `--shadow-sm`, `--shadow-md` y `--shadow-lg`.
+
+**Accesibilidad**
+- Objetivo WCAG 2.2 AA: texto de 4.5:1, componentes de 3:1 y áreas táctiles de 44 px (`--touch-target`).
+- No quitar el foco (`outline: none`) sin dar uno alternativo.
+
+## 4. Siguientes fases (requieren validación visual por pantalla)
+
+Estas fases sí cambian cómo se ve la app, así que van una por una y con revisión:
+
+1. **Botones:** unificar las 54 clases en una familia `primary`, `secondary`, `ghost` y `danger`, con tamaños `sm` y `md` y los estados hover, focus, disabled y loading.
+2. **Campos de formulario:** el mismo alto, borde de 3:1 (hoy `#e2e8f0` sobre blanco da 1.2:1), mensajes de error y etiquetas de obligatorio uniformes.
+3. **Escala tipográfica:** llevar los 75 tamaños a la escala de 10.
+4. **Radios y sombras:** llevar los 12 radios y las 80 sombras a los tokens.
+5. **Estados vacíos, de carga y errores:** hoy muchas pantallas ocultan los errores de carga y muestran "no hay datos". Esto toca comportamiento y requiere revisar cada servicio.
+6. **Tablas y listados:** la misma cabecera, alineación numérica y adaptación a móvil.
+7. **Pantallas grandes:** dividir el panel (`dashboard.css`, 1 434 líneas) y el expediente en piezas reutilizables.

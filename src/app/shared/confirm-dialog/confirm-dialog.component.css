@@ -26,7 +26,7 @@
 }
 
 .cd-box-danger {
-  border: 1.5px solid #fecaca;
+  border: 1.5px solid var(--red-200);
 }
 
 .cd-icon {
@@ -40,26 +40,26 @@
 }
 
 .cd-icon-warn {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--amber-100);
+  color: var(--amber-700);
 }
 
 .cd-icon-danger {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--red-100);
+  color: var(--red-600);
 }
 
 .cd-title {
   margin: 0 0 0.5rem;
   font-size: 1.1rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--slate-900);
 }
 
 .cd-message {
   margin: 0 0 1.5rem;
   font-size: 0.92rem;
-  color: #475569;
+  color: var(--slate-600);
   line-height: 1.5;
 }
 
@@ -82,19 +82,19 @@
 
 .cd-btn-cancel {
   background: #fff;
-  border-color: #cbd5e1;
-  color: #334155;
+  border-color: var(--slate-300);
+  color: var(--slate-700);
 }
-.cd-btn-cancel:hover { background: #f1f5f9; }
+.cd-btn-cancel:hover { background: var(--slate-100); }
 
 .cd-btn-continue {
-  background: #b45309;
+  background: var(--amber-700);
   color: #fff;
 }
-.cd-btn-continue:hover { background: #92400e; }
+.cd-btn-continue:hover { background: var(--amber-800); }
 
 .cd-btn-danger {
-  background: #dc2626;
+  background: var(--red-600);
   color: #fff;
 }
-.cd-btn-danger:hover { background: #b91c1c; }
+.cd-btn-danger:hover { background: var(--red-700); }

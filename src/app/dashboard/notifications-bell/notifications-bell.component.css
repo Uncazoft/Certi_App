@@ -24,14 +24,14 @@
   height: 18px;
   padding: 0 4px;
   border-radius: 9px;
-  background: #ef4444;
+  background: var(--red-500);
   color: #fff;
   font-size: 0.65rem;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #0d2137;
+  border: 2px solid var(--navy-900);
 }
 
 .nb-backdrop {
@@ -55,13 +55,13 @@
   border-radius: 14px;
   box-shadow: 0 20px 45px rgba(0,0,0,0.25);
   z-index: 201;
-  color: #0f172a;
+  color: var(--slate-900);
 }
 .nb-dropdown-header {
   padding: 0.9rem 1.1rem;
   font-size: 0.85rem;
   font-weight: 800;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--slate-200);
   position: sticky;
   top: 0;
   background: #fff;
@@ -70,24 +70,24 @@
   padding: 1.75rem 1.1rem;
   text-align: center;
   font-size: 0.85rem;
-  color: #94a3b8;
+  color: var(--slate-400);
 }
 .nb-list { display: flex; flex-direction: column; }
 .nb-item {
   padding: 0.85rem 1.1rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--slate-100);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
-.nb-item.unread { background: #f0fdfa; }
+.nb-item.unread { background: var(--teal-50); }
 .nb-item-body { display: flex; flex-direction: column; gap: 0.15rem; }
-.nb-item-title { font-size: 0.85rem; font-weight: 700; color: #0f172a; }
-.nb-item-msg { font-size: 0.8rem; color: #475569; line-height: 1.4; }
-.nb-item-date { font-size: 0.72rem; color: #94a3b8; margin-top: 0.1rem; }
+.nb-item-title { font-size: 0.85rem; font-weight: 700; color: var(--slate-900); }
+.nb-item-msg { font-size: 0.8rem; color: var(--slate-600); line-height: 1.4; }
+.nb-item-date { font-size: 0.72rem; color: var(--slate-400); margin-top: 0.1rem; }
 .nb-item-actions { display: flex; gap: 0.5rem; }
 .nb-item-btn {
-  background: #0d9488;
+  background: var(--teal-600);
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -98,7 +98,7 @@
 }
 .nb-item-btn.ghost {
   background: none;
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  border: 1px solid var(--slate-300);
+  color: var(--slate-700);
 }
 .nb-item-btn:disabled { opacity: 0.6; cursor: default; }

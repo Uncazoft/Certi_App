@@ -91,8 +91,8 @@
   align-items: center;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #0d2137;
-  background: #2dd4bf;
+  color: var(--navy-900);
+  background: var(--teal-400);
   padding: 0.5rem 1.25rem;
   border-radius: 8px;
   cursor: pointer;
@@ -101,7 +101,7 @@
 }
 
 .btn-nav-cta:hover {
-  background: #14b8a6;
+  background: var(--teal-500);
   transform: translateY(-1px);
 }
 
@@ -136,7 +136,7 @@
 /* ---- HERO ---- */
 .hero {
   min-height: 100vh;
-  background: linear-gradient(135deg, #071525 0%, #0d2137 40%, #132d47 80%, #0f3050 100%);
+  background: linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 40%, var(--navy-800) 80%, #0f3050 100%);
   display: flex;
   align-items: center;
   position: relative;
@@ -161,7 +161,7 @@
 .shape-1 {
   width: 600px;
   height: 600px;
-  background: #2dd4bf;
+  background: var(--teal-400);
   top: -200px;
   right: -100px;
   animation: float 8s ease-in-out infinite;
@@ -179,7 +179,7 @@
 .shape-3 {
   width: 300px;
   height: 300px;
-  background: #2dd4bf;
+  background: var(--teal-400);
   bottom: 100px;
   right: 200px;
   opacity: 0.06;
@@ -206,7 +206,7 @@
   gap: 0.5rem;
   background: rgba(45, 212, 191, 0.12);
   border: 1px solid rgba(45, 212, 191, 0.25);
-  color: #2dd4bf;
+  color: var(--teal-400);
   font-size: 0.8rem;
   font-weight: 600;
   padding: 0.4rem 0.9rem;
@@ -225,7 +225,7 @@
 }
 
 .hero-title-accent {
-  background: linear-gradient(135deg, #2dd4bf, #818cf8);
+  background: linear-gradient(135deg, var(--teal-400), #818cf8);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -253,8 +253,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: #2dd4bf;
-  color: #0d2137;
+  background: var(--teal-400);
+  color: var(--navy-900);
   font-size: 0.95rem;
   font-weight: 700;
   padding: 0.85rem 2rem;
@@ -265,7 +265,7 @@
 }
 
 .btn-primary:hover {
-  background: #14b8a6;
+  background: var(--teal-500);
   transform: translateY(-2px);
   box-shadow: 0 10px 30px rgba(45, 212, 191, 0.35);
 }
@@ -318,7 +318,7 @@
 .stat-number {
   font-size: 2rem;
   font-weight: 900;
-  color: #2dd4bf;
+  color: var(--teal-400);
   line-height: 1;
 }
 
@@ -399,7 +399,7 @@
 }
 
 .section-light {
-  background: #f8fafc;
+  background: var(--slate-50);
 }
 
 .section-white {
@@ -407,11 +407,11 @@
 }
 
 .section-navy {
-  background: linear-gradient(135deg, #0d2137 0%, #132d47 100%);
+  background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-800) 100%);
 }
 
 .section-navy-deep {
-  background: linear-gradient(135deg, #071525 0%, #0d2137 100%);
+  background: linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 100%);
 }
 
 .container {
@@ -429,7 +429,7 @@
   display: inline-block;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #2dd4bf;
+  color: var(--teal-400);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-bottom: 1rem;
@@ -442,7 +442,7 @@
   display: inline-block;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #2dd4bf;
+  color: var(--teal-400);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-bottom: 1rem;
@@ -454,7 +454,7 @@
 .section-title {
   font-size: clamp(1.75rem, 3.5vw, 2.5rem);
   font-weight: 800;
-  color: #0f172a;
+  color: var(--slate-900);
   line-height: 1.2;
   letter-spacing: -0.02em;
   margin-bottom: 1rem;
@@ -471,7 +471,7 @@
 
 .section-description {
   font-size: 1rem;
-  color: #64748b;
+  color: var(--slate-500);
   max-width: 560px;
   margin: 0 auto;
   line-height: 1.7;
@@ -492,7 +492,7 @@
 
 .cert-card {
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--slate-200);
   border-radius: 16px;
   padding: 1.75rem;
   transition: all 0.3s ease;
@@ -523,13 +523,13 @@
 .cert-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--slate-900);
   line-height: 1.3;
 }
 
 .cert-description {
   font-size: 0.875rem;
-  color: #64748b;
+  color: var(--slate-500);
   line-height: 1.6;
   flex: 1;
 }
@@ -543,9 +543,9 @@
 .cert-code {
   font-size: 0.7rem;
   font-weight: 700;
-  color: #475569;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  color: var(--slate-600);
+  background: var(--slate-100);
+  border: 1px solid var(--slate-200);
   padding: 0.2rem 0.6rem;
   border-radius: 6px;
   letter-spacing: 0.03em;
@@ -558,7 +558,7 @@
   gap: 0.35rem;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #2dd4bf;
+  color: var(--teal-400);
   cursor: pointer;
   transition: gap 0.2s ease;
 }
@@ -592,9 +592,9 @@
   gap: 0.5rem;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #0d2137;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  color: var(--navy-900);
+  background: var(--slate-100);
+  border: 1px solid var(--slate-200);
   padding: 0.75rem 1.25rem;
   border-radius: 10px;
   cursor: pointer;
@@ -603,7 +603,7 @@
 }
 
 .proceso-link:hover {
-  background: #e2e8f0;
+  background: var(--slate-200);
   transform: translateY(-1px);
 }
 
@@ -615,7 +615,7 @@
 
 .step-card {
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--slate-200);
   border-radius: 16px;
   padding: 1.75rem;
   transition: all 0.3s ease;
@@ -630,7 +630,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #2dd4bf, #818cf8);
+  background: linear-gradient(90deg, var(--teal-400), #818cf8);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -647,7 +647,7 @@
 .step-number {
   font-size: 2.5rem;
   font-weight: 900;
-  color: #e2e8f0;
+  color: var(--slate-200);
   line-height: 1;
   margin-bottom: 1rem;
   letter-spacing: -0.03em;
@@ -656,13 +656,13 @@
 .step-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--slate-900);
   margin-bottom: 0.5rem;
 }
 
 .step-description {
   font-size: 0.875rem;
-  color: #64748b;
+  color: var(--slate-500);
   line-height: 1.6;
 }
 
@@ -682,7 +682,7 @@
 
 .emp-stat {
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--slate-200);
   border-radius: 16px;
   padding: 1.75rem;
   text-align: center;
@@ -692,21 +692,21 @@
 .emp-stat:hover {
   transform: translateY(-4px);
   box-shadow: 0 16px 40px rgba(0,0,0,0.08);
-  border-color: #2dd4bf;
+  border-color: var(--teal-400);
 }
 
 .emp-number {
   display: block;
   font-size: 2.25rem;
   font-weight: 900;
-  color: #2dd4bf;
+  color: var(--teal-400);
   line-height: 1;
   margin-bottom: 0.5rem;
 }
 
 .emp-label {
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--slate-500);
   line-height: 1.4;
 }
 
@@ -731,7 +731,7 @@
   align-items: flex-start;
   gap: 0.75rem;
   font-size: 0.9rem;
-  color: #334155;
+  color: var(--slate-700);
   line-height: 1.5;
 }
 
@@ -744,7 +744,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: #0d2137;
+  background: var(--navy-900);
   color: #fff;
   font-size: 0.95rem;
   font-weight: 700;
@@ -757,7 +757,7 @@
 }
 
 .btn-dark:hover {
-  background: #132d47;
+  background: var(--navy-800);
   transform: translateY(-2px);
   box-shadow: 0 12px 30px rgba(13,33,55,0.35);
 }
@@ -824,8 +824,8 @@
 }
 
 .testimonial-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--slate-50);
+  border: 1px solid var(--slate-200);
   border-radius: 16px;
   padding: 2rem;
   display: flex;
@@ -838,20 +838,20 @@
 .testimonial-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 16px 40px rgba(0,0,0,0.08);
-  border-color: #2dd4bf;
+  border-color: var(--teal-400);
 }
 
 .testimonial-quote {
   font-size: 4rem;
   line-height: 0.6;
-  color: #2dd4bf;
+  color: var(--teal-400);
   font-weight: 900;
   opacity: 0.4;
 }
 
 .testimonial-text {
   font-size: 0.95rem;
-  color: #334155;
+  color: var(--slate-700);
   line-height: 1.7;
   flex: 1;
   font-style: italic;
@@ -867,7 +867,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0d2137, #2dd4bf);
+  background: linear-gradient(135deg, var(--navy-900), var(--teal-400));
   color: #fff;
   font-size: 0.8rem;
   font-weight: 800;
@@ -886,12 +886,12 @@
 .author-name {
   font-size: 0.875rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--slate-900);
 }
 
 .author-role {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--slate-400);
 }
 
 /* ---- CONTACTO ---- */
@@ -929,8 +929,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  background: #2dd4bf;
-  color: #0d2137;
+  background: var(--teal-400);
+  color: var(--navy-900);
   font-size: 0.95rem;
   font-weight: 700;
   padding: 0.9rem 2rem;
@@ -939,7 +939,7 @@
 }
 
 .btn-contact-primary:hover {
-  background: #14b8a6;
+  background: var(--teal-500);
   transform: translateY(-2px);
   box-shadow: 0 10px 30px rgba(45, 212, 191, 0.3);
 }
@@ -981,7 +981,7 @@
 
 /* ---- FOOTER ---- */
 .footer {
-  background: #071525;
+  background: var(--navy-950);
   padding: 4rem 0 2rem;
   border-top: 1px solid rgba(255,255,255,0.06);
 }
@@ -1049,7 +1049,7 @@
 }
 
 .footer-col a:hover {
-  color: #2dd4bf;
+  color: var(--teal-400);
 }
 
 .footer-bottom {

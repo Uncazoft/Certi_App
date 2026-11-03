@@ -9,18 +9,18 @@
 }
 
 :root {
-  --primary: #0d2137;
-  --primary-deep: #071525;
-  --primary-mid: #132d47;
-  --accent: #2dd4bf;
-  --accent-hover: #14b8a6;
-  --text-light: #e2e8f0;
-  --text-muted: #94a3b8;
-  --text-dark: #0f172a;
-  --text-body: #334155;
-  --bg-light: #f8fafc;
+  --primary: var(--navy-900);
+  --primary-deep: var(--navy-950);
+  --primary-mid: var(--navy-800);
+  --accent: var(--teal-400);
+  --accent-hover: var(--teal-500);
+  --text-light: var(--slate-200);
+  --text-muted: var(--slate-400);
+  --text-dark: var(--slate-900);
+  --text-body: var(--slate-700);
+  --bg-light: var(--slate-50);
   --bg-white: #ffffff;
-  --border-light: #e2e8f0;
+  --border-light: var(--slate-200);
   --border-dark: rgba(255,255,255,0.12);
   --card-shadow: 0 4px 24px rgba(0,0,0,0.08);
   --card-shadow-hover: 0 12px 40px rgba(0,0,0,0.14);
@@ -64,4 +64,122 @@ button {
   cursor: pointer;
   border: none;
   outline: none;
+}
+
+/* ── Design system · fundamentos ─────────────────────────────────────────────
+   Primitivos: la paleta que ya usa la app, sin cambios. Los componentes los
+   referencian con var(); un color se ajusta aquí y se aplica en toda la app.
+   Semánticos: para código nuevo, por función y no por tono.               */
+:root {
+  --navy-950: #071525;
+  --navy-900: #0d2137;
+  --navy-800: #132d47;
+  --teal-50: #f0fdfa;
+  --teal-100: #ccfbf1;
+  --teal-200: #99f6e4;
+  --teal-300: #5eead4;
+  --teal-400: #2dd4bf;
+  --teal-500: #14b8a6;
+  --teal-600: #0d9488;
+  --teal-700: #0f766e;
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --red-50: #fef2f2;
+  --red-100: #fee2e2;
+  --red-200: #fecaca;
+  --red-500: #ef4444;
+  --red-600: #dc2626;
+  --red-700: #b91c1c;
+  --green-50: #ecfdf5;
+  --green-100: #d1fae5;
+  --green-500: #10b981;
+  --green-600: #059669;
+  --green-700: #047857;
+  --amber-50: #fffbeb;
+  --amber-100: #fef3c7;
+  --amber-500: #f59e0b;
+  --amber-700: #b45309;
+  --amber-800: #92400e;
+
+  /* Marca */
+  --color-brand: var(--navy-900);
+  --color-brand-deep: var(--navy-950);
+  --color-brand-mid: var(--navy-800);
+  --color-primary: var(--teal-600);
+  --color-primary-hover: var(--teal-700);
+  --color-primary-subtle: var(--teal-50);
+  --color-primary-soft: var(--teal-100);
+  --color-accent: var(--teal-400);
+  --color-accent-strong: var(--teal-500);
+
+  /* Superficies, bordes y texto */
+  --color-bg: var(--slate-50);
+  --color-surface: #ffffff;
+  --color-surface-muted: var(--slate-100);
+  --color-border: var(--slate-200);
+  --color-border-strong: var(--slate-300);
+  --color-text: var(--slate-900);
+  --color-text-body: var(--slate-700);
+  --color-text-secondary: var(--slate-600);
+  --color-text-muted: var(--slate-500);
+  --color-text-subtle: var(--slate-400);
+  --color-disabled: var(--slate-300);
+
+  /* Estados (texto oscuro sobre fondo tenue: siempre 4.5:1 o más) */
+  --color-success: var(--green-700);
+  --color-success-bg: var(--green-50);
+  --color-warning: var(--amber-700);
+  --color-warning-bg: var(--amber-50);
+  --color-danger: var(--red-700);
+  --color-danger-bg: var(--red-50);
+  --color-info: var(--navy-800);
+  --color-info-bg: var(--teal-50);
+  --color-focus: var(--teal-600);
+
+  /* Tipografía: escala de la app (las dos medidas más usadas son 0.85 y 0.8rem) */
+  --text-display: clamp(2.25rem, 5vw, 3.5rem);
+  --text-h1: 1.75rem;
+  --text-h2: 1.375rem;
+  --text-h3: 1.125rem;
+  --text-h4: 1rem;
+  --text-body-lg: 1rem;
+  --text-body: 0.9rem;
+  --text-body-sm: 0.85rem;
+  --text-label: 0.8rem;
+  --text-caption: 0.75rem;
+
+  /* Espaciado (base 4 px), radios, sombras y movimiento */
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+  --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
+  --radius-xs: 6px; --radius-sm: 8px; --radius-md: 10px; --radius-card: 12px; --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 24px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.14);
+  --dur-fast: 120ms; --dur-base: 200ms;
+  --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --touch-target: 44px;
+}
+
+/* Foco visible y uniforme para quien navega con teclado (WCAG 2.4.7 y 2.4.11). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Respeta la preferencia de movimiento reducido del sistema (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -9,7 +9,7 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: #0f766e;
+  background: var(--teal-700);
   color: #fff;
   padding: 0.75rem 1.25rem;
   border-radius: 8px;
@@ -63,7 +63,7 @@
 }
 
 .le-btn-primary {
-  background: #0f766e;
+  background: var(--teal-700);
   color: #fff;
 }
 
@@ -147,7 +147,7 @@
 .le-field input:focus,
 .le-field textarea:focus {
   outline: none;
-  border-color: #0f766e;
+  border-color: var(--teal-700);
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
 }
 
@@ -177,7 +177,7 @@
 
 .le-array-item input:focus {
   outline: none;
-  border-color: #0f766e;
+  border-color: var(--teal-700);
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
 }
 
@@ -191,8 +191,8 @@
 
 .le-remove-btn {
   border: none;
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--red-100);
+  color: var(--red-700);
   width: 32px;
   height: 32px;
   min-width: 32px;
@@ -202,7 +202,7 @@
   font-weight: 700;
 }
 
-.le-remove-btn:hover { background: #fecaca; }
+.le-remove-btn:hover { background: var(--red-200); }
 
 .le-remove-btn.block {
   width: auto;
@@ -214,9 +214,9 @@
 }
 
 .le-add-btn {
-  border: 1px dashed #0f766e;
-  background: #f0fdfa;
-  color: #0f766e;
+  border: 1px dashed var(--teal-700);
+  background: var(--teal-50);
+  color: var(--teal-700);
   border-radius: 7px;
   padding: 0.5rem 1rem;
   font-size: 0.85rem;
@@ -224,7 +224,7 @@
   cursor: pointer;
 }
 
-.le-add-btn:hover { background: #ccfbf1; }
+.le-add-btn:hover { background: var(--teal-100); }
 
 .le-footer-actions {
   display: flex;

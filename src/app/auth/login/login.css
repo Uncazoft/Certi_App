@@ -112,7 +112,7 @@
 .lp-logo-icon {
   width: 40px; height: 40px;
   border-radius: 11px;
-  background: linear-gradient(135deg, #2dd4bf, #0d9488);
+  background: linear-gradient(135deg, var(--teal-400), var(--teal-600));
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 6px 20px rgba(45, 212, 191, 0.38);
   flex-shrink: 0;
@@ -130,7 +130,7 @@
   align-items: center;
   background: rgba(45, 212, 191, 0.18);
   border: 1px solid rgba(45, 212, 191, 0.38);
-  color: #2dd4bf;
+  color: var(--teal-400);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -149,7 +149,7 @@
   margin: 0;
 }
 .lp-highlight {
-  background: linear-gradient(90deg, #2dd4bf 0%, #67e8f9 50%, #93c5fd 100%);
+  background: linear-gradient(90deg, var(--teal-400) 0%, #67e8f9 50%, #93c5fd 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -181,7 +181,7 @@
   border-radius: 9px;
   background: rgba(45, 212, 191, 0.16);
   border: 1px solid rgba(45, 212, 191, 0.32);
-  color: #2dd4bf;
+  color: var(--teal-400);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
@@ -206,8 +206,8 @@
     from var(--angle, 0deg),
     transparent 0deg,
     transparent 40deg,
-    #0d9488 70deg,
-    #2dd4bf 95deg,
+    var(--teal-600) 70deg,
+    var(--teal-400) 95deg,
     #38bdf8 115deg,
     transparent 150deg,
     transparent 360deg
@@ -287,7 +287,7 @@
 .lp-logo-icon-sm {
   width: 34px; height: 34px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #2dd4bf, #0d9488);
+  background: linear-gradient(135deg, var(--teal-400), var(--teal-600));
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 4px 12px rgba(45, 212, 191, 0.35);
 }
@@ -319,13 +319,13 @@
   margin: 0;
 }
 .lp-link {
-  color: #2dd4bf;
+  color: var(--teal-400);
   text-decoration: none;
   font-weight: 600;
   transition: color 0.2s;
 }
 .lp-link:hover {
-  color: #5eead4;
+  color: var(--teal-300);
   text-decoration: underline;
 }
 
@@ -355,20 +355,20 @@
 .lp-label {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #e2e8f0;
+  color: var(--slate-200);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 .lp-forgot {
   font-size: 0.76rem;
-  color: #2dd4bf;
+  color: var(--teal-400);
   text-decoration: none;
   font-weight: 500;
   transition: color 0.2s;
 }
 .lp-forgot:hover {
-  color: #5eead4;
+  color: var(--teal-300);
   text-decoration: underline;
 }
 
@@ -398,11 +398,11 @@
 }
 .lp-input::placeholder { color: rgba(203, 213, 225, 0.5); }
 .lp-input:focus {
-  border-color: #2dd4bf;
+  border-color: var(--teal-400);
   background: rgba(14, 46, 75, 0.85);
   box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.25);
 }
-.lp-input-wrap:focus-within .lp-input-icon { color: #2dd4bf; }
+.lp-input-wrap:focus-within .lp-input-icon { color: var(--teal-400); }
 
 .lp-eye-btn {
   position: absolute;
@@ -431,7 +431,7 @@
   justify-content: center;
   gap: 0.6rem;
   width: 100%;
-  background: linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%);
+  background: linear-gradient(135deg, var(--teal-400) 0%, var(--teal-600) 100%);
   color: #071f34;
   font-size: 0.95rem;
   font-weight: 800;
@@ -479,7 +479,7 @@
   transition: color 0.2s;
   font-weight: 500;
 }
-.lp-back-link:hover { color: #2dd4bf; }
+.lp-back-link:hover { color: var(--teal-400); }
 
 /* ─── Responsive ─── */
 @media (max-width: 960px) {
@@ -524,7 +524,7 @@
 .lp-pending {
   background: rgba(45, 212, 191, 0.12);
   border: 1px solid rgba(45, 212, 191, 0.35);
-  color: #99f6e4;
+  color: var(--teal-200);
   font-size: 0.845rem;
   line-height: 1.5;
   padding: 0.75rem 1rem;

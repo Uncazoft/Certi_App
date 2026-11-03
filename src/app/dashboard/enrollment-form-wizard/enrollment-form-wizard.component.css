@@ -98,8 +98,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #e2e8f0;
-  color: #94a3b8;
+  background: var(--slate-200);
+  color: var(--slate-400);
   font-size: .85rem;
   font-weight: 700;
   display: flex;
@@ -113,24 +113,24 @@
   box-shadow: 0 4px 12px rgba(102,126,234,.4);
 }
 .wiz-step.done .wiz-step-circle {
-  background: #10b981;
+  background: var(--green-500);
   color: white;
 }
 .wiz-step-label {
   font-size: .85rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--slate-400);
 }
 .wiz-step.active .wiz-step-label,
-.wiz-step.done .wiz-step-label { color: #1e293b; }
+.wiz-step.done .wiz-step-label { color: var(--slate-800); }
 .wiz-step-line {
   flex: 1;
   height: 2px;
-  background: #e2e8f0;
+  background: var(--slate-200);
   border-radius: 2px;
   transition: background .3s;
 }
-.wiz-step-line.active { background: #10b981; }
+.wiz-step-line.active { background: var(--green-500); }
 
 /* Body scrollable */
 .wiz-body {
@@ -138,10 +138,10 @@
   overflow-y: auto;
   padding: 1.5rem 1.75rem;
   scrollbar-width: thin;
-  scrollbar-color: #e2e8f0 transparent;
+  scrollbar-color: var(--slate-200) transparent;
 }
 .wiz-body::-webkit-scrollbar { width: 6px; }
-.wiz-body::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 3px; }
+.wiz-body::-webkit-scrollbar-thumb { background: var(--slate-200); border-radius: 3px; }
 
 /* Form */
 .wiz-form { display: flex; flex-direction: column; gap: .9rem; }
@@ -167,18 +167,18 @@
 .wiz-field label {
   font-size: .8rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--slate-600);
 }
-.req { color: #ef4444; }
+.req { color: var(--red-500); }
 
 .wiz-field input,
 .wiz-field textarea,
 .wiz-field select {
   padding: .55rem .85rem;
-  border: 1.5px solid #e2e8f0;
+  border: 1.5px solid var(--slate-200);
   border-radius: 10px;
   font-size: .875rem;
-  color: #1e293b;
+  color: var(--slate-800);
   background: #fafafa;
   transition: border-color .2s, box-shadow .2s;
   outline: none;
@@ -192,7 +192,7 @@
   background: white;
 }
 .wiz-field input.invalid,
-.wiz-field textarea.invalid { border-color: #ef4444; }
+.wiz-field textarea.invalid { border-color: var(--red-500); }
 
 /* Radio / Checkbox */
 .radio-group,
@@ -211,7 +211,7 @@
 .check-opt input { accent-color: #667eea; cursor: pointer; }
 
 /* Signature canvas */
-.wiz-hint { font-size: .8rem; color: #64748b; margin: -.5rem 0 .25rem; }
+.wiz-hint { font-size: .8rem; color: var(--slate-500); margin: -.5rem 0 .25rem; }
 .wiz-signature-wrap {
   display: flex;
   flex-direction: column;
@@ -232,20 +232,20 @@
 .wiz-sig-canvas:hover { border-color: #667eea; }
 .sig-check {
   font-size: .8rem;
-  color: #10b981;
+  color: var(--green-500);
   font-weight: 600;
 }
 .btn-clear-sig {
   font-size: .8rem;
-  color: #64748b;
+  color: var(--slate-500);
   background: none;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--slate-200);
   border-radius: 8px;
   padding: .3rem .75rem;
   cursor: pointer;
   transition: all .2s;
 }
-.btn-clear-sig:hover { background: #f1f5f9; color: #1e293b; }
+.btn-clear-sig:hover { background: var(--slate-100); color: var(--slate-800); }
 
 /* Footer */
 .wiz-footer {
@@ -292,15 +292,15 @@
 .btn-cancel {
   padding: .7rem 1.25rem;
   background: white;
-  color: #64748b;
-  border: 1.5px solid #e2e8f0;
+  color: var(--slate-500);
+  border: 1.5px solid var(--slate-200);
   border-radius: 12px;
   font-size: .9rem;
   font-weight: 500;
   cursor: pointer;
   transition: all .2s;
 }
-.btn-cancel:hover { background: #f8fafc; }
+.btn-cancel:hover { background: var(--slate-50); }
 
 /* Spinner */
 .spinner {
@@ -324,8 +324,8 @@
   text-align: center;
 }
 .wiz-complete-icon { font-size: 3.5rem; }
-.wiz-complete h3 { font-size: 1.35rem; font-weight: 700; color: #10b981; margin: 0; }
-.wiz-complete p { color: #64748b; margin: 0; font-size: .95rem; }
+.wiz-complete h3 { font-size: 1.35rem; font-weight: 700; color: var(--green-500); margin: 0; }
+.wiz-complete p { color: var(--slate-500); margin: 0; font-size: .95rem; }
 
 /* Responsive */
 @media (max-width: 600px) {
