@@ -171,6 +171,9 @@ button {
   --dur-fast: 120ms; --dur-base: 200ms;
   --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
   --touch-target: 44px;
+  /* Campos: borde de 3.2:1 sobre blanco (pizarra 300 daba 1.5:1). */
+  --color-border-input: #8592a6;
+  --focus-ring: 0 0 0 3px rgba(13, 148, 136, 0.22);
 }
 
 /* Foco visible y uniforme para quien navega con teclado (WCAG 2.4.7 y 2.4.11). */
@@ -234,3 +237,26 @@ button {
   border-color: var(--slate-500) var(--slate-500) transparent transparent;
 }
 @keyframes ui-btn-spin { to { transform: rotate(360deg); } }
+
+/* ── Design system · campos de formulario ────────────────────────────────────
+   Borde de 3:1 sobre blanco (WCAG 1.4.11), foco con anillo, error y estado
+   deshabilitado iguales en todas las pantallas. */
+::placeholder { color: var(--slate-500); opacity: 1; }
+/* Foco de respaldo para los campos que no definen el suyo (especificidad cero). */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):focus {
+  border-color: var(--color-focus); box-shadow: var(--focus-ring); outline: none;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):disabled {
+  background-color: var(--color-surface-muted); color: var(--color-text-muted); cursor: not-allowed;
+}
+/* Error: lo marca Angular al salir del campo, o aria-invalid. El texto del error
+   sigue siendo necesario: el color solo no basta. */
+input.ng-invalid.ng-touched:not([type="checkbox"]):not([type="radio"]),
+select.ng-invalid.ng-touched, textarea.ng-invalid.ng-touched,
+[aria-invalid="true"] {
+  border-color: var(--color-danger) !important;
+}
+input.ng-invalid.ng-touched:focus:not([type="checkbox"]):not([type="radio"]),
+select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.18) !important;
+}

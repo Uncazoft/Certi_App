@@ -32,13 +32,13 @@
 .fa-search {
   flex: 1 1 260px;
   padding: 0.65rem 1rem;
-  border: 1.5px solid var(--slate-300);
-  border-radius: 10px;
+  border: 1.5px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
   font-size: 0.875rem;
   font-family: inherit;
   outline: none;
 }
-.fa-search:focus { border-color: var(--teal-400); }
+.fa-search:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 
 .fa-status-filter { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .fa-chip {
@@ -101,17 +101,17 @@
 
 .fa-status-select {
   padding: 0.4rem 0.7rem;
-  border-radius: 8px;
-  border: 1.5px solid var(--slate-300);
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-border-input);
   font-size: 0.8rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
   background: var(--slate-50);
 }
-.fa-status-select.status-enviada   { color: var(--amber-700); border-color: #fcd34d; background: var(--amber-50); }
-.fa-status-select.status-validada  { color: var(--green-700); border-color: #6ee7b7; background: var(--green-50); }
-.fa-status-select.status-rechazada { color: var(--red-700); border-color: #fca5a5; background: var(--red-50); }
+.fa-status-select.status-enviada   { color: var(--amber-700); border-color: currentColor; background: var(--amber-50); }
+.fa-status-select.status-validada  { color: var(--green-700); border-color: currentColor; background: var(--green-50); }
+.fa-status-select.status-rechazada { color: var(--red-700); border-color: currentColor; background: var(--red-50); }
 
 .fa-btn {
   white-space: nowrap; }

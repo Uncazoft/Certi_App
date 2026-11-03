@@ -57,7 +57,7 @@ Fase 1: los fundamentos. Ya tienen la paleta actual de la app, la escala tipogr�
 Estas fases sí cambian cómo se ve la app, así que van una por una y con revisión:
 
 1. ~~**Botones**~~ hecho en la fase 2 (ver abajo).
-2. **Campos de formulario:** el mismo alto, borde de 3:1 (hoy `#e2e8f0` sobre blanco da 1.2:1), mensajes de error y etiquetas de obligatorio uniformes.
+2. ~~**Campos de formulario**~~ hecho en la fase 3 (ver abajo).
 3. **Escala tipográfica:** llevar los 75 tamaños a la escala de 10.
 4. **Radios y sombras:** llevar los 12 radios y las 80 sombras a los tokens.
 5. **Estados vacíos, de carga y errores:** hoy muchas pantallas ocultan los errores de carga y muestran "no hay datos". Esto toca comportamiento y requiere revisar cada servicio.
@@ -89,3 +89,19 @@ Estas fases sí cambian cómo se ve la app, así que van una por una y con revis
 - **Inicio de sesión.**
 - **Asistente de inscripción antiguo.**
 - **Botones de icono:** ojo de contraseña, cerrar, menú.
+
+## 6. Fase 3: campos de formulario
+
+**Reglas globales en `src/styles.css`**
+- **Borde:** `--color-border-input` (`#8592a6`) da 3.2:1 sobre blanco. Antes los bordes eran `#e2e8f0` o `#cbd5e1`, de 1.2:1 a 1.5:1, por debajo de los 3:1 que pide WCAG 1.4.11 para identificar un campo.
+- **Foco:** borde turquesa y anillo `--focus-ring`, igual en toda la app. Los campos sin foco propio usan una regla de respaldo de especificidad cero.
+- **Error:** el campo se pinta en rojo cuando Angular lo marca inválido al salir de él (`ng-invalid.ng-touched`) o con `aria-invalid="true"`. El mensaje de texto sigue siendo obligatorio.
+- **Deshabilitado:** fondo gris claro y texto atenuado.
+- **Texto de ejemplo** (placeholder): `--slate-500`, de 4.8:1. El anterior daba 2.6:1.
+- **Esquinas:** de 7 a 12 px pasan a `--radius-sm` (8 px).
+
+**Alcance**
+- Campos de 12 hojas de estilo del panel, el expediente, las fichas, Estándares, Grupos, Reportes y el editor del inicio.
+- En los selectores de estado de Solicitudes de Ficha, el borde toma el color del texto del estado.
+- Quedan fuera el inicio público, el inicio de sesión y el registro, porque van sobre fondo marino.
+- Medí los campos visibles en 6 pestañas del administrador: ninguno queda por debajo de 3:1.

@@ -73,7 +73,7 @@
 
 .sa-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; font-weight: 600; color: var(--slate-700); margin-bottom: 0.9rem; }
 .sa-field textarea, .sa-field select, .sa-inline-create input {
-  border: 1.5px solid var(--slate-300); border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.85rem; font-family: inherit;
+  border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0.55rem 0.75rem; font-size: 0.85rem; font-family: inherit;
 }
 .sa-feedback { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.6rem 1rem; font-size: 0.85rem; margin-bottom: 1rem; }
 .sa-notes { background: var(--amber-50); border: 1px solid #fcd34d; color: var(--amber-800); border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.85rem; }

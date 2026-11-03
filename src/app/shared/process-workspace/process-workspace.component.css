@@ -73,7 +73,7 @@
 
 .pw-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; font-weight: 600; color: var(--slate-700); margin-bottom: 0.75rem; }
 .pw-field input, .pw-field select, .pw-field textarea, .pw-upload-form input {
-  border: 1.5px solid var(--slate-300); border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.85rem; font-family: inherit;
+  border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0.55rem 0.75rem; font-size: 0.85rem; font-family: inherit;
 }
 .pw-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 1rem; }
 .pw-muted { color: var(--slate-400); font-size: 0.85rem; }
@@ -123,11 +123,11 @@
 }
 .pw-diag-question-prompt { font-size: 0.85rem; font-weight: 700; color: var(--slate-900); margin: 0 0 0.5rem; white-space: pre-line; }
 .pw-diag-radio { display: flex; align-items: center; gap: 0.5rem; font-size: 0.83rem; margin-bottom: 0.35rem; }
-.pw-diag-question textarea { width: 100%; border: 1.5px solid var(--slate-300); border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.83rem; font-family: inherit; }
+.pw-diag-question textarea { width: 100%; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0.5rem 0.7rem; font-size: 0.83rem; font-family: inherit; }
 
 .pw-diag-match-terms { font-size: 0.82rem; color: var(--slate-700); white-space: pre-line; margin-bottom: 0.6rem; line-height: 1.6; }
 .pw-diag-match-row { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; font-size: 0.82rem; }
-.pw-diag-match-row select { border: 1.5px solid var(--slate-300); border-radius: 8px; padding: 0.35rem 0.5rem; font-size: 0.82rem; }
+.pw-diag-match-row select { border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0.35rem 0.5rem; font-size: 0.82rem; }
 
 .pw-diag-signature { margin: 0.75rem 0; max-width: 320px; }
 
@@ -224,7 +224,7 @@
 .pw-reactivo-desc { font-size: 0.86rem; color: var(--slate-900); }
 .pw-reactivo-peso { font-size: 0.72rem; color: var(--slate-400); }
 .pw-reactivo-controls { display: flex; align-items: center; gap: 0.35rem; }
-.pw-reactivo-controls input[type="text"] { width: 170px; font-size: 0.78rem; padding: 0.35rem 0.5rem; border: 1px solid var(--slate-200); border-radius: 8px; }
+.pw-reactivo-controls input[type="text"] { width: 170px; font-size: 0.78rem; padding: 0.35rem 0.5rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); }
 .pw-yn { min-width: 44px; padding: 0.35rem 0.6rem; border-radius: 8px; border: 1px solid var(--slate-200); background: #fff; font: inherit; font-size: 0.78rem; font-weight: 800; color: var(--slate-500); cursor: pointer; }
 .pw-yn.yes.on { background: var(--green-500); border-color: var(--green-500); color: #fff; }
 .pw-yn.no.on { background: var(--red-500); border-color: var(--red-500); color: #fff; }
@@ -352,9 +352,9 @@
 .pw-plan-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .pw-plan-section { margin: 0.7rem 0 0.3rem; font-size: 0.78rem; font-weight: 800; color: var(--teal-700); text-transform: uppercase; letter-spacing: 0.02em; }
 .pw-plan-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.35rem 0; border-bottom: 1px solid var(--slate-100); font-size: 0.86rem; color: var(--slate-700); }
-.pw-plan-row input { flex-shrink: 0; padding: 0.3rem 0.45rem; border: 1px solid var(--slate-200); border-radius: 8px; font: inherit; font-size: 0.82rem; }
+.pw-plan-row input { flex-shrink: 0; padding: 0.3rem 0.45rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: 0.82rem; }
 .pw-plan-req { display: grid; grid-template-columns: 70px 1fr auto; gap: 0.5rem; margin-bottom: 0.5rem; }
-.pw-plan-req input { min-width: 0; padding: 0.35rem 0.5rem; border: 1px solid var(--slate-200); border-radius: 8px; font: inherit; font-size: 0.84rem; }
+.pw-plan-req input { min-width: 0; padding: 0.35rem 0.5rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: 0.84rem; }
 .pw-row-modalidad { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; font-size: 0.76rem; color: var(--slate-500); }
 .pw-yn.on-neutral { background: var(--teal-600); border-color: var(--teal-600); color: #fff; }
 .pw-survey { margin-bottom: 0.9rem; }

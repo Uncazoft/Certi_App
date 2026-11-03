@@ -10,10 +10,10 @@
 .ga-btn-primary { white-space: nowrap; }
 
 .ga-search {
-  width: 100%; padding: 0.65rem 1rem; border: 1.5px solid var(--slate-300); border-radius: 10px;
+  width: 100%; padding: 0.65rem 1rem; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm);
   font-size: 0.875rem; font-family: inherit; outline: none; margin-bottom: 1.25rem;
 }
-.ga-search:focus { border-color: var(--teal-400); }
+.ga-search:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 
 .ga-empty {
   background: #fff; border: 1.5px dashed var(--slate-300); border-radius: 16px; padding: 2.5rem 1.5rem;
@@ -94,10 +94,10 @@
 .fg-label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--slate-700); margin-bottom: 0.4rem; }
 .fg-opt { font-weight: 400; color: var(--slate-400); }
 .fg-input {
-  width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--slate-300); border-radius: 8px;
+  width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm);
   font-size: 0.85rem; font-family: inherit; outline: none;
 }
-.fg-input:focus { border-color: var(--teal-400); }
+.fg-input:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 .fg-hint { font-size: 0.82rem; color: var(--slate-500); margin: 0.3rem 0; }
 
 .fg-inline-create { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }

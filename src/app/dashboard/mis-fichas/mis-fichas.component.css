@@ -123,8 +123,8 @@
 .mf-search-input {
   width: 100%;
   background: #ffffff;
-  border: 1.5px solid var(--slate-200);
-  border-radius: 12px;
+  border: 1.5px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
   padding: 0.75rem 2.5rem 0.75rem 2.85rem;
   font-size: 0.9rem;
   color: var(--slate-900);
@@ -135,8 +135,8 @@
 }
 
 .mf-search-input:focus {
-  border-color: var(--teal-600);
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+  border-color: var(--color-focus);
+  box-shadow: var(--focus-ring);
 }
 
 .mf-clear-search {

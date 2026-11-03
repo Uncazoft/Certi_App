@@ -637,7 +637,7 @@
 }
 .user-row-name-btn:hover { text-decoration: underline; }
 .action-btns { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.role-select { background: var(--slate-50); border: 1px solid var(--slate-300); border-radius: 8px; padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 600; color: var(--slate-700); font-family: inherit; outline: none; }
+.role-select { background: var(--slate-50); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0.3rem 0.6rem; font-size: 0.78rem; font-weight: 600; color: var(--slate-700); font-family: inherit; outline: none; }
 
 /* Empty state */
 .empty-state { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 4rem 1.5rem; background: #fff; border: 1px solid var(--slate-200); border-radius: 16px; text-align: center; color: var(--slate-400); }
@@ -671,8 +671,8 @@
   background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 12px;
 }
 .doc-upload-row select {
-  padding: 0.55rem 0.75rem; border-radius: 8px; background: #fff;
-  border: 1px solid var(--slate-300); color: var(--slate-700); font-size: 0.85rem; font-family: inherit;
+  padding: 0.55rem 0.75rem; border-radius: var(--radius-sm); background: #fff;
+  border: 1px solid var(--color-border-input); color: var(--slate-700); font-size: 0.85rem; font-family: inherit;
 }
 .doc-upload-row input[type="file"] { flex: 1; min-width: 180px; font-size: 0.8rem; }
 
@@ -802,18 +802,18 @@
 .cert-add-form h4 { font-size: 0.85rem; font-weight: 800; color: var(--slate-700); margin: 0; }
 .cert-add-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .cert-add-row select, .cert-add-row input {
-  flex: 1; min-width: 160px; background: #fff; border: 1px solid var(--slate-300);
-  border-radius: 8px; padding: 0.55rem 0.75rem; font-size: 0.85rem;
+  flex: 1; min-width: 160px; background: #fff; border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm); padding: 0.55rem 0.75rem; font-size: 0.85rem;
   color: var(--slate-700); font-family: inherit; outline: none;
 }
-.cert-add-row select:focus, .cert-add-row input:focus { border-color: var(--teal-400); box-shadow: 0 0 0 3px rgba(45,212,191,0.15); }
+.cert-add-row select:focus, .cert-add-row input:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 
 .institution-input {
-  background: #fff; border: 1px solid var(--slate-300); border-radius: 8px;
+  background: #fff; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm);
   padding: 0.35rem 0.6rem; font-size: 0.78rem; color: var(--slate-700);
   font-family: inherit; outline: none; width: 140px; max-width: 100%;
 }
-.institution-input:focus { border-color: var(--teal-400); box-shadow: 0 0 0 3px rgba(45,212,191,0.15); }
+.institution-input:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 
 /* ─── Aviso de error al cargar usuarios ─────────────────────────── */
 .users-load-error {
@@ -856,11 +856,11 @@
 .delete-user-field { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 1rem; }
 .delete-user-field label { font-size: 0.8rem; font-weight: 700; color: var(--slate-600); }
 .delete-user-field input {
-  background: var(--slate-50); border: 1px solid var(--slate-300); border-radius: 8px;
+  background: var(--slate-50); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm);
   padding: 0.6rem 0.85rem; font-size: 0.875rem; color: var(--slate-800);
   font-family: inherit; outline: none;
 }
-.delete-user-field input:focus { border-color: var(--red-600); box-shadow: 0 0 0 3px rgba(220,38,38,0.12); }
+.delete-user-field input:focus { border-color: var(--red-600); box-shadow: var(--focus-ring); }
 .delete-user-error { font-size: 0.78rem; font-weight: 600; color: var(--red-600); }
 .delete-user-modal-actions {
   display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem;
@@ -1305,8 +1305,8 @@
 .pwd-input-wrap input {
   width: 100%;
   padding: 0.6rem 2.75rem 0.6rem 0.875rem;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
   font-size: 0.9rem;
   color: var(--slate-800);
   background: #fff;
@@ -1316,8 +1316,8 @@
 
 .pwd-input-wrap input:focus {
   outline: none;
-  border-color: var(--teal-400);
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.15);
+  border-color: var(--color-focus);
+  box-shadow: var(--focus-ring);
 }
 
 .pwd-eye-btn {

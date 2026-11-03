@@ -175,8 +175,8 @@
 .wiz-field textarea,
 .wiz-field select {
   padding: .55rem .85rem;
-  border: 1.5px solid var(--slate-200);
-  border-radius: 10px;
+  border: 1.5px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
   font-size: .875rem;
   color: var(--slate-800);
   background: #fafafa;
@@ -187,8 +187,8 @@
 .wiz-field input:focus,
 .wiz-field textarea:focus,
 .wiz-field select:focus {
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102,126,234,.15);
+  border-color: var(--color-focus);
+  box-shadow: var(--focus-ring);
   background: white;
 }
 .wiz-field input.invalid,
