@@ -56,10 +56,36 @@ Fase 1: los fundamentos. Ya tienen la paleta actual de la app, la escala tipogr�
 
 Estas fases sí cambian cómo se ve la app, así que van una por una y con revisión:
 
-1. **Botones:** unificar las 54 clases en una familia `primary`, `secondary`, `ghost` y `danger`, con tamaños `sm` y `md` y los estados hover, focus, disabled y loading.
+1. ~~**Botones**~~ hecho en la fase 2 (ver abajo).
 2. **Campos de formulario:** el mismo alto, borde de 3:1 (hoy `#e2e8f0` sobre blanco da 1.2:1), mensajes de error y etiquetas de obligatorio uniformes.
 3. **Escala tipográfica:** llevar los 75 tamaños a la escala de 10.
 4. **Radios y sombras:** llevar los 12 radios y las 80 sombras a los tokens.
 5. **Estados vacíos, de carga y errores:** hoy muchas pantallas ocultan los errores de carga y muestran "no hay datos". Esto toca comportamiento y requiere revisar cada servicio.
 6. **Tablas y listados:** la misma cabecera, alineación numérica y adaptación a móvil.
 7. **Pantallas grandes:** dividir el panel (`dashboard.css`, 1 434 líneas) y el expediente en piezas reutilizables.
+
+## 5. Fase 2: botones
+
+**Una sola familia, `.ui-btn`,** en `src/styles.css`:
+- **Variantes:** `--primary`, `--secondary`, `--ghost`, `--danger`, `--danger-soft` y `--warning`.
+- **Tamaños:** `md`, que es el de por defecto (40 px), y `--sm` (32 px). En pantallas táctiles suben a 44 y 36 px.
+- **Estados:** hover, active, `:focus-visible`, disabled y `.is-loading`, que muestra un indicador de carga.
+
+**Uso**
+```html
+<button class="ui-btn ui-btn--primary">Guardar</button>
+<button class="ui-btn ui-btn--secondary ui-btn--sm">Cancelar</button>
+```
+- Una sola acción `--primary` por vista; las demás van en `--secondary` o `--ghost`.
+- `--danger` es para eliminar sin vuelta atrás. `--danger-soft` es para acciones de riesgo menor dentro de un listado.
+
+**Migración.** Se migraron 168 botones del panel, el expediente, los diálogos y la administración. La clase antigua (`pw-btn`, `btn-small`, `sa-btn`…) se conserva solo para la maquetación, sin estilos visuales. Cambios que se notan:
+- **Botón principal más oscuro:** pasa de `#0d9488` a `#0f766e`. El texto blanco sobre el anterior daba 3.7:1, y el degradado de `pw-btn primary` bajaba a 2:1. El nuevo da 5.5:1.
+- **Botones fuera de la paleta:** el morado (`#667eea`), el azul de descarga (`#2563eb`) y el cian de asistencia se cambiaron al botón principal de la marca.
+- **Botón secundario:** blanco con borde, en lugar de gris relleno.
+
+**Sin migrar todavía**
+- **Página pública y registro:** botones sobre fondo marino, con otro contraste.
+- **Inicio de sesión.**
+- **Asistente de inscripción antiguo.**
+- **Botones de icono:** ojo de contraseña, cerrar, menú.

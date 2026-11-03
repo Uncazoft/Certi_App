@@ -11,7 +11,7 @@
         <h2 class="est-title">Estándares de Competencia</h2>
         <p class="est-subtitle">Catálogo de estándares, sus Guías de Observación y Reactivos</p>
       </div>
-      <button class="btn-est-primary" (click)="openNewEstandar()">
+      <button class="btn-est-primary ui-btn ui-btn--primary" (click)="openNewEstandar()">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
         Nuevo estándar
       </button>
@@ -28,7 +28,7 @@
     } @else if (filteredEstandares().length === 0) {
       <div class="est-empty">
         <p>Sin estándares registrados todavía.</p>
-        <button class="btn-est-primary" (click)="openNewEstandar()">Crear el primero</button>
+        <button class="btn-est-primary ui-btn ui-btn--primary" (click)="openNewEstandar()">Crear el primero</button>
       </div>
     } @else {
       <div class="est-table-wrap">
@@ -77,8 +77,8 @@
         <p class="est-detail-meta">{{ est.categoria || 'Sin categoría' }} · versión {{ est.version }}</p>
       </div>
       <div class="est-detail-actions">
-        <button class="btn-est-secondary" (click)="openEditEstandar(est, $event)">Editar</button>
-        <button class="btn-est-secondary" (click)="bumpVersion()">Nueva versión</button>
+        <button class="btn-est-secondary ui-btn ui-btn--secondary" (click)="openEditEstandar(est, $event)">Editar</button>
+        <button class="btn-est-secondary ui-btn ui-btn--secondary" (click)="bumpVersion()">Nueva versión</button>
       </div>
     </div>
 
@@ -87,7 +87,7 @@
       <div class="est-ficha-header">
         <h3>Ficha del estándar</h3>
         @if (!editingFicha()) {
-          <button class="btn-est-secondary sm" (click)="openEditFicha()">Editar ficha</button>
+          <button class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="openEditFicha()">Editar ficha</button>
         }
       </div>
       @if (!editingFicha()) {
@@ -125,11 +125,11 @@
                 <button type="button" class="est-icon-btn danger" (click)="removeElemento(i)">×</button>
               </div>
             }
-            <button type="button" class="btn-est-secondary sm" (click)="addElemento()">+ Agregar elemento</button>
+            <button type="button" class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="addElemento()">+ Agregar elemento</button>
           </div>
           <div class="est-form-actions">
-            <button type="button" class="btn-est-secondary" (click)="editingFicha.set(false)">Cancelar</button>
-            <button type="submit" class="btn-est-primary" [disabled]="loading()">Guardar ficha</button>
+            <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary" (click)="editingFicha.set(false)">Cancelar</button>
+            <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar ficha</button>
           </div>
         </form>
       }
@@ -140,13 +140,13 @@
         <h3>Instrumento de evaluación (IEC)</h3>
         <p class="est-diag-subtitle">Guías de observación (desempeños), listas de cotejo (productos que sube el candidato) y cuestionarios (conocimientos). El evaluador solo marca si cada reactivo se cumple.</p>
       </div>
-      <label class="btn-est-primary est-import-btn" title="Excel con las columnas Código, Criterio, Peso y Reactivo">
+      <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary" title="Excel con las columnas Código, Criterio, Peso y Reactivo">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         Importar desde Excel
         <input type="file" accept=".xlsx,.xlsm" hidden (change)="onIecFileSelected($event)">
       </label>
       @if (selectedEstandar()?.guias?.length) {
-        <button type="button" class="btn-est-secondary" [disabled]="batBusy()" title="Preguntas de los cuestionarios y situaciones emergentes" (click)="openBaterias()">Baterías de preguntas</button>
+        <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary" [disabled]="batBusy()" title="Preguntas de los cuestionarios y situaciones emergentes" (click)="openBaterias()">Baterías de preguntas</button>
       }
     </div>
 
@@ -172,7 +172,7 @@
         <div class="est-iec-empty-icon">📋</div>
         <h4>Este estándar todavía no tiene instrumento de evaluación</h4>
         <p>La forma más rápida es importar el Excel del IEC (columnas Código, Criterio, Peso y Reactivo).<br>También puedes capturar cada instrumento a mano.</p>
-        <label class="btn-est-primary est-import-btn">
+        <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary">
           Importar desde Excel
           <input type="file" accept=".xlsx,.xlsm" hidden (change)="onIecFileSelected($event)">
         </label>
@@ -225,7 +225,7 @@
             </tbody>
           </table>
 
-          <button class="btn-est-secondary sm" (click)="openNewReactivo(g)">+ Agregar reactivo</button>
+          <button class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="openNewReactivo(g)">+ Agregar reactivo</button>
         </div>
       }
     }
@@ -236,7 +236,7 @@
         <h3>Examen Diagnóstico</h3>
         <p class="est-diag-subtitle">Banco oficial de preguntas para la etapa de Diagnóstico — el mismo examen aplica a todos los grupos de este estándar.</p>
       </div>
-      <button class="btn-est-primary" (click)="openNewQuestion()">
+      <button class="btn-est-primary ui-btn ui-btn--primary" (click)="openNewQuestion()">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
         Nueva pregunta
       </button>
@@ -327,7 +327,7 @@
           <label class="est-checkbox-row">
             <input type="checkbox" formControlName="vigente"> Vigente
           </label>
-          <button type="submit" class="btn-est-primary" [disabled]="loading()">Guardar</button>
+          <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar</button>
         </form>
       </div>
     </div>
@@ -346,7 +346,7 @@
         </div>
 
         <div class="est-modal-body">
-          <label class="btn-est-primary est-import-btn">
+          <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary">
             {{ batBusy() ? 'Leyendo…' : 'Extraer de un documento (PDF o Word)' }}
             <input type="file" accept=".pdf,.docx" hidden [disabled]="batBusy()" (change)="onBateriaFile($event)">
           </label>
@@ -393,8 +393,8 @@
         <div class="est-modal-footer">
           <span class="est-import-note">Marca con el círculo la respuesta correcta. Los expedientes ya iniciados conservan sus preguntas.</span>
           <div class="est-form-actions">
-            <button type="button" class="btn-est-secondary" (click)="batEditor.set(null)">Cancelar</button>
-            <button type="button" class="btn-est-primary" [disabled]="batBusy()" (click)="saveBaterias()">Guardar baterías</button>
+            <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary" (click)="batEditor.set(null)">Cancelar</button>
+            <button type="button" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="batBusy()" (click)="saveBaterias()">Guardar baterías</button>
           </div>
         </div>
       </div>
@@ -462,8 +462,8 @@
             </label>
           } @else { <span></span> }
           <div class="est-form-actions">
-            <button type="button" class="btn-est-secondary" (click)="iecPreview.set(null)">Cancelar</button>
-            <button type="button" class="btn-est-primary" [disabled]="iecImporting()" (click)="confirmIecImport()">
+            <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary" (click)="iecPreview.set(null)">Cancelar</button>
+            <button type="button" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="iecImporting()" (click)="confirmIecImport()">
               {{ iecImporting() ? 'Importando…' : 'Importar instrumento' }}
             </button>
           </div>
@@ -511,7 +511,7 @@
             <label>Orden</label>
             <input type="number" formControlName="orden" min="1">
           </div>
-          <button type="submit" class="btn-est-primary" [disabled]="loading()">Guardar</button>
+          <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar</button>
         </form>
       </div>
     </div>
@@ -547,7 +547,7 @@
           <label class="est-checkbox-row">
             <input type="checkbox" formControlName="es_actitud_valor"> Es de tipo Actitud/Hábito/Valor
           </label>
-          <button type="submit" class="btn-est-primary" [disabled]="loading()">Guardar</button>
+          <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar</button>
         </form>
       </div>
     </div>
@@ -594,7 +594,7 @@
                   </div>
                 }
               </div>
-              <button type="button" class="btn-est-secondary sm" (click)="addOptionRow()">+ Agregar opción</button>
+              <button type="button" class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="addOptionRow()">+ Agregar opción</button>
             </div>
           }
 
@@ -610,7 +610,7 @@
                   </div>
                 }
               </div>
-              <button type="button" class="btn-est-secondary sm" (click)="addOptionRow()">+ Agregar par</button>
+              <button type="button" class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="addOptionRow()">+ Agregar par</button>
             </div>
           }
 
@@ -618,7 +618,7 @@
             <p class="est-diag-open-hint">El candidato responderá con texto libre; el evaluador la calificará manualmente al revisar el diagnóstico.</p>
           }
 
-          <button type="button" class="btn-est-primary" [disabled]="savingQuestion()" (click)="saveQuestion()">
+          <button type="button" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="savingQuestion()" (click)="saveQuestion()">
             {{ savingQuestion() ? 'Guardando…' : 'Guardar pregunta' }}
           </button>
         </div>

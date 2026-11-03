@@ -76,25 +76,3 @@
   flex-shrink: 0;
 }
 
-.pd-btn {
-  padding: 0.65rem 1.2rem;
-  border-radius: 9px;
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.pd-btn-cancel {
-  background: #fff;
-  border-color: var(--slate-300);
-  color: var(--slate-700);
-}
-.pd-btn-cancel:hover { background: var(--slate-100); }
-
-.pd-btn-download {
-  background: #2563eb;
-  color: #fff;
-}
-.pd-btn-download:hover { background: #1d4ed8; }

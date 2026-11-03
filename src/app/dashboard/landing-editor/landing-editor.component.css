@@ -50,33 +50,8 @@
 
 .le-btn-primary,
 .le-btn-secondary {
-  border: none;
-  border-radius: 8px;
-  padding: 0.6rem 1.1rem;
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.1s ease;
-  text-decoration: none;
   display: inline-flex;
-  align-items: center;
-}
-
-.le-btn-primary {
-  background: var(--teal-700);
-  color: #fff;
-}
-
-.le-btn-primary:hover:not(:disabled) { opacity: 0.9; }
-.le-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-
-.le-btn-secondary {
-  background: #f3f4f6;
-  color: #374151;
-  border: 1px solid #d1d5db;
-}
-
-.le-btn-secondary:hover { background: #e5e7eb; }
+  align-items: center; }
 
 .le-loading {
   padding: 3rem 1rem;

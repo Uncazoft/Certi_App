@@ -114,18 +114,7 @@
 .fa-status-select.status-rechazada { color: var(--red-700); border-color: #fca5a5; background: var(--red-50); }
 
 .fa-btn {
-  background: var(--slate-100);
-  border: 1.5px solid var(--slate-300);
-  border-radius: 8px;
-  padding: 0.4rem 0.8rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--slate-900);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.fa-btn:hover { background: var(--slate-200); }
-.fa-btn:disabled { opacity: 0.6; cursor: default; }
+  white-space: nowrap; }
 
 .fa-row-highlight {
   animation: fa-highlight-flash 2s ease-out 2;

@@ -49,9 +49,5 @@
 .ep-roster-email { font-size: 0.72rem; color: var(--slate-400); }
 .ep-roster-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
-.ep-btn {
-  background: var(--slate-100); border: 1.5px solid var(--slate-300); border-radius: 8px; padding: 0.5rem 0.9rem;
-  font-size: 0.8rem; font-weight: 700; color: var(--slate-900); cursor: pointer; white-space: nowrap;
-}
-.ep-btn:hover { background: var(--slate-200); }
-.ep-btn:disabled { opacity: 0.6; cursor: default; }
+.ep-btn { white-space: nowrap; }
+

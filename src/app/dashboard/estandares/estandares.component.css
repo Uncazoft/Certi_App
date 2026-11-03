@@ -14,16 +14,9 @@
 .est-subtitle { font-size: 0.85rem; color: var(--slate-500); margin: 0.25rem 0 0; }
 
 .btn-est-primary, .btn-est-secondary {
-  display: inline-flex; align-items: center; gap: 0.4rem;
-  border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
-  font-family: inherit; padding: 0.55rem 1rem; border: 1px solid transparent;
-}
-.btn-est-primary { background: var(--teal-600); color: #fff; }
-.btn-est-primary:hover { background: var(--teal-700); }
-.btn-est-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-est-secondary { background: #fff; border-color: var(--slate-300); color: var(--slate-700); }
-.btn-est-secondary:hover { background: var(--slate-100); }
-.btn-est-secondary.sm { font-size: 0.78rem; padding: 0.4rem 0.75rem; margin-top: 0.75rem; }
+  display: inline-flex; align-items: center; gap: 0.4rem; }
+
+.btn-est-secondary.sm { margin-top: 0.75rem; }
 
 .est-search-wrap {
   display: flex; align-items: center; gap: 0.5rem; background: #fff;
@@ -184,7 +177,6 @@
   .est-detail-header { flex-direction: column; }
   .est-form-row { flex-direction: column; }
 }
-
 
 /* ── Ficha técnica del EC e instrumento por tipo ── */
 .est-ficha { background: #fff; border: 1px solid var(--slate-200); border-radius: 14px; padding: 1.1rem 1.25rem; margin-bottom: 1.5rem; }

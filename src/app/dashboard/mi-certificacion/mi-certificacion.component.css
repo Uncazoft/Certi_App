@@ -20,11 +20,7 @@
 .mc-card-codigo { font-size: 0.78rem; font-weight: 800; color: var(--teal-600); letter-spacing: 0.02em; }
 .mc-card-nombre { font-size: 0.95rem; font-weight: 700; color: var(--slate-900); }
 .mc-card-date { font-size: 0.78rem; color: var(--slate-400); }
-.mc-card-btn {
-  background: var(--slate-100); border: 1.5px solid var(--slate-300); border-radius: 10px; padding: 0.55rem 1rem;
-  font-size: 0.82rem; font-weight: 700; color: var(--slate-900); cursor: pointer; white-space: nowrap;
-}
-.mc-card-btn:hover { background: var(--slate-200); }
+.mc-card-btn { white-space: nowrap; }
 
 .mc-status {
   font-size: 0.72rem; font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;

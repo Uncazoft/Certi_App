@@ -11,7 +11,7 @@
       <button class="pw-back" (click)="close()">← Volver</button>
       <h2 class="pw-title">{{ process()!.estandar?.nombre }} <span class="pw-codigo">({{ process()!.estandar?.codigo }})</span></h2>
       <p class="pw-folio">Folio: <strong>{{ process()!.folio }}</strong>
-        @if (isAdmin()) { <button type="button" class="pw-btn xs" [disabled]="busy()" (click)="doBackup()">Descargar respaldo</button> }
+        @if (isAdmin()) { <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="busy()" (click)="doBackup()">Descargar respaldo</button> }
       </p>
     </div>
     <span class="pw-status-badge" [attr.data-status]="process()!.status">{{ statusLabel(process()!.status) }}</span>
@@ -20,7 +20,7 @@
   @if (canActEvaluador() && nextStageToEnable(); as next) {
   <div class="pw-candidate-access">
     <span>El candidato ve <strong>{{ visibleCount() }}</strong> de {{ stages().length }} etapas. Siguiente por habilitar: <strong>{{ info(next.stage_code).label }}</strong>.</span>
-    <button class="pw-btn primary" [disabled]="busy()" (click)="doToggleCandidateAccess(next)">Habilitar «{{ info(next.stage_code).short }}» al candidato</button>
+    <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doToggleCandidateAccess(next)">Habilitar «{{ info(next.stage_code).short }}» al candidato</button>
   </div>
   }
 
@@ -44,7 +44,7 @@
 
   @if (canActEvaluador()) {
   <div class="pw-files">
-    <button type="button" class="pw-btn xs" (click)="toggleCandidateFiles()">{{ filesOpen() ? 'Ocultar documentos del candidato' : 'Documentos del candidato' }}</button>
+    <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleCandidateFiles()">{{ filesOpen() ? 'Ocultar documentos del candidato' : 'Documentos del candidato' }}</button>
     @if (filesOpen() && candidateFiles(); as a) {
     <div class="pw-files-list">
       @if (a.ficha; as f) {
@@ -183,7 +183,7 @@
           <input type="checkbox" [checked]="rightsChecked()" (change)="rightsChecked.set($any($event.target).checked)">
           {{ rights()?.documento?.aceptacion }}
         </label>
-        <button class="pw-btn primary" [disabled]="busy() || !rightsChecked()" (click)="doAcceptRights()">Aceptar derechos y obligaciones</button>
+        <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || !rightsChecked()" (click)="doAcceptRights()">Aceptar derechos y obligaciones</button>
         } @else {
         <p class="pw-muted">Pendiente de aceptación por el candidato.</p>
         @if (canActEvaluador()) { <ng-container *ngTemplateOutlet="paperForm; context: { $implicit: 'derechos' }"></ng-container> }
@@ -198,8 +198,8 @@
               <p>Elige la modalidad de este diagnóstico:</p>
               <p class="pw-muted">El examen en línea es el oficial del estándar y lo crea el administrador; aquí solo se aplica y se califica.</p>
               <div class="pw-diag-modality-choice">
-                <button type="button" class="pw-btn primary" [disabled]="busy()" (click)="doStartDiagnostic('presencial')">Presencial</button>
-                <button type="button" class="pw-btn primary" [disabled]="busy()" (click)="doStartDiagnostic('en_linea')">En línea</button>
+                <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doStartDiagnostic('presencial')">Presencial</button>
+                <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doStartDiagnostic('en_linea')">En línea</button>
               </div>
             } @else {
               <p class="pw-muted">El evaluador aún no ha configurado el diagnóstico.</p>
@@ -212,7 +212,7 @@
               <div class="pw-diag-photo-upload">
                 <p>Sube una foto legible de tu examen ya contestado.</p>
                 <input type="file" accept="image/*,application/pdf" (change)="onDiagPhotoSelected($event)">
-                <button type="button" class="pw-btn primary" [disabled]="diagUploadingPhoto()" (click)="doUploadDiagnosticPhoto()">
+                <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="diagUploadingPhoto()" (click)="doUploadDiagnosticPhoto()">
                   {{ diagUploadingPhoto() ? 'Subiendo…' : 'Subir foto' }}
                 </button>
               </div>
@@ -228,7 +228,7 @@
               <div class="pw-diag-signature">
                 <p>Firma tu examen para que tu evaluador pueda concluirlo.</p>
                 <app-signature-pad label="Tu firma" (changed)="diagFirmaPresencial.set($event)"></app-signature-pad>
-                <button type="button" class="pw-btn primary" [disabled]="busy()" (click)="doSignDiagnosticPresencial()">Firmar examen</button>
+                <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSignDiagnosticPresencial()">Firmar examen</button>
               </div>
             } @else if (isCandidato() && !diagIsFinalized() && diagFirmado()) {
               <p class="pw-ok">✓ Examen firmado. En espera de tu evaluador.</p>
@@ -285,7 +285,7 @@
               <div class="pw-diag-signature">
                 <app-signature-pad label="Tu firma" (changed)="diagCandidateSignature.set($event)"></app-signature-pad>
               </div>
-              <button type="button" class="pw-btn primary" [disabled]="diagSubmittingAnswers()" (click)="doSubmitDiagnosticAnswers()">
+              <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="diagSubmittingAnswers()" (click)="doSubmitDiagnosticAnswers()">
                 {{ diagSubmittingAnswers() ? 'Enviando…' : 'Enviar respuestas' }}
               </button>
             } @else if (isCandidato() && diagIsSubmitted() && !diagIsFinalized()) {
@@ -347,7 +347,7 @@
                 </select>
               </label>
               <app-signature-pad label="Firma del evaluador" (changed)="diagEvaluatorSignature.set($event)"></app-signature-pad>
-              <button type="button" class="pw-btn primary" [disabled]="busy()" (click)="doSaveDiagnostic()">Guardar diagnóstico</button>
+              <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSaveDiagnostic()">Guardar diagnóstico</button>
             </div>
           } @else if (diagIsFinalized()) {
             <p class="pw-ok">✓ Resultado: <strong>{{ diagnostic()!['result'] }}</strong></p>
@@ -355,15 +355,15 @@
             <p class="pw-muted">Decisión: tomar capacitación o alineación antes de la evaluación.</p>
             @if (canActEvaluador()) {
             <p class="pw-muted small">Cuando el candidato concluya su capacitación y decida participar, regístralo aquí.</p>
-            <button type="button" class="pw-btn" [disabled]="busy()" (click)="diagDecision.set('participar'); doSaveDiagnostic()">El candidato decide participar</button>
+            <button type="button" class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="diagDecision.set('participar'); doSaveDiagnostic()">El candidato decide participar</button>
             }
             }
           }
 
           @if (diagIsFinalized()) {
             <div class="pw-actions">
-              <button type="button" class="pw-btn" (click)="doViewDiagnosticoPdf()">Evaluación diagnóstica (PDF)</button>
-              <button type="button" class="pw-btn" (click)="doViewFormato('carta-diagnostico')">Carta de diagnóstico (PDF)</button>
+              <button type="button" class="pw-btn ui-btn ui-btn--secondary" (click)="doViewDiagnosticoPdf()">Evaluación diagnóstica (PDF)</button>
+              <button type="button" class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('carta-diagnostico')">Carta de diagnóstico (PDF)</button>
             </div>
           }
       }
@@ -381,13 +381,13 @@
         </div>
         @if (commitment()?.['signed']) {
         <p class="pw-ok">✓ Firmada.</p>
-        <button type="button" class="pw-btn" (click)="doViewFormato('carta-interes')">Ver carta (PDF)</button>
+        <button type="button" class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('carta-interes')">Ver carta (PDF)</button>
         } @else if (isCandidato()) {
           @if (!diagnostic()?.['result']) {
           <p class="pw-muted">Podrás firmar cuando concluya tu diagnóstico.</p>
           } @else {
           <app-signature-pad label="Tu firma (sin salir del recuadro)" (changed)="cartaSignature.set($event)"></app-signature-pad>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doSignCommitment()">Firmar carta</button>
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSignCommitment()">Firmar carta</button>
           }
         } @else {
         <p class="pw-muted">Pendiente de firma por el candidato.</p>
@@ -422,7 +422,7 @@
 
         <div class="pw-plan-head">
           <h4 class="pw-subtitle">Actividades y fechas</h4>
-          <button type="button" class="pw-btn xs" (click)="fillActividadesFecha()">Usar la fecha de evaluación en las vacías</button>
+          <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="fillActividadesFecha()">Usar la fecha de evaluación en las vacías</button>
         </div>
         @for (s of actividadSecciones; track s.tipo) {
           @if (actividadesDe(s.tipo).length) {
@@ -438,13 +438,13 @@
 
         <div class="pw-plan-head">
           <h4 class="pw-subtitle">Requerimientos para la evaluación</h4>
-          <button type="button" class="pw-btn xs" (click)="addRequerimiento()">Agregar</button>
+          <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="addRequerimiento()">Agregar</button>
         </div>
         @for (r of planRequerimientos(); track $index; let i = $index) {
         <div class="pw-plan-req">
           <input type="text" aria-label="Cantidad" [ngModel]="r.cantidad" (ngModelChange)="setRequerimiento(i, { cantidad: $event })">
           <input type="text" aria-label="Requerimiento" placeholder="Ej. Formato de registro" [ngModel]="r.requerimiento" (ngModelChange)="setRequerimiento(i, { requerimiento: $event })">
-          <button type="button" class="pw-btn xs danger" (click)="removeRequerimiento(i)">Quitar</button>
+          <button type="button" class="pw-btn xs danger ui-btn ui-btn--danger-soft ui-btn--sm" (click)="removeRequerimiento(i)">Quitar</button>
         </div>
         }
         <label class="pw-field">Responsable de proveer los insumos <input type="text" [ngModel]="planResponsable()" (ngModelChange)="planResponsable.set($event)"></label>
@@ -459,10 +459,10 @@
 
         <app-signature-pad label="Firma del evaluador" (changed)="planEvaluatorSignature.set($event)"></app-signature-pad>
         <div class="pw-actions">
-          <button class="pw-btn" [disabled]="busy()" (click)="doSavePlan(false)">Guardar borrador</button>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doSavePlan(true)">Enviar plan al candidato</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doSavePlan(false)">Guardar borrador</button>
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSavePlan(true)">Enviar plan al candidato</button>
           @if (planStatus() === 'propuesto') {
-          <button class="pw-btn" (click)="doViewFormato('plan')">Ver plan (PDF)</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('plan')">Ver plan (PDF)</button>
           }
         </div>
         } @else if (plan() && (planStatus() !== 'borrador' || !isCandidato())) {
@@ -491,20 +491,20 @@
         <p class="pw-muted">{{ presentLugar() }} · {{ presentFecha() | date:'dd/MM/yyyy' }} · {{ presentHorario() }}</p>
         }
         <div class="pw-actions">
-          <button class="pw-btn" (click)="doViewFormato('plan')">Ver plan (PDF)</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('plan')">Ver plan (PDF)</button>
         </div>
         @if (planStatus() === 'aprobado') {
         <p class="pw-ok">✓ Plan acordado: el candidato está de acuerdo.</p>
         @if (isAdmin() && !process()!.judgment) {
-        <button type="button" class="pw-btn" (click)="planReprogramando.set(true)">Reprogramar plan</button>
+        <button type="button" class="pw-btn ui-btn ui-btn--secondary" (click)="planReprogramando.set(true)">Reprogramar plan</button>
         }
         } @else if (isCandidato() && planStatus() === 'propuesto') {
         <div class="pw-agree">
           <p>Se me proporcionó información suficiente y detallada respecto a los desempeños, productos y conocimientos a demostrar durante la evaluación, así como los lugares, fechas y horarios en que se realizará. Mi firma de la carta de solicitud de interés respalda este plan.</p>
           <label class="pw-field">Comentarios (si pides cambios) <textarea rows="2" [ngModel]="planComentarios()" (ngModelChange)="planComentarios.set($event)"></textarea></label>
           <div class="pw-actions">
-            <button class="pw-btn" [disabled]="busy()" (click)="doRespondPlan(false)">Pedir cambios</button>
-            <button class="pw-btn primary" [disabled]="busy()" (click)="doRespondPlan(true)">Estoy de acuerdo</button>
+            <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doRespondPlan(false)">Pedir cambios</button>
+            <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doRespondPlan(true)">Estoy de acuerdo</button>
           </div>
         </div>
         }
@@ -565,8 +565,8 @@
               <button type="button" class="pw-file-name" (click)="doOpenEvidence(ev.id)">📎 {{ ev.file_name }}</button>
               <span class="pw-chip" [attr.data-ev]="ev.status">{{ ev.status }}</span>
               @if (canActEvaluador() && ev.status === 'pendiente') {
-              <button class="pw-btn xs" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'validada')">Validar</button>
-              <button class="pw-btn xs danger" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'rechazada')">Rechazar</button>
+              <button class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'validada')">Validar</button>
+              <button class="pw-btn xs danger ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'rechazada')">Rechazar</button>
               }
               @if (canDeleteEvidence(ev)) {
               <button type="button" class="pw-file-delete" [disabled]="busy()" title="Eliminar archivo" (click)="doDeleteEvidence(ev)">🗑 Eliminar</button>
@@ -577,7 +577,7 @@
             @if (isCandidato() && !p.validado && stage.status !== 'completed') {
             <div class="pw-upload">
               <input type="file" accept="application/pdf,image/*,video/mp4" (change)="onProductFileSelected(p.guia_id, $event)">
-              <button class="pw-btn primary xs" [disabled]="uploadingProduct() === p.guia_id" (click)="doUploadProduct(p)">
+              <button class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" [disabled]="uploadingProduct() === p.guia_id" (click)="doUploadProduct(p)">
                 {{ uploadingProduct() === p.guia_id ? 'Subiendo…' : (p.entregado ? 'Subir otra versión' : 'Entregar producto') }}
               </button>
             </div>
@@ -599,7 +599,7 @@
         </div>
         <div class="pw-upload">
           <input type="file" accept="application/pdf,image/*,video/mp4" (change)="onOtherEvidenceSelected($event)">
-          <button class="pw-btn primary xs" [disabled]="busy()" (click)="doUploadOtherEvidence()">Subir evidencia</button>
+          <button class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" [disabled]="busy()" (click)="doUploadOtherEvidence()">Subir evidencia</button>
         </div>
         }
 
@@ -610,8 +610,8 @@
           <button type="button" class="pw-file-name" (click)="doOpenEvidence(ev.id)">📎 {{ ev.file_name }}</button>
           <span class="pw-chip" [attr.data-ev]="ev.status">{{ ev.status }}</span>
           @if (canActEvaluador() && ev.status === 'pendiente') {
-          <button class="pw-btn xs" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'validada')">Validar</button>
-          <button class="pw-btn xs danger" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'rechazada')">Rechazar</button>
+          <button class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'validada')">Validar</button>
+          <button class="pw-btn xs danger ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'rechazada')">Rechazar</button>
           }
           @if (canDeleteEvidence(ev)) {
           <button type="button" class="pw-file-delete" [disabled]="busy()" title="Eliminar archivo" (click)="doDeleteEvidence(ev)">🗑 Eliminar</button>
@@ -711,7 +711,7 @@
               @case ('saved') { <span class="pw-row-save ok">✓ Guardado</span> }
               @case ('error') {
               <span class="pw-row-save bad">No se guardó
-                <button type="button" class="pw-btn xs" (click)="retryRow(r)">Reintentar</button>
+                <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="retryRow(r)">Reintentar</button>
               </span>
               }
               }
@@ -727,7 +727,7 @@
                 [ngModel]="r.observaciones ?? ''" (ngModelChange)="setReactivoObs(r, $event)">
               }
               @if (usaBateria(group, r)) {
-              <button type="button" class="pw-btn xs pw-bateria-toggle" (click)="toggleBateria(r)">
+              <button type="button" class="pw-btn xs pw-bateria-toggle ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleBateria(r)">
                 {{ baterias()[r.reactivo_id] ? 'Cerrar batería' : 'Aplicar batería (' + r.bateria_total + ' preguntas)' }}
               </button>
               @if (baterias()[r.reactivo_id]; as b) {
@@ -755,11 +755,11 @@
           </div>
 
           <footer class="pw-instrument-foot">
-            <button type="button" class="pw-btn xs" [disabled]="activeGroupIndex() <= 0" (click)="goToGroup(-1)">← Anterior</button>
+            <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="activeGroupIndex() <= 0" (click)="goToGroup(-1)">← Anterior</button>
             @if (stage.status !== 'completed') {
-            <button type="button" class="pw-btn xs" [disabled]="groupStats(group).contestados === groupStats(group).total" (click)="markAllYes(group)">Pendientes = «Cumple»</button>
+            <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="groupStats(group).contestados === groupStats(group).total" (click)="markAllYes(group)">Pendientes = «Cumple»</button>
             }
-            <button type="button" class="pw-btn xs" [disabled]="activeGroupIndex() >= instrumentGroups().length - 1" (click)="goToGroup(1)">Siguiente →</button>
+            <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="activeGroupIndex() >= instrumentGroups().length - 1" (click)="goToGroup(1)">Siguiente →</button>
           </footer>
         </section>
         }
@@ -771,8 +771,8 @@
             @else if (unsavedCount() > 0) { Guardando… }
             @else { ✓ Cada reactivo se guarda al calificarlo }
           </span>
-          @if (saveFailed() > 0) { <button class="pw-btn" (click)="flushInstrument()">Reintentar</button> }
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doCompleteEvidenceStage()">Cerrar recopilación de evidencias</button>
+          @if (saveFailed() > 0) { <button class="pw-btn ui-btn ui-btn--secondary" (click)="flushInstrument()">Reintentar</button> }
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doCompleteEvidenceStage()">Cerrar recopilación de evidencias</button>
         </div>
         }
         }
@@ -794,8 +794,8 @@
         }
         @if (!isCandidato()) {
         <div class="pw-actions">
-          <button class="pw-btn" (click)="doViewFormato('cedula')">Cédula (PDF)</button>
-          <button class="pw-btn" (click)="doViewFormato('instrumento')">Instrumento (PDF)</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('cedula')">Cédula (PDF)</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('instrumento')">Instrumento (PDF)</button>
         </div>
         }
         } @else if (canActEvaluador()) {
@@ -838,7 +838,7 @@
             <h4 class="pw-subtitle">Pre-calificación</h4>
             <p class="pw-muted">Registra este resultado como pre-calificación. El candidato no la ve. Después podrás corregir reactivos, con motivo, antes del juicio definitivo.</p>
             @if (isAssignedEvaluador()) {
-            <button class="pw-btn primary" [disabled]="busy()" (click)="doEmitPrecalificacion()">Emitir pre-calificación</button>
+            <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doEmitPrecalificacion()">Emitir pre-calificación</button>
             } @else {
             <p class="pw-muted">Solo el evaluador asignado puede emitirla.</p>
             }
@@ -858,7 +858,7 @@
             }
 
             @if (isAssignedEvaluador()) {
-            <button type="button" class="pw-btn xs" (click)="corrOpen.set(!corrOpen())">{{ corrOpen() ? 'Ocultar reactivos' : 'Corregir un reactivo' }}</button>
+            <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="corrOpen.set(!corrOpen())">{{ corrOpen() ? 'Ocultar reactivos' : 'Corregir un reactivo' }}</button>
             @if (corrOpen()) {
             <div class="pw-corr-list">
               @for (r of c.reactivos; track r.reactivo_id) {
@@ -866,7 +866,7 @@
                 <div class="pw-corr-main">
                   <span><code>{{ r.codigo }}</code> {{ r.descripcion }}</span>
                   <strong [class.bad]="r.respuesta === false">{{ r.respuesta ? 'Cumple' : 'No cumple' }}</strong>
-                  <button type="button" class="pw-btn xs" (click)="startCorreccion(r)">Corregir</button>
+                  <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="startCorreccion(r)">Corregir</button>
                 </div>
                 @if (corrReactivo() === r.reactivo_id) {
                 <div class="pw-corr-form">
@@ -879,8 +879,8 @@
                   <label class="pw-field">Observaciones <input type="text" [ngModel]="corrObservaciones()" (ngModelChange)="corrObservaciones.set($event)"></label>
                   <label class="pw-field">Motivo de la corrección (obligatorio) <textarea rows="2" [ngModel]="corrMotivo()" (ngModelChange)="corrMotivo.set($event)"></textarea></label>
                   <div class="pw-actions">
-                    <button type="button" class="pw-btn xs" (click)="corrReactivo.set(null)">Cancelar</button>
-                    <button type="button" class="pw-btn primary xs" [disabled]="busy()" (click)="doCorregirReactivo()">Guardar corrección</button>
+                    <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="corrReactivo.set(null)">Cancelar</button>
+                    <button type="button" class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" [disabled]="busy()" (click)="doCorregirReactivo()">Guardar corrección</button>
                   </div>
                 </div>
                 }
@@ -910,7 +910,7 @@
           @if (isAssignedEvaluador()) {
           <app-signature-pad label="Firma del evaluador" (changed)="judgmentSignature.set($event)"></app-signature-pad>
           <p class="pw-muted small">El juicio definitivo congela la evaluación y ya no se puede corregir.</p>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doEmitJudgment()">Generar cédula y emitir juicio definitivo</button>
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doEmitJudgment()">Generar cédula y emitir juicio definitivo</button>
           } @else {
           <p class="pw-muted">Solo el evaluador asignado puede emitir el juicio.</p>
           }
@@ -926,7 +926,7 @@
           @if (canActEvaluador()) {
           <p>Presenta al candidato su cédula de evaluación: podrá verla, manifestar su conformidad y responder la encuesta.</p>
           <label class="pw-field">Mensaje para el candidato (opcional) <textarea rows="2" [ngModel]="presentObservations()" (ngModelChange)="presentObservations.set($event)"></textarea></label>
-          <button class="pw-btn primary" [disabled]="busy() || !process()!.judgment" (click)="doPresentResults()">Presentar resultados</button>
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || !process()!.judgment" (click)="doPresentResults()">Presentar resultados</button>
           } @else {
           <p class="pw-muted">Tu evaluador aún no te presenta tus resultados.</p>
           }
@@ -947,9 +947,9 @@
             @if (c.data.incidencias) { <p><strong>Incidencias:</strong> {{ c.data.incidencias }}</p> }
             <p class="pw-muted small">El juicio de competencia emitido está sujeto a ratificación.</p>
             <div class="pw-actions">
-              <button class="pw-btn" (click)="doViewFormato('cedula')">Cédula (PDF)</button>
-              <button class="pw-btn" (click)="doViewFormato('instrumento')">Instrumento (PDF)</button>
-              <button class="pw-btn" (click)="doViewFormato('constancia-participacion')">Constancia de participación (PDF)</button>
+              <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('cedula')">Cédula (PDF)</button>
+              <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('instrumento')">Instrumento (PDF)</button>
+              <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('constancia-participacion')">Constancia de participación (PDF)</button>
             </div>
           </div>
           }
@@ -958,7 +958,7 @@
           <p class="pw-ok">✓ El candidato {{ resultsPresentation()!['participant_accepted'] ? 'está de acuerdo' : 'NO está de acuerdo' }} con el juicio de evaluación.</p>
           @if (resultsPresentation()!['observations']) { <p class="pw-muted">{{ resultsPresentation()!['observations'] }}</p> }
           @if (evaluacionSurveyRespondida()) {
-          <button class="pw-btn" (click)="doViewFormato('encuesta-evaluacion')">Encuesta contestada (PDF)</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('encuesta-evaluacion')">Encuesta contestada (PDF)</button>
           }
           } @else if (isCandidato()) {
           <div class="pw-agree">
@@ -971,7 +971,7 @@
           </div>
           <h4 class="pw-subtitle">{{ survey()?.name ?? 'Encuesta de satisfacción' }}</h4>
           <ng-container *ngTemplateOutlet="surveyForm"></ng-container>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doRespondResults()">Enviar mi respuesta</button>
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doRespondResults()">Enviar mi respuesta</button>
           } @else {
           <p class="pw-muted">Esperando la conformidad del candidato.</p>
           }
@@ -1002,7 +1002,7 @@
                 @for (ev of reposicionEvaluadores(); track ev.evaluator_id) { <option [value]="ev.evaluator_id">{{ ev.full_name }}</option> }
               </select>
             </label>
-            <button class="pw-btn primary" [disabled]="busy()" (click)="doReponerProceso()">Reponer proceso</button>
+            <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doReponerProceso()">Reponer proceso</button>
             }
           }
           }
@@ -1011,16 +1011,16 @@
         } @else if (isAdmin()) {
         <p>Revisa el expediente y confirma que el evaluador trabajó en apego a la normatividad del CONOCER y a lo solicitado en el Estándar de Competencia.</p>
         <div class="pw-actions">
-          <button class="pw-btn" (click)="doViewDiagnosticoPdf()">Diagnóstico</button>
-          <button class="pw-btn" (click)="doViewFormato('carta-interes')">Carta de interés</button>
-          <button class="pw-btn" (click)="doViewFormato('plan')">Plan</button>
-          <button class="pw-btn" (click)="doViewFormato('instrumento')">Instrumento</button>
-          <button class="pw-btn" (click)="doViewFormato('cedula')">Cédula</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewDiagnosticoPdf()">Diagnóstico</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('carta-interes')">Carta de interés</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('plan')">Plan</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('instrumento')">Instrumento</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('cedula')">Cédula</button>
         </div>
         <label class="pw-field">Notas (obligatorias si no se ratifica) <textarea rows="2" [ngModel]="dictamenNotas()" (ngModelChange)="dictamenNotas.set($event)"></textarea></label>
         <div class="pw-actions">
-          <button class="pw-btn danger" [disabled]="busy()" (click)="doDecideDictamen('no_ratificado')">No ratificar</button>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doDecideDictamen('ratificado')">Ratificar juicio</button>
+          <button class="pw-btn danger ui-btn ui-btn--danger-soft" [disabled]="busy()" (click)="doDecideDictamen('no_ratificado')">No ratificar</button>
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doDecideDictamen('ratificado')">Ratificar juicio</button>
         </div>
         } @else {
         <p class="pw-muted">La administración está revisando este expediente.</p>
@@ -1055,7 +1055,7 @@
               </select>
             </label>
           </div>
-          <button class="pw-btn" [disabled]="busy()" (click)="doSavePreferencias(req)">Guardar preferencias</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doSavePreferencias(req)">Guardar preferencias</button>
           } @else if (req.modalidad_entrega) {
           <p class="pw-muted">Entrega: {{ req.modalidad_entrega === 'fisica' ? 'Física' : (req.modalidad_entrega === 'digital' ? 'Digital' : 'Física y digital') }} · {{ req.con_foto ? 'Con foto' : 'Sin foto' }}</p>
           }
@@ -1063,8 +1063,8 @@
           @if (isAdmin()) {
             @if (req.status === 'pendiente' || req.status === 'en_revision') {
             <div class="pw-actions">
-              <button class="pw-btn danger xs" [disabled]="busy()" (click)="doReviewCertRequest(req, false)">Rechazar</button>
-              <button class="pw-btn primary xs" [disabled]="busy()" (click)="doReviewCertRequest(req, true)">Aprobar y enviar a la ECE/OC</button>
+              <button class="pw-btn danger xs ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="busy()" (click)="doReviewCertRequest(req, false)">Rechazar</button>
+              <button class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" [disabled]="busy()" (click)="doReviewCertRequest(req, true)">Aprobar y enviar a la ECE/OC</button>
             </div>
             } @else if (tramiteSiguiente(); as next) {
             <h4 class="pw-subtitle">Siguiente paso: {{ next.label }}</h4>
@@ -1076,7 +1076,7 @@
               <label class="pw-field">Fecha (opcional) <input type="date" [ngModel]="tramiteFecha()" (ngModelChange)="tramiteFecha.set($event)"></label>
             </div>
             }
-            <button class="pw-btn primary" [disabled]="busy()" (click)="doAdvanceTramite(req, next.estado)">Registrar: {{ next.label }}</button>
+            <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doAdvanceTramite(req, next.estado)">Registrar: {{ next.label }}</button>
             }
           }
         } @else if (process()!.judgment?.result !== 'competente') {
@@ -1084,7 +1084,7 @@
         } @else if (dictamen()?.decision !== 'ratificado') {
         <p class="pw-muted">El juicio debe estar ratificado para iniciar el trámite.</p>
         } @else if (isAdmin()) {
-        <button class="pw-btn primary" [disabled]="busy()" (click)="doCreateCertRequest()">Iniciar trámite de certificado</button>
+        <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doCreateCertRequest()">Iniciar trámite de certificado</button>
         } @else {
         <p class="pw-muted">Tu juicio fue ratificado. La administración iniciará el trámite y se pondrá en contacto contigo.</p>
         }
@@ -1096,20 +1096,20 @@
           @if (isCandidato() && processSurveyResponse()?.edit_enabled) {
           <p>Puedes corregir la fecha y tus respuestas una vez. Debes volver a firmar.</p>
           <ng-container *ngTemplateOutlet="surveyForm"></ng-container>
-          <button class="pw-btn primary" [disabled]="busy()" (click)="doCorrectSurvey()">Guardar corrección</button>
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doCorrectSurvey()">Guardar corrección</button>
           } @else {
           <p class="pw-ok">✓ Encuesta respondida
             @if (processSurveyResponse()?.fecha_respuesta) { el {{ processSurveyResponse()!.fecha_respuesta | date:'dd/MM/yyyy' }} }.
           </p>
           @if (processSurveyResponse()) {
-          <button class="pw-btn" (click)="doViewFormato('encuesta-certificacion')">Encuesta contestada (PDF)</button>
+          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('encuesta-certificacion')">Encuesta contestada (PDF)</button>
           }
           @if (isAdmin() && processSurveyResponse(); as r) {
             @if (r.history?.length) { <p class="pw-muted small">Corregida {{ r.history!.length }} vez(es). Las versiones anteriores quedan guardadas.</p> }
             @if (r.edit_enabled) {
             <p class="pw-muted">En espera de la corrección del candidato.</p>
             } @else {
-            <button class="pw-btn" [disabled]="busy()" (click)="doAllowSurveyCorrection()">Permitir corrección</button>
+            <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doAllowSurveyCorrection()">Permitir corrección</button>
             }
           }
           }
@@ -1117,10 +1117,10 @@
         <p class="pw-muted">Esta encuesta se responde al recibir el certificado.</p>
         } @else if (isCandidato()) {
         <ng-container *ngTemplateOutlet="surveyForm"></ng-container>
-        <button class="pw-btn primary" [disabled]="busy()" (click)="doSubmitProcessSurvey()">Enviar encuesta</button>
+        <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSubmitProcessSurvey()">Enviar encuesta</button>
         } @else if (isAdmin() && process()!.status === 'EMISION') {
         <p class="pw-muted">El expediente cierra cuando el candidato responde esta encuesta.</p>
-        <button class="pw-btn" [disabled]="busy()" (click)="doCloseProcess()">Cerrar expediente sin encuesta</button>
+        <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doCloseProcess()">Cerrar expediente sin encuesta</button>
         } @else {
         <p class="pw-muted">En espera de la respuesta del candidato.</p>
         }
@@ -1138,7 +1138,7 @@
     <p class="pw-muted small">¿Se firmó en papel? Sube el escaneo para registrarlo.</p>
     <div class="pw-upload">
       <input type="file" accept="application/pdf,image/*" (change)="onPaperFile($event)">
-      <button type="button" class="pw-btn xs" [disabled]="busy()" (click)="doPaperSignature(documento)">Registrar firma en papel</button>
+      <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="busy()" (click)="doPaperSignature(documento)">Registrar firma en papel</button>
     </div>
   </div>
 </ng-template>

@@ -337,22 +337,7 @@
 .mf-action-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  background: linear-gradient(135deg, var(--teal-600), var(--teal-500));
-  color: #ffffff;
-  border: none;
-  border-radius: 10px;
-  padding: 0.7rem 1.4rem;
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.mf-action-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.3);
-}
+  gap: 0.5rem; }
 
 /* ════════════════════════════════════════
    SECCIONES ORGANIZADAS POR CATEGORÍA
@@ -637,23 +622,7 @@
 .ec-btn-pdf {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  background: #ffffff;
-  border: 1px solid var(--slate-300);
-  color: var(--slate-700);
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 0.25rem 0.65rem;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.ec-btn-pdf:hover {
-  background: var(--teal-600);
-  border-color: var(--teal-600);
-  color: #ffffff;
-}
+  gap: 0.35rem; }
 
 /* Footer de la tarjeta */
 .ec-card-action {
@@ -783,27 +752,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: var(--slate-50);
-  border: 1.5px solid var(--slate-300);
-  border-radius: 10px;
-  padding: 0.6rem 1.1rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--slate-900);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.2s ease;
-}
-
-.mf-btn-download:hover:not(:disabled) {
-  background: var(--slate-200);
-  border-color: var(--slate-400);
-}
-
-.mf-btn-download:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
+  white-space: nowrap; }
 
 /* ════════════════════════════════════════
    VISTA FORMULARIO CON BOTÓN RETORNO
@@ -827,23 +776,7 @@
 .mf-back-catalog-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  background: #ffffff;
-  border: 1.5px solid var(--slate-300);
-  border-radius: 10px;
-  padding: 0.6rem 1.15rem;
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--slate-700);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.mf-back-catalog-btn:hover {
-  border-color: var(--teal-600);
-  color: var(--teal-600);
-  background: var(--teal-50);
-}
+  gap: 0.5rem; }
 
 .mf-active-estandar-pill {
   display: inline-flex;
@@ -903,6 +836,5 @@
     justify-content: space-between;
   }
 }
-
 
 .ec-ficha-motivo { display: block; margin: 0.3rem 0 0; font-size: 0.78rem; font-weight: 600; color: var(--red-700); }

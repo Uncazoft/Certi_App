@@ -73,7 +73,7 @@
                 </select>
               </td>
               <td>
-                <button class="fa-btn" [disabled]="downloadingId() === f.id" (click)="verPdf(f)">
+                <button class="fa-btn ui-btn ui-btn--secondary ui-btn--sm" [disabled]="downloadingId() === f.id" (click)="verPdf(f)">
                   {{ downloadingId() === f.id ? 'Abriendo…' : 'Ver PDF' }}
                 </button>
               </td>

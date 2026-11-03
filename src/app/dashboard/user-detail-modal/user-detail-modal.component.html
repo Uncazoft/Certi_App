@@ -29,8 +29,8 @@
           <span class="udm-status" [attr.data-doc-status]="user().avatar_status ?? 'pending'">{{ avatarStatusLabel() }}</span>
           @if (!locked()) {
           <div class="udm-avatar-actions">
-            <button class="udm-btn primary" [disabled]="avatarActionBusy()" (click)="validateAvatar()">Validar foto</button>
-            <button class="udm-btn danger" [disabled]="avatarActionBusy()" (click)="rejectAvatar()">Rechazar foto</button>
+            <button class="udm-btn primary ui-btn ui-btn--primary" [disabled]="avatarActionBusy()" (click)="validateAvatar()">Validar foto</button>
+            <button class="udm-btn danger ui-btn ui-btn--danger" [disabled]="avatarActionBusy()" (click)="rejectAvatar()">Rechazar foto</button>
           </div>
           }
         </div>
@@ -62,12 +62,12 @@
                 </div>
                 <span class="udm-status" [attr.data-doc-status]="d.status">{{ evaluatorDocStatus[d.status] }}</span>
                 <div class="udm-doc-actions">
-                  <button type="button" class="udm-btn" (click)="viewEvaluatorDoc(d)">Ver</button>
+                  <button type="button" class="udm-btn ui-btn ui-btn--secondary" (click)="viewEvaluatorDoc(d)">Ver</button>
                   @if (d.status !== 'validated') {
-                  <button type="button" class="udm-btn primary" [disabled]="docActionBusyId() === d.id" (click)="reviewEvaluatorDoc(d, 'validated')">Validar</button>
+                  <button type="button" class="udm-btn primary ui-btn ui-btn--primary" [disabled]="docActionBusyId() === d.id" (click)="reviewEvaluatorDoc(d, 'validated')">Validar</button>
                   }
                   @if (d.status !== 'rejected') {
-                  <button type="button" class="udm-btn danger" [disabled]="docActionBusyId() === d.id" (click)="reviewEvaluatorDoc(d, 'rejected')">Rechazar</button>
+                  <button type="button" class="udm-btn danger ui-btn ui-btn--danger" [disabled]="docActionBusyId() === d.id" (click)="reviewEvaluatorDoc(d, 'rejected')">Rechazar</button>
                   }
                 </div>
               </div>
@@ -100,18 +100,18 @@
           <span class="udm-status" [attr.data-doc-status]="d.status">{{ docStatusLabel(d.status) }}</span>
           @if (!locked()) {
           <div class="udm-doc-actions">
-            <button type="button" class="udm-btn" (click)="viewDocument(d)">Ver</button>
+            <button type="button" class="udm-btn ui-btn ui-btn--secondary" (click)="viewDocument(d)">Ver</button>
             @if (d.status !== 'validated') {
-            <button type="button" class="udm-btn primary" [disabled]="docActionBusyId() === d.id"
+            <button type="button" class="udm-btn primary ui-btn ui-btn--primary" [disabled]="docActionBusyId() === d.id"
               (click)="validateDocument(d)">{{ d.type === 'FOTOGRAFIA' ? 'Cumple' : 'Validar' }}</button>
             }
             @if (d.status !== 'rejected') {
-            <button type="button" class="udm-btn danger" [disabled]="docActionBusyId() === d.id"
+            <button type="button" class="udm-btn danger ui-btn ui-btn--danger" [disabled]="docActionBusyId() === d.id"
               (click)="rejectDocument(d)">{{ d.type === 'FOTOGRAFIA' ? 'No cumple' : 'Rechazar' }}</button>
             }
           </div>
           } @else {
-          <button type="button" class="udm-btn" (click)="viewDocument(d)">Ver</button>
+          <button type="button" class="udm-btn ui-btn ui-btn--secondary" (click)="viewDocument(d)">Ver</button>
           }
         </div>
         }

@@ -106,7 +106,7 @@
           </div>
           <span class="sa-status" [attr.data-doc-status]="d.status">{{ docStatusLabel(d.status) }}</span>
           <div class="sa-doc-actions">
-            <button type="button" class="sa-doc-btn" (click)="viewDocument(d)">Ver documento</button>
+            <button type="button" class="sa-doc-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="viewDocument(d)">Ver documento</button>
           </div>
         </div>
         }
@@ -134,9 +134,9 @@
         <textarea rows="3" [ngModel]="reviewReason()" (ngModelChange)="reviewReason.set($event)"></textarea>
       </label>
       <div class="sa-actions">
-        <button class="sa-btn danger" [disabled]="reviewBusy()" (click)="doReview('reject')">Rechazar</button>
-        <button class="sa-btn" [disabled]="reviewBusy()" (click)="doReview('request_correction')">Solicitar corrección</button>
-        <button class="sa-btn primary" [disabled]="reviewBusy()" (click)="doReview('approve')">Aprobar</button>
+        <button class="sa-btn danger ui-btn ui-btn--danger-soft" [disabled]="reviewBusy()" (click)="doReview('reject')">Rechazar</button>
+        <button class="sa-btn ui-btn ui-btn--secondary" [disabled]="reviewBusy()" (click)="doReview('request_correction')">Solicitar corrección</button>
+        <button class="sa-btn primary ui-btn ui-btn--primary" [disabled]="reviewBusy()" (click)="doReview('approve')">Aprobar</button>
       </div>
       } @else {
       <p class="sa-muted">Esta solicitud ya fue revisada (estado: {{ statusLabel(selected()!.status) }}).</p>
@@ -162,7 +162,7 @@
         <p class="sa-muted">No hay cursos configurados para este estándar todavía.</p>
         <input type="text" placeholder="Nombre del curso" [ngModel]="newCourseName()" (ngModelChange)="newCourseName.set($event)">
         <input type="text" placeholder="Código (ej: EC0217-C1)" [ngModel]="newCourseCode()" (ngModelChange)="newCourseCode.set($event)">
-        <button class="sa-btn" [disabled]="prepBusy()" (click)="createCourseForEstandar()">Crear curso</button>
+        <button class="sa-btn ui-btn ui-btn--secondary" [disabled]="prepBusy()" (click)="createCourseForEstandar()">Crear curso</button>
       </div>
       }
       @if (chosenCourseId()) {
@@ -175,7 +175,7 @@
         </select>
       </label>
       }
-      <button class="sa-btn primary" [disabled]="prepBusy() || !chosenCourseId()" (click)="savePreparacion()">Guardar preparación</button>
+      <button class="sa-btn primary ui-btn ui-btn--primary" [disabled]="prepBusy() || !chosenCourseId()" (click)="savePreparacion()">Guardar preparación</button>
       }
     }
 
@@ -212,7 +212,7 @@
       @if (selected()!.process) {
       <div class="sa-confirm-summary">
         <p>El proceso de certificación ya fue creado — folio <strong>{{ selected()!.process!.folio }}</strong>.</p>
-        <button class="sa-btn primary" (click)="openProcessId.set(selected()!.process!.id)">Abrir expediente →</button>
+        <button class="sa-btn primary ui-btn ui-btn--primary" (click)="openProcessId.set(selected()!.process!.id)">Abrir expediente →</button>
       </div>
       } @else {
       <div class="sa-confirm-summary">
@@ -222,7 +222,7 @@
         <p><strong>Evaluador seleccionado:</strong> {{ chosenEvaluatorId() ? 'Sí' : 'Ninguno — selecciónalo en la pestaña anterior' }}</p>
       </div>
       @if (confirmFeedback()) { <div class="sa-feedback">{{ confirmFeedback() }}</div> }
-      <button class="sa-btn primary" [disabled]="confirmBusy() || !chosenEvaluatorId() || !selected()!.course_id" (click)="createProcess()">
+      <button class="sa-btn primary ui-btn ui-btn--primary" [disabled]="confirmBusy() || !chosenEvaluatorId() || !selected()!.course_id" (click)="createProcess()">
         Crear proceso de certificación
       </button>
       }

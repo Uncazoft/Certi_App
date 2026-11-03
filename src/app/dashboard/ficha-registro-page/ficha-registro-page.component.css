@@ -406,25 +406,9 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
 .fr-submit-btn {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.85rem 2rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
-  border: none;
-  border-radius: 14px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 20px rgba(102,126,234,0.4);
-  letter-spacing: 0.01em;
-}
+  gap: 0.55rem; }
 .fr-submit-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(102,126,234,0.5);
-  filter: brightness(1.06);
-}
-.fr-submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  filter: brightness(1.06); }
 
 .fr-spinner {
   width: 18px; height: 18px;

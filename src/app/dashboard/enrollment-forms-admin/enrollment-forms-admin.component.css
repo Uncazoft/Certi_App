@@ -258,53 +258,22 @@
 .btn-view {
   display: flex;
   align-items: center;
-  gap: .4rem;
-  padding: .45rem .9rem;
-  background: white;
-  border: 1.5px solid var(--slate-200);
-  border-radius: 10px;
-  font-size: .8rem;
-  font-weight: 600;
-  color: var(--slate-600);
-  cursor: pointer;
-  transition: all .2s;
-}
-.btn-view:hover { border-color: #667eea; color: #667eea; background: #f0f4ff; }
+  gap: .4rem; }
 
 .btn-download {
   display: flex;
   align-items: center;
   gap: .4rem;
-  padding: .45rem .9rem;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  border: none;
-  border-radius: 10px;
-  font-size: .8rem;
-  font-weight: 600;
-  color: white;
-  cursor: pointer;
-  transition: all .2s;
   min-width: 130px;
-  justify-content: center;
-}
+  justify-content: center; }
 .btn-download:hover:not(:disabled) { filter: brightness(1.1); }
-.btn-download:disabled { opacity: .6; cursor: not-allowed; }
 
 .btn-delete {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 34px;
-  height: 34px;
-  background: white;
-  border: 1.5px solid var(--red-200);
-  border-radius: 10px;
-  color: var(--red-500);
-  cursor: pointer;
-  transition: all .2s;
-  margin-left: auto;
-}
-.btn-delete:hover { background: var(--red-50); }
+  margin-left: auto; }
 
 .btn-spinner {
   width: 14px;

@@ -55,18 +55,6 @@
 .udm-status[data-doc-status="validated"] { color: var(--green-700); background: var(--green-50); }
 .udm-status[data-doc-status="rejected"] { color: var(--red-700); background: var(--red-50); }
 
-.udm-btn {
-  padding: 0.45rem 0.85rem; border-radius: 8px; border: 1px solid var(--slate-300);
-  background: #fff; color: var(--slate-900); font-size: 0.78rem; font-weight: 700;
-  cursor: pointer; transition: background 0.15s, border-color 0.15s;
-}
-.udm-btn:hover:not(:disabled) { background: var(--slate-100); border-color: var(--slate-400); }
-.udm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.udm-btn.primary { background: var(--teal-600); border-color: var(--teal-600); color: #fff; }
-.udm-btn.primary:hover:not(:disabled) { background: var(--teal-700); }
-.udm-btn.danger { background: var(--red-600); border-color: var(--red-600); color: #fff; }
-.udm-btn.danger:hover:not(:disabled) { background: var(--red-700); }
-
 .udm-doc-list { display: flex; flex-direction: column; gap: 0.6rem; }
 .udm-doc-row {
   display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;

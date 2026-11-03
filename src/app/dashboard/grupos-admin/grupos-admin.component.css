@@ -7,12 +7,7 @@
 .ga-sub { font-size: 0.88rem; color: var(--slate-500); margin: 0.25rem 0 0; }
 .ga-muted { color: var(--slate-400); font-size: 0.85rem; }
 
-.ga-btn-primary {
-  background: var(--teal-600); border: none; border-radius: 10px; padding: 0.65rem 1.1rem;
-  font-size: 0.85rem; font-weight: 700; color: #fff; cursor: pointer; white-space: nowrap;
-}
-.ga-btn-primary:hover { background: var(--teal-700); }
-.ga-btn-primary:disabled { opacity: 0.5; cursor: default; }
+.ga-btn-primary { white-space: nowrap; }
 
 .ga-search {
   width: 100%; padding: 0.65rem 1rem; border: 1.5px solid var(--slate-300); border-radius: 10px;
@@ -58,9 +53,6 @@
 .ga-candidato-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
 .ga-group-footer { display: flex; justify-content: flex-end; padding: 0.75rem 1.25rem; border-top: 1px solid var(--slate-100); }
-.ga-btn-danger { background: var(--red-50); color: var(--red-700); border-color: #fca5a5; }
-.ga-btn-danger:hover { background: var(--red-100); }
-.ga-btn:disabled { opacity: 0.6; cursor: default; }
 
 .ga-status {
   font-size: 0.72rem; font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;
@@ -73,11 +65,7 @@
 .ga-status[data-status="CIERRE"] { color: var(--green-700); background: var(--green-50); }
 .ga-status[data-status="AUN_NO_COMPETENTE"], .ga-status[data-status="CANCELADO"] { color: var(--red-700); background: var(--red-50); }
 
-.ga-btn {
-  background: var(--slate-100); border: 1.5px solid var(--slate-300); border-radius: 8px; padding: 0.4rem 0.8rem;
-  font-size: 0.78rem; font-weight: 700; color: var(--slate-900); cursor: pointer; white-space: nowrap;
-}
-.ga-btn:hover { background: var(--slate-200); }
+.ga-btn { white-space: nowrap; }
 
 /* ─── Formar Grupo (modal) ────────────────────────────────────────────── */
 .fg-backdrop {
@@ -141,14 +129,4 @@
   display: flex; gap: 0.6rem; justify-content: flex-end; padding: 1rem 1.25rem;
   border-top: 1px solid var(--slate-200); flex-shrink: 0;
 }
-.fg-btn-cancel {
-  padding: 0.65rem 1.2rem; border-radius: 9px; font-size: 0.88rem; font-weight: 700; cursor: pointer;
-  background: #fff; border: 1px solid var(--slate-300); color: var(--slate-700);
-}
-.fg-btn-cancel:hover { background: var(--slate-100); }
-.fg-btn-primary {
-  padding: 0.65rem 1.2rem; border-radius: 9px; font-size: 0.88rem; font-weight: 700; cursor: pointer;
-  background: var(--teal-600); border: 1px solid transparent; color: #fff;
-}
-.fg-btn-primary:hover { background: var(--teal-700); }
-.fg-btn-primary:disabled { opacity: 0.5; cursor: default; }
+

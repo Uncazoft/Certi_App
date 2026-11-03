@@ -9,7 +9,7 @@
       <h2 class="ga-title">Grupos</h2>
       <p class="ga-sub">Control de los grupos de certificación ya formados, con sus candidatos y evaluador.</p>
     </div>
-    <button type="button" class="ga-btn-primary" (click)="openFormarGrupo()">+ Formar Grupo</button>
+    <button type="button" class="ga-btn-primary ui-btn ui-btn--primary" (click)="openFormarGrupo()">+ Formar Grupo</button>
   </div>
 
   <input
@@ -59,9 +59,9 @@
                   </div>
                   <span class="ga-status" [attr.data-status]="p.status">{{ statusLabel(p.status) }}</span>
                   <div class="ga-candidato-actions">
-                    <button type="button" class="ga-btn" (click)="openProceso(p)">Ver expediente</button>
+                    <button type="button" class="ga-btn ui-btn ui-btn--secondary" (click)="openProceso(p)">Ver expediente</button>
                     @if (canCancel(p)) {
-                      <button type="button" class="ga-btn ga-btn-danger" [disabled]="cancellingId() === p.id" (click)="cancelCandidato(p)">
+                      <button type="button" class="ga-btn ga-btn-danger ui-btn ui-btn--secondary" [disabled]="cancellingId() === p.id" (click)="cancelCandidato(p)">
                         {{ cancellingId() === p.id ? 'Cancelando…' : 'Cancelar' }}
                       </button>
                     }
@@ -71,11 +71,11 @@
             </div>
             <div class="ga-group-footer">
               @if (isFullyCancelled(g)) {
-                <button type="button" class="ga-btn ga-btn-danger" [disabled]="deletingKey() === g.key" (click)="deleteGrupo(g)">
+                <button type="button" class="ga-btn ga-btn-danger ui-btn ui-btn--secondary" [disabled]="deletingKey() === g.key" (click)="deleteGrupo(g)">
                   {{ deletingKey() === g.key ? 'Eliminando…' : 'Eliminar grupo' }}
                 </button>
               } @else {
-                <button type="button" class="ga-btn ga-btn-danger" (click)="cancelGrupo(g)">Cancelar grupo completo</button>
+                <button type="button" class="ga-btn ga-btn-danger ui-btn ui-btn--secondary" (click)="cancelGrupo(g)">Cancelar grupo completo</button>
               }
             </div>
           }
@@ -167,10 +167,10 @@
         </div>
 
         <div class="fg-actions">
-          <button type="button" class="fg-btn-cancel" (click)="closeFormarGrupo()">Cerrar</button>
+          <button type="button" class="fg-btn-cancel ui-btn ui-btn--secondary" (click)="closeFormarGrupo()">Cerrar</button>
           <button
             type="button"
-            class="fg-btn-primary"
+            class="fg-btn-primary ui-btn ui-btn--primary"
             [disabled]="formingGroup() || !formarGrupoEstandarId() || selectedFichaIds().size === 0"
             (click)="submitFormarGrupo()"
           >

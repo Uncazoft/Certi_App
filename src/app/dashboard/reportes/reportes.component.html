@@ -3,7 +3,7 @@
 } @else {
 <div class="rp-head">
   <h2 class="rp-title">Reportes</h2>
-  <button type="button" class="rp-btn" [disabled]="downloading()" (click)="downloadCsv()">
+  <button type="button" class="rp-btn ui-btn ui-btn--secondary ui-btn--sm" [disabled]="downloading()" (click)="downloadCsv()">
     {{ downloading() ? 'Descargando…' : 'Descargar informe general (CSV)' }}
   </button>
 </div>
@@ -22,7 +22,7 @@
 @if (loading()) {
 <p class="rp-muted">Cargando…</p>
 } @else if (error()) {
-<p class="rp-error" role="alert">{{ error() }} <button type="button" class="rp-btn" (click)="load()">Reintentar</button></p>
+<p class="rp-error" role="alert">{{ error() }} <button type="button" class="rp-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="load()">Reintentar</button></p>
 } @else if (summary(); as s) {
 
   @if (seccion() === 'indicadores') {
@@ -105,7 +105,7 @@
           <td>{{ q.created_at | date:'dd/MM/yyyy' }}</td><td>{{ q.nombre }}</td>
           <td><a [href]="'mailto:' + q.correo">{{ q.correo }}</a>@if (q.telefono) { <br>{{ q.telefono }} }</td>
           <td>{{ q.organizacion ?? '—' }}</td><td>{{ q.estandar ?? '—' }}</td><td>{{ q.participantes ?? '—' }}</td><td>{{ q.mensaje ?? '—' }}</td>
-          <td><button type="button" class="rp-btn" (click)="toggleQuote(q)">{{ q.status === 'nueva' ? 'Marcar atendida' : 'Atendida · reabrir' }}</button></td>
+          <td><button type="button" class="rp-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleQuote(q)">{{ q.status === 'nueva' ? 'Marcar atendida' : 'Atendida · reabrir' }}</button></td>
         </tr>
         } @empty { <tr><td colspan="8" class="rp-muted">Aún no hay solicitudes.</td></tr> }
       </tbody>

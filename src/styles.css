@@ -82,6 +82,7 @@ button {
   --teal-500: #14b8a6;
   --teal-600: #0d9488;
   --teal-700: #0f766e;
+  --teal-800: #115e59;
   --slate-50: #f8fafc;
   --slate-100: #f1f5f9;
   --slate-200: #e2e8f0;
@@ -98,6 +99,7 @@ button {
   --red-500: #ef4444;
   --red-600: #dc2626;
   --red-700: #b91c1c;
+  --red-800: #991b1b;
   --green-50: #ecfdf5;
   --green-100: #d1fae5;
   --green-500: #10b981;
@@ -115,6 +117,9 @@ button {
   --color-brand-mid: var(--navy-800);
   --color-primary: var(--teal-600);
   --color-primary-hover: var(--teal-700);
+  /* Fondo de botón con texto blanco: teal-600 da 3.7:1; teal-700 cumple 5.5:1. */
+  --color-primary-strong: var(--teal-700);
+  --color-primary-strong-hover: var(--teal-800);
   --color-primary-subtle: var(--teal-50);
   --color-primary-soft: var(--teal-100);
   --color-accent: var(--teal-400);
@@ -183,3 +188,49 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Design system · botones ──────────────────────────────────────────────────
+   Una sola familia para todo el panel. Variantes: primary (una por vista),
+   secondary, ghost, danger, danger-soft y warning. Tamaños: sm y md (por
+   defecto). Estados: hover, active, focus-visible, disabled y .is-loading. */
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 40px; padding: 0 var(--space-4);
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  font: inherit; font-size: var(--text-body-sm); font-weight: 600; line-height: 1.2;
+  text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.ui-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.ui-btn:active:not(:disabled) { transform: translateY(1px); }
+.ui-btn:disabled, .ui-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.ui-btn--sm { min-height: 32px; padding: 0 var(--space-3); font-size: var(--text-label); }
+@media (pointer: coarse) {
+  .ui-btn { min-height: var(--touch-target); }
+  .ui-btn--sm { min-height: 36px; }
+}
+
+.ui-btn--primary { background: var(--color-primary-strong); color: #ffffff; }
+.ui-btn--primary:hover:not(:disabled) { background: var(--color-primary-strong-hover); }
+.ui-btn--secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-strong); }
+.ui-btn--secondary:hover:not(:disabled) { background: var(--color-bg); border-color: var(--slate-400); }
+.ui-btn--ghost { background: transparent; color: var(--color-text-body); }
+.ui-btn--ghost:hover:not(:disabled) { background: var(--color-surface-muted); }
+.ui-btn--danger { background: var(--red-700); color: #ffffff; }
+.ui-btn--danger:hover:not(:disabled) { background: var(--red-800); }
+.ui-btn--danger-soft { background: var(--color-danger-bg); color: var(--color-danger); border-color: var(--red-200); }
+.ui-btn--danger-soft:hover:not(:disabled) { background: var(--red-100); }
+.ui-btn--warning { background: var(--amber-700); color: #ffffff; }
+.ui-btn--warning:hover:not(:disabled) { background: var(--amber-800); }
+
+.ui-btn.is-loading { position: relative; color: transparent !important; pointer-events: none; }
+.ui-btn.is-loading::after {
+  content: ''; position: absolute; width: 1em; height: 1em; border-radius: 50%;
+  border: 2px solid currentColor; border-color: rgba(255, 255, 255, 0.85) rgba(255, 255, 255, 0.85) transparent transparent;
+  animation: ui-btn-spin 0.7s linear infinite;
+}
+.ui-btn--secondary.is-loading::after, .ui-btn--ghost.is-loading::after, .ui-btn--danger-soft.is-loading::after {
+  border-color: var(--slate-500) var(--slate-500) transparent transparent;
+}
+@keyframes ui-btn-spin { to { transform: rotate(360deg); } }

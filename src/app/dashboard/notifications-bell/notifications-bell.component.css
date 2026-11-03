@@ -86,19 +86,4 @@
 .nb-item-msg { font-size: 0.8rem; color: var(--slate-600); line-height: 1.4; }
 .nb-item-date { font-size: 0.72rem; color: var(--slate-400); margin-top: 0.1rem; }
 .nb-item-actions { display: flex; gap: 0.5rem; }
-.nb-item-btn {
-  background: var(--teal-600);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 0.4rem 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.nb-item-btn.ghost {
-  background: none;
-  border: 1px solid var(--slate-300);
-  color: var(--slate-700);
-}
-.nb-item-btn:disabled { opacity: 0.6; cursor: default; }
+

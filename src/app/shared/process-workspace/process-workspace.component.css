@@ -80,15 +80,6 @@
 .pw-ok { color: var(--green-700); font-weight: 700; font-size: 0.88rem; }
 
 .pw-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-.pw-btn {
-  background: var(--slate-100); border: 1.5px solid var(--slate-300); border-radius: 10px; padding: 0.55rem 1.1rem;
-  font-size: 0.83rem; font-weight: 700; color: var(--slate-900); cursor: pointer;
-}
-.pw-btn:hover { background: var(--slate-200); }
-.pw-btn:disabled { opacity: 0.6; cursor: default; }
-.pw-btn.primary { background: linear-gradient(135deg, var(--teal-400), var(--teal-600)); color: #fff; border: none; }
-.pw-btn.danger { background: var(--red-50); color: var(--red-700); border-color: #fca5a5; }
-.pw-btn.xs { padding: 0.35rem 0.7rem; font-size: 0.75rem; }
 
 .pw-upload-form { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.75rem 0; align-items: center; }
 .pw-evidence-list { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
@@ -149,7 +140,6 @@
 .pw-diag-answer-result.bad { color: var(--red-700); }
 
 .pw-diag-finalize { background: var(--slate-50); border-radius: 12px; padding: 1rem; margin-top: 1rem; }
-
 
 /* ═══ Proceso simplificado: siguiente paso, progreso, stepper y panel ═══ */
 .pw-next { background: linear-gradient(135deg, var(--navy-900), #134e4a); color: #fff; border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1rem; }

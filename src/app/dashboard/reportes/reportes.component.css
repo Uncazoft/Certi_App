@@ -3,9 +3,8 @@
 .rp-subtitle { margin: 1.25rem 0 0.5rem; font-size: 0.95rem; font-weight: 800; color: var(--slate-900); }
 .rp-muted { font-size: 0.82rem; color: var(--slate-500); margin: 0.5rem 0; }
 .rp-error { font-size: 0.85rem; font-weight: 600; color: var(--red-700); margin: 0.5rem 0; }
-.rp-btn { padding: 0.4rem 0.8rem; border-radius: 8px; border: 1px solid var(--slate-300); background: #fff; color: var(--slate-900); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.rp-btn:hover:not(:disabled) { background: var(--slate-100); }
-.rp-btn:disabled { opacity: 0.6; cursor: wait; }
+.rp-btn { white-space: nowrap; }
+
 .rp-tabs { display: flex; gap: 0.35rem; flex-wrap: wrap; border-bottom: 1px solid var(--slate-200); margin-bottom: 1rem; }
 .rp-tabs button { padding: 0.5rem 0.8rem; border: none; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: 0.85rem; font-weight: 700; color: var(--slate-500); cursor: pointer; }
 .rp-tabs button.on { color: var(--slate-900); border-bottom-color: var(--teal-600); }

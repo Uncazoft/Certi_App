@@ -110,9 +110,9 @@
           </span>
         </div>
         <div class="att-summary-actions">
-          <button class="att-btn-secondary" (click)="markAll(true)">✅ Todos presentes</button>
-          <button class="att-btn-secondary" (click)="markAll(false)">❌ Todos ausentes</button>
-          <button class="att-btn-save" (click)="saveAttendance()" [disabled]="saving()">
+          <button class="att-btn-secondary ui-btn ui-btn--secondary" (click)="markAll(true)">✅ Todos presentes</button>
+          <button class="att-btn-secondary ui-btn ui-btn--secondary" (click)="markAll(false)">❌ Todos ausentes</button>
+          <button class="att-btn-save ui-btn ui-btn--primary" (click)="saveAttendance()" [disabled]="saving()">
             @if (saving()) { <span class="att-spinner sm"></span> }
             Guardar asistencia
           </button>

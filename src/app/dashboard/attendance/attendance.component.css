@@ -92,21 +92,9 @@
 .att-summary-count { font-size: 0.95rem; font-weight: 600; color: var(--slate-400); }
 .att-present { color: var(--teal-400); font-weight: 800; }
 .att-summary-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.att-btn-secondary {
-  padding: 0.55rem 1rem; border-radius: 8px; font-size: 0.82rem;
-  font-weight: 700; cursor: pointer; font-family: inherit;
-  background: #fff; border: 1px solid var(--slate-200); color: var(--slate-600); transition: all 0.2s;
-}
-.att-btn-secondary:hover { border-color: var(--slate-400); color: var(--slate-900); }
+
 .att-btn-save {
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.6rem 1.35rem; border-radius: 8px; font-size: 0.875rem;
-  font-weight: 800; cursor: pointer; font-family: inherit;
-  background: #22d3ee; color: var(--slate-900); border: none; transition: all 0.2s;
-  box-shadow: 0 4px 14px rgba(34,211,238,0.3);
-}
-.att-btn-save:hover:not(:disabled) { background: #06b6d4; transform: translateY(-1px); }
-.att-btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+  display: inline-flex; align-items: center; gap: 0.5rem; }
 
 /* Roster */
 .att-roster { display: flex; flex-direction: column; gap: 0.5rem; }

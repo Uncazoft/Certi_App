@@ -115,11 +115,11 @@
           </div>
           @if (selectedGroup()!.cartaSolicitud) {
             <div class="efa-doc-actions">
-              <button class="btn-view" (click)="viewFormData(selectedGroup()!.cartaSolicitud!)">
+              <button class="btn-view ui-btn ui-btn--secondary ui-btn--sm" (click)="viewFormData(selectedGroup()!.cartaSolicitud!)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 Ver datos
               </button>
-              <button class="btn-download"
+              <button class="btn-download ui-btn ui-btn--primary ui-btn--sm"
                 (click)="downloadCarta(selectedGroup()!.cartaSolicitud!)"
                 [disabled]="downloadingId() === selectedGroup()!.cartaSolicitud!.id">
                 @if (downloadingId() === selectedGroup()!.cartaSolicitud!.id) {
@@ -130,7 +130,7 @@
                 Descargar PDF
               </button>
               @if (isSuperAdmin()) {
-                <button class="btn-delete" (click)="deleteForm(selectedGroup()!.cartaSolicitud!.id)">
+                <button class="btn-delete ui-btn ui-btn--danger-soft ui-btn--sm" (click)="deleteForm(selectedGroup()!.cartaSolicitud!.id)">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
                 </button>
               }
@@ -153,11 +153,11 @@
           </div>
           @if (selectedGroup()!.fichaRegistro) {
             <div class="efa-doc-actions">
-              <button class="btn-view" (click)="viewFormData(selectedGroup()!.fichaRegistro!)">
+              <button class="btn-view ui-btn ui-btn--secondary ui-btn--sm" (click)="viewFormData(selectedGroup()!.fichaRegistro!)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 Ver datos
               </button>
-              <button class="btn-download"
+              <button class="btn-download ui-btn ui-btn--primary ui-btn--sm"
                 (click)="downloadFicha(selectedGroup()!.fichaRegistro!)"
                 [disabled]="downloadingId() === selectedGroup()!.fichaRegistro!.id">
                 @if (downloadingId() === selectedGroup()!.fichaRegistro!.id) {
@@ -168,7 +168,7 @@
                 Descargar PDF
               </button>
               @if (isSuperAdmin()) {
-                <button class="btn-delete" (click)="deleteForm(selectedGroup()!.fichaRegistro!.id)">
+                <button class="btn-delete ui-btn ui-btn--danger-soft ui-btn--sm" (click)="deleteForm(selectedGroup()!.fichaRegistro!.id)">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
                 </button>
               }

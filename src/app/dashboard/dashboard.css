@@ -568,8 +568,6 @@
 .profile-detail-panel .change-pwd-actions { padding: 0.5rem 1.4rem 1.4rem; }
 
 /* Botones proporcionados en la página de perfil */
-.profile-detail-panel .btn-small,
-.doc-upload-row .btn-small,
 #btn-submit-change-password {
   padding: 0.5rem 1.15rem !important;
   font-size: 0.82rem !important;
@@ -587,8 +585,7 @@
   transition: all 0.15s ease;
 }
 
-#btn-submit-change-password:hover,
-.doc-upload-row .btn-small:hover {
+#btn-submit-change-password:hover {
   filter: brightness(1.06);
 }
 
@@ -745,17 +742,7 @@
 .fr-home-notice-body p { margin: 0 0 0.75rem; font-size: 0.8rem; color: #78716c; }
 
 /* Botón chico genérico (usado en varias tablas de esta vista) */
-.btn-small {
-  background: #fff; border: 1px solid var(--slate-300); border-radius: 8px;
-  padding: 0.4rem 0.85rem; font-size: 0.78rem; font-weight: 700;
-  color: var(--slate-700); font-family: inherit; cursor: pointer; transition: all 0.15s;
-}
-.btn-small:hover { background: var(--slate-100); border-color: var(--slate-400); }
-.btn-small.danger { color: var(--red-600); border-color: rgba(220,38,38,0.3); }
-.btn-small.danger:hover { background: rgba(220,38,38,0.08); }
-.btn-small.primary { background: var(--teal-600); border-color: var(--teal-600); color: #fff; }
-.btn-small.primary:hover { background: var(--teal-700); }
-.btn-small:disabled { opacity: 0.6; cursor: not-allowed; }
+
 .self-badge { font-size: 0.78rem; font-weight: 600; color: var(--slate-400); }
 
 /* ─── Modal: Certificaciones de instructor ─────────────────────── */
@@ -806,12 +793,7 @@
 .cert-expiry { font-size: 0.78rem; color: var(--slate-400); }
 
 .card-action-btn {
-  width: 28px; height: 28px; border-radius: 8px;
-  background: #fff; border: 1px solid var(--slate-200); color: var(--slate-600);
-  cursor: pointer; display: flex; align-items: center; justify-content: center;
-  font-size: 1rem; line-height: 1; flex-shrink: 0; transition: all 0.15s;
-}
-.card-action-btn.danger:hover { background: var(--red-100); border-color: var(--red-200); color: var(--red-600); }
+  width: 28px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
 .cert-add-form {
   border-top: 1px dashed var(--slate-200); padding-top: 1.1rem;
@@ -883,7 +865,6 @@
 .delete-user-modal-actions {
   display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem;
 }
-
 
 /* ════════════════════════════════════════════════════════════
    RESPONSIVE BREAKPOINTS (Mobile, Tablets, Small Laptops)
@@ -1429,6 +1410,5 @@
     padding: 1.25rem;
   }
 }
-
 
 .doc-observaciones { color: var(--red-700); font-weight: 600; }

@@ -66,8 +66,6 @@
 .cat-card-cta { display: flex; align-items: center; justify-content: center; gap: 0.45rem; margin: 0 1.35rem 1.35rem; padding: 0.7rem; border-radius: 10px; border: none; background: var(--navy-900); color: #fff; font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: background 0.2s, color 0.2s, gap 0.2s; }
 .cat-card-cta:hover { background: var(--cat-accent); color: #fff; gap: 0.7rem; }
 
-
-
 @media (max-width: 768px) {
   .cat-grid { grid-template-columns: 1fr; }
   .cp-logo-sub { display: none; }
