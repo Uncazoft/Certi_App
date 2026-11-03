@@ -1,3 +1,4 @@
+import { firmarAvatar } from '../common/archivos/avatares';
 import {
   Injectable,
   UnauthorizedException,
@@ -84,7 +85,7 @@ export class AuthService {
     return {
       accessToken,
       refreshToken,
-      user: this.sanitizeUser(user),
+      user: await this.presentUser(user),
     };
   }
 
@@ -132,7 +133,7 @@ export class AuthService {
     return {
       accessToken,
       refreshToken,
-      user: this.sanitizeUser(newUser),
+      user: await this.presentUser(newUser),
     };
   }
 
@@ -149,7 +150,7 @@ export class AuthService {
       throw new NotFoundException('Usuario no encontrado.');
     }
 
-    return this.sanitizeUser(user);
+    return this.presentUser(user);
   }
 
   // ─── Ficha de Registro general (una sola vez por cuenta) ──────────────────
@@ -172,7 +173,7 @@ export class AuthService {
       throw new InternalServerErrorException('No se pudo guardar la ficha de registro: ' + (error?.message ?? ''));
     }
 
-    return this.sanitizeUser(user);
+    return this.presentUser(user);
   }
 
   // ─── Obtener propia ficha de registro (para preview PDF del propio usuario) ──────
@@ -310,6 +311,11 @@ export class AuthService {
       .from('users')
       .update({ refresh_token_hash: hash })
       .eq('id', userId);
+  }
+
+  /** Usuario sin secretos y con su foto de perfil como URL firmada. */
+  private presentUser(user: DbUser): Promise<SafeUser> {
+    return firmarAvatar(this.supabaseService.admin.storage, this.sanitizeUser(user));
   }
 
   private sanitizeUser(user: DbUser): SafeUser {

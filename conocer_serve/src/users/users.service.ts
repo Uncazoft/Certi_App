@@ -1,3 +1,4 @@
+import { metadatosArchivo } from '../common/archivos/archivo.interceptor';
 import {
   Injectable,
   ForbiddenException,
@@ -13,8 +14,8 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { SafeUser } from '../auth/auth.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ADMIN_ROLES } from '../common/roles';
+import { AVATAR_BUCKET, firmarAvatar, firmarAvatares, rutaAvatar } from '../common/archivos/avatares';
 
-const AVATAR_BUCKET = 'avatars';
 const AVATAR_ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
 const AVATAR_MIME_EXT: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -50,9 +51,9 @@ export class UsersService {
     // acciones sobre ellas.
     const rows = data ?? [];
     if (requester.role !== 'SUPER_ADMIN') {
-      return rows.filter((u) => u.role !== 'SUPER_ADMIN');
+      return firmarAvatares(this.supabaseService.admin.storage, rows.filter((u) => u.role !== 'SUPER_ADMIN'));
     }
-    return rows;
+    return firmarAvatares(this.supabaseService.admin.storage, rows);
   }
 
   // ─── Obtener un usuario ───────────────────────────────────────────────────
@@ -69,7 +70,7 @@ export class UsersService {
     if (error || !data) throw new NotFoundException('Usuario no encontrado.');
     // Invisibilidad total de SUPER_ADMIN para cualquiera que no lo sea.
     this.assertCanActOnTarget(data.role, requester);
-    return data;
+    return firmarAvatar(this.supabaseService.admin.storage, data);
   }
 
   // ─── Ficha de Registro general de un usuario (para descarga en PDF) ───────
@@ -146,7 +147,7 @@ export class UsersService {
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado o no se pudo actualizar.');
-    return data;
+    return firmarAvatar(this.supabaseService.admin.storage, data);
   }
 
   // ─── Foto de perfil ──────────────────────────────────────────────────────
@@ -167,7 +168,7 @@ export class UsersService {
       throw new ForbiddenException('No tienes permisos para cambiar la foto de este usuario.');
     }
     if (!file) {
-      throw new ConflictException('Archivo inválido, faltante o de un tipo no soportado (JPG, PNG, WEBP — máx. 5 MB).');
+      throw new ConflictException('Selecciona el archivo que vas a subir.');
     }
     if (!AVATAR_ALLOWED_MIME.includes(file.mimetype)) {
       throw new ConflictException('Formato no soportado. Usa una imagen JPG, PNG o WEBP.');
@@ -194,10 +195,10 @@ export class UsersService {
       );
     }
 
-    const { data: pub } = this.supabaseService.admin.storage.from(AVATAR_BUCKET).getPublicUrl(storagePath);
-    // Cache-busting: sin esto, el navegador podría seguir mostrando la foto
-    // anterior porque la URL (misma ruta, `upsert: true`) no cambia.
-    const avatarUrl = `${pub.publicUrl}?v=${Date.now()}`;
+    // El bucket es privado: se guarda la ruta y cada respuesta lleva una URL
+    // firmada nueva (ver common/archivos/avatares.ts), que además evita que el
+    // navegador muestre la foto anterior en caché.
+    const avatarUrl = storagePath;
 
     const { data, error } = await this.supabaseService.admin
       .from('users')
@@ -225,7 +226,7 @@ export class UsersService {
       action: 'USER_AVATAR_UPDATED',
       entity: 'users',
       entityid: id,
-      metadata: faceCheckSummary,
+      metadata: { ...faceCheckSummary, ...metadatosArchivo(file) },
     });
 
     // Aviso al admin: el chequeo automático solo filtra lo evidente (que no
@@ -240,7 +241,7 @@ export class UsersService {
       payload: { user_id: id, full_name: data.full_name, face_check: faceCheckSummary ?? null },
     });
 
-    return data;
+    return firmarAvatar(this.supabaseService.admin.storage, data);
   }
 
   // ─── Revisar foto de perfil (validar / rechazar) ──────────────────────────
@@ -272,8 +273,7 @@ export class UsersService {
       if (target.avatar_url) {
         // Best-effort: si falla el borrado del archivo no bloqueamos el
         // rechazo (el usuario ya no lo ve de todos modos, vía avatar_url).
-        const marker = target.avatar_url.split('?')[0];
-        const path = marker.split(`/${AVATAR_BUCKET}/`)[1];
+        const path = rutaAvatar(target.avatar_url);
         if (path) await this.supabaseService.admin.storage.from(AVATAR_BUCKET).remove([path]);
       }
     }
@@ -293,7 +293,7 @@ export class UsersService {
       entityid: id,
     });
 
-    return data;
+    return firmarAvatar(this.supabaseService.admin.storage, data);
   }
 
   // ─── Desactivar/activar usuario ───────────────────────────────────────────
@@ -324,7 +324,7 @@ export class UsersService {
       entity: 'users',
       entityid: id,
     });
-    return data;
+    return firmarAvatar(this.supabaseService.admin.storage, data);
   }
 
   // ─── Cambiar rol ──────────────────────────────────────────────────────────
@@ -373,7 +373,7 @@ export class UsersService {
       entityid: id,
       metadata: { new_role: role },
     });
-    return data;
+    return firmarAvatar(this.supabaseService.admin.storage, data);
   }
 
   // ─── Restablecer contraseña (solo SUPER_ADMIN) ─────────────────────────────

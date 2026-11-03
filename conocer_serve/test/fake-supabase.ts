@@ -57,6 +57,7 @@ export class FakeSupabase {
           upload: async (path: string) => { db.storageFiles.add(path); return { data: { path }, error: null }; },
           remove: async (paths: string[]) => { paths.forEach((p) => db.storageFiles.delete(p)); return { data: null, error: null }; },
           createSignedUrl: async (path: string) => ({ data: { signedUrl: `signed://${path}` }, error: null }),
+          createSignedUrls: async (paths: string[]) => ({ data: paths.map((path) => ({ path, signedUrl: `signed://${path}`, error: null })), error: null }),
           download: async () => ({ data: null, error: null }),
         }),
       },
