@@ -1,7 +1,7 @@
 import { Signal, WritableSignal } from '@angular/core';
 import { CertificationProcessDetail } from '../../core/services/certification-process.service';
 import {
-  CedulaCalculada, Dictamen, DerechosEstado, PdfFormato, SurveyDefinition, SurveyResponse,
+  CedulaCalculada, Dictamen, DerechosEstado, PdfFormato, Precalificacion, Readiness, SurveyDefinition, SurveyResponse,
 } from '../../core/services/stages.service';
 import { CertificateRequest } from '../../core/services/certificates.service';
 import { QualifiedEvaluator } from '../../core/services/certifications.service';
@@ -20,6 +20,8 @@ export abstract class WorkspaceContext {
   abstract readonly isCandidato: Signal<boolean>;
   /** Administrador o evaluador asignado: puede actuar por el evaluador. */
   abstract readonly canActEvaluador: Signal<boolean>;
+  /** Es el evaluador asignado a este expediente (no basta con ser administrador). */
+  abstract readonly isAssignedEvaluador: Signal<boolean>;
 
   abstract readonly rights: Signal<DerechosEstado | null>;
   abstract readonly diagnostic: Signal<Record<string, unknown> | null>;
@@ -27,6 +29,11 @@ export abstract class WorkspaceContext {
   abstract readonly diagFecha: Signal<string | null>;
   abstract readonly commitment: Signal<Record<string, unknown> | null>;
   abstract readonly cedula: Signal<{ total_score: number; observations: string | null; data: CedulaCalculada } | null>;
+  /** Juicio emitido, vista previa de la cédula, pendientes para COMPETENTE y pre-calificación. */
+  abstract readonly judgment: Signal<Record<string, unknown> | null>;
+  abstract readonly cedulaPreview: Signal<CedulaCalculada | null>;
+  abstract readonly readiness: Signal<Readiness | null>;
+  abstract readonly precal: Signal<Precalificacion | null>;
   abstract readonly dictamen: Signal<Dictamen | null>;
   abstract readonly resultsPresentation: Signal<Record<string, unknown> | null>;
   abstract readonly reposicionEvaluadores: Signal<QualifiedEvaluator[]>;

@@ -1,0 +1,83 @@
+import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { StagesService } from '../../../core/services/stages.service';
+import { SignaturePadComponent } from '../../signature-pad/signature-pad.component';
+import { WorkspaceContext } from '../workspace-context';
+
+/**
+ * Etapa 6 "Emisión de juicio": pre-calificación, corrección de reactivos con
+ * motivo y juicio definitivo con la cédula firmada.
+ */
+@Component({
+  selector: 'app-etapa-juicio',
+  standalone: true,
+  imports: [DatePipe, FormsModule, SignaturePadComponent],
+  templateUrl: './etapa-juicio.component.html',
+  styleUrls: ['../pw-comun.css', './etapa-juicio.component.css'],
+})
+export class EtapaJuicioComponent {
+  protected readonly ctx = inject(WorkspaceContext);
+  private readonly stagesSvc = inject(StagesService);
+
+  judgmentResult = signal<'competente' | 'aun_no_competente'>('competente');
+  judgmentObservations = signal('');
+  mejoresPracticas = signal('');
+  recomendaciones = signal('');
+  incidencias = signal('No se presentó ninguna.');
+  judgmentSignature = signal<string | null>(null);
+
+  corrOpen = signal(false);
+  corrReactivo = signal<string | null>(null);
+  corrRespuesta = signal(true);
+  corrObservaciones = signal('');
+  corrMotivo = signal('');
+
+  constructor() {
+    // Cada recarga trae la vista previa de la cédula: el juicio toma el que sugiere el instrumento.
+    effect(() => {
+      const sugerido = this.ctx.cedulaPreview()?.juicio_sugerido;
+      if (sugerido) untracked(() => this.judgmentResult.set(sugerido));
+    });
+    // Y una pre-calificación recién cargada cierra la corrección que estuviera abierta.
+    effect(() => {
+      this.ctx.precal();
+      untracked(() => this.corrReactivo.set(null));
+    });
+  }
+
+  async doEmitPrecalificacion() {
+    await this.ctx.run(() => this.stagesSvc.emitPrecalificacion(this.ctx.processId()), '✅ Pre-calificación emitida. El candidato no la ve.');
+  }
+
+  startCorreccion(r: { reactivo_id: string; respuesta: boolean | null; observaciones: string | null }) {
+    this.corrReactivo.set(r.reactivo_id);
+    this.corrRespuesta.set(!r.respuesta);
+    this.corrObservaciones.set(r.observaciones ?? '');
+    this.corrMotivo.set('');
+  }
+
+  async doCorregirReactivo() {
+    const reactivo_id = this.corrReactivo();
+    if (!reactivo_id) return;
+    if (this.corrMotivo().trim().length < 5) { this.ctx.feedback.set('Indica el motivo de la corrección.'); return; }
+    await this.ctx.run(() => this.stagesSvc.corregirReactivo(this.ctx.processId(), {
+      reactivo_id, respuesta: this.corrRespuesta(), observaciones: this.corrObservaciones(), motivo: this.corrMotivo().trim(),
+    }), '✅ Corrección registrada.');
+  }
+
+  async doEmitJudgment() {
+    if (!this.judgmentSignature()) { this.ctx.feedback.set('Firma la cédula antes de emitir el juicio.'); return; }
+    await this.ctx.run(
+      () => this.stagesSvc.emitJudgment(this.ctx.processId(), {
+        result: this.judgmentResult(),
+        observations: this.judgmentObservations() || undefined,
+        mejores_practicas: this.mejoresPracticas() || undefined,
+        recomendaciones: this.recomendaciones() || undefined,
+        incidencias: this.incidencias() || undefined,
+        evaluator_signature: this.judgmentSignature() ?? undefined,
+      }),
+      '✅ Cédula generada y juicio emitido.',
+    );
+  }
+}

@@ -28,6 +28,7 @@ import { EtapaCartaComponent } from './etapas/etapa-carta.component';
 import { FirmaPapelComponent } from './etapas/firma-papel.component';
 import { EtapaResultadosComponent } from './etapas/etapa-resultados.component';
 import { EtapaEncuestaComponent } from './etapas/etapa-encuesta.component';
+import { EtapaJuicioComponent } from './etapas/etapa-juicio.component';
 
 interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 interface DiagAnswerDraft { selected_option_id?: string; text?: string; matchByRight?: Record<string, string> }
@@ -110,7 +111,7 @@ function hoyLocal(): string {
   standalone: true,
   imports: [CommonModule, FormsModule, DatePipe, SignaturePadComponent, EtapaRatificacionComponent, EtapaTramiteComponent,
     EtapaDerechosComponent, EtapaCartaComponent, FirmaPapelComponent,
-    EtapaResultadosComponent, EtapaEncuestaComponent],
+    EtapaResultadosComponent, EtapaEncuestaComponent, EtapaJuicioComponent],
   // Las etapas de etapas/ leen el expediente a través de este contexto.
   providers: [{ provide: WorkspaceContext, useExisting: forwardRef(() => ProcessWorkspaceComponent) }],
   templateUrl: './process-workspace.component.html',
@@ -225,18 +226,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   cedulaPreview = signal<CedulaCalculada | null>(null);
   readiness = signal<Readiness | null>(null);
   judgment = signal<Record<string, unknown> | null>(null);
-  judgmentResult = signal<'competente' | 'aun_no_competente'>('competente');
-  judgmentObservations = signal('');
-  mejoresPracticas = signal('');
-  recomendaciones = signal('');
-  incidencias = signal('No se presentó ninguna.');
-  judgmentSignature = signal<string | null>(null);
   precal = signal<Precalificacion | null>(null);
-  corrOpen = signal(false);
-  corrReactivo = signal<string | null>(null);
-  corrRespuesta = signal(true);
-  corrObservaciones = signal('');
-  corrMotivo = signal('');
 
   // 7) Presentación de resultados
   cedula = signal<{ total_score: number; observations: string | null; data: CedulaCalculada } | null>(null);
@@ -568,12 +558,10 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
           this.canActEvaluador() ? this.stagesSvc.getPrecalificacion(id) : Promise.resolve(null),
         ]);
         this.precal.set(precal);
-        this.corrReactivo.set(null);
         this.judgment.set(judgment);
         this.cedulaPreview.set(preview);
         this.readiness.set(readiness);
         this.cedula.set(cedula);
-        if (preview?.juicio_sugerido) this.judgmentResult.set(preview.juicio_sugerido);
         break;
       }
       case 'PRESENTACION_RESULTADOS':
@@ -1208,25 +1196,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     await this.run(() => this.stagesSvc.completeEvidenceStage(this.processId()), '✅ Recopilación de evidencias cerrada. Ya puedes emitir el juicio.');
   }
 
-  // ─── 6) Pre-calificación ─────────────────────────────────────────────────
-  async doEmitPrecalificacion() {
-    await this.run(() => this.stagesSvc.emitPrecalificacion(this.processId()), '✅ Pre-calificación emitida. El candidato no la ve.');
-  }
-  startCorreccion(r: { reactivo_id: string; respuesta: boolean | null; observaciones: string | null }) {
-    this.corrReactivo.set(r.reactivo_id);
-    this.corrRespuesta.set(!r.respuesta);
-    this.corrObservaciones.set(r.observaciones ?? '');
-    this.corrMotivo.set('');
-  }
-  async doCorregirReactivo() {
-    const reactivo_id = this.corrReactivo();
-    if (!reactivo_id) return;
-    if (this.corrMotivo().trim().length < 5) { this.feedback.set('Indica el motivo de la corrección.'); return; }
-    await this.run(() => this.stagesSvc.corregirReactivo(this.processId(), {
-      reactivo_id, respuesta: this.corrRespuesta(), observaciones: this.corrObservaciones(), motivo: this.corrMotivo().trim(),
-    }), '✅ Corrección registrada.');
-  }
-
   // ─── Documentos del candidato ────────────────────────────────────────────
   async toggleCandidateFiles() {
     this.filesOpen.update(v => !v);
@@ -1255,22 +1224,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     } catch {
       this.feedback.set('No se pudo generar la ficha de registro.');
     }
-  }
-
-  // ─── 6) Emisión de juicio ────────────────────────────────────────────────
-  async doEmitJudgment() {
-    if (!this.judgmentSignature()) { this.feedback.set('Firma la cédula antes de emitir el juicio.'); return; }
-    await this.run(
-      () => this.stagesSvc.emitJudgment(this.processId(), {
-        result: this.judgmentResult(),
-        observations: this.judgmentObservations() || undefined,
-        mejores_practicas: this.mejoresPracticas() || undefined,
-        recomendaciones: this.recomendaciones() || undefined,
-        incidencias: this.incidencias() || undefined,
-        evaluator_signature: this.judgmentSignature() ?? undefined,
-      }),
-      '✅ Cédula generada y juicio emitido.',
-    );
   }
 
   // ─── Encuesta (la usan Resultados y la Encuesta del proceso) ──────────────

@@ -335,9 +335,43 @@ Las respuestas siguen en el expediente, porque es el que las prepara al cargar l
 
 **Tamaño.** El expediente queda en 891 líneas de plantilla y 1 287 de lógica; empezó con 1 167 y 1 462.
 
-**Sin probar en el navegador.** En esta fase solo se compiló. Antes de subirla hay que repasar:
+**Probado en la fase 12** con el API de prueba local:
 - Presentar resultados.
 - La conformidad Sí/No del candidato y su encuesta de satisfacción.
-- La encuesta del proceso: responderla, permitir su corrección, corregirla y cerrar el expediente sin encuesta.
+- La encuesta del proceso: responderla, permitir su corrección y corregirla. Las respuestas anteriores aparecen precargadas.
 
-**Siguiente:** Plan, Diagnóstico, Juicio y Evidencias, que son las etapas más acopladas.
+Solo quedó sin probar "Cerrar expediente sin encuesta".
+
+## 15. Fase 12: Emisión de juicio
+
+**`etapa-juicio`** reúne la etapa 6 completa:
+- La vista previa de la cédula y los pendientes para emitir COMPETENTE.
+- La pre-calificación y la corrección de reactivos con motivo.
+- El juicio definitivo firmado.
+
+Sus campos viven en la etapa: juicio, mejores prácticas, recomendaciones, incidencias, firma y corrección. La etapa los ajusta cuando el expediente recarga, igual que antes:
+- El juicio toma el que sugiere el instrumento.
+- Una pre-calificación nueva cierra la corrección abierta.
+
+El contexto suma `isAssignedEvaluador`, `judgment`, `cedulaPreview`, `readiness` y `precal`. Los estilos propios (`pw-precal`, `pw-corr-*`, `pw-suggest` y `pw-cedula-mini`) van en la hoja de la etapa.
+
+**Tamaño.** El expediente queda en 755 líneas de plantilla y 1 240 de lógica.
+
+**Verificado** con el API de prueba local, como evaluador:
+- La pre-calificación se emite.
+- Se abren los reactivos para corregir, y sin motivo pide uno.
+- Sin firma, pide firmar.
+- La solicitud del juicio definitivo sale con la firma y el juicio elegido.
+- En un expediente con juicio ya emitido se ven el resultado y sus PDF.
+
+El backend rechazó la corrección y el juicio definitivo, porque el expediente de prueba no tiene instrumento completo. Son reglas del backend, no fallos de la pantalla.
+
+**Por qué no se separaron Plan, Diagnóstico ni Evidencias.** Comparten estado entre sí y con el expediente:
+- Los productos requeridos.
+- Las guías del estándar.
+- Las actividades del instrumento.
+- La protección contra salir con reactivos sin guardar (`confirmarSalida`).
+
+Separarlas exige mover antes ese estado a un servicio del expediente. Conviene hacerlo como un paso propio y probarlo con datos reales.
+
+**Detalle encontrado (anterior a estas fases).** El segundo paso de `ConfirmDialogService` dice "Sí, eliminar" cuando quien lo llama no pasa `confirmText`. Por eso, al permitir la corrección de una encuesta o al ratificar, aparece "Sí, eliminar" aunque no se borre nada.
