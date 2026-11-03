@@ -1,6 +1,6 @@
 import { Component, inject, signal, computed, viewChild, ElementRef, OnInit, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, User, UserRole } from '../core/services/auth.service';
 import { EstandaresComponent } from './estandares/estandares.component';
 import { AttendanceComponent } from './attendance/attendance.component';
@@ -73,6 +73,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly faceAnalysis = inject(FaceAnalysisService);
 
   activeTab = signal('inicio');
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   highlightFichaId = signal<string | null>(null);
   /** Usuario abierto en el modal de detalle (foto + documentos), desde la tabla de Usuarios o una notificación. */
   selectedUserForDetail = signal<User | null>(null);
@@ -310,6 +312,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   showConfirmPwd = signal(false);
 
   ngOnInit() {
+    // Al recargar se vuelve a la pestaña que estaba abierta (?tab= en la URL).
+    const tab = this.route.snapshot.queryParamMap.get('tab');
+    if (tab && this.navItems.some(i => i.id === tab)) this.activeTab.set(tab);
+
     const pending = this.pendingEstandarSvc.consume();
     if (pending && this.role === 'CANDIDATO') {
       this.pendingEstandarId.set(pending.id);
@@ -816,6 +822,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   setTab(tab: string) {
     this.activeTab.set(tab);
     this.mobileMenuOpen.set(false);
+    void this.router.navigate([], {
+      relativeTo: this.route, replaceUrl: true,
+      queryParams: { tab: tab === 'inicio' ? null : tab }, queryParamsHandling: 'merge',
+    });
   }
 
   /** "Ver solicitud" desde la campanita de notificaciones — navega a Solicitudes de Ficha y resalta la ficha concreta. */

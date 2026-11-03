@@ -10,6 +10,20 @@ export const serverRoutes: ServerRoute[] = [
     path: 'verificar/:ref',
     renderMode: RenderMode.Server
   },
+  // La sesión vive en localStorage: en el servidor no hay sesión y el guard
+  // mandaba a /login en cada recarga. Estas rutas se renderizan en el navegador.
+  {
+    path: 'dashboard',
+    renderMode: RenderMode.Client
+  },
+  {
+    path: 'login',
+    renderMode: RenderMode.Client
+  },
+  {
+    path: 'registro',
+    renderMode: RenderMode.Client
+  },
   // El catálogo se carga de la API en el navegador (y lee ?q= de la URL).
   {
     path: 'certificaciones',
