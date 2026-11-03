@@ -1,0 +1,59 @@
+@if (ctx.tramite(); as req) {
+  <ol class="pw-tramite">
+    @for (paso of tramitePasos; track paso.estado; let i = $index) {
+    <li [class.done]="req.status === 'aprobada' && i <= tramitePasoIndex()" [class.first]="i === 0">{{ paso.label }}</li>
+    }
+  </ol>
+  @if (req.folio_oficial) { <p>Folio del certificado CONOCER: <strong>{{ req.folio_oficial }}</strong></p> }
+
+  @if (req.tramite_estado !== 'entregado' && (ctx.isCandidato() || ctx.isAdmin())) {
+  <h4 class="pw-subtitle">Entrega del certificado</h4>
+  <div class="pw-grid2">
+    <label class="pw-field">Modalidad
+      <select [ngModel]="entregaModalidad()" (ngModelChange)="entregaModalidad.set($event)">
+        <option value="">Selecciona…</option>
+        <option value="fisica">Física</option>
+        <option value="digital">Digital</option>
+        <option value="fisica_digital">Física y digital</option>
+      </select>
+    </label>
+    <label class="pw-field">Fotografía
+      <select [ngModel]="entregaConFoto()" (ngModelChange)="entregaConFoto.set($event === true || $event === 'true')">
+        <option [ngValue]="true">Con foto</option>
+        <option [ngValue]="false">Sin foto</option>
+      </select>
+    </label>
+  </div>
+  <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="ctx.busy()" (click)="doSavePreferencias(req)">Guardar preferencias</button>
+  } @else if (req.modalidad_entrega) {
+  <p class="pw-muted">Entrega: {{ req.modalidad_entrega === 'fisica' ? 'Física' : (req.modalidad_entrega === 'digital' ? 'Digital' : 'Física y digital') }} · {{ req.con_foto ? 'Con foto' : 'Sin foto' }}</p>
+  }
+
+  @if (ctx.isAdmin()) {
+    @if (req.status === 'pendiente' || req.status === 'en_revision') {
+    <div class="pw-actions">
+      <button class="pw-btn danger xs ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="ctx.busy()" (click)="doReviewCertRequest(req, false)">Rechazar</button>
+      <button class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" [disabled]="ctx.busy()" (click)="doReviewCertRequest(req, true)">Aprobar y enviar a la ECE/OC</button>
+    </div>
+    } @else if (tramiteSiguiente(); as next) {
+    <h4 class="pw-subtitle">Siguiente paso: {{ next.label }}</h4>
+    @if (next.estado === 'expedido' || next.estado === 'entregado') {
+    <div class="pw-grid2">
+      @if (next.estado === 'expedido') {
+      <label class="pw-field">Folio del certificado CONOCER <input type="text" [ngModel]="tramiteFolio()" (ngModelChange)="tramiteFolio.set($event)"></label>
+      }
+      <label class="pw-field">Fecha (opcional) <input type="date" [ngModel]="tramiteFecha()" (ngModelChange)="tramiteFecha.set($event)"></label>
+    </div>
+    }
+    <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doAdvanceTramite(req, next.estado)">Registrar: {{ next.label }}</button>
+    }
+  }
+} @else if (ctx.process()!.judgment?.result !== 'competente') {
+<p class="pw-muted">El trámite solo procede con un juicio COMPETENTE ratificado.</p>
+} @else if (ctx.dictamen()?.decision !== 'ratificado') {
+<p class="pw-muted">El juicio debe estar ratificado para iniciar el trámite.</p>
+} @else if (ctx.isAdmin()) {
+<button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doCreateCertRequest()">Iniciar trámite de certificado</button>
+} @else {
+<p class="pw-muted">Tu juicio fue ratificado. La administración iniciará el trámite y se pondrá en contacto contigo.</p>
+}

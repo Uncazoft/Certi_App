@@ -1,0 +1,20 @@
+/* Estilos comunes del expediente: los usan process-workspace y cada etapa de etapas/.
+   El expediente lo carga antes que su propia hoja, así que sus reglas pueden afinarlas. */
+.pw-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: var(--fs-label); font-weight: 600; color: var(--slate-700); margin-bottom: 0.75rem; }
+.pw-field input, .pw-field select, .pw-field textarea, .pw-upload-form input {
+  border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0.55rem 0.75rem; font-size: var(--fs-body-sm); font-family: inherit;
+}
+.pw-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 1rem; }
+.pw-muted { color: var(--color-text-muted); font-size: var(--fs-body-sm); }
+.pw-ok { color: var(--green-700); font-weight: 700; font-size: var(--fs-body); }
+.pw-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.pw-readiness-warning {
+  background: var(--amber-50); border: 1px solid #fcd34d; color: var(--amber-800); border-radius: var(--radius-md);
+  padding: 0.75rem 1rem; font-size: var(--fs-label); margin-bottom: 0.75rem;
+}
+.pw-readiness-warning ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+.pw-subtitle { font-size: var(--fs-body); font-weight: 800; color: var(--slate-900); margin: 1.25rem 0 0.6rem; }
+.pw-muted.small { font-size: var(--fs-label); margin: 0.25rem 0; }
+@media (max-width: 600px) {
+  .pw-grid2 { grid-template-columns: 1fr; }
+}

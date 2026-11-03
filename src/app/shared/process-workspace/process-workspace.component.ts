@@ -1,4 +1,4 @@
-import { Component, HostListener, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
@@ -11,7 +11,7 @@ import {
 } from '../../core/services/stages.service';
 import { EvidencesService, Evidence } from '../../core/services/evidences.service';
 import { EstandaresService, GuiaObservacion } from '../../core/services/estandares.service';
-import { CertificatesService, CertificateRequest, TramiteEstado } from '../../core/services/certificates.service';
+import { CertificatesService, CertificateRequest } from '../../core/services/certificates.service';
 import { QualifiedEvaluator } from '../../core/services/certifications.service';
 import { ReportsService } from '../../core/services/reports.service';
 import { DocumentsService, DOCUMENT_TYPES } from '../../core/services/documents.service';
@@ -20,6 +20,9 @@ import { PdfPreviewDialogService } from '../pdf-preview-dialog/pdf-preview-dialo
 import { SignaturePadComponent } from '../signature-pad/signature-pad.component';
 import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { criterioDeCodigo } from '../../core/utils/iec-import';
+import { WorkspaceContext } from './workspace-context';
+import { EtapaRatificacionComponent } from './etapas/etapa-ratificacion.component';
+import { EtapaTramiteComponent } from './etapas/etapa-tramite.component';
 
 interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 interface DiagAnswerDraft { selected_option_id?: string; text?: string; matchByRight?: Record<string, string> }
@@ -76,15 +79,6 @@ const DIAG_LEVELS = [
   { result: 'Se recomienda capacitación', label: 'Se recomienda capacitación · Bajo (0-6)', sugerencia: 'Se sugiere tomar capacitación previo a la certificación.', min: 0 },
 ];
 
-/** Pasos del certificado oficial, en orden. No dependen de fechas ni plazos. */
-const TRAMITE_PASOS: { estado: TramiteEstado; label: string }[] = [
-  { estado: 'pendiente', label: 'Trámite iniciado' },
-  { estado: 'enviado_ece', label: 'Enviado a la ECE/OC' },
-  { estado: 'solicitado_conocer', label: 'Solicitado a CONOCER' },
-  { estado: 'expedido', label: 'Certificado expedido' },
-  { estado: 'entregado', label: 'Certificado entregado' },
-];
-
 const PDF_TITULOS: Record<PdfFormato, string> = {
   'carta-diagnostico': 'Carta de diagnóstico',
   'carta-interes': 'Carta de Solicitud de Interés',
@@ -116,11 +110,13 @@ function hoyLocal(): string {
 @Component({
   selector: 'app-process-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, SignaturePadComponent],
+  imports: [CommonModule, FormsModule, DatePipe, SignaturePadComponent, EtapaRatificacionComponent, EtapaTramiteComponent],
+  // Las etapas de etapas/ leen el expediente a través de este contexto.
+  providers: [{ provide: WorkspaceContext, useExisting: forwardRef(() => ProcessWorkspaceComponent) }],
   templateUrl: './process-workspace.component.html',
-  styleUrl: './process-workspace.component.css',
+  styleUrls: ['./pw-comun.css', './process-workspace.component.css'],
 })
-export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
+export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceContext {
   processId = input.required<string>();
   closed = output<void>();
 
@@ -139,7 +135,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
   readonly tipoLabel = TIPO_LABEL;
   readonly surveyScale = SURVEY_SCALE;
   readonly diagLevels = DIAG_LEVELS;
-  readonly tramitePasos = TRAMITE_PASOS;
 
   loading = signal(true);
   process = signal<CertificationProcessDetail | null>(null);
@@ -269,11 +264,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
   // Documentos del candidato (evaluador del expediente)
   candidateFiles = signal<ArchivosCandidato | null>(null);
   filesOpen = signal(false);
-  dictamenNotas = signal('');
   reposicionEvaluadores = signal<QualifiedEvaluator[]>([]);
-  reposicionEvaluatorId = signal('');
-  entregaModalidad = signal(''); entregaConFoto = signal(true);
-  tramiteFolio = signal(''); tramiteFecha = signal('');
 
   role = computed(() => this.auth.userRole());
   isAdmin = computed(() => this.auth.canManageUsers());
@@ -396,12 +387,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
   /** Trámite vigente del expediente (uno rechazado no cuenta). */
   tramite = computed<CertificateRequest | null>(() =>
     this.certRequests().find(r => r.status !== 'rechazada' && r.status !== 'cancelada') ?? null);
-  tramitePasoIndex = computed(() => TRAMITE_PASOS.findIndex(p => p.estado === (this.tramite()?.tramite_estado ?? 'pendiente')));
-  tramiteSiguiente = computed(() => {
-    const t = this.tramite();
-    if (t?.status !== 'aprobada') return null;
-    return TRAMITE_PASOS[this.tramitePasoIndex() + 1] ?? null;
-  });
 
   async ngOnInit() {
     await this.load();
@@ -643,10 +628,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
         const [requests, dictamen] = await Promise.all([this.certificatesSvc.listRequests(id), this.stagesSvc.getDictamen(id)]);
         this.certRequests.set(requests);
         this.dictamen.set(dictamen.vigente);
-        const t = this.tramite();
-        this.entregaModalidad.set(t?.modalidad_entrega ?? '');
-        this.entregaConFoto.set(t?.con_foto ?? true);
-        this.tramiteFolio.set(t?.folio_oficial ?? '');
         break;
       }
     }
@@ -663,7 +644,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
     return this.guias().filter(g => (g.tipo ?? 'guia_observacion') === tipo);
   }
 
-  private async run(action: () => Promise<{ ok: boolean; error?: string }>, successMsg: string) {
+  async run(action: () => Promise<{ ok: boolean; error?: string }>, successMsg: string) {
     this.busy.set(true);
     this.feedback.set('');
     const res = await action();
@@ -1384,76 +1365,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy {
     });
     if (!ok) return;
     await this.run(() => this.stagesSvc.closeProcess(this.processId()), '✅ Expediente cerrado.');
-  }
-
-  // ─── Ratificación del juicio ───────────────────────────────────────────────────
-  async doDecideDictamen(decision: 'ratificado' | 'no_ratificado') {
-    if (decision === 'no_ratificado' && !this.dictamenNotas().trim()) {
-      this.feedback.set('Indica por qué no se ratifica el juicio.');
-      return;
-    }
-    const ok = await this.confirmSvc.ask({
-      title: decision === 'ratificado' ? 'Ratificar juicio' : 'No ratificar juicio',
-      message: decision === 'ratificado' ? '¿Ratificar el juicio del evaluador?' : '¿Confirmas que el evaluador no se apegó a la normatividad?',
-      detail: decision === 'ratificado'
-        ? 'Si el juicio es Competente, podrá iniciarse el trámite del certificado.'
-        : 'El proceso se repondrá al candidato, sin costo y con un evaluador distinto.',
-    });
-    if (!ok) return;
-    await this.run(() => this.stagesSvc.decideDictamen(this.processId(), decision, this.dictamenNotas() || undefined), '✅ Dictamen registrado.');
-  }
-
-  async doReponerProceso() {
-    if (!this.reposicionEvaluatorId()) { this.feedback.set('Elige al nuevo evaluador.'); return; }
-    const ok = await this.confirmSvc.ask({
-      title: 'Reponer proceso',
-      message: '¿Reponer la evaluación con el evaluador elegido?',
-      detail: 'Se reinician plan, instrumento, cédula, juicio y resultados. La evaluación anterior queda guardada en el dictamen; el diagnóstico y la carta se conservan.',
-    });
-    if (!ok) return;
-    await this.run(() => this.stagesSvc.reponerProceso(this.processId(), this.reposicionEvaluatorId()), '✅ Proceso repuesto con el nuevo evaluador.');
-  }
-
-  // ─── 8) Trámite de certificado ───────────────────────────────────────────
-  async doSavePreferencias(req: CertificateRequest) {
-    if (!this.entregaModalidad()) { this.feedback.set('Elige la modalidad de entrega.'); return; }
-    await this.run(() => this.certificatesSvc.setPreferences(req.id, this.entregaModalidad(), this.entregaConFoto()), '✅ Preferencias de entrega guardadas.');
-  }
-
-  async doAdvanceTramite(req: CertificateRequest, estado: TramiteEstado) {
-    await this.run(() => this.certificatesSvc.updateTramite(req.id, {
-      estado,
-      folio_oficial: estado === 'expedido' ? this.tramiteFolio() || undefined : undefined,
-      fecha_expedicion: estado === 'expedido' ? this.tramiteFecha() || undefined : undefined,
-      fecha_entrega: estado === 'entregado' ? this.tramiteFecha() || undefined : undefined,
-    }), '✅ Trámite actualizado.');
-    this.tramiteFecha.set('');
-  }
-
-  async doCreateCertRequest() {
-    this.busy.set(true);
-    const res = await this.certificatesSvc.createRequest(this.processId());
-    this.busy.set(false);
-    if (res.ok) {
-      this.feedback.set('✅ Trámite de certificado iniciado.');
-      this.certRequests.set(await this.certificatesSvc.listRequests(this.processId()));
-      await this.load();
-    } else {
-      this.feedback.set(res.error ?? 'No se pudo iniciar el trámite.');
-    }
-  }
-
-  async doReviewCertRequest(req: CertificateRequest, approve: boolean) {
-    this.busy.set(true);
-    const res = await this.certificatesSvc.reviewRequest(req.id, approve);
-    this.busy.set(false);
-    if (res.ok) {
-      this.feedback.set(approve ? '✅ Trámite enviado a la ECE/OC.' : 'Trámite rechazado.');
-      this.certRequests.set(await this.certificatesSvc.listRequests(this.processId()));
-      await this.load();
-    } else {
-      this.feedback.set(res.error ?? 'No se pudo revisar el trámite.');
-    }
   }
 
   async close() {

@@ -1,0 +1,3 @@
+.pw-tramite { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0; margin: 0 0 0.9rem; }
+.pw-tramite li { padding: 0.3rem 0.65rem; border-radius: var(--radius-pill); background: var(--slate-100); color: var(--slate-600); font-size: var(--fs-caption); font-weight: 600; }
+.pw-tramite li.first, .pw-tramite li.done { background: var(--green-100); color: #065f46; }

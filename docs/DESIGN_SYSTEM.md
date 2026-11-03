@@ -249,3 +249,38 @@ Se comprobó que los cinco archivos, unidos, son idénticos byte a byte al archi
 - Separar la pestaña Mi perfil en su propio componente. Comparte cámara, foto y documentos con el panel, así que conviene hacerlo aparte.
 - Dividir el expediente (`process-workspace`, 1 167 líneas de plantilla) en un componente por etapa.
 - Pasar a `.ui-badge` los demás chips locales: `pw-chip`, `est-chip`, `db-chip`, `att-chip`, `fa-chip` y `role-chip`.
+
+## 12. Fase 9: el expediente por etapas
+
+**El patrón.** Cada etapa puede vivir en su propio componente dentro de `shared/process-workspace/etapas/`. La etapa no recibe entradas: inyecta `WorkspaceContext` (`workspace-context.ts`), que el expediente provee con `useExisting`. Por ese contexto la etapa lee el proceso, los permisos, `busy`, `feedback` y los datos que ya cargó el expediente, y llama a `run()` para ejecutar una acción, mostrar el aviso y recargar.
+
+**El expediente sigue cargando los datos.** La carga por etapa (`loadPanel`) se queda donde estaba porque varias etapas comparten datos: el dictamen, el trámite y la encuesta. A la etapa se mueven su plantilla, sus campos y sus acciones.
+
+**Etapas ya separadas**
+- `etapa-ratificacion`: ratificar, no ratificar y reponer el proceso con otro evaluador.
+- `etapa-tramite`: preferencias de entrega, aprobar o rechazar, avanzar los pasos y registrar el folio. Sus campos toman lo guardado cada vez que el expediente recarga el trámite.
+
+El expediente bajó unas 220 líneas entre plantilla y lógica.
+
+**`pw-comun.css`.** Tiene los estilos que comparten el expediente y sus etapas:
+- `pw-field`, `pw-grid2`, `pw-muted`, `pw-ok`, `pw-actions`, `pw-subtitle` y `pw-readiness-warning`.
+- El expediente lo carga antes que su propia hoja, así que sus reglas pueden afinarlas.
+- De paso, `pw-muted` subió de slate-400 (2.6:1) a slate-500.
+- `pw-grid2` ya pasa a una columna en móvil.
+
+**Verificado** con un API de prueba local y dos expedientes de prueba, uno en Ratificación y otro en Trámite. Se probó:
+- La validación de las notas al no ratificar.
+- Iniciar el trámite.
+- Guardar las preferencias de entrega.
+- Avanzar hasta "Certificado expedido" con su folio.
+
+En el API de prueba no se pudieron probar "Aprobar" ni "Rechazar" sobre un trámite recién creado, porque la base en memoria genera ids que no son UUID. La llamada que envía la pantalla es la correcta.
+
+**Siguiente:** separar del mismo modo las demás etapas. Conviene ir de la más aislada a la más acoplada:
+1. Derechos
+2. Carta
+3. Resultados y encuesta (comparten la plantilla de la encuesta)
+4. Plan
+5. Diagnóstico
+6. Juicio
+7. Evidencias
