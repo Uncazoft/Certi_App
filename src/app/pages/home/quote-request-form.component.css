@@ -3,16 +3,16 @@
 .qr-toggle:hover { background: rgba(255, 255, 255, 0.1); }
 .qr-card { max-width: 640px; margin: 0 auto; background: #fff; color: var(--slate-900); border-radius: 14px; padding: 1.25rem; }
 .qr-sent { font-weight: 700; color: var(--green-700); text-align: center; }
-.qr-title { margin: 0 0 0.75rem; font-size: 1.05rem; font-weight: 800; }
+.qr-title { margin: 0 0 0.75rem; font-size: var(--fs-body-lg); font-weight: 800; }
 .qr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.75rem; }
-.qr-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.7rem; font-size: 0.8rem; font-weight: 600; color: var(--slate-700); }
+.qr-field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.7rem; font-size: var(--fs-label); font-weight: 600; color: var(--slate-700); }
 .qr-wide { grid-column: 1 / -1; }
-.qr-field input, .qr-field textarea, .qr-field select { padding: 0.5rem 0.6rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: 0.88rem; color: var(--slate-900); background: #fff; min-width: 0; }
-.qr-check { display: flex; align-items: flex-start; gap: 0.45rem; font-size: 0.8rem; color: var(--slate-700); }
+.qr-field input, .qr-field textarea, .qr-field select { padding: 0.5rem 0.6rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: var(--fs-body); color: var(--slate-900); background: #fff; min-width: 0; }
+.qr-check { display: flex; align-items: flex-start; gap: 0.45rem; font-size: var(--fs-label); color: var(--slate-700); }
 .qr-trap { position: absolute; left: -9999px; }
-.qr-error { display: block; font-size: 0.76rem; font-weight: 600; color: var(--red-700); margin: 0.2rem 0 0; }
+.qr-error { display: block; font-size: var(--fs-caption); font-weight: 600; color: var(--red-700); margin: 0.2rem 0 0; }
 .qr-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.85rem; }
-.qr-cancel, .qr-submit { padding: 0.5rem 1rem; border-radius: 8px; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.qr-cancel, .qr-submit { padding: 0.5rem 1rem; border-radius: 8px; font: inherit; font-size: var(--fs-body-sm); font-weight: 700; cursor: pointer; }
 .qr-cancel { background: #fff; border: 1px solid var(--slate-300); color: var(--slate-900); }
 .qr-submit { background: var(--teal-600); border: 1px solid var(--teal-600); color: #fff; }
 .qr-submit:disabled { opacity: 0.6; cursor: wait; }

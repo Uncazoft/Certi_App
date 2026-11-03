@@ -10,13 +10,13 @@
   margin-bottom: 1.25rem;
 }
 .fa-title {
-  font-size: 1.35rem;
+  font-size: var(--fs-h2);
   font-weight: 800;
   color: var(--slate-900);
   margin: 0;
 }
 .fa-sub {
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   color: var(--slate-500);
   margin: 0.25rem 0 0;
 }
@@ -34,7 +34,7 @@
   padding: 0.65rem 1rem;
   border: 1.5px solid var(--color-border-input);
   border-radius: var(--radius-sm);
-  font-size: 0.875rem;
+  font-size: var(--fs-body-sm);
   font-family: inherit;
   outline: none;
 }
@@ -46,7 +46,7 @@
   border: 1.5px solid transparent;
   border-radius: 999px;
   padding: 0.4rem 0.9rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--slate-600);
   cursor: pointer;
@@ -75,7 +75,7 @@
 }
 .fa-table th {
   text-align: left;
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--slate-400);
@@ -85,15 +85,15 @@
 .fa-table td {
   padding: 0.85rem 1rem;
   border-bottom: 1px solid var(--slate-100);
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
   vertical-align: middle;
 }
 .fa-candidato { display: flex; flex-direction: column; gap: 0.1rem; }
 .fa-candidato-nombre { font-weight: 700; color: var(--slate-900); }
-.fa-candidato-email { font-size: 0.75rem; color: var(--slate-400); }
+.fa-candidato-email { font-size: var(--fs-caption); color: var(--slate-400); }
 .fa-estandar-codigo {
   display: block;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: var(--teal-600);
 }
@@ -103,7 +103,7 @@
   padding: 0.4rem 0.7rem;
   border-radius: var(--radius-sm);
   border: 1.5px solid var(--color-border-input);
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;

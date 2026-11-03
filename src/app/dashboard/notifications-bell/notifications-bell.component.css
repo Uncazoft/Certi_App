@@ -26,7 +26,7 @@
   border-radius: 9px;
   background: var(--red-500);
   color: #fff;
-  font-size: 0.65rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -59,7 +59,7 @@
 }
 .nb-dropdown-header {
   padding: 0.9rem 1.1rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
   font-weight: 800;
   border-bottom: 1px solid var(--slate-200);
   position: sticky;
@@ -69,7 +69,7 @@
 .nb-empty {
   padding: 1.75rem 1.1rem;
   text-align: center;
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
   color: var(--slate-400);
 }
 .nb-list { display: flex; flex-direction: column; }
@@ -82,8 +82,8 @@
 }
 .nb-item.unread { background: var(--teal-50); }
 .nb-item-body { display: flex; flex-direction: column; gap: 0.15rem; }
-.nb-item-title { font-size: 0.85rem; font-weight: 700; color: var(--slate-900); }
-.nb-item-msg { font-size: 0.8rem; color: var(--slate-600); line-height: 1.4; }
-.nb-item-date { font-size: 0.72rem; color: var(--slate-400); margin-top: 0.1rem; }
+.nb-item-title { font-size: var(--fs-body-sm); font-weight: 700; color: var(--slate-900); }
+.nb-item-msg { font-size: var(--fs-label); color: var(--slate-600); line-height: 1.4; }
+.nb-item-date { font-size: var(--fs-caption); color: var(--slate-400); margin-top: 0.1rem; }
 .nb-item-actions { display: flex; gap: 0.5rem; }
 

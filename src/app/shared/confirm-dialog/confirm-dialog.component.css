@@ -51,14 +51,14 @@
 
 .cd-title {
   margin: 0 0 0.5rem;
-  font-size: 1.1rem;
+  font-size: var(--fs-h3);
   font-weight: 800;
   color: var(--slate-900);
 }
 
 .cd-message {
   margin: 0 0 1.5rem;
-  font-size: 0.92rem;
+  font-size: var(--fs-body);
   color: var(--slate-600);
   line-height: 1.5;
 }

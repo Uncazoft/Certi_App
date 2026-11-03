@@ -104,7 +104,7 @@
   gap: 0.75rem;
   text-decoration: none;
   color: #ffffff;
-  font-size: 1.05rem;
+  font-size: var(--fs-body-lg);
   font-weight: 800;
   letter-spacing: 0.07em;
   width: fit-content;
@@ -131,7 +131,7 @@
   background: rgba(45, 212, 191, 0.18);
   border: 1px solid rgba(45, 212, 191, 0.38);
   color: var(--teal-400);
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -156,7 +156,7 @@
 }
 
 .lp-brand-desc {
-  font-size: 0.93rem;
+  font-size: var(--fs-body);
   color: rgba(255, 255, 255, 0.82);
   line-height: 1.75;
   max-width: 380px;
@@ -172,7 +172,7 @@
   display: flex;
   align-items: center;
   gap: 0.875rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-body-sm);
   color: #ffffff;
   font-weight: 500;
 }
@@ -298,7 +298,7 @@
   text-decoration: none;
 }
 .lp-logo-text-sm {
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   font-weight: 800;
   letter-spacing: 0.06em;
   color: #ffffff;
@@ -307,14 +307,14 @@
 /* Card header */
 .lp-card-header { margin-bottom: 2rem; }
 .lp-title {
-  font-size: 1.65rem;
+  font-size: var(--fs-h1);
   font-weight: 800;
   color: #ffffff;
   letter-spacing: -0.025em;
   margin: 0 0 0.35rem;
 }
 .lp-subtitle {
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
   color: rgba(226, 232, 240, 0.75);
   margin: 0;
 }
@@ -337,7 +337,7 @@
   background: rgba(239, 68, 68, 0.15);
   border: 1px solid rgba(239, 68, 68, 0.35);
   color: #fca5a5;
-  font-size: 0.845rem;
+  font-size: var(--fs-body-sm);
   padding: 0.75rem 1rem;
   border-radius: 10px;
   margin-bottom: 1.5rem;
@@ -353,7 +353,7 @@
 .lp-field { display: flex; flex-direction: column; gap: 0.45rem; }
 
 .lp-label {
-  font-size: 0.82rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--slate-200);
   display: flex;
@@ -361,7 +361,7 @@
   justify-content: space-between;
 }
 .lp-forgot {
-  font-size: 0.76rem;
+  font-size: var(--fs-caption);
   color: var(--teal-400);
   text-decoration: none;
   font-weight: 500;
@@ -390,7 +390,7 @@
   border: 1.5px solid rgba(45, 212, 191, 0.28);
   border-radius: 11px;
   padding: 0.8rem 1rem 0.8rem 2.75rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   color: #ffffff;
   font-family: 'Inter', inherit;
   transition: all 0.2s ease;
@@ -418,7 +418,7 @@
 .lp-eye-btn:hover { color: #ffffff; }
 
 .lp-field-error {
-  font-size: 0.76rem;
+  font-size: var(--fs-caption);
   color: #f87171;
   padding-left: 0.2rem;
   animation: errorSlide 0.2s ease both;
@@ -433,7 +433,7 @@
   width: 100%;
   background: linear-gradient(135deg, var(--teal-400) 0%, var(--teal-600) 100%);
   color: #071f34;
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   font-weight: 800;
   padding: 0.875rem 1.5rem;
   border-radius: 11px;
@@ -473,7 +473,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   color: rgba(226, 232, 240, 0.65);
   text-decoration: none;
   transition: color 0.2s;
@@ -509,7 +509,7 @@
     margin-bottom: 2rem;
   }
   .lp-logo-text-sm {
-    font-size: 0.95rem;
+    font-size: var(--fs-body);
     font-weight: 800;
     letter-spacing: 0.06em;
     color: #ffffff;
@@ -525,7 +525,7 @@
   background: rgba(45, 212, 191, 0.12);
   border: 1px solid rgba(45, 212, 191, 0.35);
   color: var(--teal-200);
-  font-size: 0.845rem;
+  font-size: var(--fs-body-sm);
   line-height: 1.5;
   padding: 0.75rem 1rem;
   border-radius: 10px;

@@ -41,7 +41,7 @@
   color: #fff;
   padding: .6rem 1.4rem;
   border-radius: 30px;
-  font-size: .875rem;
+  font-size: var(--fs-body-sm);
   font-weight: 500;
   z-index: 100;
   white-space: nowrap;
@@ -61,8 +61,8 @@
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
 }
-.wiz-title { font-size: 1.25rem; font-weight: 700; margin: 0; }
-.wiz-subtitle { font-size: .875rem; opacity: .85; margin: .2rem 0 0; }
+.wiz-title { font-size: var(--fs-h2); font-weight: 700; margin: 0; }
+.wiz-subtitle { font-size: var(--fs-body-sm); opacity: .85; margin: .2rem 0 0; }
 .wiz-close {
   background: rgba(255,255,255,.2);
   border: none;
@@ -100,7 +100,7 @@
   border-radius: 50%;
   background: var(--slate-200);
   color: var(--slate-400);
-  font-size: .85rem;
+  font-size: var(--fs-body-sm);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -117,7 +117,7 @@
   color: white;
 }
 .wiz-step-label {
-  font-size: .85rem;
+  font-size: var(--fs-body-sm);
   font-weight: 600;
   color: var(--slate-400);
 }
@@ -147,7 +147,7 @@
 .wiz-form { display: flex; flex-direction: column; gap: .9rem; }
 
 .wiz-section-title {
-  font-size: .875rem;
+  font-size: var(--fs-body-sm);
   font-weight: 700;
   color: #667eea;
   text-transform: uppercase;
@@ -165,7 +165,7 @@
 .wiz-field.half { max-width: 50%; }
 
 .wiz-field label {
-  font-size: .8rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--slate-600);
 }
@@ -177,7 +177,7 @@
   padding: .55rem .85rem;
   border: 1.5px solid var(--color-border-input);
   border-radius: var(--radius-sm);
-  font-size: .875rem;
+  font-size: var(--fs-body-sm);
   color: var(--slate-800);
   background: #fafafa;
   transition: border-color .2s, box-shadow .2s;
@@ -202,7 +202,7 @@
   display: flex;
   align-items: center;
   gap: .35rem;
-  font-size: .875rem;
+  font-size: var(--fs-body-sm);
   color: #374151;
   cursor: pointer;
   font-weight: 500;
@@ -211,7 +211,7 @@
 .check-opt input { accent-color: #667eea; cursor: pointer; }
 
 /* Signature canvas */
-.wiz-hint { font-size: .8rem; color: var(--slate-500); margin: -.5rem 0 .25rem; }
+.wiz-hint { font-size: var(--fs-label); color: var(--slate-500); margin: -.5rem 0 .25rem; }
 .wiz-signature-wrap {
   display: flex;
   flex-direction: column;
@@ -231,12 +231,12 @@
 }
 .wiz-sig-canvas:hover { border-color: #667eea; }
 .sig-check {
-  font-size: .8rem;
+  font-size: var(--fs-label);
   color: var(--green-500);
   font-weight: 600;
 }
 .btn-clear-sig {
-  font-size: .8rem;
+  font-size: var(--fs-label);
   color: var(--slate-500);
   background: none;
   border: 1px solid var(--slate-200);
@@ -268,7 +268,7 @@
   color: white;
   border: none;
   border-radius: 12px;
-  font-size: .9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   cursor: pointer;
   transition: all .2s;
@@ -282,7 +282,7 @@
   color: #667eea;
   border: 1.5px solid #667eea;
   border-radius: 12px;
-  font-size: .9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   cursor: pointer;
   transition: all .2s;
@@ -295,7 +295,7 @@
   color: var(--slate-500);
   border: 1.5px solid var(--slate-200);
   border-radius: 12px;
-  font-size: .9rem;
+  font-size: var(--fs-body);
   font-weight: 500;
   cursor: pointer;
   transition: all .2s;
@@ -324,8 +324,8 @@
   text-align: center;
 }
 .wiz-complete-icon { font-size: 3.5rem; }
-.wiz-complete h3 { font-size: 1.35rem; font-weight: 700; color: var(--green-500); margin: 0; }
-.wiz-complete p { color: var(--slate-500); margin: 0; font-size: .95rem; }
+.wiz-complete h3 { font-size: var(--fs-h2); font-weight: 700; color: var(--green-500); margin: 0; }
+.wiz-complete p { color: var(--slate-500); margin: 0; font-size: var(--fs-body); }
 
 /* Responsive */
 @media (max-width: 600px) {

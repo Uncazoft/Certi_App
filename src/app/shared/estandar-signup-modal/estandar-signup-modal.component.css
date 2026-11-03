@@ -1,12 +1,12 @@
 .esm-backdrop { position: fixed; inset: 0; z-index: 2000; background: rgba(7,21,37,0.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .esm-modal { position: relative; width: 100%; max-width: 460px; background: #fff; border-radius: 18px; padding: 2rem 1.75rem 1.75rem; box-shadow: 0 30px 80px rgba(0,0,0,0.35); display: flex; flex-direction: column; align-items: flex-start; gap: 0.85rem; }
-.esm-close { position: absolute; top: 0.9rem; right: 0.9rem; background: none; border: none; color: var(--slate-400); font-size: 1rem; cursor: pointer; }
+.esm-close { position: absolute; top: 0.9rem; right: 0.9rem; background: none; border: none; color: var(--slate-400); font-size: var(--fs-body-lg); cursor: pointer; }
 .esm-close:hover { color: var(--slate-900); }
-.esm-code { font-size: 0.75rem; font-weight: 800; color: var(--slate-900); background: var(--slate-100); border: 1px solid var(--slate-200); border-radius: 6px; padding: 0.2rem 0.55rem; font-family: 'SF Mono','Fira Code',monospace; }
-.esm-title { font-size: 1.2rem; font-weight: 800; color: var(--slate-900); line-height: 1.35; }
-.esm-text { font-size: 0.9rem; color: var(--slate-600); line-height: 1.65; }
+.esm-code { font-size: var(--fs-caption); font-weight: 800; color: var(--slate-900); background: var(--slate-100); border: 1px solid var(--slate-200); border-radius: 6px; padding: 0.2rem 0.55rem; font-family: 'SF Mono','Fira Code',monospace; }
+.esm-title { font-size: var(--fs-h3); font-weight: 800; color: var(--slate-900); line-height: 1.35; }
+.esm-text { font-size: var(--fs-body); color: var(--slate-600); line-height: 1.65; }
 .esm-actions { display: flex; flex-direction: column; gap: 0.6rem; width: 100%; margin-top: 0.5rem; }
-.esm-primary { width: 100%; font-size: 0.95rem; font-weight: 700; color: var(--navy-900); background: var(--teal-400); border: none; border-radius: 10px; padding: 0.85rem 1rem; cursor: pointer; transition: background 0.2s; }
+.esm-primary { width: 100%; font-size: var(--fs-body); font-weight: 700; color: var(--navy-900); background: var(--teal-400); border: none; border-radius: 10px; padding: 0.85rem 1rem; cursor: pointer; transition: background 0.2s; }
 .esm-primary:hover { background: var(--teal-500); }
-.esm-secondary { width: 100%; font-size: 0.9rem; font-weight: 600; color: var(--navy-900); background: var(--slate-100); border: 1px solid var(--slate-200); border-radius: 10px; padding: 0.8rem 1rem; cursor: pointer; transition: background 0.2s; }
+.esm-secondary { width: 100%; font-size: var(--fs-body); font-weight: 600; color: var(--navy-900); background: var(--slate-100); border: 1px solid var(--slate-200); border-radius: 10px; padding: 0.8rem 1rem; cursor: pointer; transition: background 0.2s; }
 .esm-secondary:hover { background: var(--slate-200); }

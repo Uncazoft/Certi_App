@@ -3,7 +3,7 @@
 }
 .ep-label {
   display: block;
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
   font-weight: 700;
   color: var(--slate-700);
   margin-bottom: 0.5rem;
@@ -26,7 +26,7 @@
   flex: 1;
   border: none;
   outline: none;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-family: inherit;
   color: var(--slate-900);
   background: transparent;
@@ -56,19 +56,19 @@
 .ep-item:last-child { border-bottom: none; }
 .ep-item:hover { background: var(--teal-50); }
 .ep-item-codigo {
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   font-weight: 800;
   color: var(--teal-600);
   letter-spacing: 0.02em;
 }
 .ep-item-nombre {
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
   color: var(--slate-700);
   margin-top: 0.15rem;
 }
 .ep-state {
   padding: 1.25rem 1rem;
   text-align: center;
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
   color: var(--slate-400);
 }

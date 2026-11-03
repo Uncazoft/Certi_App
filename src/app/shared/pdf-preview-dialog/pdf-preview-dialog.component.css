@@ -38,7 +38,7 @@
 
 .pd-title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-body-lg);
   font-weight: 800;
   color: var(--slate-900);
 }
@@ -46,7 +46,7 @@
 .pd-close {
   background: none;
   border: none;
-  font-size: 1.1rem;
+  font-size: var(--fs-h3);
   color: var(--slate-500);
   cursor: pointer;
   line-height: 1;

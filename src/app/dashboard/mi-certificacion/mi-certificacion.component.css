@@ -1,15 +1,15 @@
 .mc-wrap { font-family: 'Inter', sans-serif; max-width: 860px; margin: 0 auto; }
 .mc-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-.mc-title { font-size: 1.35rem; font-weight: 800; color: var(--slate-900); margin: 0; }
-.mc-sub { font-size: 0.88rem; color: var(--slate-500); margin: 0.25rem 0 0; }
-.mc-muted { color: var(--slate-400); font-size: 0.85rem; }
+.mc-title { font-size: var(--fs-h2); font-weight: 800; color: var(--slate-900); margin: 0; }
+.mc-sub { font-size: var(--fs-body); color: var(--slate-500); margin: 0.25rem 0 0; }
+.mc-muted { color: var(--slate-400); font-size: var(--fs-body-sm); }
 
 .mc-empty {
   background: #fff; border: 1.5px dashed var(--slate-300); border-radius: 16px; padding: 3rem 1.5rem;
   text-align: center; color: var(--slate-500);
 }
-.mc-empty h3 { font-size: 1.05rem; color: var(--slate-900); margin: 0 0 0.4rem; }
-.mc-empty p { font-size: 0.85rem; margin: 0; }
+.mc-empty h3 { font-size: var(--fs-body-lg); color: var(--slate-900); margin: 0 0 0.4rem; }
+.mc-empty p { font-size: var(--fs-body-sm); margin: 0; }
 
 .mc-list { display: flex; flex-direction: column; gap: 0.75rem; }
 .mc-card {
@@ -17,13 +17,13 @@
   background: #fff; border: 1px solid var(--slate-200); border-radius: 14px; padding: 1rem 1.25rem; flex-wrap: wrap;
 }
 .mc-card-body { display: flex; flex-direction: column; gap: 0.15rem; }
-.mc-card-codigo { font-size: 0.78rem; font-weight: 800; color: var(--teal-600); letter-spacing: 0.02em; }
-.mc-card-nombre { font-size: 0.95rem; font-weight: 700; color: var(--slate-900); }
-.mc-card-date { font-size: 0.78rem; color: var(--slate-400); }
+.mc-card-codigo { font-size: var(--fs-label); font-weight: 800; color: var(--teal-600); letter-spacing: 0.02em; }
+.mc-card-nombre { font-size: var(--fs-body); font-weight: 700; color: var(--slate-900); }
+.mc-card-date { font-size: var(--fs-label); color: var(--slate-400); }
 .mc-card-btn { white-space: nowrap; }
 
 .mc-status {
-  font-size: 0.72rem; font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;
+  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;
   color: var(--slate-500); background: var(--slate-100);
 }
 .mc-status[data-status="PREPARACION"], .mc-status[data-status="DIAGNOSTICO"],
@@ -33,4 +33,4 @@
 .mc-status[data-status="CIERRE"] { color: var(--green-700); background: var(--green-50); }
 .mc-status[data-status="AUN_NO_COMPETENTE"], .mc-status[data-status="CANCELADO"] { color: var(--red-700); background: var(--red-50); }
 
-.mc-locked { font-size: 0.78rem; color: var(--slate-400); font-weight: 600; white-space: nowrap; }
+.mc-locked { font-size: var(--fs-label); color: var(--slate-400); font-weight: 600; white-space: nowrap; }

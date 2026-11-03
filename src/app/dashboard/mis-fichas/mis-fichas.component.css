@@ -24,7 +24,7 @@
 }
 
 .mf-title {
-  font-size: 1.5rem;
+  font-size: var(--fs-h2);
   font-weight: 800;
   color: var(--slate-900);
   letter-spacing: -0.02em;
@@ -32,7 +32,7 @@
 }
 
 .mf-sub {
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   color: var(--slate-500);
   margin: 0;
   line-height: 1.5;
@@ -56,7 +56,7 @@
   border: none;
   padding: 0.55rem 1rem;
   border-radius: 9px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
   font-weight: 600;
   color: var(--slate-500);
   cursor: pointer;
@@ -75,7 +75,7 @@
 }
 
 .mf-counter-pill {
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   background: var(--slate-200);
   color: var(--slate-600);
@@ -126,7 +126,7 @@
   border: 1.5px solid var(--color-border-input);
   border-radius: var(--radius-sm);
   padding: 0.75rem 2.5rem 0.75rem 2.85rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   color: var(--slate-900);
   font-family: inherit;
   outline: none;
@@ -151,7 +151,7 @@
   align-items: center;
   justify-content: center;
   color: var(--slate-500);
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   cursor: pointer;
 }
 
@@ -168,7 +168,7 @@
   padding: 0.4rem 0.9rem;
   border-radius: 999px;
   border: 1px solid var(--slate-200);
-  font-size: 0.82rem;
+  font-size: var(--fs-label);
   color: var(--slate-600);
 }
 
@@ -184,7 +184,7 @@
   border: none;
   color: var(--teal-600);
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   cursor: pointer;
   padding: 0.15rem 0.45rem;
   border-radius: 6px;
@@ -209,7 +209,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-label);
   font-weight: 700;
   color: var(--slate-500);
   text-transform: uppercase;
@@ -232,7 +232,7 @@
   color: var(--slate-600);
   padding: 0.45rem 0.9rem;
   border-radius: 999px;
-  font-size: 0.84rem;
+  font-size: var(--fs-body-sm);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -254,7 +254,7 @@
 }
 
 .mf-pill-counter {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   background: var(--slate-100);
   color: var(--slate-600);
@@ -268,7 +268,7 @@
 }
 
 .mf-pill-icon {
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   line-height: 1;
 }
 
@@ -319,14 +319,14 @@
 }
 
 .mf-empty h3 {
-  font-size: 1.15rem;
+  font-size: var(--fs-h3);
   font-weight: 800;
   color: var(--slate-900);
   margin: 0 0 0.5rem;
 }
 
 .mf-empty p {
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   color: var(--slate-500);
   margin: 0 0 1.5rem;
   max-width: 420px;
@@ -395,7 +395,7 @@
 }
 
 .mf-cat-section-title {
-  font-size: 1.25rem;
+  font-size: var(--fs-h2);
   font-weight: 800;
   color: var(--slate-900);
   letter-spacing: -0.02em;
@@ -403,7 +403,7 @@
 }
 
 .mf-cat-count-badge {
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   padding: 0.2rem 0.65rem;
   border-radius: 999px;
@@ -411,7 +411,7 @@
 }
 
 .mf-cat-section-desc {
-  font-size: 0.86rem;
+  font-size: var(--fs-body-sm);
   color: var(--slate-500);
   margin: 0;
   line-height: 1.4;
@@ -513,7 +513,7 @@
   background: var(--teal-50);
   border: 1px solid var(--teal-100);
   color: var(--teal-600);
-  font-size: 0.84rem;
+  font-size: var(--fs-body-sm);
   font-weight: 800;
   letter-spacing: 0.04em;
   padding: 0.35rem 0.85rem;
@@ -527,7 +527,7 @@
 }
 
 .ec-badge-conocer {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--slate-500);
   background: var(--slate-50);
@@ -541,7 +541,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--green-700);
   background: var(--green-50);
@@ -559,7 +559,7 @@
 }
 
 .ec-card-title {
-  font-size: 1.05rem;
+  font-size: var(--fs-body-lg);
   font-weight: 700;
   color: var(--slate-900);
   line-height: 1.45;
@@ -586,7 +586,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--teal-600);
 }
@@ -595,7 +595,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   font-weight: 700;
 }
 
@@ -633,7 +633,7 @@
   border-top: 1px solid var(--slate-100);
   color: var(--teal-600);
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   transition: all 0.2s ease;
 }
 
@@ -697,7 +697,7 @@
   background: var(--teal-50);
   border: 1px solid var(--teal-100);
   color: var(--teal-600);
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
   font-weight: 800;
   padding: 0.4rem 0.85rem;
   border-radius: 8px;
@@ -706,14 +706,14 @@
 }
 
 .mf-row-name {
-  font-size: 1rem;
+  font-size: var(--fs-body-lg);
   font-weight: 700;
   color: var(--slate-900);
   margin: 0 0 0.25rem;
 }
 
 .mf-row-date {
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   color: var(--slate-400);
 }
 
@@ -728,7 +728,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   font-weight: 800;
   padding: 0.35rem 0.85rem;
   border-radius: 999px;
@@ -786,12 +786,12 @@
   border: 1px solid var(--slate-200);
   padding: 0.45rem 1rem;
   border-radius: 10px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
 }
 
 .pill-prefix {
   color: var(--slate-500);
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   font-weight: 500;
 }
 
@@ -837,4 +837,4 @@
   }
 }
 
-.ec-ficha-motivo { display: block; margin: 0.3rem 0 0; font-size: 0.78rem; font-weight: 600; color: var(--red-700); }
+.ec-ficha-motivo { display: block; margin: 0.3rem 0 0; font-size: var(--fs-label); font-weight: 600; color: var(--red-700); }

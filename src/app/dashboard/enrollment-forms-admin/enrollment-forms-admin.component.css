@@ -15,7 +15,7 @@
   color: white;
   padding: .65rem 1.5rem;
   border-radius: 30px;
-  font-size: .875rem;
+  font-size: var(--fs-body-sm);
   font-weight: 500;
   z-index: 5000;
   white-space: nowrap;
@@ -31,8 +31,8 @@
   justify-content: space-between;
   margin-bottom: 1.25rem;
 }
-.efa-title { font-size: 1.5rem; font-weight: 800; color: var(--slate-900); margin: 0 0 .2rem; }
-.efa-sub { color: var(--slate-500); margin: 0; font-size: .9rem; }
+.efa-title { font-size: var(--fs-h2); font-weight: 800; color: var(--slate-900); margin: 0 0 .2rem; }
+.efa-sub { color: var(--slate-500); margin: 0; font-size: var(--fs-body); }
 .efa-refresh {
   background: white;
   border: 1.5px solid var(--slate-200);
@@ -66,7 +66,7 @@
   flex: 1;
   border: none;
   outline: none;
-  font-size: .9rem;
+  font-size: var(--fs-body);
   color: var(--slate-800);
   background: transparent;
   font-family: inherit;
@@ -81,7 +81,7 @@
   gap: 1rem;
   padding: 4rem 0;
   color: var(--slate-400);
-  font-size: .9rem;
+  font-size: var(--fs-body);
 }
 .efa-spinner {
   width: 36px;
@@ -103,7 +103,7 @@
   color: var(--slate-400);
 }
 .efa-empty-icon { font-size: 2.5rem; }
-.efa-empty p { margin: 0; font-size: .95rem; }
+.efa-empty p { margin: 0; font-size: var(--fs-body); }
 
 /* Cards grid */
 .efa-grid {
@@ -135,7 +135,7 @@
   border-radius: 50%;
   background: linear-gradient(135deg, #667eea, #764ba2);
   color: white;
-  font-size: 1.1rem;
+  font-size: var(--fs-h3);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -144,13 +144,13 @@
 }
 
 .efa-card-body { flex: 1; min-width: 0; }
-.efa-card-name { font-size: .95rem; font-weight: 700; color: var(--slate-900); }
-.efa-card-email { font-size: .8rem; color: var(--slate-500); }
+.efa-card-name { font-size: var(--fs-body); font-weight: 700; color: var(--slate-900); }
+.efa-card-email { font-size: var(--fs-label); color: var(--slate-500); }
 .efa-card-course {
   display: flex;
   align-items: center;
   gap: .35rem;
-  font-size: .8rem;
+  font-size: var(--fs-label);
   color: #667eea;
   margin-top: .25rem;
   font-weight: 500;
@@ -158,7 +158,7 @@
 
 .efa-card-badges { display: flex; gap: .4rem; flex-shrink: 0; }
 .efa-badge {
-  font-size: .75rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   padding: .25rem .65rem;
   border-radius: 20px;
@@ -201,8 +201,8 @@
   justify-content: space-between;
   align-items: flex-start;
 }
-.efa-dp-name { font-size: 1.15rem; font-weight: 800; color: var(--slate-900); margin: 0 0 .2rem; }
-.efa-dp-course { font-size: .85rem; color: var(--slate-500); margin: 0; }
+.efa-dp-name { font-size: var(--fs-h3); font-weight: 800; color: var(--slate-900); margin: 0 0 .2rem; }
+.efa-dp-course { font-size: var(--fs-body-sm); color: var(--slate-500); margin: 0; }
 .efa-dp-close {
   background: var(--slate-100);
   border: none;
@@ -239,13 +239,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: var(--fs-h3);
   flex-shrink: 0;
 }
 .efa-doc-icon.carta { background: #ede9fe; }
 .efa-doc-icon.ficha { background: #dbeafe; }
-.efa-doc-title { font-size: .9rem; font-weight: 700; color: var(--slate-800); }
-.efa-doc-date { font-size: .8rem; color: var(--slate-500); }
+.efa-doc-title { font-size: var(--fs-body); font-weight: 700; color: var(--slate-800); }
+.efa-doc-date { font-size: var(--fs-label); color: var(--slate-500); }
 .efa-doc-date.pending { color: var(--amber-700); }
 
 .efa-doc-actions {
@@ -318,7 +318,7 @@
   background: linear-gradient(135deg, #667eea, #764ba2);
   color: white;
 }
-.efa-viewer-header h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+.efa-viewer-header h3 { margin: 0; font-size: var(--fs-body-lg); font-weight: 700; }
 
 .efa-viewer-body {
   overflow-y: auto;
@@ -335,7 +335,7 @@
   padding: .5rem .75rem;
   background: var(--slate-50);
   border-radius: 8px;
-  font-size: .85rem;
+  font-size: var(--fs-body-sm);
 }
 .efa-data-key {
   font-weight: 600;

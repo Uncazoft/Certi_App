@@ -150,16 +150,16 @@ button {
   --color-focus: var(--teal-600);
 
   /* Tipografía: escala de la app (las dos medidas más usadas son 0.85 y 0.8rem) */
-  --text-display: clamp(2.25rem, 5vw, 3.5rem);
-  --text-h1: 1.75rem;
-  --text-h2: 1.375rem;
-  --text-h3: 1.125rem;
-  --text-h4: 1rem;
-  --text-body-lg: 1rem;
-  --text-body: 0.9rem;
-  --text-body-sm: 0.85rem;
-  --text-label: 0.8rem;
-  --text-caption: 0.75rem;
+  --fs-display: clamp(2.25rem, 5vw, 3.5rem);
+  --fs-h1: 1.75rem;
+  --fs-h2: 1.375rem;
+  --fs-h3: 1.125rem;
+  --fs-h4: 1rem;
+  --fs-body-lg: 1rem;
+  --fs-body: 0.9rem;
+  --fs-body-sm: 0.85rem;
+  --fs-label: 0.8rem;
+  --fs-caption: 0.75rem;
 
   /* Espaciado (base 4 px), radios, sombras y movimiento */
   --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
@@ -200,7 +200,7 @@ button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: 40px; padding: 0 var(--space-4);
   border: 1px solid transparent; border-radius: var(--radius-sm);
-  font: inherit; font-size: var(--text-body-sm); font-weight: 600; line-height: 1.2;
+  font: inherit; font-size: var(--fs-body-sm); font-weight: 600; line-height: 1.2;
   text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
@@ -208,7 +208,7 @@ button {
 .ui-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .ui-btn:active:not(:disabled) { transform: translateY(1px); }
 .ui-btn:disabled, .ui-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
-.ui-btn--sm { min-height: 32px; padding: 0 var(--space-3); font-size: var(--text-label); }
+.ui-btn--sm { min-height: 32px; padding: 0 var(--space-3); font-size: var(--fs-label); }
 @media (pointer: coarse) {
   .ui-btn { min-height: var(--touch-target); }
   .ui-btn--sm { min-height: 36px; }

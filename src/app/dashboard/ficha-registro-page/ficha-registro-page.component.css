@@ -19,7 +19,7 @@
   color: #fff;
   padding: 0.7rem 1.5rem;
   border-radius: 32px;
-  font-size: 0.875rem;
+  font-size: var(--fs-body-sm);
   font-weight: 600;
   z-index: 9999;
   white-space: nowrap;
@@ -62,13 +62,13 @@
   flex-shrink: 0;
 }
 .fr-hero-title {
-  font-size: 1.5rem;
+  font-size: var(--fs-h2);
   font-weight: 800;
   margin: 0;
   line-height: 1.2;
 }
 .fr-hero-sub {
-  font-size: 0.875rem;
+  font-size: var(--fs-body-sm);
   opacity: 0.85;
   margin: 0.2rem 0 0;
 }
@@ -85,12 +85,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
+  font-size: var(--fs-h3);
   font-weight: 800;
   border: 2px solid rgba(255,255,255,0.4);
 }
-.fr-user-name  { font-size: 0.9rem; font-weight: 700; }
-.fr-user-email { font-size: 0.78rem; opacity: 0.8; }
+.fr-user-name  { font-size: var(--fs-body); font-weight: 700; }
+.fr-user-email { font-size: var(--fs-label); opacity: 0.8; }
 
 /* ── Estándar de competencia ───────────────────────────────────────────── */
 .fr-estandar-banner {
@@ -106,13 +106,13 @@
 }
 .fr-estandar-codigo {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   font-weight: 800;
   letter-spacing: 0.03em;
 }
 .fr-estandar-nombre {
   display: block;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: #134e4a;
   margin-top: 0.1rem;
@@ -126,7 +126,7 @@
   border-radius: 12px;
   padding: 0.9rem 1.2rem;
   margin-bottom: 1.25rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-body-sm);
   font-weight: 500;
 }
 .fr-notice.warning { background: var(--amber-100); border: 1.5px solid var(--amber-500); color: var(--amber-800); }
@@ -163,8 +163,8 @@
   background: linear-gradient(135deg, var(--green-500), var(--green-600));
   color: #fff;
 }
-.fr-success-screen h2 { font-size: 1.5rem; font-weight: 800; color: var(--green-500); margin: 0; }
-.fr-success-screen p  { color: var(--slate-500); margin: 0; font-size: 0.95rem; max-width: 420px; }
+.fr-success-screen h2 { font-size: var(--fs-h2); font-weight: 800; color: var(--green-500); margin: 0; }
+.fr-success-screen p  { color: var(--slate-500); margin: 0; font-size: var(--fs-body); max-width: 420px; }
 
 /* ── Formulario ─────────────────────────────────────────────────────────── */
 .fr-form {
@@ -216,7 +216,7 @@
   flex-shrink: 0;
 }
 .fr-section-title {
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   color: var(--slate-800);
 }
@@ -240,7 +240,7 @@
 
 /* ── Subsección (dentro de una sección con varios grupos) ─────────────────── */
 .fr-subsection-title {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -271,7 +271,7 @@
 .fr-field.has-error .fr-input { border-color: var(--red-500); }
 
 .fr-label {
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   font-weight: 700;
   color: var(--slate-600);
   letter-spacing: 0.01em;
@@ -283,7 +283,7 @@
   padding: 0.6rem 0.9rem;
   border: 1.5px solid var(--color-border-input);
   border-radius: var(--radius-sm);
-  font-size: 0.875rem;
+  font-size: var(--fs-body-sm);
   color: var(--slate-800);
   background: var(--slate-50);
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
@@ -300,13 +300,13 @@
 textarea.fr-input { resize: vertical; min-height: 80px; }
 
 .fr-error {
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   color: var(--red-500);
   font-weight: 500;
 }
 
 .fr-hint {
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   color: var(--slate-500);
 }
 
@@ -323,7 +323,7 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.875rem;
+  font-size: var(--fs-body-sm);
   color: #374151;
   cursor: pointer;
   font-weight: 500;
@@ -333,7 +333,7 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
 .fr-check-opt input { accent-color: #667eea; cursor: pointer; width: 16px; height: 16px; }
 
 .fr-terms-text {
-  font-size: 0.85rem;
+  font-size: var(--fs-body-sm);
   color: var(--slate-500);
   line-height: 1.5;
   margin: 0 0 0.75rem;
@@ -344,7 +344,7 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   color: var(--slate-500);
   margin-bottom: 0.25rem;
 }
@@ -374,12 +374,12 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.825rem;
+  font-size: var(--fs-label);
   font-weight: 700;
   color: var(--green-500);
 }
 .fr-sig-clear {
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   color: var(--slate-500);
   background: none;
   border: 1.5px solid var(--slate-200);
@@ -400,7 +400,7 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
   gap: 1rem;
 }
 .fr-submit-info {
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   color: var(--slate-400);
 }
 .fr-submit-btn {
@@ -422,7 +422,7 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 @media (max-width: 640px) {
   .fr-hero { flex-direction: column; align-items: flex-start; padding: 1.25rem 1.25rem; }
-  .fr-hero-title { font-size: 1.2rem; }
+  .fr-hero-title { font-size: var(--fs-h3); }
   .fr-grid.two,
   .fr-grid.three { flex-direction: column; gap: 0.75rem; }
   .fr-field-half { max-width: 100%; }
@@ -433,6 +433,6 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
 }
 
 /* Autollenado por código postal */
-.fr-cp-status { display: block; margin-top: 0.3rem; font-size: 0.76rem; color: var(--slate-500); }
+.fr-cp-status { display: block; margin-top: 0.3rem; font-size: var(--fs-caption); color: var(--slate-500); }
 .fr-cp-status[data-tipo='ok'] { color: var(--green-700); font-weight: 600; }
 .fr-cp-status[data-tipo='error'] { color: var(--red-700); font-weight: 600; }

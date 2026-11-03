@@ -41,7 +41,7 @@ Fase 1: los fundamentos. Ya tienen la paleta actual de la app, la escala tipogr�
 - Los estados usan el texto oscuro sobre su fondo tenue (`--color-danger` sobre `--color-danger-bg`). Nunca indicar algo solo con color: acompañar con texto o icono.
 - Código nuevo: usar los tokens semánticos, nunca HEX.
 
-**Tipografía:** `--text-display`, `--text-h1` a `--text-h4`, `--text-body-lg`, `--text-body`, `--text-body-sm`, `--text-label` y `--text-caption`. Un tamaño nuevo solo se agrega a la escala si ninguno existente sirve.
+**Tipografía:** `--fs-display`, `--fs-h1` a `--fs-h4`, `--fs-body-lg`, `--fs-body`, `--fs-body-sm`, `--fs-label` y `--fs-caption` (prefijo `--fs-` para no chocar con los colores `--text-*` que ya existían). Un tamaño nuevo solo se agrega a la escala si ninguno existente sirve.
 
 **Espaciado y forma**
 - Espaciado de `--space-1` (4 px) a `--space-10` (40 px).
@@ -58,7 +58,7 @@ Estas fases sí cambian cómo se ve la app, así que van una por una y con revis
 
 1. ~~**Botones**~~ hecho en la fase 2 (ver abajo).
 2. ~~**Campos de formulario**~~ hecho en la fase 3 (ver abajo).
-3. **Escala tipográfica:** llevar los 75 tamaños a la escala de 10.
+3. ~~**Escala tipográfica**~~ hecho en la fase 4 (ver abajo).
 4. **Radios y sombras:** llevar los 12 radios y las 80 sombras a los tokens.
 5. **Estados vacíos, de carga y errores:** hoy muchas pantallas ocultan los errores de carga y muestran "no hay datos". Esto toca comportamiento y requiere revisar cada servicio.
 6. **Tablas y listados:** la misma cabecera, alineación numérica y adaptación a móvil.
@@ -105,3 +105,25 @@ Estas fases sí cambian cómo se ve la app, así que van una por una y con revis
 - En los selectores de estado de Solicitudes de Ficha, el borde toma el color del texto del estado.
 - Quedan fuera el inicio público, el inicio de sesión y el registro, porque van sobre fondo marino.
 - Medí los campos visibles en 6 pestañas del administrador: ninguno queda por debajo de 3:1.
+
+## 7. Fase 4: escala tipográfica
+
+Cada `font-size` fijo se llevó al token más cercano de la escala, en 700 declaraciones. Los tamaños distintos pasaron de 66 a 24. Los que quedan son tamaños grandes de la página pública y tamaños fluidos con `clamp()`, que se respetaron.
+
+| Token | Tamaño | Absorbe |
+|---|---|---|
+| `--fs-caption` | 0.75rem · 12 px | 0.6 a 0.77rem. Nada baja de 12 px |
+| `--fs-label` | 0.8rem · 12.8 px | 0.78 a 0.82rem |
+| `--fs-body-sm` | 0.85rem · 13.6 px | 0.83 a 0.875rem |
+| `--fs-body` | 0.9rem · 14.4 px | 0.88 a 0.95rem |
+| `--fs-body-lg` | 1rem · 16 px | 0.98 a 1.06rem |
+| `--fs-h3` | 1.125rem · 18 px | 1.07 a 1.2rem |
+| `--fs-h2` | 1.375rem · 22 px | 1.25 a 1.5rem |
+| `--fs-h1` | 1.75rem · 28 px | 1.6 a 1.9rem |
+
+Los tokens usan el prefijo `--fs-` porque `--text-body` ya existía como color. Así se nombraron en la fase 1 y se corrigió aquí. Ningún estilo usaba `var(--text-body)`, así que el choque no llegó a afectar ninguna pantalla.
+
+**Comprobado** en el inicio y en cinco pestañas y el expediente del administrador:
+- El texto más pequeño mide 12 px.
+- No hay desbordes horizontales ni textos cortados.
+- Cada pantalla usa entre 6 y 8 tamaños.

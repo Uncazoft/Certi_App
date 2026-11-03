@@ -3,15 +3,15 @@
   display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
   flex-wrap: wrap; margin-bottom: 1.25rem;
 }
-.ga-title { font-size: 1.35rem; font-weight: 800; color: var(--slate-900); margin: 0; }
-.ga-sub { font-size: 0.88rem; color: var(--slate-500); margin: 0.25rem 0 0; }
-.ga-muted { color: var(--slate-400); font-size: 0.85rem; }
+.ga-title { font-size: var(--fs-h2); font-weight: 800; color: var(--slate-900); margin: 0; }
+.ga-sub { font-size: var(--fs-body); color: var(--slate-500); margin: 0.25rem 0 0; }
+.ga-muted { color: var(--slate-400); font-size: var(--fs-body-sm); }
 
 .ga-btn-primary { white-space: nowrap; }
 
 .ga-search {
   width: 100%; padding: 0.65rem 1rem; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm);
-  font-size: 0.875rem; font-family: inherit; outline: none; margin-bottom: 1.25rem;
+  font-size: var(--fs-body-sm); font-family: inherit; outline: none; margin-bottom: 1.25rem;
 }
 .ga-search:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 
@@ -28,18 +28,18 @@
 }
 .ga-group-header:hover { background: var(--slate-50); }
 .ga-group-info { display: flex; flex-direction: column; gap: 0.15rem; }
-.ga-group-estandar { font-size: 0.78rem; font-weight: 800; color: var(--teal-600); letter-spacing: 0.02em; }
-.ga-group-curso { font-size: 0.95rem; font-weight: 700; color: var(--slate-900); }
-.ga-group-evaluador { font-size: 0.78rem; color: var(--slate-400); }
+.ga-group-estandar { font-size: var(--fs-label); font-weight: 800; color: var(--teal-600); letter-spacing: 0.02em; }
+.ga-group-curso { font-size: var(--fs-body); font-weight: 700; color: var(--slate-900); }
+.ga-group-evaluador { font-size: var(--fs-label); color: var(--slate-400); }
 .ga-group-meta { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
 .ga-group-count {
-  font-size: 0.75rem; font-weight: 700; color: var(--slate-700); background: var(--slate-100);
+  font-size: var(--fs-caption); font-weight: 700; color: var(--slate-700); background: var(--slate-100);
   border-radius: 999px; padding: 0.3rem 0.7rem; white-space: nowrap;
 }
 .ga-chevron { color: var(--slate-400); transition: transform 0.15s; flex-shrink: 0; }
 .ga-chevron.rotated { transform: rotate(180deg); }
 
-.ga-feedback { font-size: 0.85rem; color: var(--amber-700); font-weight: 600; margin: 0; padding: 0.6rem 1.25rem 0; }
+.ga-feedback { font-size: var(--fs-body-sm); color: var(--amber-700); font-weight: 600; margin: 0; padding: 0.6rem 1.25rem 0; }
 
 .ga-candidatos { display: flex; flex-direction: column; border-top: 1px solid var(--slate-100); }
 .ga-candidato-row {
@@ -48,14 +48,14 @@
 }
 .ga-candidato-row:last-child { border-bottom: none; }
 .ga-candidato-info { display: flex; flex-direction: column; gap: 0.1rem; }
-.ga-candidato-nombre { font-weight: 700; color: var(--slate-900); font-size: 0.88rem; }
-.ga-candidato-email { font-size: 0.75rem; color: var(--slate-400); }
+.ga-candidato-nombre { font-weight: 700; color: var(--slate-900); font-size: var(--fs-body); }
+.ga-candidato-email { font-size: var(--fs-caption); color: var(--slate-400); }
 .ga-candidato-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
 .ga-group-footer { display: flex; justify-content: flex-end; padding: 0.75rem 1.25rem; border-top: 1px solid var(--slate-100); }
 
 .ga-status {
-  font-size: 0.72rem; font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;
+  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;
   color: var(--slate-500); background: var(--slate-100);
 }
 .ga-status[data-status="PREPARACION"], .ga-status[data-status="DIAGNOSTICO"],
@@ -85,20 +85,20 @@
   display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--slate-200); flex-shrink: 0;
 }
-.fg-title { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--slate-900); }
-.fg-close { background: none; border: none; font-size: 1.1rem; color: var(--slate-500); cursor: pointer; line-height: 1; padding: 0.25rem; }
+.fg-title { margin: 0; font-size: var(--fs-body-lg); font-weight: 800; color: var(--slate-900); }
+.fg-close { background: none; border: none; font-size: var(--fs-h3); color: var(--slate-500); cursor: pointer; line-height: 1; padding: 0.25rem; }
 .fg-close:hover { color: var(--slate-900); }
 
 .fg-body { flex: 1; overflow-y: auto; padding: 1.25rem; }
 .fg-field { margin-bottom: 1.1rem; }
-.fg-label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--slate-700); margin-bottom: 0.4rem; }
+.fg-label { display: block; font-size: var(--fs-label); font-weight: 700; color: var(--slate-700); margin-bottom: 0.4rem; }
 .fg-opt { font-weight: 400; color: var(--slate-400); }
 .fg-input {
   width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm);
-  font-size: 0.85rem; font-family: inherit; outline: none;
+  font-size: var(--fs-body-sm); font-family: inherit; outline: none;
 }
 .fg-input:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
-.fg-hint { font-size: 0.82rem; color: var(--slate-500); margin: 0.3rem 0; }
+.fg-hint { font-size: var(--fs-label); color: var(--slate-500); margin: 0.3rem 0; }
 
 .fg-inline-create { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
 .fg-inline-create .fg-input { flex: 1 1 140px; }
@@ -106,22 +106,22 @@
 .fg-candidatos, .fg-evaluadores { border: 1.5px solid var(--slate-200); border-radius: 10px; max-height: 180px; overflow-y: auto; }
 .fg-candidato-row, .fg-evaluador-row {
   display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.8rem;
-  font-size: 0.83rem; border-bottom: 1px solid var(--slate-100); cursor: pointer;
+  font-size: var(--fs-body-sm); border-bottom: 1px solid var(--slate-100); cursor: pointer;
 }
 .fg-candidato-row:last-child, .fg-evaluador-row:last-child { border-bottom: none; }
 .fg-candidato-nombre { font-weight: 700; color: var(--slate-900); }
-.fg-candidato-email { color: var(--slate-400); font-size: 0.75rem; }
+.fg-candidato-email { color: var(--slate-400); font-size: var(--fs-caption); }
 
 .fg-btn {
   background: var(--slate-100); border: 1.5px solid var(--slate-300); border-radius: 8px; padding: 0.5rem 0.9rem;
-  font-size: 0.8rem; font-weight: 700; color: var(--slate-900); cursor: pointer; white-space: nowrap;
+  font-size: var(--fs-label); font-weight: 700; color: var(--slate-900); cursor: pointer; white-space: nowrap;
 }
 .fg-btn:hover { background: var(--slate-200); }
 
-.fg-feedback { font-size: 0.85rem; color: var(--amber-700); font-weight: 600; }
+.fg-feedback { font-size: var(--fs-body-sm); color: var(--amber-700); font-weight: 600; }
 
 .fg-results { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.5rem; }
-.fg-result-row { font-size: 0.82rem; padding: 0.4rem 0.6rem; border-radius: 6px; }
+.fg-result-row { font-size: var(--fs-label); padding: 0.4rem 0.6rem; border-radius: 6px; }
 .fg-result-row.ok { background: var(--green-50); color: var(--green-700); }
 .fg-result-row.error { background: var(--red-50); color: var(--red-700); }
 

@@ -1,17 +1,17 @@
 .ep-wrap { font-family: 'Inter', sans-serif; max-width: 860px; margin: 0 auto; }
 .ep-header { margin-bottom: 1.5rem; }
-.ep-title { font-size: 1.35rem; font-weight: 800; color: var(--slate-900); margin: 0; }
-.ep-sub { font-size: 0.88rem; color: var(--slate-500); margin: 0.25rem 0 0; }
-.ep-muted { color: var(--slate-400); font-size: 0.85rem; }
+.ep-title { font-size: var(--fs-h2); font-weight: 800; color: var(--slate-900); margin: 0; }
+.ep-sub { font-size: var(--fs-body); color: var(--slate-500); margin: 0.25rem 0 0; }
+.ep-muted { color: var(--slate-400); font-size: var(--fs-body-sm); }
 .ep-empty {
   background: #fff; border: 1.5px dashed var(--slate-300); border-radius: 16px; padding: 3rem 1.5rem;
   text-align: center; color: var(--slate-500);
 }
-.ep-empty h3 { font-size: 1.05rem; color: var(--slate-900); margin: 0 0 0.4rem; }
-.ep-empty p { font-size: 0.85rem; margin: 0; }
+.ep-empty h3 { font-size: var(--fs-body-lg); color: var(--slate-900); margin: 0 0 0.4rem; }
+.ep-empty p { font-size: var(--fs-body-sm); margin: 0; }
 
 .ep-status {
-  font-size: 0.72rem; font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;
+  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: 999px; white-space: nowrap;
   color: var(--slate-500); background: var(--slate-100);
 }
 .ep-status[data-status="EMISION"], .ep-status[data-status="CIERRE"] { color: var(--green-700); background: var(--green-50); }
@@ -26,18 +26,18 @@
 }
 .ep-group-header:hover { background: var(--slate-50); }
 .ep-group-info { display: flex; flex-direction: column; gap: 0.15rem; }
-.ep-group-estandar { font-size: 0.78rem; font-weight: 800; color: var(--teal-600); letter-spacing: 0.02em; }
-.ep-group-nombre { font-size: 0.95rem; font-weight: 700; color: var(--slate-900); }
+.ep-group-estandar { font-size: var(--fs-label); font-weight: 800; color: var(--teal-600); letter-spacing: 0.02em; }
+.ep-group-nombre { font-size: var(--fs-body); font-weight: 700; color: var(--slate-900); }
 .ep-group-meta { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
 .ep-group-count {
-  font-size: 0.75rem; font-weight: 700; color: var(--slate-700); background: var(--slate-100);
+  font-size: var(--fs-caption); font-weight: 700; color: var(--slate-700); background: var(--slate-100);
   border-radius: 999px; padding: 0.3rem 0.7rem; white-space: nowrap;
 }
 .ep-chevron { color: var(--slate-400); transition: transform 0.15s; flex-shrink: 0; }
 .ep-chevron.rotated { transform: rotate(180deg); }
 
 .ep-group-body { border-top: 1px solid var(--slate-100); padding: 1rem 1.25rem 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
-.ep-feedback { font-size: 0.85rem; color: var(--amber-700); font-weight: 600; margin: 0; }
+.ep-feedback { font-size: var(--fs-body-sm); color: var(--amber-700); font-weight: 600; margin: 0; }
 
 .ep-roster { display: flex; flex-direction: column; gap: 0.4rem; }
 .ep-roster-row {
@@ -45,8 +45,8 @@
   background: var(--slate-50); border-radius: 10px; padding: 0.6rem 0.85rem;
 }
 .ep-roster-info { display: flex; flex-direction: column; gap: 0.1rem; }
-.ep-roster-nombre { font-weight: 700; color: var(--slate-900); font-size: 0.85rem; }
-.ep-roster-email { font-size: 0.72rem; color: var(--slate-400); }
+.ep-roster-nombre { font-weight: 700; color: var(--slate-900); font-size: var(--fs-body-sm); }
+.ep-roster-email { font-size: var(--fs-caption); color: var(--slate-400); }
 .ep-roster-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
 .ep-btn { white-space: nowrap; }
