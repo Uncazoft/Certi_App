@@ -46,15 +46,15 @@
   @if (!s.expedientes_incompletos.length) {
   <p class="rp-muted">Todos los expedientes en curso tienen lo que corresponde a su etapa.</p>
   } @else {
-  <div class="rp-table-wrap">
-    <table class="rp-table">
-      <thead><tr><th>Folio</th><th>Candidato</th><th>Estándar</th><th>Evaluador</th><th>Falta</th></tr></thead>
+  <div class="ui-table-wrap">
+    <table class="ui-table ui-table--stack">
+      <thead><tr><th scope="col">Folio</th><th scope="col">Candidato</th><th scope="col">Estándar</th><th scope="col">Evaluador</th><th scope="col">Falta</th></tr></thead>
       <tbody>
         @for (e of s.expedientes_incompletos; track e.id) {
         <tr>
-          <td><button type="button" class="rp-link" (click)="selectedId.set(e.id)">{{ e.folio }}</button></td>
-          <td>{{ e.candidato }}</td><td>{{ e.estandar }}</td><td>{{ e.evaluador }}</td>
-          <td>{{ e.faltantes.join(' · ') }}</td>
+          <td data-label="Folio"><button type="button" class="rp-link" (click)="selectedId.set(e.id)">{{ e.folio }}</button></td>
+          <td data-label="Candidato">{{ e.candidato }}</td><td data-label="Estándar">{{ e.estandar }}</td><td data-label="Evaluador">{{ e.evaluador }}</td>
+          <td data-label="Falta">{{ e.faltantes.join(' · ') }}</td>
         </tr>
         }
       </tbody>
@@ -64,17 +64,17 @@
   }
 
   @if (seccion() === 'evaluadores') {
-  <div class="rp-table-wrap">
-    <table class="rp-table">
-      <thead><tr><th>Nombre</th><th>Estándares vigentes</th><th>Teléfono</th><th>Correo</th><th>Estatus</th><th>Candidatos</th><th>Activos</th><th>Concluidos</th><th>Documentos sin validar</th></tr></thead>
+  <div class="ui-table-wrap">
+    <table class="ui-table ui-table--stack">
+      <thead><tr><th scope="col">Nombre</th><th scope="col">Estándares vigentes</th><th scope="col">Teléfono</th><th scope="col">Correo</th><th scope="col">Estatus</th><th scope="col" class="ui-num">Candidatos</th><th scope="col" class="ui-num">Activos</th><th scope="col" class="ui-num">Concluidos</th><th scope="col" class="ui-num">Documentos sin validar</th></tr></thead>
       <tbody>
         @for (e of s.evaluadores; track e.id) {
         <tr>
-          <td>{{ e.nombre }}</td><td>{{ e.estandares.join(', ') || '—' }}</td><td>{{ e.telefono ?? '—' }}</td><td>{{ e.correo }}</td>
-          <td>{{ e.activo ? 'Activo' : 'Inactivo' }}</td><td>{{ e.candidatos }}</td><td>{{ e.procesos_activos }}</td><td>{{ e.procesos_concluidos }}</td>
-          <td>{{ e.documentos_pendientes }}</td>
+          <td data-label="Nombre">{{ e.nombre }}</td><td data-label="Estándares vigentes">{{ e.estandares.join(', ') || '—' }}</td><td data-label="Teléfono">{{ e.telefono ?? '—' }}</td><td data-label="Correo">{{ e.correo }}</td>
+          <td data-label="Estatus">{{ e.activo ? 'Activo' : 'Inactivo' }}</td><td data-label="Candidatos" class="ui-num">{{ e.candidatos }}</td><td data-label="Activos" class="ui-num">{{ e.procesos_activos }}</td><td data-label="Concluidos" class="ui-num">{{ e.procesos_concluidos }}</td>
+          <td data-label="Documentos sin validar" class="ui-num">{{ e.documentos_pendientes }}</td>
         </tr>
-        } @empty { <tr><td colspan="9" class="rp-muted">Aún no hay evaluadores.</td></tr> }
+        } @empty { <tr><td colspan="9" class="ui-table-empty">Aún no hay evaluadores.</td></tr> }
       </tbody>
     </table>
   </div>
@@ -96,18 +96,18 @@
   }
 
   @if (seccion() === 'cotizaciones') {
-  <div class="rp-table-wrap">
-    <table class="rp-table">
-      <thead><tr><th>Fecha</th><th>Nombre</th><th>Contacto</th><th>Organización</th><th>Estándar</th><th>Personas</th><th>Mensaje</th><th>Estado</th></tr></thead>
+  <div class="ui-table-wrap">
+    <table class="ui-table ui-table--stack">
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Nombre</th><th scope="col">Contacto</th><th scope="col">Organización</th><th scope="col">Estándar</th><th scope="col" class="ui-num">Personas</th><th scope="col">Mensaje</th><th scope="col">Estado</th></tr></thead>
       <tbody>
         @for (q of quotes(); track q.id) {
         <tr>
-          <td>{{ q.created_at | date:'dd/MM/yyyy' }}</td><td>{{ q.nombre }}</td>
-          <td><a [href]="'mailto:' + q.correo">{{ q.correo }}</a>@if (q.telefono) { <br>{{ q.telefono }} }</td>
-          <td>{{ q.organizacion ?? '—' }}</td><td>{{ q.estandar ?? '—' }}</td><td>{{ q.participantes ?? '—' }}</td><td>{{ q.mensaje ?? '—' }}</td>
-          <td><button type="button" class="rp-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleQuote(q)">{{ q.status === 'nueva' ? 'Marcar atendida' : 'Atendida · reabrir' }}</button></td>
+          <td data-label="Fecha">{{ q.created_at | date:'dd/MM/yyyy' }}</td><td data-label="Nombre">{{ q.nombre }}</td>
+          <td data-label="Contacto"><a [href]="'mailto:' + q.correo">{{ q.correo }}</a>@if (q.telefono) { <br>{{ q.telefono }} }</td>
+          <td data-label="Organización">{{ q.organizacion ?? '—' }}</td><td data-label="Estándar">{{ q.estandar ?? '—' }}</td><td data-label="Personas" class="ui-num">{{ q.participantes ?? '—' }}</td><td data-label="Mensaje">{{ q.mensaje ?? '—' }}</td>
+          <td data-label="Estado"><button type="button" class="rp-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleQuote(q)">{{ q.status === 'nueva' ? 'Marcar atendida' : 'Atendida · reabrir' }}</button></td>
         </tr>
-        } @empty { <tr><td colspan="8" class="rp-muted">Aún no hay solicitudes.</td></tr> }
+        } @empty { <tr><td colspan="8" class="ui-table-empty">Aún no hay solicitudes.</td></tr> }
       </tbody>
     </table>
   </div>

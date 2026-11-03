@@ -61,7 +61,7 @@ Estas fases sí cambian cómo se ve la app, así que van una por una y con revis
 3. ~~**Escala tipográfica**~~ hecho en la fase 4 (ver abajo).
 4. ~~**Radios y sombras**~~ hecho en la fase 5 (ver abajo).
 5. ~~**Estados vacíos, de carga y errores**~~ hecho en la fase 6 (ver abajo).
-6. **Tablas y listados:** la misma cabecera, alineación numérica y adaptación a móvil.
+6. ~~**Tablas y listados**~~ hecho en la fase 7 (ver abajo).
 7. **Pantallas grandes:** dividir el panel (`dashboard.css`, 1 434 líneas) y el expediente en piezas reutilizables.
 
 ## 5. Fase 2: botones
@@ -173,3 +173,39 @@ Pantallas que ya lo usan: Grupos (admin), Mis Grupos (candidato), Mis candidatos
 **Verificado** con un API de prueba local: con datos, los listados se ven igual que antes; con el API apagado sale la tarjeta de error; al volver el API, Reintentar carga la lista.
 
 **Pendiente:** las demás pantallas siguen con su "Cargando…" en texto. Se pasan a `<app-estado>` cuando se toquen.
+
+## 10. Fase 7: tablas
+
+**Una sola familia, `.ui-table`** (en `src/styles.css`). Antes había cinco estilos de tabla distintos (`data-table`, `est-table`, `est-reactivos-table`, `fa-table` y `rp-table`), cada uno con su propio relleno y color de cabecera. Ahora hay uno solo, que se usa en las 9 tablas:
+- Usuarios, Certificados y Auditoría
+- Estándares y Reactivos
+- Solicitudes de ficha
+- Los tres listados de Reportes
+
+```html
+<div class="ui-table-wrap">
+  <table class="ui-table ui-table--stack">
+    <thead><tr><th scope="col">Nombre</th><th scope="col" class="ui-num">Activos</th></tr></thead>
+    <tbody><tr><td data-label="Nombre">…</td><td data-label="Activos" class="ui-num">…</td></tr></tbody>
+  </table>
+</div>
+```
+
+| Clase | Uso |
+|---|---|
+| `ui-table--stack` | En pantallas de 640 px o menos, cada fila es una tarjeta. La etiqueta de cada celda sale de su `data-label`. |
+| `ui-table--compact` | Menos relleno, para tablas dentro de un detalle. |
+| `ui-table--clickable` | La fila entera abre algo. Dentro va un `ui-row-link` para que se pueda abrir con el teclado. |
+| `ui-num` | Cifras alineadas a la derecha y con dígitos del mismo ancho. |
+| `ui-table-empty` | La fila de "no hay datos". |
+| `ui-mono`, `ui-nowrap` | Folios en tipografía monoespaciada; fechas que no deben partirse en dos líneas. |
+
+**Móvil.** En escritorio, una tabla ancha se desplaza dentro de su caja, nunca la página entera. En móvil pasa a tarjetas. Se probó a 375 px: ninguna pantalla se desplaza a lo ancho.
+
+**Accesibilidad**
+- Las cabeceras llevan `scope="col"`. La columna de acciones sin título tiene un nombre oculto para los lectores de pantalla.
+- Los botones que solo tienen un icono llevan `aria-label`.
+- En Estándares, el nombre es un botón, así que la fila también se abre con Enter.
+- Subió el contraste de los textos que estaban en slate-400 (2.6:1): cabeceras y correos de la tabla de fichas, el detalle de auditoría y las filas vacías. Ahora usan slate-500 o slate-600 (4.8:1 o más). El código de estándar pasó de teal-600 a teal-700.
+
+**Límite conocido.** En la vista de tarjetas, algunos navegadores (Safari) dejan de anunciar la tabla como tabla. Cada celda conserva su etiqueta visible, que es lo que lee el usuario.

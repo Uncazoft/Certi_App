@@ -30,18 +30,7 @@
 @keyframes est-spin { to { transform: rotate(360deg); } }
 
 .est-empty { text-align: center; padding: 2.5rem 1rem; color: var(--slate-500); font-size: var(--fs-body); }
-.est-empty-row { text-align: center; padding: 1rem; color: var(--slate-400); font-size: var(--fs-label); }
 
-.est-table-wrap { overflow-x: auto; border: 1px solid var(--slate-200); border-radius: var(--radius-card); background: #fff; }
-.est-table { width: 100%; border-collapse: collapse; font-size: var(--fs-body-sm); }
-.est-table th {
-  text-align: left; padding: 0.75rem 1rem; background: var(--slate-50); color: var(--slate-500);
-  font-size: var(--fs-caption); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em;
-  border-bottom: 1px solid var(--slate-200);
-}
-.est-table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--slate-100); color: var(--slate-700); }
-.est-table tbody tr { cursor: pointer; transition: background 0.15s; }
-.est-table tbody tr:hover { background: var(--slate-50); }
 .est-code { font-family: 'SF Mono', 'Fira Code', monospace; font-weight: 700; color: var(--slate-900); }
 
 .est-chip {
@@ -84,12 +73,6 @@
 .est-guia-instrucciones { font-size: var(--fs-label); color: var(--slate-500); margin: 0.35rem 0 0; max-width: 60ch; }
 .est-peso-total { font-size: var(--fs-caption); font-weight: 700; color: var(--teal-600); white-space: nowrap; }
 
-.est-reactivos-table { width: 100%; border-collapse: collapse; font-size: var(--fs-label); margin-bottom: 0.5rem; }
-.est-reactivos-table th {
-  text-align: left; padding: 0.5rem 0.6rem; color: var(--slate-400); font-size: var(--fs-caption);
-  font-weight: 800; text-transform: uppercase; border-bottom: 1px solid var(--slate-100);
-}
-.est-reactivos-table td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--slate-50); color: var(--slate-700); }
 
 /* ─── Examen Diagnóstico ────────────────────────────────────── */
 .est-diag-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin: 2.25rem 0 0.6rem; flex-wrap: wrap; }

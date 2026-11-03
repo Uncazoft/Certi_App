@@ -796,22 +796,22 @@
         </div>
       </div>
 
-      <div class="table-wrap">
-        <table class="data-table">
+      <div class="ui-table-wrap">
+        <table class="ui-table ui-table--stack">
           <thead>
             <tr>
-              <th>Nombre</th>
-              <th>Correo</th>
-              <th>Rol</th>
-              <th>Institución</th>
-              <th>Estado</th>
-              @if (auth.canManageUsers()) { <th>Acciones</th> }
+              <th scope="col">Nombre</th>
+              <th scope="col">Correo</th>
+              <th scope="col">Rol</th>
+              <th scope="col">Institución</th>
+              <th scope="col">Estado</th>
+              @if (auth.canManageUsers()) { <th scope="col">Acciones</th> }
             </tr>
           </thead>
           <tbody>
             @for (u of filteredUsers(); track u.id) {
             <tr>
-              <td>
+              <td data-label="Nombre">
                 <button type="button" class="user-row-name-btn" (click)="openUserDetail(u)" title="Ver detalle, foto y documentos">
                   <div class="mini-avatar">
                     @if (u.avatar_url) {
@@ -823,13 +823,13 @@
                   {{ u.full_name }}
                 </button>
               </td>
-              <td>{{ u.email }}</td>
-              <td>
+              <td data-label="Correo">{{ u.email }}</td>
+              <td data-label="Rol">
                 <span class="status-chip" [class]="getRoleBadgeClass(u.role)">
                   {{ getRoleLabel(u.role) }}
                 </span>
               </td>
-              <td>
+              <td data-label="Institución">
                 @if (auth.canManageUsers() && !isPeerAdminLocked(u)) {
                 <input type="text" class="institution-input" placeholder="Sin institución"
                   [value]="u.institution_name ?? ''" (change)="updateInstitutionName(u.id, $any($event.target).value)">
@@ -837,13 +837,13 @@
                 {{ u.institution_name ?? '—' }}
                 }
               </td>
-              <td>
+              <td data-label="Estado">
                 <span class="status-chip" [class.uploaded]="u.is_active" [class.missing]="!u.is_active">
                   {{ u.is_active ? 'Activo' : 'Inactivo' }}
                 </span>
               </td>
               @if (auth.canManageUsers()) {
-              <td>
+              <td data-label="Acciones">
                 <div class="action-btns">
                   @if (u.id === user?.id) {
                   <span class="self-badge">Tú</span>
@@ -887,7 +887,7 @@
             </tr>
             } @empty {
             <tr>
-              <td colspan="7" class="empty-row">
+              <td colspan="7" class="ui-table-empty">
                 @if (usersLoadError()) {
                 No se pudieron cargar los usuarios — revisa el mensaje de arriba.
                 } @else {
@@ -908,34 +908,34 @@
       <h2 class="section-h2">Certificados emitidos</h2>
       <p class="section-sub">Los certificados se emiten desde el detalle de cada participante, en su inscripción
         completada.</p>
-      <div class="table-wrap">
-        <table class="data-table">
+      <div class="ui-table-wrap">
+        <table class="ui-table ui-table--stack">
           <thead>
             <tr>
-              <th>Folio</th>
-              <th>Candidato</th>
-              <th>Curso</th>
-              <th>Emitido</th>
-              <th>Vence</th>
-              <th>Estado</th>
-              <th>Acciones</th>
+              <th scope="col">Folio</th>
+              <th scope="col">Candidato</th>
+              <th scope="col">Curso</th>
+              <th scope="col">Emitido</th>
+              <th scope="col">Vence</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Acciones</th>
             </tr>
           </thead>
           <tbody>
             @for (c of allCertificates(); track c.id) {
             <tr>
-              <td style="font-family: 'SF Mono','Fira Code',monospace">{{ c.folio }}</td>
-              <td>{{ c.participants?.full_name }}</td>
-              <td>{{ c.courses?.name }} ({{ c.courses?.code }})</td>
-              <td>{{ c.issued_at | date:'dd/MM/yyyy' }}</td>
-              <td>{{ c.expires_at ? (c.expires_at | date:'dd/MM/yyyy') : 'Sin vencimiento' }}</td>
-              <td>
+              <td data-label="Folio" class="ui-mono">{{ c.folio }}</td>
+              <td data-label="Candidato">{{ c.participants?.full_name }}</td>
+              <td data-label="Curso">{{ c.courses?.name }} ({{ c.courses?.code }})</td>
+              <td data-label="Emitido">{{ c.issued_at | date:'dd/MM/yyyy' }}</td>
+              <td data-label="Vence">{{ c.expires_at ? (c.expires_at | date:'dd/MM/yyyy') : 'Sin vencimiento' }}</td>
+              <td data-label="Estado">
                 <span class="status-chip" [class.uploaded]="c.status === 'vigente'"
                   [class.missing]="c.status !== 'vigente'">
                   {{ c.status === 'vigente' ? 'Vigente' : (c.status === 'vencido' ? 'Vencido' : 'Revocado') }}
                 </span>
               </td>
-              <td>
+              <td data-label="Acciones">
                 @if (c.status === 'vigente') {
                 <button class="btn-small danger ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="revokingCertId() === c.id" (click)="revokeCertificate(c)">
                   {{ revokingCertId() === c.id ? 'Revocando…' : 'Revocar' }}
@@ -947,7 +947,7 @@
             </tr>
             } @empty {
             <tr>
-              <td colspan="7" class="empty-row">Sin certificados emitidos todavía.</td>
+              <td colspan="7" class="ui-table-empty">Sin certificados emitidos todavía.</td>
             </tr>
             }
           </tbody>
@@ -968,32 +968,31 @@
     <div class="dash-section">
       <h2 class="section-h2">Bitácora de auditoría</h2>
       <p class="section-sub">Últimas 150 acciones sensibles registradas en la plataforma.</p>
-      <div class="table-wrap">
-        <table class="data-table">
+      <div class="ui-table-wrap">
+        <table class="ui-table ui-table--stack">
           <thead>
             <tr>
-              <th>Fecha</th>
-              <th>Usuario</th>
-              <th>Acción</th>
-              <th>Entidad</th>
-              <th>Detalle</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Usuario</th>
+              <th scope="col">Acción</th>
+              <th scope="col">Entidad</th>
+              <th scope="col">Detalle</th>
             </tr>
           </thead>
           <tbody>
             @for (log of auditLogs(); track log.id) {
             <tr>
-              <td style="white-space:nowrap">{{ log.created_at | date:'dd/MM/yy HH:mm' }}</td>
-              <td>{{ log.users?.full_name ?? '—' }}</td>
-              <td><span class="status-chip uploaded">{{ log.action }}</span></td>
-              <td>{{ log.entity ?? '—' }}</td>
-              <td
-                style="max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:0.78rem; color:#94a3b8">
+              <td data-label="Fecha" class="ui-nowrap">{{ log.created_at | date:'dd/MM/yy HH:mm' }}</td>
+              <td data-label="Usuario">{{ log.users?.full_name ?? '—' }}</td>
+              <td data-label="Acción"><span class="status-chip uploaded">{{ log.action }}</span></td>
+              <td data-label="Entidad">{{ log.entity ?? '—' }}</td>
+              <td data-label="Detalle" class="audit-detail" [title]="auditMetadataPreview(log)">
                 {{ auditMetadataPreview(log) }}
               </td>
             </tr>
             } @empty {
             <tr>
-              <td colspan="5" class="empty-row">Sin actividad registrada todavía.</td>
+              <td colspan="5" class="ui-table-empty">Sin actividad registrada todavía.</td>
             </tr>
             }
           </tbody>

@@ -65,37 +65,14 @@
   color: var(--slate-500);
 }
 
-.table-wrap { overflow-x: auto; }
-.fa-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-  border-radius: var(--radius-card);
-  overflow: hidden;
-}
-.fa-table th {
-  text-align: left;
-  font-size: var(--fs-caption);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--slate-400);
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--slate-200);
-}
-.fa-table td {
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid var(--slate-100);
-  font-size: var(--fs-body-sm);
-  vertical-align: middle;
-}
 .fa-candidato { display: flex; flex-direction: column; gap: 0.1rem; }
 .fa-candidato-nombre { font-weight: 700; color: var(--slate-900); }
-.fa-candidato-email { font-size: var(--fs-caption); color: var(--slate-400); }
+.fa-candidato-email { font-size: var(--fs-caption); color: var(--color-text-muted); }
 .fa-estandar-codigo {
   display: block;
   font-size: var(--fs-caption);
   font-weight: 800;
-  color: var(--teal-600);
+  color: var(--teal-700);
 }
 .fa-estandar-nombre { display: block; color: var(--slate-700); }
 

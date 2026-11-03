@@ -288,21 +288,9 @@
 .profile-subsection-title { font-size: var(--fs-body); font-weight: 800; color: var(--slate-900); border-top: 1px solid var(--slate-100); padding-top: 1.1rem; margin: 0.25rem 0 0.85rem; }
 .section-sub { font-size: var(--fs-body-sm); color: var(--slate-500); margin-bottom: 1.5rem; }
 
-/* Tables responsive */
-.table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--slate-200);
-  background: #fff;
-}
-.data-table { width: 100%; border-collapse: collapse; min-width: 600px; }
-.data-table th { padding: 0.875rem 1rem; text-align: left; font-size: var(--fs-caption); font-weight: 700; color: var(--slate-500); text-transform: uppercase; letter-spacing: 0.05em; background: var(--slate-50); border-bottom: 1px solid var(--slate-200); white-space: nowrap; }
-.data-table td { padding: 0.875rem 1rem; font-size: var(--fs-body-sm); color: var(--slate-700); border-bottom: 1px solid var(--slate-100); vertical-align: middle; }
-.data-table tr:last-child td { border-bottom: none; }
-.data-table tr:hover td { background: var(--slate-50); }
-.empty-row { text-align: center; color: var(--slate-400); padding: 3rem !important; }
+/* Tablas: ver .ui-table en styles.css */
+.audit-detail { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-caption); color: var(--color-text-muted); }
+@media (max-width: 640px) { .audit-detail { max-width: none; white-space: normal; } }
 
 /* ─── Mi Perfil — Diseño de tarjetas acordeón ─────────────────── */
 .profile-page { padding-bottom: 3rem; }
