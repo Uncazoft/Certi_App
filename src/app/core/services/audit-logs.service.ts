@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
+import { apiErrorMessage } from '../utils/api-error';
 
 export interface AuditLogEntry {
   id: number;
@@ -21,11 +22,12 @@ export class AuditLogsService {
   private readonly auth = inject(AuthService);
   private token() { return this.auth.getToken() ?? ''; }
 
+  /** @throws Error con el mensaje del backend. */
   async list(limit = 100, offset = 0): Promise<AuditLogEntry[]> {
     try {
       return await firstValueFrom(
         this.api.get<AuditLogEntry[]>(`/audit-logs?limit=${limit}&offset=${offset}`, this.token())
       );
-    } catch { return []; }
+    } catch (err: unknown) { throw new Error(apiErrorMessage(err)); }
   }
 }

@@ -1,0 +1,52 @@
+import { Component, inject, signal, OnInit } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { CertificatesService, Certificate } from '../../core/services/certificates.service';
+import { EstadoComponent } from '../../shared/estado/estado.component';
+
+/** Certificados emitidos (admin / super admin): consulta y revocación. */
+@Component({
+  selector: 'app-certificados-admin',
+  standalone: true,
+  imports: [DatePipe, EstadoComponent],
+  templateUrl: './certificados-admin.component.html',
+  styleUrl: './certificados-admin.component.css',
+})
+export class CertificadosAdminComponent implements OnInit {
+  private readonly svc = inject(CertificatesService);
+
+  loading = signal(true);
+  loadError = signal('');
+  certificados = signal<Certificate[]>([]);
+  revokingId = signal<string | null>(null);
+  aviso = signal<{ texto: string; error: boolean } | null>(null);
+
+  async ngOnInit() { await this.load(); }
+
+  async load() {
+    this.loading.set(true);
+    this.loadError.set('');
+    try {
+      this.certificados.set(await this.svc.list());
+    } catch (e: unknown) {
+      this.loadError.set(e instanceof Error ? e.message : 'Revisa tu conexión e intenta de nuevo.');
+    }
+    this.loading.set(false);
+  }
+
+  statusLabel(s: Certificate['status']): string {
+    return s === 'vigente' ? 'Vigente' : s === 'vencido' ? 'Vencido' : 'Revocado';
+  }
+
+  async revocar(cert: Certificate) {
+    const reason = prompt(`¿Motivo de revocación del certificado ${cert.folio}?`);
+    if (reason === null) return;
+    this.revokingId.set(cert.id);
+    const ok = await this.svc.revoke(cert.id, reason || undefined);
+    this.revokingId.set(null);
+    this.aviso.set(ok
+      ? { texto: 'Certificado revocado.', error: false }
+      : { texto: 'No se pudo revocar el certificado. Intenta de nuevo.', error: true });
+    setTimeout(() => this.aviso.set(null), 4000);
+    if (ok) await this.load();
+  }
+}

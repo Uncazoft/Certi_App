@@ -11,7 +11,8 @@ import { CertificationsService, Certification, CertificationType } from '../core
 import { CoursesService, Group } from '../core/services/courses.service';
 import { DocumentsService, CandidateDocument, DOCUMENT_TYPES } from '../core/services/documents.service';
 import { CertificatesService, Certificate } from '../core/services/certificates.service';
-import { AuditLogsService, AuditLogEntry } from '../core/services/audit-logs.service';
+import { CertificadosAdminComponent } from './certificados-admin/certificados-admin.component';
+import { AuditoriaComponent } from './auditoria/auditoria.component';
 import { LandingEditorComponent } from './landing-editor/landing-editor.component';
 import { MisFichasComponent } from './mis-fichas/mis-fichas.component';
 import { NotificationsBellComponent } from './notifications-bell/notifications-bell.component';
@@ -34,6 +35,8 @@ import { PendingEstandarService } from '../core/services/pending-estandar.servic
   selector: 'app-dashboard',
   standalone: true,
   imports: [
+    CertificadosAdminComponent,
+    AuditoriaComponent,
     RouterLink,
     DatePipe,
     EstandaresComponent,
@@ -54,7 +57,13 @@ import { PendingEstandarService } from '../core/services/pending-estandar.servic
     UserDetailModalComponent,
   ],
   templateUrl: './dashboard.html',
-  styleUrl: './dashboard.css'
+  styleUrls: [
+    './dashboard.css',
+    './estilos/dashboard.01-perfil.css',
+    './estilos/dashboard.02-vistas.css',
+    './estilos/dashboard.03-responsive.css',
+    './estilos/dashboard.04-avisos-y-modales.css',
+  ]
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   auth = inject(AuthService);
@@ -64,7 +73,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly docsSvc = inject(DocumentsService);
   private readonly evaluatorDocsSvc = inject(EvaluatorDocumentsService);
   private readonly certificatesSvc = inject(CertificatesService);
-  private readonly auditSvc = inject(AuditLogsService);
   private readonly confirmSvc = inject(ConfirmDialogService);
   private readonly pendingEstandarSvc = inject(PendingEstandarService);
 
@@ -331,10 +339,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.loadMyCertificates();
     }
     if (this.role === 'EVALUADOR') this.loadEvaluatorDocsAlert();
-    if (['ADMIN', 'SUPER_ADMIN'].includes(this.role ?? '')) {
-      this.loadAllCertificates();
-    }
-    if (this.role === 'SUPER_ADMIN') this.loadAuditLogs();
   }
 
   async loadMyEnrollments() {
@@ -458,39 +462,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // ─── Mis certificados ──────────────────────────────────────────────────────
   async loadMyCertificates() {
     this.myCertificates.set(await this.certificatesSvc.listMine());
-  }
-
-  // ─── Certificados emitidos (admin) ────────────────────────────────────────
-  allCertificates = signal<Certificate[]>([]);
-  revokingCertId = signal<string | null>(null);
-
-  async loadAllCertificates() {
-    this.allCertificates.set(await this.certificatesSvc.list());
-  }
-
-  async revokeCertificate(cert: Certificate) {
-    const reason = prompt(`¿Motivo de revocación del certificado ${cert.folio}?`);
-    if (reason === null) return;
-    this.revokingCertId.set(cert.id);
-    const ok = await this.certificatesSvc.revoke(cert.id, reason || undefined);
-    if (ok) {
-      this.actionSuccess.set('Certificado revocado.');
-      setTimeout(() => this.actionSuccess.set(''), 3000);
-      await this.loadAllCertificates();
-    }
-    this.revokingCertId.set(null);
-  }
-
-  // ─── Auditoría (Super Admin) ──────────────────────────────────────────────
-  auditLogs = signal<AuditLogEntry[]>([]);
-
-  async loadAuditLogs() {
-    this.auditLogs.set(await this.auditSvc.list(150));
-  }
-
-  auditMetadataPreview(entry: AuditLogEntry): string {
-    if (!entry.metadata) return '—';
-    try { return JSON.stringify(entry.metadata); } catch { return '—'; }
   }
 
   openMyWizard(e: Enrollment) {

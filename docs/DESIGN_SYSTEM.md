@@ -62,7 +62,7 @@ Estas fases sí cambian cómo se ve la app, así que van una por una y con revis
 4. ~~**Radios y sombras**~~ hecho en la fase 5 (ver abajo).
 5. ~~**Estados vacíos, de carga y errores**~~ hecho en la fase 6 (ver abajo).
 6. ~~**Tablas y listados**~~ hecho en la fase 7 (ver abajo).
-7. **Pantallas grandes:** dividir el panel (`dashboard.css`, 1 434 líneas) y el expediente en piezas reutilizables.
+7. **Pantallas grandes:** el panel ya se dividió en la fase 8 (ver abajo). Falta el expediente (`process-workspace`) y la pestaña Mi perfil.
 
 ## 5. Fase 2: botones
 
@@ -209,3 +209,43 @@ Pantallas que ya lo usan: Grupos (admin), Mis Grupos (candidato), Mis candidatos
 - Subió el contraste de los textos que estaban en slate-400 (2.6:1): cabeceras y correos de la tabla de fichas, el detalle de auditoría y las filas vacías. Ahora usan slate-500 o slate-600 (4.8:1 o más). El código de estándar pasó de teal-600 a teal-700.
 
 **Límite conocido.** En la vista de tarjetas, algunos navegadores (Safari) dejan de anunciar la tabla como tabla. Cada celda conserva su etiqueta visible, que es lo que lee el usuario.
+
+## 11. Fase 8: el panel en piezas
+
+**Dos pestañas pasan a ser componentes propios.** Cada una carga sus datos al abrirse y usa los estados de la fase 6:
+- `dashboard/certificados-admin/`: Certificados emitidos, con la revocación.
+- `dashboard/auditoria/`: Bitácora de auditoría.
+
+El panel ya no descarga los certificados y la bitácora al iniciar sesión. Las listas se piden al abrir su pestaña y salen siempre actualizadas. `CertificatesService.list()` y `AuditLogsService.list()` avisan cuando fallan, en vez de devolver una lista vacía. Si una revocación falla, ahora se dice; antes no se mostraba nada.
+
+**Insignia `.ui-badge`** (en `src/styles.css`). Sustituye a `.status-chip` y tiene cuatro variantes:
+- `--success`
+- `--warning`
+- `--danger`
+- `--neutral`
+
+Todas pasan de 7:1 de contraste; antes había chips de 3:1. Ya la usan:
+- Los estados de usuarios, certificados y certificaciones.
+- El rol en la tabla de usuarios. Antes se veía sin estilo, porque sus clases `badge-*` nunca tuvieron CSS.
+- La acción en Auditoría.
+
+Los chips de documentos subieron a teal-700 y slate-600, y la etiqueta "Tú/Protegido" a slate-500.
+
+**`dashboard.css` (1 400 líneas) se dividió en cinco archivos**, que se cargan en este orden desde `styleUrls`:
+
+| Archivo | Contenido |
+|---|---|
+| `dashboard.css` | Estructura: barra superior, menú lateral, tarjetas de inicio y encabezados. |
+| `estilos/dashboard.01-perfil.css` | Mi perfil: portada, foto, tarjetas y paneles. |
+| `estilos/dashboard.02-vistas.css` | Cursos, documentos, certificados del candidato, usuarios y sus modales. |
+| `estilos/dashboard.03-responsive.css` | Reglas para tableta y móvil. |
+| `estilos/dashboard.04-avisos-y-modales.css` | Aviso de ficha, vista previa del PDF, cambio de contraseña y ficha completada. |
+
+Se comprobó que los cinco archivos, unidos, son idénticos byte a byte al archivo original. **El orden importa:** las reglas responsive deben ir después de las que corrigen.
+
+**Verificado** con un API de prueba local, entrando como administrador, super admin y candidato: Usuarios, Certificados, Auditoría y Mi perfil, en escritorio y en móvil.
+
+**Pendiente**
+- Separar la pestaña Mi perfil en su propio componente. Comparte cámara, foto y documentos con el panel, así que conviene hacerlo aparte.
+- Dividir el expediente (`process-workspace`, 1 167 líneas de plantilla) en un componente por etapa.
+- Pasar a `.ui-badge` los demás chips locales: `pw-chip`, `est-chip`, `db-chip`, `att-chip`, `fa-chip` y `role-chip`.

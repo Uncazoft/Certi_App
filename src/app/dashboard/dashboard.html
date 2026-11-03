@@ -308,11 +308,11 @@
           <div class="profile-hero-meta">
             <span class="profile-hero-email">{{ user?.email ?? '—' }}</span>
             <span class="profile-hero-sep">·</span>
-            <span class="status-chip" [class.uploaded]="user?.is_active" [class.missing]="!user?.is_active">
+            <span class="ui-badge" [class.ui-badge--success]="user?.is_active" [class.ui-badge--warning]="!(user?.is_active)">
               {{ user?.is_active ? 'Activo' : 'Inactivo' }}
             </span>
             <span class="profile-hero-sep">·</span>
-            <span class="status-chip uploaded">{{ getRoleLabel(user?.role ?? '') }}</span>
+            <span class="ui-badge ui-badge--success">{{ getRoleLabel(user?.role ?? '') }}</span>
           </div>
         </div>
       </div>
@@ -745,8 +745,7 @@
             <div class="cert-card-info">
               <div class="cert-card-course">{{ c.courses?.name ?? 'Curso' }}</div>
               <div class="cert-card-folio">Folio: {{ c.folio }}</div>
-              <span class="status-chip" [class.uploaded]="c.status === 'vigente'"
-                [class.missing]="c.status !== 'vigente'">
+              <span class="ui-badge" [class.ui-badge--success]="c.status === 'vigente'" [class.ui-badge--warning]="!(c.status === 'vigente')">
                 {{ c.status === 'vigente' ? 'Vigente' : (c.status === 'vencido' ? 'Vencido' : 'Revocado') }}
               </span>
             </div>
@@ -825,7 +824,7 @@
               </td>
               <td data-label="Correo">{{ u.email }}</td>
               <td data-label="Rol">
-                <span class="status-chip" [class]="getRoleBadgeClass(u.role)">
+                <span class="ui-badge ui-badge--neutral">
                   {{ getRoleLabel(u.role) }}
                 </span>
               </td>
@@ -838,7 +837,7 @@
                 }
               </td>
               <td data-label="Estado">
-                <span class="status-chip" [class.uploaded]="u.is_active" [class.missing]="!u.is_active">
+                <span class="ui-badge" [class.ui-badge--success]="u.is_active" [class.ui-badge--warning]="!(u.is_active)">
                   {{ u.is_active ? 'Activo' : 'Inactivo' }}
                 </span>
               </td>
@@ -905,54 +904,7 @@
     <!-- ====== CERTIFICADOS (Admin / SuperAdmin) ====== -->
     @if (activeTab() === 'certificados') {
     <div class="dash-section">
-      <h2 class="section-h2">Certificados emitidos</h2>
-      <p class="section-sub">Los certificados se emiten desde el detalle de cada participante, en su inscripción
-        completada.</p>
-      <div class="ui-table-wrap">
-        <table class="ui-table ui-table--stack">
-          <thead>
-            <tr>
-              <th scope="col">Folio</th>
-              <th scope="col">Candidato</th>
-              <th scope="col">Curso</th>
-              <th scope="col">Emitido</th>
-              <th scope="col">Vence</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (c of allCertificates(); track c.id) {
-            <tr>
-              <td data-label="Folio" class="ui-mono">{{ c.folio }}</td>
-              <td data-label="Candidato">{{ c.participants?.full_name }}</td>
-              <td data-label="Curso">{{ c.courses?.name }} ({{ c.courses?.code }})</td>
-              <td data-label="Emitido">{{ c.issued_at | date:'dd/MM/yyyy' }}</td>
-              <td data-label="Vence">{{ c.expires_at ? (c.expires_at | date:'dd/MM/yyyy') : 'Sin vencimiento' }}</td>
-              <td data-label="Estado">
-                <span class="status-chip" [class.uploaded]="c.status === 'vigente'"
-                  [class.missing]="c.status !== 'vigente'">
-                  {{ c.status === 'vigente' ? 'Vigente' : (c.status === 'vencido' ? 'Vencido' : 'Revocado') }}
-                </span>
-              </td>
-              <td data-label="Acciones">
-                @if (c.status === 'vigente') {
-                <button class="btn-small danger ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="revokingCertId() === c.id" (click)="revokeCertificate(c)">
-                  {{ revokingCertId() === c.id ? 'Revocando…' : 'Revocar' }}
-                </button>
-                } @else {
-                <span class="self-badge">{{ c.revocation_reason || 'Revocado' }}</span>
-                }
-              </td>
-            </tr>
-            } @empty {
-            <tr>
-              <td colspan="7" class="ui-table-empty">Sin certificados emitidos todavía.</td>
-            </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      <app-certificados-admin></app-certificados-admin>
     </div>
     }
 
@@ -966,38 +918,7 @@
     <!-- ====== AUDITORÍA (SuperAdmin only) ====== -->
     @if (activeTab() === 'auditoria') {
     <div class="dash-section">
-      <h2 class="section-h2">Bitácora de auditoría</h2>
-      <p class="section-sub">Últimas 150 acciones sensibles registradas en la plataforma.</p>
-      <div class="ui-table-wrap">
-        <table class="ui-table ui-table--stack">
-          <thead>
-            <tr>
-              <th scope="col">Fecha</th>
-              <th scope="col">Usuario</th>
-              <th scope="col">Acción</th>
-              <th scope="col">Entidad</th>
-              <th scope="col">Detalle</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (log of auditLogs(); track log.id) {
-            <tr>
-              <td data-label="Fecha" class="ui-nowrap">{{ log.created_at | date:'dd/MM/yy HH:mm' }}</td>
-              <td data-label="Usuario">{{ log.users?.full_name ?? '—' }}</td>
-              <td data-label="Acción"><span class="status-chip uploaded">{{ log.action }}</span></td>
-              <td data-label="Entidad">{{ log.entity ?? '—' }}</td>
-              <td data-label="Detalle" class="audit-detail" [title]="auditMetadataPreview(log)">
-                {{ auditMetadataPreview(log) }}
-              </td>
-            </tr>
-            } @empty {
-            <tr>
-              <td colspan="5" class="ui-table-empty">Sin actividad registrada todavía.</td>
-            </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      <app-auditoria></app-auditoria>
     </div>
     }
 
@@ -1074,8 +995,7 @@
             </span>
             @if (c.code) { <span class="cert-code">{{ c.code }}</span> }
             @if (c.name) { <span class="cert-name">{{ c.name }}</span> }
-            <span class="status-chip" [class.uploaded]="c.status === 'vigente'"
-              [class.missing]="c.status !== 'vigente'">
+            <span class="ui-badge" [class.ui-badge--success]="c.status === 'vigente'" [class.ui-badge--warning]="!(c.status === 'vigente')">
               {{ c.status }}
             </span>
             @if (c.expires_at) { <span class="cert-expiry">Vence: {{ c.expires_at | date:'dd/MM/yyyy' }}</span> }

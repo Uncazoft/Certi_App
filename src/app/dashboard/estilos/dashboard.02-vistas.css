@@ -1,0 +1,222 @@
+/* ─── Mis cursos / Cursos disponibles (vista de candidato) ────── */
+.my-enroll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.my-enroll-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card); padding: 1.1rem 1.25rem;
+}
+.my-enroll-info { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.my-course-title { font-size: var(--fs-body); font-weight: 800; color: var(--slate-900); }
+.my-group-sub { font-size: var(--fs-label); color: var(--slate-500); font-weight: 600; }
+.part-btn-forms {
+  display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0;
+  padding: 0.5rem 0.9rem; border-radius: var(--radius-sm); border: none; cursor: pointer;
+  background: linear-gradient(135deg, #667eea, #764ba2); color: #fff;
+  font-size: var(--fs-label); font-weight: 700; font-family: inherit; white-space: nowrap;
+  transition: all 0.15s;
+}
+.part-btn-forms:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.part-btn-forms:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.empty-state.sm { padding: 2rem 1rem; }
+
+/* ─── Documentos (candidato / admin) ────────────────────────────── */
+.doc-upload-row {
+  display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem; padding: 1rem;
+  background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-card);
+}
+.doc-upload-row select {
+  padding: 0.55rem 0.75rem; border-radius: var(--radius-sm); background: #fff;
+  border: 1px solid var(--color-border-input); color: var(--slate-700); font-size: var(--fs-body-sm); font-family: inherit;
+}
+.doc-upload-row input[type="file"] { flex: 1; min-width: 180px; font-size: var(--fs-label); }
+
+.doc-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.doc-row {
+  display: flex; align-items: center; gap: 1rem;
+  background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-md);
+  padding: 0.8rem 1.1rem;
+}
+.doc-info { flex: 1; min-width: 0; }
+.doc-name { font-size: var(--fs-body); font-weight: 700; color: var(--slate-900); }
+.doc-meta { font-size: var(--fs-label); color: var(--slate-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-status-chip {
+  flex-shrink: 0; padding: 0.25rem 0.7rem; border-radius: var(--radius-lg);
+  font-size: var(--fs-caption); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+}
+.doc-status-chip.pending   { background: rgba(245,158,11,0.12); color: var(--amber-700); }
+.doc-status-chip.validated { background: rgba(45,212,191,0.12); color: var(--teal-700); }
+.doc-status-chip.rejected  { background: rgba(248,113,113,0.12); color: var(--red-700); }
+.doc-status-chip.missing   { background: rgba(148,163,184,0.15); color: var(--slate-600); }
+
+.doc-warning {
+  display: flex; align-items: center; gap: 0.5rem;
+  background: var(--red-50); border: 1px solid var(--red-200); color: var(--red-700);
+  border-radius: var(--radius-md); padding: 0.7rem 1rem; margin-bottom: 1rem; font-size: var(--fs-body-sm); font-weight: 600;
+}
+
+.doc-checklist {
+  display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem;
+}
+.doc-checklist-row {
+  display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+  background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-md);
+  padding: 0.6rem 0.9rem;
+}
+.doc-checklist-label { flex: 1; min-width: 140px; font-size: var(--fs-body-sm); font-weight: 600; color: var(--slate-900); }
+.doc-req-badge {
+  flex-shrink: 0; padding: 0.2rem 0.6rem; border-radius: var(--radius-lg);
+  font-size: var(--fs-caption); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em;
+}
+.doc-req-badge.required { background: rgba(220,38,38,0.1); color: var(--red-600); }
+.doc-req-badge.optional { background: rgba(100,116,139,0.12); color: var(--slate-600); }
+
+/* ─── Certificados (candidato) ──────────────────────────────────── */
+.cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.cert-card {
+  display: flex; flex-direction: column; align-items: center; gap: 0.65rem; text-align: center;
+  background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card); padding: 1.25rem 1rem;
+}
+.cert-qr { width: 96px; height: 96px; border-radius: var(--radius-sm); }
+.cert-card-course { font-size: var(--fs-body); font-weight: 800; color: var(--slate-900); }
+.cert-card-folio { font-size: var(--fs-caption); color: var(--slate-500); font-family: 'SF Mono','Fira Code',monospace; }
+
+/* Success toast */
+.success-toast { display: flex; align-items: center; gap: 0.5rem; background: rgba(45, 212, 191, 0.1); border: 1px solid rgba(45, 212, 191, 0.3); color: var(--teal-600); font-size: var(--fs-body-sm); font-weight: 600; padding: 0.875rem 1.25rem; border-radius: var(--radius-card); margin-bottom: 1.5rem; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Aviso: Ficha de Registro pendiente (tab Inicio, rol OPERADOR) */
+.fr-home-notice {
+  display: flex; align-items: flex-start; gap: 0.875rem;
+  background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: var(--radius-card); padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+}
+.fr-home-notice-icon { font-size: var(--fs-h2); line-height: 1; }
+.fr-home-notice-body { flex: 1; min-width: 0; }
+.fr-home-notice-body strong { display: block; font-size: var(--fs-body); color: var(--amber-800); margin-bottom: 0.25rem; }
+.fr-home-notice-body p { margin: 0 0 0.75rem; font-size: var(--fs-label); color: #78716c; }
+
+/* Botón chico genérico (usado en varias tablas de esta vista) */
+
+.self-badge { font-size: var(--fs-label); font-weight: 600; color: var(--color-text-muted); }
+
+/* ─── Modal: Certificaciones de instructor ─────────────────────── */
+.cert-modal-backdrop {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(15,23,42,0.55); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+  animation: fadeIn 0.2s ease;
+}
+.cert-modal-box {
+  background: #fff; border-radius: var(--radius-lg); width: 100%; max-width: 640px;
+  max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-sm);
+}
+.cert-modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.375rem 1.5rem; border-bottom: 1px solid var(--slate-200);
+}
+.cert-modal-header h3 { font-size: var(--fs-h3); font-weight: 800; color: var(--slate-900); margin: 0; }
+.modal-close {
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
+  background: var(--slate-100); border: 1px solid var(--slate-200); color: var(--slate-600);
+  font-size: var(--fs-h2); line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+}
+.modal-close:hover { background: var(--slate-200); color: var(--slate-900); }
+.cert-modal-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+.cert-warning {
+  background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.35);
+  color: var(--amber-800); font-size: var(--fs-body-sm); font-weight: 600;
+  padding: 0.75rem 1rem; border-radius: var(--radius-md);
+}
+
+.cert-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.cert-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-md);
+  padding: 0.65rem 0.9rem;
+}
+.cert-item-info { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.cert-type-badge {
+  font-size: var(--fs-caption); font-weight: 800; padding: 0.2rem 0.6rem; border-radius: var(--radius-pill);
+  background: rgba(99,102,241,0.12); color: #4f46e5; border: 1px solid rgba(99,102,241,0.3);
+}
+.cert-type-badge.credential { background: rgba(45,212,191,0.12); color: var(--teal-600); border-color: rgba(45,212,191,0.35); }
+.cert-code { font-family: 'SF Mono','Fira Code',monospace; font-size: var(--fs-label); font-weight: 700; color: var(--slate-700); }
+.cert-name { font-size: var(--fs-label); color: var(--slate-500); }
+.cert-expiry { font-size: var(--fs-label); color: var(--slate-400); }
+
+.card-action-btn {
+  width: 28px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+.cert-add-form {
+  border-top: 1px dashed var(--slate-200); padding-top: 1.1rem;
+  display: flex; flex-direction: column; gap: 0.65rem;
+}
+.cert-add-form h4 { font-size: var(--fs-body-sm); font-weight: 800; color: var(--slate-700); margin: 0; }
+.cert-add-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.cert-add-row select, .cert-add-row input {
+  flex: 1; min-width: 160px; background: #fff; border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm); padding: 0.55rem 0.75rem; font-size: var(--fs-body-sm);
+  color: var(--slate-700); font-family: inherit; outline: none;
+}
+.cert-add-row select:focus, .cert-add-row input:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
+
+.institution-input {
+  background: #fff; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm);
+  padding: 0.35rem 0.6rem; font-size: var(--fs-label); color: var(--slate-700);
+  font-family: inherit; outline: none; width: 140px; max-width: 100%;
+}
+.institution-input:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
+
+/* ─── Aviso de error al cargar usuarios ─────────────────────────── */
+.users-load-error {
+  display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+  background: var(--red-50); border: 1px solid var(--red-200); color: var(--red-700);
+  border-radius: var(--radius-md); padding: 0.75rem 1rem; margin-bottom: 1rem;
+  font-size: var(--fs-body-sm);
+}
+.users-load-error strong { font-weight: 800; }
+.users-load-error span { color: #991b1b; }
+.users-load-error .btn-small { margin-left: auto; }
+
+/* ─── Toolbar: búsqueda y filtro por rol (Usuarios) ────────────── */
+.users-toolbar {
+  display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+.users-search {
+  display: flex; align-items: center; gap: 0.5rem;
+  background: #fff; border: 1px solid var(--slate-300); border-radius: var(--radius-md);
+  padding: 0.55rem 0.85rem; min-width: 240px; flex: 1 1 240px;
+  color: var(--slate-400);
+}
+.users-search input {
+  border: none; outline: none; background: transparent; font-family: inherit;
+  font-size: var(--fs-body-sm); color: var(--slate-800); width: 100%;
+}
+.users-role-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.role-filter-chip {
+  background: #fff; border: 1px solid var(--slate-300); border-radius: var(--radius-pill);
+  padding: 0.4rem 0.85rem; font-size: var(--fs-label); font-weight: 700;
+  color: var(--slate-600); font-family: inherit; cursor: pointer; transition: all 0.15s;
+  white-space: nowrap;
+}
+.role-filter-chip:hover { background: var(--slate-100); border-color: var(--slate-400); }
+.role-filter-chip.active { background: var(--teal-600); border-color: var(--teal-600); color: #fff; }
+
+/* ─── Modal: Eliminar usuario ───────────────────────────────────── */
+.delete-user-modal-box { max-width: 480px; }
+.delete-user-field { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 1rem; }
+.delete-user-field label { font-size: var(--fs-label); font-weight: 700; color: var(--slate-600); }
+.delete-user-field input {
+  background: var(--slate-50); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm);
+  padding: 0.6rem 0.85rem; font-size: var(--fs-body-sm); color: var(--slate-800);
+  font-family: inherit; outline: none;
+}
+.delete-user-field input:focus { border-color: var(--red-600); box-shadow: var(--focus-ring); }
+.delete-user-error { font-size: var(--fs-label); font-weight: 600; color: var(--red-600); }
+.delete-user-modal-actions {
+  display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem;
+}
+

@@ -129,7 +129,7 @@ export class CertificatesService {
     if (filters?.course_id) params.push(`course_id=${filters.course_id}`);
     const qs = params.length ? `?${params.join('&')}` : '';
     try { return await firstValueFrom(this.api.get<Certificate[]>(`/certificates${qs}`, this.token())); }
-    catch { return []; }
+    catch (err: unknown) { throw new Error(this.extractError(err)); }
   }
 
   async listMine(): Promise<Certificate[]> {

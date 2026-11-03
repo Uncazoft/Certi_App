@@ -342,3 +342,17 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   .ui-table--stack .ui-num { text-align: left; }
   .ui-table--stack .ui-nowrap { white-space: normal; }
 }
+
+/* ── Design system · insignias ────────────────────────────────────────────────
+   .ui-badge + una variante: success, warning, danger o neutral. Texto oscuro sobre
+   fondo tenue, siempre 4.5:1 o más. */
+.ui-badge {
+  display: inline-flex; align-items: center; gap: 0.3em; width: fit-content;
+  padding: 0.2rem 0.6rem; border: 1px solid transparent; border-radius: var(--radius-pill);
+  font-size: var(--fs-caption); font-weight: 700; line-height: 1.4; white-space: nowrap;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.ui-badge--success { color: var(--teal-800); background: var(--teal-50); border-color: var(--teal-200); }
+.ui-badge--warning { color: var(--amber-800); background: var(--amber-50); border-color: var(--amber-100); }
+.ui-badge--danger { color: var(--red-700); background: var(--red-50); border-color: var(--red-200); }
+.ui-badge--neutral { color: var(--slate-700); background: var(--slate-100); border-color: var(--slate-200); }

@@ -1,0 +1,405 @@
+/* ─── Ficha de Registro Warning Banner ─────────────────────────────────────── */
+.ficha-warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  background: linear-gradient(135deg, var(--amber-50) 0%, var(--amber-100) 100%);
+  border: 1.5px solid var(--amber-500);
+  border-left: 5px solid var(--amber-500);
+  border-radius: var(--radius-card);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 20px rgba(245, 158, 11, 0.15);
+  animation: slideDownFade 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes slideDownFade {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.ficha-warning-icon {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, var(--amber-500), #d97706);
+  border-radius: var(--radius-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+}
+
+.ficha-warning-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ficha-warning-title {
+  font-size: var(--fs-body-lg);
+  font-weight: 700;
+  color: var(--amber-800);
+  margin: 0 0 0.4rem 0;
+}
+
+.ficha-warning-text {
+  font-size: var(--fs-body);
+  color: #78350f;
+  line-height: 1.6;
+  margin: 0 0 1rem 0;
+}
+
+.ficha-warning-text strong {
+  color: var(--amber-800);
+}
+
+.ficha-warning-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ficha-warning-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: linear-gradient(135deg, var(--amber-500), #d97706);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 1.1rem;
+  font-size: var(--fs-body-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+
+.ficha-warning-btn:hover {
+  background: linear-gradient(135deg, #d97706, var(--amber-700));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45);
+}
+
+@media (max-width: 640px) {
+  .ficha-warning-banner {
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 1rem 1.1rem;
+  }
+
+  .ficha-warning-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MODAL: Vista Previa PDF Ficha de Registro
+═══════════════════════════════════════════════════════════════ */
+
+.pdf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 21, 37, 0.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 1rem;
+  animation: fadeIn 0.2s ease;
+}
+
+.pdf-modal-box {
+  background: #fff;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-sm);
+  width: min(960px, calc(100vw - 2rem));
+  height: min(90vh, 820px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: slideUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(24px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.pdf-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--slate-200);
+  background: var(--slate-50);
+  flex-shrink: 0;
+  gap: 1rem;
+}
+
+.pdf-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--slate-800);
+  min-width: 0;
+}
+
+.pdf-modal-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdf-modal-title svg {
+  flex-shrink: 0;
+  color: var(--teal-400);
+}
+
+.pdf-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.pdf-modal-body {
+  flex: 1;
+  overflow: hidden;
+  background: var(--slate-100);
+  display: flex;
+  align-items: stretch;
+}
+
+.pdf-modal-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
+.pdf-modal-loading {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: var(--slate-500);
+  font-size: var(--fs-body);
+}
+
+.pdf-loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--slate-200);
+  border-top-color: var(--teal-400);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .pdf-modal-box {
+    height: 95vh;
+    border-radius: var(--radius-card);
+  }
+  .pdf-modal-header {
+    flex-wrap: wrap;
+    gap: 0.625rem;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CAMBIO DE CONTRASEÑA — Sección en Mi Perfil
+═══════════════════════════════════════════════════════════════ */
+
+.change-pwd-section {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--slate-200);
+}
+
+.change-pwd-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  background: var(--slate-100);
+  border: 1px solid var(--slate-300);
+  border-radius: var(--radius-sm);
+  color: var(--slate-600);
+  font-size: var(--fs-body-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.change-pwd-toggle-btn:hover {
+  background: var(--slate-200);
+  border-color: var(--slate-400);
+  color: var(--slate-800);
+}
+
+.change-pwd-form {
+  margin-top: 1.25rem;
+  background: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-card);
+  padding: 1.5rem;
+  max-width: 480px;
+  animation: fadeIn 0.2s ease;
+}
+
+.change-pwd-title {
+  font-size: var(--fs-body-lg);
+  font-weight: 700;
+  color: var(--slate-800);
+  margin: 0 0 0.25rem;
+}
+
+.change-pwd-hint {
+  font-size: var(--fs-label);
+  color: var(--slate-500);
+  margin: 0 0 1.25rem;
+}
+
+.change-pwd-field {
+  margin-bottom: 1rem;
+}
+
+.change-pwd-field label {
+  display: block;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.4rem;
+}
+
+.pwd-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pwd-input-wrap input {
+  width: 100%;
+  padding: 0.6rem 2.75rem 0.6rem 0.875rem;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-body);
+  color: var(--slate-800);
+  background: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+
+.pwd-input-wrap input:focus {
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.pwd-eye-btn {
+  position: absolute;
+  right: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: var(--fs-body-lg);
+  line-height: 1;
+  padding: 0.25rem;
+  color: var(--slate-400);
+  transition: color 0.2s;
+}
+
+.pwd-eye-btn:hover { color: var(--slate-600); }
+
+.change-pwd-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  border-radius: var(--radius-sm);
+  padding: 0.625rem 0.875rem;
+  font-size: var(--fs-body-sm);
+  margin-bottom: 1rem;
+  line-height: 1.4;
+}
+
+.change-pwd-error svg { flex-shrink: 0; margin-top: 1px; }
+
+.change-pwd-success {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  border-radius: var(--radius-sm);
+  padding: 0.625rem 0.875rem;
+  font-size: var(--fs-body-sm);
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FICHA COMPLETADA — Card estado positivo en pestaña Ficha
+═══════════════════════════════════════════════════════════════ */
+
+.ficha-completada-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  border: 1px solid #86efac;
+  border-radius: var(--radius-panel);
+  padding: 1.75rem 2rem;
+  margin-bottom: 1.5rem;
+  animation: fadeIn 0.3s ease;
+}
+
+.ficha-completada-icon {
+  font-size: 2rem;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.ficha-completada-body h2 {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  color: #15803d;
+  margin: 0 0 0.375rem;
+}
+
+.ficha-completada-body p {
+  font-size: var(--fs-body-sm);
+  color: #166534;
+  margin: 0 0 1rem;
+}
+
+.ficha-completada-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .ficha-completada-card {
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 1.25rem;
+  }
+}
+
+.doc-observaciones { color: var(--red-700); font-weight: 600; }
+

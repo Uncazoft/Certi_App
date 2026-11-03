@@ -1,0 +1,35 @@
+<h2 class="au-title">Bitácora de auditoría</h2>
+<p class="au-sub">Últimas 150 acciones sensibles registradas en la plataforma.</p>
+
+@if (loading()) {
+  <app-estado tipo="cargando" titulo="Cargando bitácora…" />
+} @else if (loadError()) {
+  <app-estado tipo="error" titulo="No se pudo cargar la bitácora" [mensaje]="loadError()" (reintentar)="load()" />
+} @else if (!logs().length) {
+  <app-estado titulo="Sin actividad registrada todavía" />
+} @else {
+  <div class="ui-table-wrap">
+    <table class="ui-table ui-table--stack">
+      <thead>
+        <tr>
+          <th scope="col">Fecha</th>
+          <th scope="col">Usuario</th>
+          <th scope="col">Acción</th>
+          <th scope="col">Entidad</th>
+          <th scope="col">Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (log of logs(); track log.id) {
+          <tr>
+            <td data-label="Fecha" class="ui-nowrap">{{ log.created_at | date:'dd/MM/yy HH:mm' }}</td>
+            <td data-label="Usuario">{{ log.users?.full_name ?? '—' }}</td>
+            <td data-label="Acción"><span class="ui-badge ui-badge--neutral">{{ log.action }}</span></td>
+            <td data-label="Entidad">{{ log.entity ?? '—' }}</td>
+            <td data-label="Detalle" class="au-detalle" [title]="metadataPreview(log)">{{ metadataPreview(log) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
