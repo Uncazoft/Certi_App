@@ -60,7 +60,7 @@ Estas fases sí cambian cómo se ve la app, así que van una por una y con revis
 2. ~~**Campos de formulario**~~ hecho en la fase 3 (ver abajo).
 3. ~~**Escala tipográfica**~~ hecho en la fase 4 (ver abajo).
 4. ~~**Radios y sombras**~~ hecho en la fase 5 (ver abajo).
-5. **Estados vacíos, de carga y errores:** hoy muchas pantallas ocultan los errores de carga y muestran "no hay datos". Esto toca comportamiento y requiere revisar cada servicio.
+5. ~~**Estados vacíos, de carga y errores**~~ hecho en la fase 6 (ver abajo).
 6. **Tablas y listados:** la misma cabecera, alineación numérica y adaptación a móvil.
 7. **Pantallas grandes:** dividir el panel (`dashboard.css`, 1 434 líneas) y el expediente en piezas reutilizables.
 
@@ -152,3 +152,24 @@ Se respetan los círculos (`50 %`), los radios de 2 a 4 px y los que difieren po
 Las sombras distintas pasaron de 70 a 30. Las que quedan son a propósito: anillos de foco, sombras interiores y brillos de color.
 
 **Corrección de paso.** En pantallas angostas, el panel dejaba un hueco sobre el contenido cuando había poco que mostrar: la cuadrícula repartía el alto sobrante entre la barra superior y el contenido. Ya pasaba en `main`. Ahora la barra ocupa solo su alto.
+
+## 9. Fase 6: estados de carga, vacío y error
+
+**Componente `<app-estado>`** (`src/app/shared/estado/`). Tiene tres tipos:
+- `cargando`: un esqueleto animado. Los lectores de pantalla lo anuncian con `role="status"`.
+- `error`: el título, el motivo y un botón **Reintentar**. Se anuncia con `role="alert"`.
+- `vacio`: un título, un mensaje y el contenido que se le pase, como un botón de acción.
+
+Los estilos son globales (`.ui-state`, `.ui-skeleton`, `.sr-only`) y usan los tokens de las fases anteriores. El esqueleto respeta el movimiento reducido.
+
+**Un error ya no parece una lista vacía.** Antes, si fallaba la carga, estos servicios devolvían `[]` y la pantalla decía "no hay datos". Ahora lanzan el error y la pantalla lo muestra:
+- `CertificationProcessService.listMine()` y `listAll()`
+- `StagesService.listDictamenPendientes()`
+
+Pantallas que ya lo usan: Grupos (admin), Mis Grupos (candidato), Mis candidatos (evaluador) y Ratificación de juicios.
+
+**Sin conexión.** Si el servidor no responde (estado HTTP 0), `apiErrorMessage` devuelve "No hay conexión con el servidor. Revisa tu conexión e intenta de nuevo." en lugar de "Failed to fetch".
+
+**Verificado** con un API de prueba local: con datos, los listados se ven igual que antes; con el API apagado sale la tarjeta de error; al volver el API, Reintentar carga la lista.
+
+**Pendiente:** las demás pantallas siguen con su "Cargando…" en texto. Se pasan a `<app-estado>` cuando se toquen.

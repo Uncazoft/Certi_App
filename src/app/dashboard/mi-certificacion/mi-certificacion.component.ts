@@ -2,6 +2,7 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ProcessWorkspaceComponent } from '../../shared/process-workspace/process-workspace.component';
 import { CertificationProcessService, CertificationProcess } from '../../core/services/certification-process.service';
+import { EstadoComponent } from '../../shared/estado/estado.component';
 
 type ViewMode = 'list' | 'process';
 
@@ -22,7 +23,7 @@ const STATUS_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-mi-certificacion',
   standalone: true,
-  imports: [CommonModule, DatePipe, ProcessWorkspaceComponent],
+  imports: [EstadoComponent, CommonModule, DatePipe, ProcessWorkspaceComponent],
   templateUrl: './mi-certificacion.component.html',
   styleUrl: './mi-certificacion.component.css',
 })
@@ -31,6 +32,7 @@ export class MiCertificacionComponent implements OnInit {
 
   view = signal<ViewMode>('list');
   loading = signal(true);
+  loadError = signal('');
   grupos = signal<CertificationProcess[]>([]);
   selectedProcessId = signal<string | null>(null);
 
@@ -38,7 +40,12 @@ export class MiCertificacionComponent implements OnInit {
 
   async load() {
     this.loading.set(true);
-    this.grupos.set(await this.svc.listMine());
+    this.loadError.set('');
+    try {
+      this.grupos.set(await this.svc.listMine());
+    } catch (e: unknown) {
+      this.loadError.set(e instanceof Error ? e.message : 'Revisa tu conexión e intenta de nuevo.');
+    }
     this.loading.set(false);
   }
 

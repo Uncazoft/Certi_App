@@ -13,7 +13,9 @@
   </div>
 
   @if (loading()) {
-  <p class="mc-muted">Cargando…</p>
+  <app-estado tipo="cargando" titulo="Cargando tus grupos…" />
+  } @else if (loadError()) {
+  <app-estado tipo="error" titulo="No se pudieron cargar tus grupos" [mensaje]="loadError()" (reintentar)="load()" />
   } @else if (!grupos().length) {
   <div class="mc-empty">
     <h3>Aún no perteneces a ningún grupo</h3>

@@ -21,7 +21,9 @@
   >
 
   @if (loading()) {
-    <p class="ga-muted">Cargando…</p>
+    <app-estado tipo="cargando" titulo="Cargando grupos…" />
+  } @else if (loadError()) {
+    <app-estado tipo="error" titulo="No se pudieron cargar los grupos" [mensaje]="loadError()" (reintentar)="load()" />
   } @else if (!filteredGrupos().length) {
     <div class="ga-empty">
       @if (procesos().length === 0) {

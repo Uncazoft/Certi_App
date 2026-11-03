@@ -294,7 +294,11 @@ export class StagesService {
   closeProcess(id: string) { return this.post(`${this.base(id)}/close`, {}); }
 
   // Ratificación del juicio
-  listDictamenPendientes() { return this.get<DictamenPendiente[]>('/dictamen/pendientes', []); }
+  /** @throws Error con el mensaje del backend: un fallo no debe verse como "no hay expedientes". */
+  async listDictamenPendientes(): Promise<DictamenPendiente[]> {
+    try { return await firstValueFrom(this.api.get<DictamenPendiente[]>('/dictamen/pendientes', this.token())); }
+    catch (err: unknown) { throw new Error(this.extractError(err)); }
+  }
   getDictamen(id: string) { return this.get<{ vigente: Dictamen | null; historial: Dictamen[] }>(`${this.base(id)}/dictamen`, { vigente: null, historial: [] }); }
   decideDictamen(id: string, decision: 'ratificado' | 'no_ratificado', notas?: string) { return this.post(`${this.base(id)}/dictamen`, { decision, notas }); }
   reponerProceso(id: string, evaluator_id: string) { return this.post(`${this.base(id)}/dictamen/reposicion`, { evaluator_id }); }

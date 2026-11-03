@@ -10,7 +10,9 @@
   </div>
 
   @if (loading()) {
-  <p class="ep-muted">Cargando…</p>
+  <app-estado tipo="cargando" titulo="Cargando tus candidatos…" />
+  } @else if (loadError()) {
+  <app-estado tipo="error" titulo="No se pudieron cargar tus candidatos" [mensaje]="loadError()" (reintentar)="load()" />
   } @else if (!grupos().length) {
   <div class="ep-empty">
     <h3>Aún no tienes candidatos asignados</h3>

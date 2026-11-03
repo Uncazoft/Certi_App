@@ -113,13 +113,13 @@ export class CertificationProcessService {
   async listMine(status?: string): Promise<CertificationProcess[]> {
     const qs = status ? `?status=${status}` : '';
     try { return await firstValueFrom(this.api.get<CertificationProcess[]>(`/certification-process/mine${qs}`, this.token())); }
-    catch { return []; }
+    catch (err: unknown) { throw new Error(this.extractError(err)); }
   }
 
   async listAll(status?: string): Promise<CertificationProcess[]> {
     const qs = status ? `?status=${status}` : '';
     try { return await firstValueFrom(this.api.get<CertificationProcess[]>(`/certification-process${qs}`, this.token())); }
-    catch { return []; }
+    catch (err: unknown) { throw new Error(this.extractError(err)); }
   }
 
   async getOne(id: string): Promise<CertificationProcessDetail | null> {

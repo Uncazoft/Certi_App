@@ -2,6 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProcessWorkspaceComponent } from '../../shared/process-workspace/process-workspace.component';
 import { CertificationProcessService, CertificationProcess } from '../../core/services/certification-process.service';
+import { EstadoComponent } from '../../shared/estado/estado.component';
 
 const STATUS_LABELS: Record<string, string> = {
   PREPARACION: 'Preparación', DIAGNOSTICO: 'Diagnóstico', EVALUACION: 'Evaluación',
@@ -30,7 +31,7 @@ interface GrupoAgregado {
 @Component({
   selector: 'app-evaluador-procesos',
   standalone: true,
-  imports: [CommonModule, ProcessWorkspaceComponent],
+  imports: [EstadoComponent, CommonModule, ProcessWorkspaceComponent],
   templateUrl: './evaluador-procesos.component.html',
   styleUrl: './evaluador-procesos.component.css',
 })
@@ -38,6 +39,7 @@ export class EvaluadorProcesosComponent implements OnInit {
   private readonly svc = inject(CertificationProcessService);
 
   loading = signal(true);
+  loadError = signal('');
   procesos = signal<CertificationProcess[]>([]);
   selectedId = signal<string | null>(null);
   expandedKey = signal<string | null>(null);
@@ -47,7 +49,12 @@ export class EvaluadorProcesosComponent implements OnInit {
 
   async load() {
     this.loading.set(true);
-    this.procesos.set(await this.svc.listMine());
+    this.loadError.set('');
+    try {
+      this.procesos.set(await this.svc.listMine());
+    } catch (e: unknown) {
+      this.loadError.set(e instanceof Error ? e.message : 'Revisa tu conexión e intenta de nuevo.');
+    }
     this.loading.set(false);
   }
 

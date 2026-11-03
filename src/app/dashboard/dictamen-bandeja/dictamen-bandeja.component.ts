@@ -2,6 +2,7 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProcessWorkspaceComponent } from '../../shared/process-workspace/process-workspace.component';
 import { StagesService, DictamenPendiente } from '../../core/services/stages.service';
+import { EstadoComponent } from '../../shared/estado/estado.component';
 
 /**
  * Bandeja de los administradores: expedientes con resultados ya presentados que
@@ -11,7 +12,7 @@ import { StagesService, DictamenPendiente } from '../../core/services/stages.ser
 @Component({
   selector: 'app-dictamen-bandeja',
   standalone: true,
-  imports: [CommonModule, ProcessWorkspaceComponent],
+  imports: [EstadoComponent, CommonModule, ProcessWorkspaceComponent],
   templateUrl: './dictamen-bandeja.component.html',
   styleUrl: './dictamen-bandeja.component.css',
 })
@@ -19,6 +20,7 @@ export class DictamenBandejaComponent implements OnInit {
   private readonly stagesSvc = inject(StagesService);
 
   loading = signal(true);
+  loadError = signal('');
   pendientes = signal<DictamenPendiente[]>([]);
   selectedId = signal<string | null>(null);
 
@@ -26,7 +28,12 @@ export class DictamenBandejaComponent implements OnInit {
 
   async load() {
     this.loading.set(true);
-    this.pendientes.set(await this.stagesSvc.listDictamenPendientes());
+    this.loadError.set('');
+    try {
+      this.pendientes.set(await this.stagesSvc.listDictamenPendientes());
+    } catch (e: unknown) {
+      this.loadError.set(e instanceof Error ? e.message : 'Revisa tu conexión e intenta de nuevo.');
+    }
     this.loading.set(false);
   }
 

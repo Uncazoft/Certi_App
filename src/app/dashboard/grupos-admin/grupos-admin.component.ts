@@ -10,6 +10,7 @@ import { SolicitudesService, FichaDisponible } from '../../core/services/solicit
 import { CoursesService } from '../../core/services/courses.service';
 import { QualifiedEvaluator } from '../../core/services/certifications.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { EstadoComponent } from '../../shared/estado/estado.component';
 
 const STATUS_LABELS: Record<string, string> = {
   PREPARACION: 'Preparación', DIAGNOSTICO: 'Diagnóstico', EVALUACION: 'Evaluación',
@@ -50,7 +51,7 @@ interface GrupoAgregado {
 @Component({
   selector: 'app-grupos-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, ProcessWorkspaceComponent],
+  imports: [EstadoComponent, CommonModule, FormsModule, ProcessWorkspaceComponent],
   templateUrl: './grupos-admin.component.html',
   styleUrl: './grupos-admin.component.css',
 })
@@ -62,6 +63,7 @@ export class GruposAdminComponent implements OnInit {
   private readonly confirmSvc = inject(ConfirmDialogService);
 
   loading = signal(true);
+  loadError = signal('');
   procesos = signal<CertificationProcess[]>([]);
   search = signal('');
   expandedKey = signal<string | null>(null);
@@ -76,7 +78,12 @@ export class GruposAdminComponent implements OnInit {
 
   async load() {
     this.loading.set(true);
-    this.procesos.set(await this.processSvc.listAll());
+    this.loadError.set('');
+    try {
+      this.procesos.set(await this.processSvc.listAll());
+    } catch (e: unknown) {
+      this.loadError.set(e instanceof Error ? e.message : 'Revisa tu conexión e intenta de nuevo.');
+    }
     this.loading.set(false);
   }
 

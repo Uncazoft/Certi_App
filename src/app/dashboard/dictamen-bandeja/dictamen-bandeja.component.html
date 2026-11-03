@@ -8,7 +8,9 @@
   </div>
 
   @if (loading()) {
-  <p class="db-muted">Cargando…</p>
+  <app-estado tipo="cargando" titulo="Cargando expedientes…" />
+  } @else if (loadError()) {
+  <app-estado tipo="error" titulo="No se pudieron cargar los expedientes" [mensaje]="loadError()" (reintentar)="load()" />
   } @else if (!pendientes().length) {
   <div class="db-empty">
     <h3>No hay expedientes por revisar</h3>
