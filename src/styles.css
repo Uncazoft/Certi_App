@@ -356,3 +356,7 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
 .ui-badge--warning { color: var(--amber-800); background: var(--amber-50); border-color: var(--amber-100); }
 .ui-badge--danger { color: var(--red-700); background: var(--red-50); border-color: var(--red-200); }
 .ui-badge--neutral { color: var(--slate-700); background: var(--slate-100); border-color: var(--slate-200); }
+
+/* ── Design system · campos de archivo ────────────────────────────────────────
+   Formatos y peso máximo junto a cada carga (ver core/utils/politica-archivos.ts). */
+.ui-file-hint { display: block; flex-basis: 100%; margin-top: var(--space-1); font-size: var(--fs-caption); color: var(--color-text-muted); }

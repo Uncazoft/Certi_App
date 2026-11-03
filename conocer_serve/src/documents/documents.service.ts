@@ -1,3 +1,4 @@
+import { metadatosArchivo } from '../common/archivos/archivo.interceptor';
 import {
   Injectable,
   NotFoundException,
@@ -82,9 +83,7 @@ export class DocumentsService {
     user: JwtUser,
   ) {
     if (!file) {
-      throw new BadRequestException(
-        'Archivo inválido, faltante o de un tipo no soportado (solo PDF, JPG, PNG — máx. 10 MB).',
-      );
+      throw new BadRequestException('Selecciona el archivo que vas a subir.');
     }
 
     const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -124,7 +123,7 @@ export class DocumentsService {
       action: 'DOCUMENT_UPLOADED',
       entity: 'documents',
       entityid: data.id,
-      metadata: { type, participant_id: participant.id },
+      metadata: { type, participant_id: participant.id, ...metadatosArchivo(file) },
     });
 
     // Todo documento subido por (o para) un candidato queda "pending" hasta

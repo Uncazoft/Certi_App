@@ -1,3 +1,4 @@
+import { metadatosArchivo } from '../common/archivos/archivo.interceptor';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
@@ -55,7 +56,7 @@ export class EvaluatorDocumentsService {
   async upload(file: Express.Multer.File | undefined, type: string, user: JwtUser) {
     if (user.role !== 'EVALUADOR') throw new ForbiddenException('Esta acción es solo para evaluadores.');
     if (!file) {
-      throw new BadRequestException('Archivo inválido, faltante o de un tipo no soportado (solo PDF, JPG, PNG, WEBP; máx. 10 MB).');
+      throw new BadRequestException('Selecciona el archivo que vas a subir.');
     }
 
     const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -80,7 +81,7 @@ export class EvaluatorDocumentsService {
     if (!MULTI_FILE_TYPES.includes(type)) await this.removePrevious(user.id, type, data.id);
 
     await this.auditLogs.log({
-      user_id: user.id, action: 'EVALUATOR_DOCUMENT_UPLOADED', entity: TABLE, entityid: data.id, metadata: { type },
+      user_id: user.id, action: 'EVALUATOR_DOCUMENT_UPLOADED', entity: TABLE, entityid: data.id, metadata: { type, ...metadatosArchivo(file) },
     });
     await this.notifications.notifyAdmins({
       type: 'DOCUMENT_UPLOADED',

@@ -187,10 +187,11 @@
             @if (isCandidato() && !diagIsFinalized()) {
               <div class="pw-diag-photo-upload">
                 <p>Sube una foto legible de tu examen ya contestado.</p>
-                <input type="file" accept="image/*,application/pdf" (change)="onDiagPhotoSelected($event)">
+                <input type="file" [accept]="acceptDe('evidencia')" (change)="onDiagPhotoSelected($event)">
                 <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="diagUploadingPhoto()" (click)="doUploadDiagnosticPhoto()">
                   {{ diagUploadingPhoto() ? 'Subiendo…' : 'Subir foto' }}
                 </button>
+                <span class="ui-file-hint">{{ ayudaDe('evidencia') }}</span>
               </div>
             }
             @if (diagPhotoUrl()) {
@@ -528,10 +529,11 @@
 
             @if (isCandidato() && !p.validado && stage.status !== 'completed') {
             <div class="pw-upload">
-              <input type="file" accept="application/pdf,image/*,video/mp4" (change)="onProductFileSelected(p.guia_id, $event)">
+              <input type="file" [accept]="acceptDe('evidencia')" (change)="onProductFileSelected(p.guia_id, $event)">
               <button class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" [disabled]="uploadingProduct() === p.guia_id" (click)="doUploadProduct(p)">
                 {{ uploadingProduct() === p.guia_id ? 'Subiendo…' : (p.entregado ? 'Subir otra versión' : 'Entregar producto') }}
               </button>
+              <span class="ui-file-hint">{{ ayudaDe('evidencia') }}</span>
             </div>
             }
           </div>
@@ -550,8 +552,9 @@
           <label class="pw-field">Descripción <input type="text" [ngModel]="otherEvidenceDesc()" (ngModelChange)="otherEvidenceDesc.set($event)"></label>
         </div>
         <div class="pw-upload">
-          <input type="file" accept="application/pdf,image/*,video/mp4" (change)="onOtherEvidenceSelected($event)">
+          <input type="file" [accept]="acceptDe('evidencia')" (change)="onOtherEvidenceSelected($event)">
           <button class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" [disabled]="busy()" (click)="doUploadOtherEvidence()">Subir evidencia</button>
+          <span class="ui-file-hint">{{ ayudaDe('evidencia') }}</span>
         </div>
         }
 

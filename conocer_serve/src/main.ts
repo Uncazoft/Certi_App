@@ -1,9 +1,13 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { LIMITE_JSON } from './common/archivos/politica-archivos';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Firmas en base64 e importación del IEC viajan en JSON: ver LIMITE_JSON.
+  app.useBodyParser('json', { limit: LIMITE_JSON });
 
   // Habilitar CORS: Angular (localhost:4200) y Flutter web (puerto variable
   // asignado por `flutter run -d chrome`), ambos en localhost/127.0.0.1.

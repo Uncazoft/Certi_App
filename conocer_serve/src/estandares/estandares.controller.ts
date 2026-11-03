@@ -3,7 +3,7 @@ import {
   Body, Param, Query, Request, UseGuards, UseInterceptors, UploadedFile,
   HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { ArchivoInterceptor } from '../common/archivos/archivo.interceptor';
 import { GuardarBateriasDto } from './dto/baterias.dto';
 import { EstandaresService } from './estandares.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -52,7 +52,7 @@ export class EstandaresController {
   // ────────────────── BATERÍAS DE PREGUNTAS (solo admin) ─────────────────────
   /** Lee el PDF o Word del IEC y devuelve una vista previa; todavía no guarda nada. */
   @Post('estandares/:id/baterias/analizar')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } }))
+  @UseInterceptors(ArchivoInterceptor('documentoIec'))
   analizarBaterias(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: Express.Multer.File,

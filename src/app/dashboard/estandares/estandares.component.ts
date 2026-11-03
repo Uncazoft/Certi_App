@@ -20,6 +20,7 @@ export const INSTRUMENTO_TIPOS: { value: InstrumentoTipo; label: string; hint: s
 ];
 interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 
+import { acceptDe, ayudaDe, validarArchivo } from '../../core/utils/politica-archivos';
 @Component({
   selector: 'app-estandares',
   standalone: true,
@@ -28,6 +29,8 @@ interface DiagOptionDraft { id: string; text: string; left: string; right: strin
   styleUrl: './estandares.component.css',
 })
 export class EstandaresComponent implements OnInit {
+  protected readonly acceptDe = acceptDe;
+  protected readonly ayudaDe = ayudaDe;
   private readonly svc = inject(EstandaresService);
   private readonly diagSvc = inject(DiagnosticQuestionsService);
   private readonly confirmSvc = inject(ConfirmDialogService);
@@ -289,6 +292,8 @@ export class EstandaresComponent implements OnInit {
     input.value = '';
     const est = this.selectedEstandar();
     if (!file || !est) return;
+    const motivo = validarArchivo(file, 'documentoIec');
+    if (motivo) { this.batError.set(motivo); return; }
     this.batBusy.set(true);
     this.batError.set('');
     this.batFileName.set(file.name);
@@ -366,6 +371,8 @@ export class EstandaresComponent implements OnInit {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    const motivo = validarArchivo(file, 'excelIec');
+    if (motivo) { this.iecError.set(motivo); this.showToast(motivo); return; }
     this.iecError.set('');
     this.iecFileName.set(file.name);
     try {

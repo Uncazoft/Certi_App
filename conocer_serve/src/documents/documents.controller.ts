@@ -3,7 +3,7 @@ import {
   Body, Param, Query, Request, UseGuards, UseInterceptors,
   UploadedFile, HttpCode, HttpStatus, ParseUUIDPipe, BadRequestException,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { ArchivoInterceptor } from '../common/archivos/archivo.interceptor';
 import { DocumentsService } from './documents.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateDocumentDto } from './dto/create-document.dto';
@@ -12,14 +12,6 @@ import { UpdateDocumentStatusDto } from './dto/update-document-status.dto';
 interface Req extends Request {
   user: { id: string; role: string; email: string };
 }
-
-const UPLOAD_OPTIONS = {
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
-  fileFilter: (_req: unknown, file: Express.Multer.File, cb: (error: Error | null, accept: boolean) => void) => {
-    const allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
-    cb(null, allowed.includes(file.mimetype));
-  },
-};
 
 @Controller('documents')
 @UseGuards(JwtAuthGuard)
@@ -38,7 +30,7 @@ export class DocumentsController {
 
   @Post('self')
   @HttpCode(HttpStatus.CREATED)
-  @UseInterceptors(FileInterceptor('file', UPLOAD_OPTIONS))
+  @UseInterceptors(ArchivoInterceptor('documento'))
   uploadSelf(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateDocumentDto,
@@ -49,7 +41,7 @@ export class DocumentsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @UseInterceptors(FileInterceptor('file', UPLOAD_OPTIONS))
+  @UseInterceptors(ArchivoInterceptor('documento'))
   upload(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: CreateDocumentDto,

@@ -140,10 +140,10 @@
         <h3>Instrumento de evaluación (IEC)</h3>
         <p class="est-diag-subtitle">Guías de observación (desempeños), listas de cotejo (productos que sube el candidato) y cuestionarios (conocimientos). El evaluador solo marca si cada reactivo se cumple.</p>
       </div>
-      <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary" title="Excel con las columnas Código, Criterio, Peso y Reactivo">
+      <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary" [title]="'Excel con las columnas Código, Criterio, Peso y Reactivo · ' + ayudaDe('excelIec')">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         Importar desde Excel
-        <input type="file" accept=".xlsx,.xlsm" hidden (change)="onIecFileSelected($event)">
+        <input type="file" [accept]="acceptDe('excelIec')" hidden (change)="onIecFileSelected($event)">
       </label>
       @if (selectedEstandar()?.guias?.length) {
         <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary" [disabled]="batBusy()" title="Preguntas de los cuestionarios y situaciones emergentes" (click)="openBaterias()">Baterías de preguntas</button>
@@ -174,8 +174,9 @@
         <p>La forma más rápida es importar el Excel del IEC (columnas Código, Criterio, Peso y Reactivo).<br>También puedes capturar cada instrumento a mano.</p>
         <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary">
           Importar desde Excel
-          <input type="file" accept=".xlsx,.xlsm" hidden (change)="onIecFileSelected($event)">
+          <input type="file" [accept]="acceptDe('excelIec')" hidden (change)="onIecFileSelected($event)">
         </label>
+        <span class="ui-file-hint">{{ ayudaDe('excelIec') }}</span>
       </div>
     } @else {
       @for (g of est.guias; track g.id) {
@@ -348,8 +349,9 @@
         <div class="est-modal-body">
           <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary">
             {{ batBusy() ? 'Leyendo…' : 'Extraer de un documento (PDF o Word)' }}
-            <input type="file" accept=".pdf,.docx" hidden [disabled]="batBusy()" (change)="onBateriaFile($event)">
+            <input type="file" [accept]="acceptDe('documentoIec')" hidden [disabled]="batBusy()" (change)="onBateriaFile($event)">
           </label>
+          <span class="ui-file-hint">{{ ayudaDe('documentoIec') }}</span>
           @if (batFileName()) { <p class="est-import-note">Documento: {{ batFileName() }}. Revisa las preguntas antes de guardar.</p> }
           @if (batError()) { <div class="est-import-warn" role="alert">{{ batError() }}</div> }
           @if (batAdvertencias().length) {

@@ -462,11 +462,12 @@
             }
           </div>
           <div class="avatar-upload-actions">
-            <input #avatarFileInput type="file" accept="image/*" style="display:none"
+            <input #avatarFileInput type="file" [accept]="acceptDe('fotoPerfil')" style="display:none"
               (change)="onAvatarFileSelected($event)">
             <button type="button" class="avatar-btn" [disabled]="avatarBusy() || faceCheckBusy()" (click)="avatarFileInput.click()">
               Subir desde archivo
             </button>
+            <span class="ui-file-hint">{{ ayudaDe('fotoPerfil') }}</span>
             <button type="button" class="avatar-btn" [disabled]="avatarBusy() || faceCheckBusy()" (click)="openCamera()">
               Usar cámara
             </button>
@@ -703,12 +704,13 @@
             <option [value]="t.value">{{ t.label }}</option>
             }
           </select>
-          <input type="file" accept=".pdf,image/*" (change)="onMyDocFileSelected($event)">
+          <input type="file" [accept]="acceptDe('documento')" aria-describedby="mis-docs-ayuda" (change)="onMyDocFileSelected($event)">
           <button class="btn-small primary ui-btn ui-btn--primary ui-btn--sm" [disabled]="!myPendingFile || uploadingMyDoc()"
             (click)="uploadMyDocument()">
             {{ uploadingMyDoc() ? 'Subiendo…' : 'Subir documento' }}
           </button>
         </div>
+        <span class="ui-file-hint" id="mis-docs-ayuda">{{ ayudaDe('documento') }}</span>
         @if (myDocuments().length === 0) {
         <div class="empty-state sm" style="padding: 2rem 1rem">
           <span>📄</span>

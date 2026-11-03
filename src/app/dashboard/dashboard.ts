@@ -31,6 +31,7 @@ import { FaceAnalysisService, FaceCheckResult } from '../core/services/face-anal
 import { UserDetailModalComponent } from './user-detail-modal/user-detail-modal.component';
 import { PendingEstandarService } from '../core/services/pending-estandar.service';
 
+import { acceptDe, ayudaDe, validarArchivo } from '../core/utils/politica-archivos';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -66,6 +67,8 @@ import { PendingEstandarService } from '../core/services/pending-estandar.servic
   ]
 })
 export class DashboardComponent implements OnInit, OnDestroy {
+  protected readonly acceptDe = acceptDe;
+  protected readonly ayudaDe = ayudaDe;
   auth = inject(AuthService);
   private readonly partSvc = inject(ParticipantsService);
   private readonly certSvc = inject(CertificationsService);
@@ -187,14 +190,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private async uploadAvatarFile(file: File) {
-    if (!file.type.startsWith('image/')) {
-      this.avatarFeedback.set('Selecciona un archivo de imagen (JPG, PNG o WEBP).');
-      this.avatarFeedbackIsError.set(true);
-      this.faceCheckResult.set(null);
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      this.avatarFeedback.set('La imagen no debe superar 5 MB.');
+    const motivo = validarArchivo(file, 'fotoPerfil');
+    if (motivo) {
+      this.avatarFeedback.set(motivo);
       this.avatarFeedbackIsError.set(true);
       this.faceCheckResult.set(null);
       return;
@@ -403,7 +401,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   onMyDocFileSelected(e: Event) {
-    this.myPendingFile = (e.target as HTMLInputElement).files?.[0] ?? null;
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    const motivo = file && validarArchivo(file, 'documento');
+    if (motivo) {
+      input.value = '';
+      this.myPendingFile = null;
+      this.actionSuccess.set(`❌ ${motivo}`);
+      setTimeout(() => this.actionSuccess.set(''), 8000);
+      return;
+    }
+    this.myPendingFile = file;
   }
 
   async uploadMyDocument() {

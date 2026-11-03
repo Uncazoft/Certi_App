@@ -3,7 +3,7 @@ import {
   Body, Param, Request, UseGuards, UseInterceptors,
   UploadedFile, HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { ArchivoInterceptor } from '../common/archivos/archivo.interceptor';
 import { EvidencesService } from './evidences.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UploadEvidenceDto } from './dto/upload-evidence.dto';
@@ -12,14 +12,6 @@ import { ReviewEvidenceDto } from './dto/review-evidence.dto';
 interface Req extends Request {
   user: { id: string; role: string; email: string };
 }
-
-const UPLOAD_OPTIONS = {
-  limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB
-  fileFilter: (_req: unknown, file: Express.Multer.File, cb: (error: Error | null, accept: boolean) => void) => {
-    const allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'video/mp4'];
-    cb(null, allowed.includes(file.mimetype));
-  },
-};
 
 @Controller('certification-process/:processId/evidences')
 @UseGuards(JwtAuthGuard)
@@ -33,7 +25,7 @@ export class EvidencesController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @UseInterceptors(FileInterceptor('file', UPLOAD_OPTIONS))
+  @UseInterceptors(ArchivoInterceptor('evidencia'))
   upload(
     @Param('processId', ParseUUIDPipe) processId: string,
     @UploadedFile() file: Express.Multer.File,

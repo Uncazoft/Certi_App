@@ -106,6 +106,7 @@ function hoyLocal(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+import { acceptDe, ayudaDe, validarArchivo } from '../../core/utils/politica-archivos';
 @Component({
   selector: 'app-process-workspace',
   standalone: true,
@@ -118,6 +119,8 @@ function hoyLocal(): string {
   styleUrls: ['./pw-comun.css', './process-workspace.component.css'],
 })
 export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceContext {
+  protected readonly acceptDe = acceptDe;
+  protected readonly ayudaDe = ayudaDe;
   processId = input.required<string>();
   closed = output<void>();
 
@@ -738,9 +741,17 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     }
   }
 
-  onDiagPhotoSelected(e: Event) {
+  /** Archivo elegido si cumple la política de evidencias; si no, avisa y limpia el campo. */
+  private archivoEvidencia(e: Event): File | null {
     const input = e.target as HTMLInputElement;
-    this.diagPhotoFile = input.files?.[0] ?? null;
+    const file = input.files?.[0] ?? null;
+    const motivo = file && validarArchivo(file, 'evidencia');
+    if (motivo) { input.value = ''; this.feedback.set(motivo); return null; }
+    return file;
+  }
+
+  onDiagPhotoSelected(e: Event) {
+    this.diagPhotoFile = this.archivoEvidencia(e);
   }
 
   async doUploadDiagnosticPhoto() {
@@ -910,8 +921,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   // ─── 5) Recopilación de evidencias: productos ────────────────────────────
   onProductFileSelected(guiaId: string, e: Event) {
-    const input = e.target as HTMLInputElement;
-    this.productFiles[guiaId] = input.files?.[0] ?? null;
+    this.productFiles[guiaId] = this.archivoEvidencia(e);
   }
 
   async doUploadProduct(p: RequiredProduct) {
@@ -972,8 +982,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   }
 
   onOtherEvidenceSelected(e: Event) {
-    const input = e.target as HTMLInputElement;
-    this.otherEvidenceFile = input.files?.[0] ?? null;
+    this.otherEvidenceFile = this.archivoEvidencia(e);
   }
 
   async doUploadOtherEvidence() {

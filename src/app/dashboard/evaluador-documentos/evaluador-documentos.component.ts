@@ -6,6 +6,7 @@ import {
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 
 /** "Mis Documentos" del evaluador: su expediente, con el estado y el motivo de rechazo de cada documento. */
+import { acceptDe, ayudaDe, validarArchivo } from '../../core/utils/politica-archivos';
 @Component({
   selector: 'app-evaluador-documentos',
   standalone: true,
@@ -14,6 +15,8 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
   styleUrl: './evaluador-documentos.component.css',
 })
 export class EvaluadorDocumentosComponent implements OnInit {
+  protected readonly acceptDe = acceptDe;
+  protected readonly ayudaDe = ayudaDe;
   private readonly svc = inject(EvaluatorDocumentsService);
   private readonly confirmSvc = inject(ConfirmDialogService);
 
@@ -45,6 +48,8 @@ export class EvaluadorDocumentosComponent implements OnInit {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    const motivo = validarArchivo(file, 'documento');
+    if (motivo) { this.feedback.set(motivo); return; }
     this.busyType.set(type);
     this.feedback.set('');
     const res = await this.svc.upload(type, file);

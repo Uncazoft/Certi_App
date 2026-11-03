@@ -1,3 +1,4 @@
+import { metadatosArchivo } from '../common/archivos/archivo.interceptor';
 import {
   Injectable,
   NotFoundException,
@@ -39,9 +40,7 @@ export class EvidencesService {
     user: JwtUser,
   ) {
     if (!file) {
-      throw new BadRequestException(
-        'Archivo inválido, faltante o de un tipo no soportado (PDF, JPG, PNG, WEBP, MP4 — máx. 20 MB).',
-      );
+      throw new BadRequestException('Selecciona el archivo que vas a subir.');
     }
     const process = await this.processes.getOpenProcessForActor(processId, user);
     if (user.role === 'EVALUADOR' && process.evaluator_id !== user.id) {
@@ -124,7 +123,7 @@ export class EvidencesService {
       action: 'EVIDENCE_UPLOADED',
       entity: 'evidences',
       entityid: data.id,
-      metadata: { process_id: processId, evidence_type: dto.evidence_type },
+      metadata: { process_id: processId, evidence_type: dto.evidence_type, ...metadatosArchivo(file) },
     });
 
     return data;

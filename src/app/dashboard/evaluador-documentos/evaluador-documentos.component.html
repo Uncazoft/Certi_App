@@ -1,7 +1,7 @@
 @if (loading()) {
 <p class="ed-muted">Cargando…</p>
 } @else {
-<p class="ed-muted">Solo administración puede ver estos documentos. Formatos: PDF, JPG, PNG o WEBP, hasta 10 MB.</p>
+<p class="ed-muted">Solo administración puede ver estos documentos. Formatos: {{ ayudaDe('documento') }}.</p>
 
 @if (!pendientes().length) {
 <div class="ed-notice ok">✓ Tu expediente está completo.</div>
@@ -20,7 +20,7 @@
       </div>
       <label class="ed-upload" [class.busy]="busyType() === t.value">
         {{ busyType() === t.value ? 'Subiendo…' : (t.multiple ? 'Agregar archivo' : (docsOf(t.value).length ? 'Reemplazar' : 'Subir')) }}
-        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" [disabled]="busyType() !== null" (change)="onFile(t.value, $event)">
+        <input type="file" [accept]="acceptDe('documento')" [disabled]="busyType() !== null" (change)="onFile(t.value, $event)">
       </label>
     </div>
     @for (d of docsOf(t.value); track d.id) {

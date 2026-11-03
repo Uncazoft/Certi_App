@@ -14,20 +14,12 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { ArchivoInterceptor } from '../common/archivos/archivo.interceptor';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { DeleteUserDto } from './dto/delete-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-
-const AVATAR_UPLOAD_OPTIONS = {
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
-  fileFilter: (_req: unknown, file: Express.Multer.File, cb: (error: Error | null, accept: boolean) => void) => {
-    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
-    cb(null, allowed.includes(file.mimetype));
-  },
-};
 
 interface AuthenticatedRequest extends Request {
   user: { id: string; email: string; role: string };
@@ -95,7 +87,7 @@ export class UsersController {
    */
   @Post(':id/avatar')
   @HttpCode(HttpStatus.OK)
-  @UseInterceptors(FileInterceptor('file', AVATAR_UPLOAD_OPTIONS))
+  @UseInterceptors(ArchivoInterceptor('fotoPerfil'))
   uploadAvatar(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: Express.Multer.File,
