@@ -1,0 +1,32 @@
+@if (stage().status === 'completed') {
+  @if (ctx.isCandidato() && ctx.processSurveyResponse()?.edit_enabled) {
+  <p>Puedes corregir la fecha y tus respuestas una vez. Debes volver a firmar.</p>
+  <app-encuesta-form />
+  <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doCorrectSurvey()">Guardar corrección</button>
+  } @else {
+  <p class="pw-ok">✓ Encuesta respondida
+    @if (ctx.processSurveyResponse()?.fecha_respuesta) { el {{ ctx.processSurveyResponse()!.fecha_respuesta | date:'dd/MM/yyyy' }} }.
+  </p>
+  @if (ctx.processSurveyResponse()) {
+  <button class="pw-btn ui-btn ui-btn--secondary" (click)="ctx.doViewFormato('encuesta-certificacion')">Encuesta contestada (PDF)</button>
+  }
+  @if (ctx.isAdmin() && ctx.processSurveyResponse(); as r) {
+    @if (r.history?.length) { <p class="pw-muted small">Corregida {{ r.history!.length }} vez(es). Las versiones anteriores quedan guardadas.</p> }
+    @if (r.edit_enabled) {
+    <p class="pw-muted">En espera de la corrección del candidato.</p>
+    } @else {
+    <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="ctx.busy()" (click)="doAllowSurveyCorrection()">Permitir corrección</button>
+    }
+  }
+  }
+} @else if (ctx.tramite()?.tramite_estado !== 'entregado') {
+<p class="pw-muted">Esta encuesta se responde al recibir el certificado.</p>
+} @else if (ctx.isCandidato()) {
+<app-encuesta-form />
+<button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doSubmitProcessSurvey()">Enviar encuesta</button>
+} @else if (ctx.isAdmin() && ctx.process()!.status === 'EMISION') {
+<p class="pw-muted">El expediente cierra cuando el candidato responde esta encuesta.</p>
+<button class="pw-btn ui-btn ui-btn--secondary" [disabled]="ctx.busy()" (click)="doCloseProcess()">Cerrar expediente sin encuesta</button>
+} @else {
+<p class="pw-muted">En espera de la respuesta del candidato.</p>
+}

@@ -278,7 +278,7 @@ En el API de prueba no se pudieron probar "Aprobar" ni "Rechazar" sobre un trám
 
 **Siguiente:** separar del mismo modo las demás etapas. Conviene ir de la más aislada a la más acoplada:
 1. ~~Derechos~~ y ~~Carta~~ hecho en la fase 10.
-2. Resultados y encuesta (comparten la plantilla de la encuesta)
+2. ~~Resultados y encuesta~~ hecho en la fase 11.
 3. Plan
 4. Diagnóstico
 5. Juicio
@@ -310,3 +310,34 @@ El expediente bajó otras 110 líneas.
   - El botón se habilita solo con la casilla marcada.
   - La aceptación queda registrada con su fecha.
   - Una carta ya firmada muestra "Firmada" y su PDF.
+
+## 14. Fase 11: Resultados y encuestas
+
+**Dos etapas más en `etapas/`**
+- `etapa-resultados`: el evaluador presenta la cédula. El candidato ve su juicio, manifiesta si está conforme y responde la encuesta de satisfacción.
+- `etapa-encuesta`: la encuesta del proceso de certificación. Incluye su corrección, que autoriza la administración, y el cierre del expediente sin encuesta. Recibe la etapa como entrada (`[stage]`) porque depende de su estado.
+
+**`<app-encuesta-form>`.** Las preguntas, la escala de 4 opciones, la fecha y la firma eran un `ng-template` del expediente. Ahora son un componente que usan las dos etapas. Con esto el expediente ya no tiene ningún `ng-template`.
+
+Las respuestas siguen en el expediente, porque es el que las prepara al cargar la etapa y las rellena cuando hay una corrección. La validación (`surveyReady()`) también se queda ahí, para que ambas etapas exijan lo mismo.
+
+**Accesibilidad.** Los botones Sí/No de conformidad ahora:
+- Anuncian si están marcados (`aria-pressed`).
+- Están agrupados bajo la pregunta que responden.
+
+**Estilos**
+- Pasan a `pw-comun.css`, porque también los usan Plan y Juicio: `pw-meta-label`, `pw-list`, `pw-yn`, `pw-cedula` y `pw-agree`.
+- Los estilos de la encuesta van con su componente.
+
+**Contraste**
+- Las etiquetas de datos (`pw-meta-label`) pasan de slate-400 (2.6:1) a slate-500.
+- Los botones Sí/No marcados pasan de green-500/red-500 con texto blanco (2.5:1 y 3.8:1) a green-700/red-700, que cumplen AA.
+
+**Tamaño.** El expediente queda en 891 líneas de plantilla y 1 287 de lógica; empezó con 1 167 y 1 462.
+
+**Sin probar en el navegador.** En esta fase solo se compiló. Antes de subirla hay que repasar:
+- Presentar resultados.
+- La conformidad Sí/No del candidato y su encuesta de satisfacción.
+- La encuesta del proceso: responderla, permitir su corrección, corregirla y cerrar el expediente sin encuesta.
+
+**Siguiente:** Plan, Diagnóstico, Juicio y Evidencias, que son las etapas más acopladas.

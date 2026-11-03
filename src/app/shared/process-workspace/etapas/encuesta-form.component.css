@@ -1,0 +1,9 @@
+.pw-survey { margin-bottom: 0.9rem; }
+.pw-survey-q { border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 0.65rem 0.8rem; margin: 0 0 0.6rem; min-width: 0; }
+.pw-survey-q legend { padding: 0 0.3rem; font-size: var(--fs-body-sm); font-weight: 600; color: var(--slate-900); }
+.pw-survey-scale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+.pw-survey-scale label { display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.5rem; border: 1px solid var(--slate-200); border-radius: var(--radius-sm); font-size: var(--fs-caption); color: var(--slate-700); cursor: pointer; }
+.pw-survey-scale label.on { background: var(--teal-50); border-color: var(--teal-600); font-weight: 700; }
+@media (max-width: 600px) {
+  .pw-survey-scale { grid-template-columns: 1fr 1fr; }
+}

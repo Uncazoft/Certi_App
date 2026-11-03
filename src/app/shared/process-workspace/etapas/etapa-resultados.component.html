@@ -1,0 +1,54 @@
+@if (!ctx.resultsPresentation()?.['presented_at']) {
+  @if (ctx.canActEvaluador()) {
+  <p>Presenta al candidato su cédula de evaluación: podrá verla, manifestar su conformidad y responder la encuesta.</p>
+  <label class="pw-field">Mensaje para el candidato (opcional) <textarea rows="2" [ngModel]="presentObservations()" (ngModelChange)="presentObservations.set($event)"></textarea></label>
+  <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy() || !ctx.process()!.judgment" (click)="doPresentResults()">Presentar resultados</button>
+  } @else {
+  <p class="pw-muted">Tu evaluador aún no te presenta tus resultados.</p>
+  }
+} @else {
+  @if (ctx.cedula(); as c) {
+  <div class="pw-cedula">
+    <div class="pw-cedula-stats">
+      <div><span class="pw-meta-label">Juicio</span><strong>{{ ctx.process()!.judgment?.result === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong></div>
+      <div><span class="pw-meta-label">Puntaje</span><strong>{{ c.data.puntaje_obtenido }} / {{ c.data.puntaje_maximo }}</strong></div>
+      <div><span class="pw-meta-label">Criterios cubiertos</span><strong>{{ c.data.criterios_cubiertos }} de {{ c.data.criterios_total }}</strong></div>
+    </div>
+    @if (c.data.mejores_practicas) { <p><strong>Mejores prácticas:</strong> {{ c.data.mejores_practicas }}</p> }
+    @if (c.data.areas_oportunidad.length) {
+    <p><strong>Áreas de oportunidad:</strong></p>
+    <ul class="pw-list">@for (a of c.data.areas_oportunidad; track a.codigo) { <li>{{ a.retroalimentacion }}</li> }</ul>
+    }
+    @if (c.data.recomendaciones) { <p><strong>Recomendaciones:</strong> {{ c.data.recomendaciones }}</p> }
+    @if (c.data.incidencias) { <p><strong>Incidencias:</strong> {{ c.data.incidencias }}</p> }
+    <p class="pw-muted small">El juicio de competencia emitido está sujeto a ratificación.</p>
+    <div class="pw-actions">
+      <button class="pw-btn ui-btn ui-btn--secondary" (click)="ctx.doViewFormato('cedula')">Cédula (PDF)</button>
+      <button class="pw-btn ui-btn ui-btn--secondary" (click)="ctx.doViewFormato('instrumento')">Instrumento (PDF)</button>
+      <button class="pw-btn ui-btn ui-btn--secondary" (click)="ctx.doViewFormato('constancia-participacion')">Constancia de participación (PDF)</button>
+    </div>
+  </div>
+  }
+
+  @if (ctx.resultsPresentation()!['participant_accepted'] != null) {
+  <p class="pw-ok">✓ El candidato {{ ctx.resultsPresentation()!['participant_accepted'] ? 'está de acuerdo' : 'NO está de acuerdo' }} con el juicio de evaluación.</p>
+  @if (ctx.resultsPresentation()!['observations']) { <p class="pw-muted">{{ ctx.resultsPresentation()!['observations'] }}</p> }
+  @if (ctx.evaluacionSurveyRespondida()) {
+  <button class="pw-btn ui-btn ui-btn--secondary" (click)="ctx.doViewFormato('encuesta-evaluacion')">Encuesta contestada (PDF)</button>
+  }
+  } @else if (ctx.isCandidato()) {
+  <div class="pw-agree">
+    <p id="pw-agree-pregunta">¿Estás de acuerdo con el juicio de evaluación y satisfecho con los comentarios recibidos?</p>
+    <div class="pw-actions" role="group" aria-labelledby="pw-agree-pregunta">
+      <button type="button" class="pw-yn yes" [class.on]="candidateAgrees() === true" [attr.aria-pressed]="candidateAgrees() === true" (click)="candidateAgrees.set(true)">Sí</button>
+      <button type="button" class="pw-yn no" [class.on]="candidateAgrees() === false" [attr.aria-pressed]="candidateAgrees() === false" (click)="candidateAgrees.set(false)">No</button>
+    </div>
+    <label class="pw-field">Comentarios <textarea rows="2" [ngModel]="candidateComments()" (ngModelChange)="candidateComments.set($event)"></textarea></label>
+  </div>
+  <h4 class="pw-subtitle">{{ ctx.survey()?.name ?? 'Encuesta de satisfacción' }}</h4>
+  <app-encuesta-form />
+  <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doRespondResults()">Enviar mi respuesta</button>
+  } @else {
+  <p class="pw-muted">Esperando la conformidad del candidato.</p>
+  }
+}

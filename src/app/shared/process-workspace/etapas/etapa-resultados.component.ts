@@ -1,0 +1,40 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { StagesService } from '../../../core/services/stages.service';
+import { WorkspaceContext } from '../workspace-context';
+import { EncuestaFormComponent } from './encuesta-form.component';
+
+/**
+ * Etapa 7 "Presentación de resultados": el evaluador presenta la cédula; el
+ * candidato manifiesta su conformidad y responde la encuesta de satisfacción.
+ */
+@Component({
+  selector: 'app-etapa-resultados',
+  standalone: true,
+  imports: [FormsModule, EncuestaFormComponent],
+  templateUrl: './etapa-resultados.component.html',
+  styleUrl: '../pw-comun.css',
+})
+export class EtapaResultadosComponent {
+  protected readonly ctx = inject(WorkspaceContext);
+  private readonly stagesSvc = inject(StagesService);
+
+  presentObservations = signal('');
+  candidateAgrees = signal<boolean | null>(null);
+  candidateComments = signal('');
+
+  async doPresentResults() {
+    await this.ctx.run(() => this.stagesSvc.presentResults(this.ctx.processId(), this.presentObservations() || undefined),
+      '✅ Resultados presentados. El candidato ya puede ver su cédula.');
+  }
+
+  async doRespondResults() {
+    if (this.candidateAgrees() === null) { this.ctx.feedback.set('Indica si estás de acuerdo con el juicio de evaluación.'); return; }
+    if (!this.ctx.surveyReady()) return;
+    const ctx = this.ctx;
+    await ctx.run(
+      () => this.stagesSvc.respondResults(ctx.processId(), this.candidateAgrees()!, this.candidateComments() || undefined, ctx.surveyAnswers(), ctx.surveyFecha(), ctx.surveyFirma()!),
+      '✅ ¡Gracias! Tu respuesta quedó registrada.',
+    );
+  }
+}

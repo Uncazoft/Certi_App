@@ -21,6 +21,22 @@
 .pw-letter ul { margin: 0 0 0.6rem; padding-left: 1.2rem; }
 .pw-letter-date { text-align: right; font-weight: 600; }
 .pw-upload { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; font-size: var(--fs-label); }
+/* Datos de la cédula, conformidad Sí/No y listas (Resultados, Juicio, Plan). */
+.pw-meta-label { font-size: var(--fs-caption); color: var(--color-text-muted); font-weight: 700; text-transform: uppercase; }
+.pw-list { margin: 0 0 0.75rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: var(--fs-body); color: var(--slate-700); }
+.pw-yn { min-width: 44px; padding: 0.35rem 0.6rem; border-radius: var(--radius-sm); border: 1px solid var(--slate-200); background: #fff; font: inherit; font-size: var(--fs-label); font-weight: 800; color: var(--slate-500); cursor: pointer; }
+.pw-yn.yes.on { background: var(--green-700); border-color: var(--green-700); color: #fff; }
+.pw-yn.no.on { background: var(--red-700); border-color: var(--red-700); color: #fff; }
+.pw-yn:disabled { cursor: default; }
+.pw-cedula { background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-card); padding: 1rem; margin-bottom: 1rem; font-size: var(--fs-body); color: var(--slate-700); }
+.pw-cedula-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 0.75rem; }
+.pw-cedula-stats > div { display: flex; flex-direction: column; gap: 0.15rem; }
+.pw-cedula-stats strong { font-size: var(--fs-body-lg); color: var(--slate-900); }
+.pw-agree { background: var(--teal-50); border: 1px solid var(--teal-200); border-radius: var(--radius-card); padding: 0.9rem 1rem; }
+.pw-agree p { margin: 0 0 0.5rem; font-weight: 600; color: var(--slate-900); }
+@media (max-width: 860px) {
+  .pw-cedula-stats { grid-template-columns: 1fr; }
+}
 @media (max-width: 600px) {
   .pw-grid2 { grid-template-columns: 1fr; }
 }

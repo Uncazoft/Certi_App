@@ -1,6 +1,8 @@
 import { Signal, WritableSignal } from '@angular/core';
 import { CertificationProcessDetail } from '../../core/services/certification-process.service';
-import { Dictamen, DerechosEstado, PdfFormato } from '../../core/services/stages.service';
+import {
+  CedulaCalculada, Dictamen, DerechosEstado, PdfFormato, SurveyDefinition, SurveyResponse,
+} from '../../core/services/stages.service';
 import { CertificateRequest } from '../../core/services/certificates.service';
 import { QualifiedEvaluator } from '../../core/services/certifications.service';
 
@@ -24,15 +26,27 @@ export abstract class WorkspaceContext {
   /** Fecha del diagnóstico, que también lleva la carta. */
   abstract readonly diagFecha: Signal<string | null>;
   abstract readonly commitment: Signal<Record<string, unknown> | null>;
+  abstract readonly cedula: Signal<{ total_score: number; observations: string | null; data: CedulaCalculada } | null>;
   abstract readonly dictamen: Signal<Dictamen | null>;
   abstract readonly resultsPresentation: Signal<Record<string, unknown> | null>;
   abstract readonly reposicionEvaluadores: Signal<QualifiedEvaluator[]>;
   abstract readonly certRequests: WritableSignal<CertificateRequest[]>;
   abstract readonly tramite: Signal<CertificateRequest | null>;
 
+  /** Encuesta activa de la etapa y lo que lleva respondido el candidato. */
+  abstract readonly survey: Signal<SurveyDefinition | null>;
+  abstract readonly surveyAnswers: WritableSignal<Record<string, string>>;
+  abstract readonly surveyFecha: WritableSignal<string>;
+  abstract readonly surveyFirma: WritableSignal<string | null>;
+  abstract readonly processSurveyResponse: Signal<SurveyResponse | null>;
+  /** La encuesta de satisfacción ya se respondió: habilita su PDF. */
+  abstract readonly evaluacionSurveyRespondida: Signal<boolean>;
+
   /** Ejecuta la acción, muestra el aviso y recarga el expediente si salió bien. */
   abstract run(action: () => Promise<{ ok: boolean; error?: string }>, successMsg: string): Promise<void>;
   abstract load(): Promise<void>;
+  /** Valida respuestas, fecha y firma de la encuesta; si falta algo, lo avisa. */
+  abstract surveyReady(): boolean;
   abstract doViewFormato(formato: PdfFormato): Promise<void>;
   abstract doViewDiagnosticoPdf(): Promise<void>;
 }

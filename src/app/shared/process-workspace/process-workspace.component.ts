@@ -26,6 +26,8 @@ import { EtapaTramiteComponent } from './etapas/etapa-tramite.component';
 import { EtapaDerechosComponent } from './etapas/etapa-derechos.component';
 import { EtapaCartaComponent } from './etapas/etapa-carta.component';
 import { FirmaPapelComponent } from './etapas/firma-papel.component';
+import { EtapaResultadosComponent } from './etapas/etapa-resultados.component';
+import { EtapaEncuestaComponent } from './etapas/etapa-encuesta.component';
 
 interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 interface DiagAnswerDraft { selected_option_id?: string; text?: string; matchByRight?: Record<string, string> }
@@ -68,13 +70,6 @@ const STAGE_INFO: Record<string, StageInfo> = {
 const MERGED_STAGES = ['PLAN_EVALUACION', 'INSTRUMENTO_EVALUACION', 'CEDULA_EVALUACION', 'ENCUESTA_SATISFACCION'];
 
 /** Escala de las encuestas de la ECE. */
-const SURVEY_SCALE = [
-  { value: '1', label: 'Totalmente en desacuerdo' },
-  { value: '2', label: 'Parcialmente en desacuerdo' },
-  { value: '3', label: 'De acuerdo' },
-  { value: '4', label: 'Muy de acuerdo' },
-];
-
 /** Los dos nombres de cada nivel del diagnóstico (Evaluación Diagnóstica y Carta de diagnóstico). */
 const DIAG_LEVELS = [
   { result: 'Excelente', label: 'Excelente · Favorable (9-10)', sugerencia: 'Se sugiere continuar con el proceso de certificación.', min: 9 },
@@ -114,7 +109,8 @@ function hoyLocal(): string {
   selector: 'app-process-workspace',
   standalone: true,
   imports: [CommonModule, FormsModule, DatePipe, SignaturePadComponent, EtapaRatificacionComponent, EtapaTramiteComponent,
-    EtapaDerechosComponent, EtapaCartaComponent, FirmaPapelComponent],
+    EtapaDerechosComponent, EtapaCartaComponent, FirmaPapelComponent,
+    EtapaResultadosComponent, EtapaEncuestaComponent],
   // Las etapas de etapas/ leen el expediente a través de este contexto.
   providers: [{ provide: WorkspaceContext, useExisting: forwardRef(() => ProcessWorkspaceComponent) }],
   templateUrl: './process-workspace.component.html',
@@ -137,7 +133,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   private readonly documentsSvc = inject(DocumentsService);
 
   readonly tipoLabel = TIPO_LABEL;
-  readonly surveyScale = SURVEY_SCALE;
   readonly diagLevels = DIAG_LEVELS;
 
   loading = signal(true);
@@ -246,9 +241,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   // 7) Presentación de resultados
   cedula = signal<{ total_score: number; observations: string | null; data: CedulaCalculada } | null>(null);
   resultsPresentation = signal<Record<string, unknown> | null>(null);
-  presentObservations = signal('');
-  candidateAgrees = signal<boolean | null>(null);
-  candidateComments = signal('');
   surveyAnswers = signal<Record<string, string>>({});
   survey = signal<SurveyDefinition | null>(null);
   surveyFecha = signal('');
@@ -1281,63 +1273,12 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     );
   }
 
-  // ─── 7) Presentación de resultados ───────────────────────────────────────
-  async doPresentResults() {
-    await this.run(() => this.stagesSvc.presentResults(this.processId(), this.presentObservations() || undefined),
-      '✅ Resultados presentados. El candidato ya puede ver su cédula.');
-  }
-
-  setSurveyAnswer(key: string, value: string) {
-    this.surveyAnswers.update(a => ({ ...a, [key]: value }));
-  }
-
-  async doRespondResults() {
-    if (this.candidateAgrees() === null) { this.feedback.set('Indica si estás de acuerdo con el juicio de evaluación.'); return; }
-    if (!this.surveyReady()) return;
-    await this.run(
-      () => this.stagesSvc.respondResults(this.processId(), this.candidateAgrees()!, this.candidateComments() || undefined, this.surveyAnswers(), this.surveyFecha(), this.surveyFirma()!),
-      '✅ ¡Gracias! Tu respuesta quedó registrada.',
-    );
-  }
-
-  // ─── Encuesta del proceso de certificación ───────────────────────────────
-  async doSubmitProcessSurvey() {
-    if (!this.surveyReady()) return;
-    await this.run(() => this.stagesSvc.submitSurvey(this.processId(), 'ENCUESTA_PROCESO_CERTIFICACION', this.surveyAnswers(), this.surveyFecha(), this.surveyFirma()!),
-      '✅ ¡Gracias! Tu proceso de certificación quedó concluido.');
-  }
-
-  private surveyReady(): boolean {
+  // ─── Encuesta (la usan Resultados y la Encuesta del proceso) ──────────────
+  surveyReady(): boolean {
     if (!this.surveyComplete()) { this.feedback.set('Responde todas las preguntas de la encuesta.'); return false; }
     if (!this.surveyFecha()) { this.feedback.set('Indica la fecha de la encuesta.'); return false; }
     if (!this.surveyFirma()) { this.feedback.set('Firma la encuesta antes de enviarla.'); return false; }
     return true;
-  }
-
-  async doAllowSurveyCorrection() {
-    const ok = await this.confirmSvc.ask({
-      title: 'Permitir corrección',
-      message: '¿Permitir que el candidato corrija esta encuesta?',
-      detail: 'El candidato podrá cambiar la fecha y sus respuestas una vez, y deberá volver a firmar. La versión anterior queda guardada.',
-    });
-    if (!ok) return;
-    await this.run(() => this.stagesSvc.allowSurveyCorrection(this.processId()), '✅ El candidato ya puede corregir su encuesta.');
-  }
-
-  async doCorrectSurvey() {
-    if (!this.surveyReady()) return;
-    await this.run(() => this.stagesSvc.correctSurvey(this.processId(), this.surveyAnswers(), this.surveyFecha(), this.surveyFirma()!),
-      '✅ Tu corrección quedó guardada.');
-  }
-
-  async doCloseProcess() {
-    const ok = await this.confirmSvc.ask({
-      title: 'Cerrar expediente',
-      message: '¿Cerrar el expediente sin la encuesta del candidato?',
-      detail: 'El candidato ya no podrá responderla.',
-    });
-    if (!ok) return;
-    await this.run(() => this.stagesSvc.closeProcess(this.processId()), '✅ Expediente cerrado.');
   }
 
   async close() {

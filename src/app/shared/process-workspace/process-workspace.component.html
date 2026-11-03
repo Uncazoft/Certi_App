@@ -873,62 +873,7 @@
       }
 
       <!-- ── 7) Presentación de resultados ── -->
-      @if (stage.stage_code === 'PRESENTACION_RESULTADOS' || stage.stage_code === 'ENCUESTA_SATISFACCION') {
-        @if (!resultsPresentation()?.['presented_at']) {
-          @if (canActEvaluador()) {
-          <p>Presenta al candidato su cédula de evaluación: podrá verla, manifestar su conformidad y responder la encuesta.</p>
-          <label class="pw-field">Mensaje para el candidato (opcional) <textarea rows="2" [ngModel]="presentObservations()" (ngModelChange)="presentObservations.set($event)"></textarea></label>
-          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || !process()!.judgment" (click)="doPresentResults()">Presentar resultados</button>
-          } @else {
-          <p class="pw-muted">Tu evaluador aún no te presenta tus resultados.</p>
-          }
-        } @else {
-          @if (cedula(); as c) {
-          <div class="pw-cedula">
-            <div class="pw-cedula-stats">
-              <div><span class="pw-meta-label">Juicio</span><strong>{{ process()!.judgment?.result === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong></div>
-              <div><span class="pw-meta-label">Puntaje</span><strong>{{ c.data.puntaje_obtenido }} / {{ c.data.puntaje_maximo }}</strong></div>
-              <div><span class="pw-meta-label">Criterios cubiertos</span><strong>{{ c.data.criterios_cubiertos }} de {{ c.data.criterios_total }}</strong></div>
-            </div>
-            @if (c.data.mejores_practicas) { <p><strong>Mejores prácticas:</strong> {{ c.data.mejores_practicas }}</p> }
-            @if (c.data.areas_oportunidad.length) {
-            <p><strong>Áreas de oportunidad:</strong></p>
-            <ul class="pw-list">@for (a of c.data.areas_oportunidad; track a.codigo) { <li>{{ a.retroalimentacion }}</li> }</ul>
-            }
-            @if (c.data.recomendaciones) { <p><strong>Recomendaciones:</strong> {{ c.data.recomendaciones }}</p> }
-            @if (c.data.incidencias) { <p><strong>Incidencias:</strong> {{ c.data.incidencias }}</p> }
-            <p class="pw-muted small">El juicio de competencia emitido está sujeto a ratificación.</p>
-            <div class="pw-actions">
-              <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('cedula')">Cédula (PDF)</button>
-              <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('instrumento')">Instrumento (PDF)</button>
-              <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('constancia-participacion')">Constancia de participación (PDF)</button>
-            </div>
-          </div>
-          }
-
-          @if (resultsPresentation()!['participant_accepted'] != null) {
-          <p class="pw-ok">✓ El candidato {{ resultsPresentation()!['participant_accepted'] ? 'está de acuerdo' : 'NO está de acuerdo' }} con el juicio de evaluación.</p>
-          @if (resultsPresentation()!['observations']) { <p class="pw-muted">{{ resultsPresentation()!['observations'] }}</p> }
-          @if (evaluacionSurveyRespondida()) {
-          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('encuesta-evaluacion')">Encuesta contestada (PDF)</button>
-          }
-          } @else if (isCandidato()) {
-          <div class="pw-agree">
-            <p>¿Estás de acuerdo con el juicio de evaluación y satisfecho con los comentarios recibidos?</p>
-            <div class="pw-actions">
-              <button type="button" class="pw-yn yes" [class.on]="candidateAgrees() === true" (click)="candidateAgrees.set(true)">Sí</button>
-              <button type="button" class="pw-yn no" [class.on]="candidateAgrees() === false" (click)="candidateAgrees.set(false)">No</button>
-            </div>
-            <label class="pw-field">Comentarios <textarea rows="2" [ngModel]="candidateComments()" (ngModelChange)="candidateComments.set($event)"></textarea></label>
-          </div>
-          <h4 class="pw-subtitle">{{ survey()?.name ?? 'Encuesta de satisfacción' }}</h4>
-          <ng-container *ngTemplateOutlet="surveyForm"></ng-container>
-          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doRespondResults()">Enviar mi respuesta</button>
-          } @else {
-          <p class="pw-muted">Esperando la conformidad del candidato.</p>
-          }
-        }
-      }
+      @if (stage.stage_code === 'PRESENTACION_RESULTADOS' || stage.stage_code === 'ENCUESTA_SATISFACCION') { <app-etapa-resultados /> }
 
       <!-- ── Ratificación del juicio ── -->
       @if (stage.stage_code === 'RATIFICACION_DICTAMEN') { <app-etapa-ratificacion /> }
@@ -937,66 +882,10 @@
       @if (stage.stage_code === 'TRAMITE_CERTIFICADO') { <app-etapa-tramite /> }
 
       <!-- ── Encuesta del proceso de certificación ── -->
-      @if (stage.stage_code === 'ENCUESTA_PROCESO_CERTIFICACION') {
-        @if (stage.status === 'completed') {
-          @if (isCandidato() && processSurveyResponse()?.edit_enabled) {
-          <p>Puedes corregir la fecha y tus respuestas una vez. Debes volver a firmar.</p>
-          <ng-container *ngTemplateOutlet="surveyForm"></ng-container>
-          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doCorrectSurvey()">Guardar corrección</button>
-          } @else {
-          <p class="pw-ok">✓ Encuesta respondida
-            @if (processSurveyResponse()?.fecha_respuesta) { el {{ processSurveyResponse()!.fecha_respuesta | date:'dd/MM/yyyy' }} }.
-          </p>
-          @if (processSurveyResponse()) {
-          <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('encuesta-certificacion')">Encuesta contestada (PDF)</button>
-          }
-          @if (isAdmin() && processSurveyResponse(); as r) {
-            @if (r.history?.length) { <p class="pw-muted small">Corregida {{ r.history!.length }} vez(es). Las versiones anteriores quedan guardadas.</p> }
-            @if (r.edit_enabled) {
-            <p class="pw-muted">En espera de la corrección del candidato.</p>
-            } @else {
-            <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doAllowSurveyCorrection()">Permitir corrección</button>
-            }
-          }
-          }
-        } @else if (tramite()?.tramite_estado !== 'entregado') {
-        <p class="pw-muted">Esta encuesta se responde al recibir el certificado.</p>
-        } @else if (isCandidato()) {
-        <ng-container *ngTemplateOutlet="surveyForm"></ng-container>
-        <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSubmitProcessSurvey()">Enviar encuesta</button>
-        } @else if (isAdmin() && process()!.status === 'EMISION') {
-        <p class="pw-muted">El expediente cierra cuando el candidato responde esta encuesta.</p>
-        <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doCloseProcess()">Cerrar expediente sin encuesta</button>
-        } @else {
-        <p class="pw-muted">En espera de la respuesta del candidato.</p>
-        }
-      }
+      @if (stage.stage_code === 'ENCUESTA_PROCESO_CERTIFICACION') { <app-etapa-encuesta [stage]="stage" /> }
       }
       }
     </section>
   </div>
   }
 </div>
-
-<!-- Preguntas de la encuesta activa, con la escala de 4 opciones del formato -->
-<ng-template #surveyForm>
-  <div class="pw-survey">
-    @for (q of survey()?.questions ?? []; track q.key; let i = $index) {
-    <fieldset class="pw-survey-q">
-      <legend>{{ i + 1 }}. {{ q.label }}</legend>
-      <div class="pw-survey-scale">
-        @for (o of surveyScale; track o.value) {
-        <label [class.on]="surveyAnswers()[q.key] === o.value">
-          <input type="radio" [name]="'survey-' + q.key" [checked]="surveyAnswers()[q.key] === o.value" (change)="setSurveyAnswer(q.key, o.value)">
-          {{ o.label }}
-        </label>
-        }
-      </div>
-    </fieldset>
-    } @empty {
-    <p class="pw-muted">No se pudo cargar la encuesta.</p>
-    }
-    <label class="pw-field">Fecha <input type="date" [ngModel]="surveyFecha()" (ngModelChange)="surveyFecha.set($event)"></label>
-    <app-signature-pad label="Firma del candidato" (changed)="surveyFirma.set($event)"></app-signature-pad>
-  </div>
-</ng-template>
