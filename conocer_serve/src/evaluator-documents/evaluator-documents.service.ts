@@ -4,6 +4,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MULTI_FILE_TYPES, puedeVerDocumento } from './evaluator-documents.rules';
 import { ReviewEvaluatorDocumentDto } from './dto/review-evaluator-document.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
 interface EvaluatorDocument {
@@ -12,7 +13,6 @@ interface EvaluatorDocument {
 
 const BUCKET = 'evaluator-documents';
 const TABLE = 'evaluator_documents';
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 /** Enlaces más cortos que los de candidatos: aquí hay datos fiscales y bancarios. */
 const SIGNED_URL_SECONDS = 60 * 5;
 

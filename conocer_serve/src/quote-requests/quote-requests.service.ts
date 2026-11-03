@@ -2,9 +2,9 @@ import { BadRequestException, ConflictException, ForbiddenException, HttpExcepti
 import { SupabaseService } from '../supabase/supabase.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateQuoteRequestDto } from './dto/create-quote-request.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string };
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const MAX_POR_HORA = 5;
 const HORA_MS = 60 * 60 * 1000;
 

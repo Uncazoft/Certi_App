@@ -10,8 +10,8 @@ import { randomBytes } from 'crypto';
 import { SupabaseService } from '../supabase/supabase.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateFichaRegistroDto } from './dto/create-ficha-registro.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
 @Injectable()
 export class FichaRegistroService {

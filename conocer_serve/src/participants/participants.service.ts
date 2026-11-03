@@ -7,6 +7,7 @@ import {
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { CreateParticipantDto } from './dto/create-participant.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
 
@@ -24,7 +25,7 @@ export class ParticipantsService {
   }
 
   private requireAdmin(user: JwtUser) {
-    if (!['SUPER_ADMIN', 'ADMIN'].includes(user.role)) {
+    if (!ADMIN_ROLES.includes(user.role)) {
       throw new ForbiddenException('No tienes permisos para esta acción.');
     }
   }

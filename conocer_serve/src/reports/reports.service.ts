@@ -3,9 +3,9 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { tiposPendientes } from '../evaluator-documents/evaluator-documents.rules';
 import { estaConcluido, estaPendiente, faltantesExpediente, satisfaccionPromedio, SurveyQuestion, toCsv } from './reports.rules';
+import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const JUICIO_LABEL: Record<string, string> = { competente: 'Competente', aun_no_competente: 'Todavía no competente' };
 
 /** Seguimiento administrativo: indicadores, informes y respaldo. Solo administradores. */

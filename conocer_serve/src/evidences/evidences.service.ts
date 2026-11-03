@@ -9,8 +9,8 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { CertificationProcessService, JwtUser } from '../certification-process/certification-process.service';
 import { StagesService } from '../certification-process/stages.service';
+import { ADMIN_ROLES } from '../common/roles';
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const BUCKET = 'evidences';
 
 /**

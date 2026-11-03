@@ -12,10 +12,10 @@ import { CreateSolicitudDto } from './dto/create-solicitud.dto';
 import { ReviewSolicitudDto } from './dto/review-solicitud.dto';
 import { PrepareSolicitudDto } from './dto/prepare-solicitud.dto';
 import { CreateSolicitudFromFichaDto } from './dto/create-solicitud-from-ficha.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const ENTITY = 'course_applications';
 
 /**

@@ -1,3 +1,4 @@
+import { ADMIN_ROLES } from '../common/roles';
 /** Documentos que pide la ECE a un evaluador (App CONOCER, lámina "Evaluadores"). */
 export const EVALUATOR_DOCUMENT_TYPES = [
   'INE', 'CURP', 'FOTOGRAFIA', 'CURRICULUM', 'CONSTANCIA_ESTUDIOS',
@@ -15,5 +16,5 @@ export function tiposPendientes(docs: { type: string; status: string }[]): Evalu
 
 /** Quién puede abrir un documento: su dueño o un administrador. Otros evaluadores, no. */
 export function puedeVerDocumento(user: { id: string; role: string }, ownerId: string): boolean {
-  return user.id === ownerId || ['SUPER_ADMIN', 'ADMIN'].includes(user.role);
+  return user.id === ownerId || ADMIN_ROLES.includes(user.role);
 }

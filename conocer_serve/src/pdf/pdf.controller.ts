@@ -26,12 +26,12 @@ import {
   cartaDiagnosticoTemplate, cartaInteresTemplate, cedulaEvaluacionTemplate, constanciaParticipacionTemplate, encuestaTemplate,
   instrumentoEvaluacionTemplate, InstrumentoGrupo, planEvaluacionTemplate,
 } from './formatos.template';
+import { ADMIN_ROLES } from '../common/roles';
 
 interface AuthReq extends Request {
   user: { id: string; role: string };
 }
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 
 interface ProcesoPdf {
   participant_id: string;

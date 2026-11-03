@@ -12,6 +12,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SafeUser } from '../auth/auth.service';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
 const AVATAR_BUCKET = 'avatars';
 const AVATAR_ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
@@ -488,7 +489,7 @@ export class UsersService {
   // ─── Helpers ──────────────────────────────────────────────────────────────
 
   private isAdminRole(role: string): boolean {
-    return ['SUPER_ADMIN', 'ADMIN'].includes(role);
+    return ADMIN_ROLES.includes(role);
   }
 
   private requireAdmin(requester: JwtUser): void {
@@ -498,7 +499,7 @@ export class UsersService {
   }
 
   private requireSuperAdminOrAdmin(requester: JwtUser): void {
-    if (!['SUPER_ADMIN', 'ADMIN'].includes(requester.role)) {
+    if (!ADMIN_ROLES.includes(requester.role)) {
       throw new ForbiddenException('No tienes permisos para esta acción.');
     }
   }
