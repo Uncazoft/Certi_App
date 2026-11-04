@@ -485,3 +485,60 @@
 .pw-acceso-check { width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--teal-600); cursor: inherit; }
 .pw-acceso-nombre { flex: 1; min-width: 0; }
 .pw-acceso-estado { font-size: var(--fs-caption); font-weight: 700; color: var(--color-text-secondary); white-space: nowrap; }
+
+/* ── Color del expediente ────────────────────────────────────────────────────
+   Mismos colores del panel: barra superior azul marino con el tinte del rol
+   (como el menú lateral) y acentos teal en navegación, fases y etapa. En su
+   propia ventana no hay rol en el DOM, así que el tinte cae a teal. */
+.pw-player { --pw-rgb: var(--role-rgb, 45, 212, 191); --pw-acc: var(--role-accent, var(--teal-400)); }
+
+.pw-appbar {
+  background:
+    radial-gradient(80% 160% at 0% 0%, rgba(var(--pw-rgb), 0.22) 0%, transparent 60%),
+    linear-gradient(90deg, var(--navy-950) 0%, var(--navy-900) 60%, var(--navy-800) 100%);
+  border-bottom: 1px solid rgba(var(--pw-rgb), 0.3);
+  box-shadow: 0 2px 10px rgba(7, 21, 37, 0.18);
+}
+.pw-appbar .pw-title { color: #fff; }
+.pw-appbar .pw-appbar-meta { color: var(--slate-300); }
+.pw-appbar .pw-codigo { color: var(--pw-acc); }
+.pw-appbar .pw-iconbtn { color: var(--slate-300); }
+.pw-appbar .pw-iconbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.pw-appbar .pw-status-badge { background: rgba(255, 255, 255, 0.12); color: #fff; border: 1px solid rgba(255, 255, 255, 0.18); }
+.pw-appbar .pw-status-badge[data-status="EMISION"], .pw-appbar .pw-status-badge[data-status="CIERRE"] { background: var(--green-100); color: var(--green-700); border-color: transparent; }
+.pw-appbar .pw-status-badge[data-status="AUN_NO_COMPETENTE"], .pw-appbar .pw-status-badge[data-status="CANCELADO"] { background: var(--red-100); color: var(--red-700); border-color: transparent; }
+
+/* Barra lateral: pestaña activa con fondo teal y avance general en barra. */
+.pw-side { background: linear-gradient(180deg, var(--teal-50) 0%, var(--color-surface) 220px); }
+.pw-sidetabs { background: var(--color-surface); }
+.pw-sidetab:hover { color: var(--teal-800); background: var(--teal-50); }
+.pw-sidetab.on { color: var(--teal-800); background: var(--teal-50); }
+.pw-overall strong { color: var(--teal-800); }
+
+/* Fases: cada encabezado lleva su número en un círculo; la fase actual resalta. */
+.pw-fases { counter-reset: fase; }
+.pw-fase { counter-increment: fase; }
+.pw-fase-title { display: inline-flex; align-items: center; gap: 0.5rem; }
+.pw-fase-title::before {
+  content: counter(fase); content: counter(fase) / ""; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 22px; height: 22px; border-radius: 50%; font-size: var(--fs-caption); font-weight: 800;
+  background: var(--slate-100); color: var(--color-text-secondary);
+}
+.pw-fase.actual .pw-fase-title::before { background: var(--teal-600); color: #fff; }
+.pw-fase.actual > .pw-fase-head { background: var(--teal-100); }
+.pw-fase-head:hover { background: var(--teal-50); }
+.pw-fase-progress span { background: linear-gradient(90deg, var(--teal-500), var(--teal-700)); }
+.pw-steps { background: var(--color-surface); border-top: 1px solid var(--teal-100); }
+.pw-step.selected { background: var(--teal-50); box-shadow: inset 3px 0 0 var(--teal-600); }
+.pw-step.selected .pw-step-name { color: var(--teal-800); }
+.pw-step[data-state="done"] .pw-step-dot { background: var(--green-600); border-color: var(--green-600); }
+
+/* Contenido: fondo con un tinte suave y la etapa con franja de color arriba. */
+.pw-content { background: linear-gradient(180deg, var(--teal-50) 0%, var(--color-bg) 320px); }
+.pw-subbar { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(6px); }
+.pw-subbar-crumb strong { color: var(--teal-800); }
+.pw-panel { border-top: 4px solid var(--teal-600); box-shadow: var(--shadow-sm); }
+.pw-panel-title { color: var(--navy-900); }
+.pw-pager-btn { border-left: 3px solid var(--teal-200); }
+.pw-pager-btn.next { border-left: 1px solid var(--color-border); border-right: 3px solid var(--teal-200); }
+.pw-pager-btn:hover { background: var(--teal-50); border-color: var(--teal-600); }
