@@ -7,7 +7,8 @@
     </p>
   </div>
   <div class="adm-hero-actions">
-    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="loading()" (click)="load()">
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="loading()"
+      (click)="load()">
       Actualizar
     </button>
   </div>
@@ -21,57 +22,60 @@
 </div>
 
 @if (aviso(); as a) {
-  <p class="ca-aviso" [class.error]="a.error" [attr.role]="a.error ? 'alert' : 'status'">{{ a.texto }}</p>
+<p class="ca-aviso" [class.error]="a.error" [attr.role]="a.error ? 'alert' : 'status'">{{ a.texto }}</p>
 }
 
 @if (loading()) {
-  <app-estado tipo="cargando" titulo="Cargando certificados…" />
+<app-estado tipo="cargando" titulo="Cargando certificados…" />
 } @else if (loadError()) {
-  <app-estado tipo="error" titulo="No se pudieron cargar los certificados" [mensaje]="loadError()" (reintentar)="load()" />
+<app-estado tipo="error" titulo="No se pudieron cargar los certificados" [mensaje]="loadError()"
+  (reintentar)="load()" />
 } @else if (!certificados().length) {
-  <app-estado titulo="Sin certificados emitidos todavía" />
+<app-estado titulo="Sin certificados emitidos todavía" />
 } @else {
-  <div class="ui-table-wrap adm-table-card">
-    <table class="ui-table ui-table--stack">
-      <thead>
-        <tr>
-          <th scope="col">Folio</th>
-          <th scope="col">Candidato</th>
-          <th scope="col">Curso / Estándar</th>
-          <th scope="col">Emitido</th>
-          <th scope="col">Vence</th>
-          <th scope="col">Estado</th>
-          <th scope="col">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (c of certificados(); track c.id) {
-          <tr>
-            <td data-label="Folio"><span class="adm-folio-chip">{{ c.folio }}</span></td>
-            <td data-label="Candidato"><strong>{{ c.participants?.full_name }}</strong></td>
-            <td data-label="Curso">
-              <span class="adm-std-chip">{{ c.courses?.code }}</span>
-              <span style="margin-left:0.4rem">{{ c.courses?.name }}</span>
-            </td>
-            <td data-label="Emitido">{{ c.issued_at | date:'dd/MM/yyyy' }}</td>
-            <td data-label="Vence">{{ c.expires_at ? (c.expires_at | date:'dd/MM/yyyy') : 'Sin vencimiento' }}</td>
-            <td data-label="Estado">
-              <span class="ui-badge" [class.ui-badge--success]="c.status === 'vigente'" [class.ui-badge--warning]="c.status !== 'vigente'">
-                {{ statusLabel(c.status) }}
-              </span>
-            </td>
-            <td data-label="Acciones">
-              @if (c.status === 'vigente') {
-                <button type="button" class="ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="revokingId() === c.id" (click)="revocar(c)">
-                  {{ revokingId() === c.id ? 'Revocando…' : 'Revocar' }}
-                </button>
-              } @else {
-                <span class="ca-motivo">{{ c.revocation_reason || 'Revocado' }}</span>
-              }
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+<div class="ui-table-wrap adm-table-card">
+  <table class="ui-table ui-table--stack">
+    <thead>
+      <tr>
+        <th scope="col">Folio</th>
+        <th scope="col">Candidato</th>
+        <th scope="col">Curso / Estándar</th>
+        <th scope="col">Emitido</th>
+        <th scope="col">Vence</th>
+        <th scope="col">Estado</th>
+        <th scope="col">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (c of certificados(); track c.id) {
+      <tr>
+        <td data-label="Folio"><span class="adm-folio-chip">{{ c.folio }}</span></td>
+        <td data-label="Candidato"><strong>{{ c.participants?.full_name }}</strong></td>
+        <td data-label="Curso">
+          <span class="adm-std-chip">{{ c.courses?.code }}</span>
+          <span style="margin-left:0.4rem">{{ c.courses?.name }}</span>
+        </td>
+        <td data-label="Emitido">{{ c.issued_at | date:'dd/MM/yyyy' }}</td>
+        <td data-label="Vence">{{ c.expires_at ? (c.expires_at | date:'dd/MM/yyyy') : 'Sin vencimiento' }}</td>
+        <td data-label="Estado">
+          <span class="ui-badge" [class.ui-badge--success]="c.status === 'vigente'"
+            [class.ui-badge--warning]="c.status !== 'vigente'">
+            {{ statusLabel(c.status) }}
+          </span>
+        </td>
+        <td data-label="Acciones">
+          @if (c.status === 'vigente') {
+          <button type="button" class="ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="revokingId() === c.id"
+            (click)="revocar(c)">
+            {{ revokingId() === c.id ? 'Revocando…' : 'Revocar' }}
+          </button>
+          } @else {
+          <span class="ca-motivo">{{ c.revocation_reason || 'Revocado' }}</span>
+          }
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>
 }
