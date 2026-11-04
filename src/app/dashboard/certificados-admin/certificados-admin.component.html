@@ -1,5 +1,24 @@
-<h2 class="ca-title">Certificados emitidos</h2>
-<p class="ca-sub">Los certificados se emiten desde el detalle de cada participante, en su inscripción completada.</p>
+<header class="adm-hero">
+  <div class="adm-hero-text">
+    <span class="adm-eyebrow">Administración · Padrón de Certificados</span>
+    <h2 class="adm-title">Certificados Emitidos</h2>
+    <p class="adm-subtitle">
+      Consulta el historial de certificados oficiales emitidos, su vigencia y estado actual.
+    </p>
+  </div>
+  <div class="adm-hero-actions">
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="loading()" (click)="load()">
+      Actualizar
+    </button>
+  </div>
+</header>
+
+<div class="adm-subsummary-grid">
+  <div class="adm-subcard adm-subcard--navy">
+    <span class="adm-subcard-lbl">Total certificados emitidos</span>
+    <strong class="adm-subcard-val">{{ certificados().length }}</strong>
+  </div>
+</div>
 
 @if (aviso(); as a) {
   <p class="ca-aviso" [class.error]="a.error" [attr.role]="a.error ? 'alert' : 'status'">{{ a.texto }}</p>
@@ -12,13 +31,13 @@
 } @else if (!certificados().length) {
   <app-estado titulo="Sin certificados emitidos todavía" />
 } @else {
-  <div class="ui-table-wrap">
+  <div class="ui-table-wrap adm-table-card">
     <table class="ui-table ui-table--stack">
       <thead>
         <tr>
           <th scope="col">Folio</th>
           <th scope="col">Candidato</th>
-          <th scope="col">Curso</th>
+          <th scope="col">Curso / Estándar</th>
           <th scope="col">Emitido</th>
           <th scope="col">Vence</th>
           <th scope="col">Estado</th>
@@ -28,9 +47,12 @@
       <tbody>
         @for (c of certificados(); track c.id) {
           <tr>
-            <td data-label="Folio" class="ui-mono">{{ c.folio }}</td>
-            <td data-label="Candidato">{{ c.participants?.full_name }}</td>
-            <td data-label="Curso">{{ c.courses?.name }} ({{ c.courses?.code }})</td>
+            <td data-label="Folio"><span class="adm-folio-chip">{{ c.folio }}</span></td>
+            <td data-label="Candidato"><strong>{{ c.participants?.full_name }}</strong></td>
+            <td data-label="Curso">
+              <span class="adm-std-chip">{{ c.courses?.code }}</span>
+              <span style="margin-left:0.4rem">{{ c.courses?.name }}</span>
+            </td>
             <td data-label="Emitido">{{ c.issued_at | date:'dd/MM/yyyy' }}</td>
             <td data-label="Vence">{{ c.expires_at ? (c.expires_at | date:'dd/MM/yyyy') : 'Sin vencimiento' }}</td>
             <td data-label="Estado">

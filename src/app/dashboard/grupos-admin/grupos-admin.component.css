@@ -130,3 +130,19 @@
   border-top: 1px solid var(--slate-200); flex-shrink: 0;
 }
 
+
+
+.ga-wrap { max-width: 100%; }
+.ga-group-card {
+  border-left: 4px solid var(--teal-600);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.ga-group-card:hover {
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+.ga-group-count {
+  background: var(--teal-50);
+  color: var(--teal-800);
+  border: 1px solid var(--teal-200);
+}

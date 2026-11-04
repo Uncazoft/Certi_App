@@ -1,5 +1,24 @@
-<h2 class="au-title">Bitácora de auditoría</h2>
-<p class="au-sub">Últimas 150 acciones sensibles registradas en la plataforma.</p>
+<header class="adm-hero">
+  <div class="adm-hero-text">
+    <span class="adm-eyebrow">Super Administración · Seguridad y Trazabilidad</span>
+    <h2 class="adm-title">Bitácora de Auditoría</h2>
+    <p class="adm-subtitle">
+      Últimas 150 acciones sensibles y eventos administrativos registrados en la plataforma.
+    </p>
+  </div>
+  <div class="adm-hero-actions">
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="loading()" (click)="load()">
+      Actualizar bitácora
+    </button>
+  </div>
+</header>
+
+<div class="adm-subsummary-grid">
+  <div class="adm-subcard adm-subcard--navy">
+    <span class="adm-subcard-lbl">Eventos registrados en vista</span>
+    <strong class="adm-subcard-val">{{ logs().length }}</strong>
+  </div>
+</div>
 
 @if (loading()) {
   <app-estado tipo="cargando" titulo="Cargando bitácora…" />
@@ -8,11 +27,11 @@
 } @else if (!logs().length) {
   <app-estado titulo="Sin actividad registrada todavía" />
 } @else {
-  <div class="ui-table-wrap">
+  <div class="ui-table-wrap adm-table-card">
     <table class="ui-table ui-table--stack">
       <thead>
         <tr>
-          <th scope="col">Fecha</th>
+          <th scope="col">Fecha y hora</th>
           <th scope="col">Usuario</th>
           <th scope="col">Acción</th>
           <th scope="col">Entidad</th>
@@ -22,10 +41,10 @@
       <tbody>
         @for (log of logs(); track log.id) {
           <tr>
-            <td data-label="Fecha" class="ui-nowrap">{{ log.created_at | date:'dd/MM/yy HH:mm' }}</td>
-            <td data-label="Usuario">{{ log.users?.full_name ?? '—' }}</td>
+            <td data-label="Fecha" class="ui-nowrap"><span class="adm-folio-chip">{{ log.created_at | date:'dd/MM/yy HH:mm' }}</span></td>
+            <td data-label="Usuario"><strong>{{ log.users?.full_name ?? '—' }}</strong></td>
             <td data-label="Acción"><span class="ui-badge ui-badge--neutral">{{ log.action }}</span></td>
-            <td data-label="Entidad">{{ log.entity ?? '—' }}</td>
+            <td data-label="Entidad"><span class="adm-std-chip">{{ log.entity ?? '—' }}</span></td>
             <td data-label="Detalle" class="au-detalle" [title]="metadataPreview(log)">{{ metadataPreview(log) }}</td>
           </tr>
         }

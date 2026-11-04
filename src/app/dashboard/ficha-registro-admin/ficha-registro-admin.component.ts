@@ -47,6 +47,10 @@ export class FichaRegistroAdminComponent implements OnInit {
   updatingId = signal<string | null>(null);
   highlighted = signal<string | null>(null);
 
+  countEnviadas = computed(() => this.fichas().filter(f => f.status === 'enviada').length);
+  countValidadas = computed(() => this.fichas().filter(f => f.status === 'validada').length);
+  countRechazadas = computed(() => this.fichas().filter(f => f.status === 'rechazada').length);
+
   constructor() {
     // Cuando llega un highlightId (o cambian las fichas cargadas), nos
     // aseguramos de que los filtros no lo oculten, lo resaltamos y hacemos

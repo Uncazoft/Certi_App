@@ -6,7 +6,30 @@
 
   <!-- ══════════ VISTA: LISTADO DE ESTÁNDARES ══════════ -->
   @if (view() === 'list') {
-    <div class="est-header">
+    <header class="adm-hero">
+      <div class="adm-hero-text">
+        <span class="adm-eyebrow">Administración · Catálogo CONOCER</span>
+        <h2 class="adm-title">Estándares de Competencia</h2>
+        <p class="adm-subtitle">
+          Catálogo oficial de estándares, versiones, fichas técnicas, Guías de Observación, Reactivos y Examen Diagnóstico.
+        </p>
+      </div>
+      <div class="adm-hero-actions">
+        <button class="btn-est-primary ui-btn ui-btn--primary ui-btn--sm adm-btn-accent" (click)="openNewEstandar()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          Nuevo estándar
+        </button>
+      </div>
+    </header>
+
+    <div class="adm-subsummary-grid">
+      <div class="adm-subcard adm-subcard--navy">
+        <span class="adm-subcard-lbl">Estándares en catálogo</span>
+        <strong class="adm-subcard-val">{{ filteredEstandares().length }}</strong>
+      </div>
+    </div>
+
+    <div class="est-header" style="display:none">
       <div>
         <h2 class="est-title">Estándares de Competencia</h2>
         <p class="est-subtitle">Catálogo de estándares, sus Guías de Observación y Reactivos</p>
@@ -39,7 +62,7 @@
           <tbody>
             @for (e of filteredEstandares(); track e.id) {
               <tr (click)="openDetail(e)">
-                <td data-label="Código" class="est-code">{{ e.codigo }}</td>
+                <td data-label="Código" class="est-code"><span class="adm-std-chip">{{ e.codigo }}</span></td>
                 <td data-label="Nombre"><button type="button" class="ui-row-link">{{ e.nombre }}</button></td>
                 <td data-label="Categoría">{{ e.categoria || '—' }}</td>
                 <td data-label="Versión" class="ui-num">v{{ e.version }}</td>

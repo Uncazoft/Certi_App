@@ -1,116 +1,892 @@
 @if (selectedId()) {
 <app-process-workspace [processId]="selectedId()!" (closed)="onClosed()"></app-process-workspace>
 } @else {
-<div class="rp-head">
-  <h2 class="rp-title">Reportes</h2>
-  <button type="button" class="rp-btn ui-btn ui-btn--secondary ui-btn--sm" [disabled]="downloading()" (click)="downloadCsv()">
-    {{ downloading() ? 'Descargando…' : 'Descargar informe general (CSV)' }}
-  </button>
-</div>
-
-<div class="rp-tabs" role="tablist">
-  <button type="button" role="tab" [class.on]="seccion() === 'indicadores'" (click)="open('indicadores')">Indicadores</button>
-  <button type="button" role="tab" [class.on]="seccion() === 'evaluadores'" (click)="open('evaluadores')">Evaluadores</button>
-  <button type="button" role="tab" [class.on]="seccion() === 'fotos'" (click)="open('fotos')">Informe gráfico</button>
-  <button type="button" role="tab" [class.on]="seccion() === 'cotizaciones'" (click)="open('cotizaciones')">
-    Cotizaciones @if (quotesNuevas()) { <span class="rp-count">{{ quotesNuevas() }}</span> }
-  </button>
-</div>
-
-@if (feedback()) { <p class="rp-error" role="alert">{{ feedback() }}</p> }
-
-@if (loading()) {
-<p class="rp-muted">Cargando…</p>
-} @else if (error()) {
-<p class="rp-error" role="alert">{{ error() }} <button type="button" class="rp-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="load()">Reintentar</button></p>
-} @else if (summary(); as s) {
-
-  @if (seccion() === 'indicadores') {
-  <div class="rp-tiles">
-    <div class="rp-tile"><strong>{{ s.candidatos_registrados }}</strong><span>Candidatos registrados</span></div>
-    <div class="rp-tile"><strong>{{ s.procesos.pendientes }}</strong><span>Procesos pendientes</span></div>
-    <div class="rp-tile"><strong>{{ s.procesos.concluidos }}</strong><span>Procesos concluidos</span></div>
-    <div class="rp-tile"><strong>{{ s.competentes }}</strong><span>Competentes</span></div>
-    <div class="rp-tile"><strong>{{ s.todavia_no_competentes }}</strong><span>Todavía no competentes</span></div>
-    <div class="rp-tile"><strong>{{ s.expedientes_incompletos.length }}</strong><span>Expedientes incompletos</span></div>
-    <div class="rp-tile"><strong>{{ s.encuestas.recibidas }}</strong><span>Encuestas recibidas</span></div>
-    <div class="rp-tile"><strong>{{ s.encuestas.promedio_general ?? '—' }}</strong><span>Satisfacción promedio (1 a 4)</span></div>
-  </div>
-  <p class="rp-muted">
-    Evaluación: {{ s.encuestas.evaluacion.promedio ?? '—' }} ({{ s.encuestas.evaluacion.respuestas }} respuestas) ·
-    Certificación: {{ s.encuestas.certificacion.promedio ?? '—' }} ({{ s.encuestas.certificacion.respuestas }} respuestas) ·
-    Fichas por revisar: {{ s.fichas.enviadas }} · Procesos cancelados: {{ s.procesos.cancelados }}
-  </p>
-
-  <h3 class="rp-subtitle">Expedientes incompletos</h3>
-  @if (!s.expedientes_incompletos.length) {
-  <p class="rp-muted">Todos los expedientes en curso tienen lo que corresponde a su etapa.</p>
-  } @else {
-  <div class="ui-table-wrap">
-    <table class="ui-table ui-table--stack">
-      <thead><tr><th scope="col">Folio</th><th scope="col">Candidato</th><th scope="col">Estándar</th><th scope="col">Evaluador</th><th scope="col">Falta</th></tr></thead>
-      <tbody>
-        @for (e of s.expedientes_incompletos; track e.id) {
-        <tr>
-          <td data-label="Folio"><button type="button" class="rp-link" (click)="selectedId.set(e.id)">{{ e.folio }}</button></td>
-          <td data-label="Candidato">{{ e.candidato }}</td><td data-label="Estándar">{{ e.estandar }}</td><td data-label="Evaluador">{{ e.evaluador }}</td>
-          <td data-label="Falta">{{ e.faltantes.join(' · ') }}</td>
-        </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-  }
-  }
-
-  @if (seccion() === 'evaluadores') {
-  <div class="ui-table-wrap">
-    <table class="ui-table ui-table--stack">
-      <thead><tr><th scope="col">Nombre</th><th scope="col">Estándares vigentes</th><th scope="col">Teléfono</th><th scope="col">Correo</th><th scope="col">Estatus</th><th scope="col" class="ui-num">Candidatos</th><th scope="col" class="ui-num">Activos</th><th scope="col" class="ui-num">Concluidos</th><th scope="col" class="ui-num">Documentos sin validar</th></tr></thead>
-      <tbody>
-        @for (e of s.evaluadores; track e.id) {
-        <tr>
-          <td data-label="Nombre">{{ e.nombre }}</td><td data-label="Estándares vigentes">{{ e.estandares.join(', ') || '—' }}</td><td data-label="Teléfono">{{ e.telefono ?? '—' }}</td><td data-label="Correo">{{ e.correo }}</td>
-          <td data-label="Estatus">{{ e.activo ? 'Activo' : 'Inactivo' }}</td><td data-label="Candidatos" class="ui-num">{{ e.candidatos }}</td><td data-label="Activos" class="ui-num">{{ e.procesos_activos }}</td><td data-label="Concluidos" class="ui-num">{{ e.procesos_concluidos }}</td>
-          <td data-label="Documentos sin validar" class="ui-num">{{ e.documentos_pendientes }}</td>
-        </tr>
-        } @empty { <tr><td colspan="9" class="ui-table-empty">Aún no hay evaluadores.</td></tr> }
-      </tbody>
-    </table>
-  </div>
-  }
-
-  @if (seccion() === 'fotos') {
-    @if (photos() === null) {
-    <p class="rp-muted">Cargando fotos…</p>
-    } @else {
-    <div class="rp-photos">
-      @for (f of photos(); track f.id) {
-      <figure class="rp-photo">
-        @if (f.url) { <img [src]="f.url" [alt]="f.descripcion || 'Foto de la evaluación de ' + f.candidato" loading="lazy"> }
-        <figcaption><strong>{{ f.candidato }}</strong> · {{ f.estandar }}<br>{{ f.descripcion }} {{ f.fecha | date:'dd/MM/yyyy' }}</figcaption>
-      </figure>
-      } @empty { <p class="rp-muted">Aún no hay fotos del proceso. El evaluador las sube en Recopilación de evidencias.</p> }
+<div class="rp-page">
+  <!-- Encabezado ejecutivo -->
+  <header class="rp-hero">
+    <div class="rp-hero-text">
+      <span class="rp-eyebrow">Panel Administrativo · Centro de Control</span>
+      <h2 class="rp-title">Reportes y Seguimiento Operativo</h2>
+      <p class="rp-subtitle-lead">
+        Consulta indicadores clave de certificación, desempeño de evaluadores, evidencia fotográfica y solicitudes de cotización.
+      </p>
     </div>
+    <div class="rp-hero-actions">
+      <button type="button" class="rp-btn-refresh ui-btn ui-btn--secondary ui-btn--sm" [disabled]="loading()" (click)="load()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+        <span>Actualizar</span>
+      </button>
+      <button type="button" class="rp-btn-csv ui-btn ui-btn--primary ui-btn--sm" [disabled]="downloading()" (click)="downloadCsv()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>{{ downloading() ? 'Descargando…' : 'Descargar informe general (CSV)' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Navegación de pestañas -->
+  <div class="rp-tabs" role="tablist" aria-label="Secciones de reportes">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="seccion() === 'indicadores'"
+      [class.on]="seccion() === 'indicadores'"
+      (click)="open('indicadores')">
+      <svg class="rp-tab-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="18" y1="20" x2="18" y2="10"/>
+        <line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6" y1="20" x2="6" y2="14"/>
+      </svg>
+      <span>Indicadores</span>
+      @if (summary(); as s) {
+        @if (s.expedientes_incompletos.length > 0) {
+          <span class="rp-count rp-count--amber" title="Expedientes incompletos">{{ s.expedientes_incompletos.length }}</span>
+        }
+      }
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="seccion() === 'evaluadores'"
+      [class.on]="seccion() === 'evaluadores'"
+      (click)="open('evaluadores')">
+      <svg class="rp-tab-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <span>Evaluadores</span>
+      @if (summary(); as s) {
+        <span class="rp-count rp-count--neutral">{{ s.evaluadores.length }}</span>
+      }
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="seccion() === 'fotos'"
+      [class.on]="seccion() === 'fotos'"
+      (click)="open('fotos')">
+      <svg class="rp-tab-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/>
+        <polyline points="21 15 16 10 5 21"/>
+      </svg>
+      <span>Informe gráfico</span>
+      @if (photos() !== null) {
+        <span class="rp-count rp-count--neutral">{{ photos()!.length }}</span>
+      }
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="seccion() === 'cotizaciones'"
+      [class.on]="seccion() === 'cotizaciones'"
+      (click)="open('cotizaciones')">
+      <svg class="rp-tab-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span>Cotizaciones</span>
+      @if (quotesNuevas()) {
+        <span class="rp-count rp-count--teal" title="Solicitudes nuevas sin atender">{{ quotesNuevas() }}</span>
+      } @else if (quotes() !== null) {
+        <span class="rp-count rp-count--neutral">{{ quotes()!.length }}</span>
+      }
+    </button>
+  </div>
+
+  @if (feedback()) {
+    <div class="rp-alert rp-alert--danger" role="alert">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>{{ feedback() }}</span>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="rp-loading-card" role="status">
+      <div class="rp-spinner" aria-hidden="true"></div>
+      <div>
+        <strong>Cargando información del panel…</strong>
+        <p>Recopilando métricas de procesos, evaluadores y expedientes.</p>
+      </div>
+    </div>
+  } @else if (error()) {
+    <div class="rp-alert rp-alert--danger" role="alert">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>{{ error() }}</span>
+      <button type="button" class="rp-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (summary(); as s) {
+
+    <!-- =======================================================================
+         PESTAÑA 1: INDICADORES
+         ======================================================================= -->
+    @if (seccion() === 'indicadores') {
+      <!-- Tarjetas KPI principales -->
+      <div class="rp-tiles">
+        <article class="rp-tile rp-tile--navy">
+          <div class="rp-tile-top">
+            <span class="rp-tile-label">Candidatos registrados</span>
+            <span class="rp-tile-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+          </div>
+          <strong class="rp-tile-val">{{ s.candidatos_registrados }}</strong>
+          <small class="rp-tile-foot">Padrón general activo</small>
+        </article>
+
+        <article class="rp-tile rp-tile--amber">
+          <div class="rp-tile-top">
+            <span class="rp-tile-label">Procesos pendientes</span>
+            <span class="rp-tile-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+          </div>
+          <strong class="rp-tile-val">{{ s.procesos.pendientes }}</strong>
+          <small class="rp-tile-foot">En evaluación o dictamen</small>
+        </article>
+
+        <article class="rp-tile rp-tile--teal">
+          <div class="rp-tile-top">
+            <span class="rp-tile-label">Procesos concluidos</span>
+            <span class="rp-tile-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </span>
+          </div>
+          <strong class="rp-tile-val">{{ s.procesos.concluidos }}</strong>
+          <small class="rp-tile-foot">Expedientes finalizados</small>
+        </article>
+
+        <article class="rp-tile rp-tile--emerald">
+          <div class="rp-tile-top">
+            <span class="rp-tile-label">Competentes</span>
+            <span class="rp-tile-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+            </span>
+          </div>
+          <strong class="rp-tile-val">{{ s.competentes }}</strong>
+          <small class="rp-tile-foot">Juicio satisfactorio</small>
+        </article>
+
+        <article class="rp-tile rp-tile--rose">
+          <div class="rp-tile-top">
+            <span class="rp-tile-label">Todavía no competentes</span>
+            <span class="rp-tile-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            </span>
+          </div>
+          <strong class="rp-tile-val">{{ s.todavia_no_competentes }}</strong>
+          <small class="rp-tile-foot">Requieren refuerzo</small>
+        </article>
+
+        <article class="rp-tile" [class.rp-tile--warning]="s.expedientes_incompletos.length > 0" [class.rp-tile--emerald]="s.expedientes_incompletos.length === 0">
+          <div class="rp-tile-top">
+            <span class="rp-tile-label">Expedientes incompletos</span>
+            <span class="rp-tile-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </span>
+          </div>
+          <strong class="rp-tile-val">{{ s.expedientes_incompletos.length }}</strong>
+          <small class="rp-tile-foot">{{ s.expedientes_incompletos.length ? 'Pendientes de requisitos' : 'Todos al corriente' }}</small>
+        </article>
+
+        <article class="rp-tile rp-tile--indigo">
+          <div class="rp-tile-top">
+            <span class="rp-tile-label">Encuestas recibidas</span>
+            <span class="rp-tile-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </span>
+          </div>
+          <strong class="rp-tile-val">{{ s.encuestas.recibidas }}</strong>
+          <small class="rp-tile-foot">Respuestas registradas</small>
+        </article>
+
+        <article class="rp-tile rp-tile--violet">
+          <div class="rp-tile-top">
+            <span class="rp-tile-label">Satisfacción promedio</span>
+            <span class="rp-tile-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </span>
+          </div>
+          <strong class="rp-tile-val">
+            {{ s.encuestas.promedio_general ?? '—' }}
+            @if (s.encuestas.promedio_general !== null) { <span class="rp-tile-scale">/ 4.0</span> }
+          </strong>
+          <small class="rp-tile-foot">Escala oficial de 1 a 4</small>
+        </article>
+      </div>
+
+      <!-- Paneles secundarios: Desglose de Encuestas y Estado de Fichas/Procesos -->
+      <div class="rp-insights-grid">
+        <!-- Tarjeta de Satisfacción por Etapa -->
+        <section class="rp-panel">
+          <div class="rp-panel-head">
+            <div>
+              <h3 class="rp-panel-title">Calidad y Satisfacción del Servicio</h3>
+              <p class="rp-panel-sub">Desglose de encuestas aplicadas en evaluación y certificación</p>
+            </div>
+            <span class="rp-pill rp-pill--indigo">Escala 1.0 – 4.0</span>
+          </div>
+
+          <div class="rp-survey-bars">
+            <div class="rp-survey-item">
+              <div class="rp-survey-row">
+                <span class="rp-survey-name">Proceso de Evaluación</span>
+                <div class="rp-survey-meta">
+                  <strong class="rp-survey-score">{{ s.encuestas.evaluacion.promedio ?? '—' }}</strong>
+                  <span class="rp-survey-count">({{ s.encuestas.evaluacion.respuestas }} respuestas)</span>
+                </div>
+              </div>
+              <div class="rp-progress-track" aria-hidden="true">
+                <div class="rp-progress-fill rp-progress-fill--teal" [style.width.%]="scorePercent(s.encuestas.evaluacion.promedio)"></div>
+              </div>
+            </div>
+
+            <div class="rp-survey-item">
+              <div class="rp-survey-row">
+                <span class="rp-survey-name">Trámite de Certificación</span>
+                <div class="rp-survey-meta">
+                  <strong class="rp-survey-score">{{ s.encuestas.certificacion.promedio ?? '—' }}</strong>
+                  <span class="rp-survey-count">({{ s.encuestas.certificacion.respuestas }} respuestas)</span>
+                </div>
+              </div>
+              <div class="rp-progress-track" aria-hidden="true">
+                <div class="rp-progress-fill rp-progress-fill--indigo" [style.width.%]="scorePercent(s.encuestas.certificacion.promedio)"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tarjeta de Flujo de Fichas y Procesos -->
+        <section class="rp-panel">
+          <div class="rp-panel-head">
+            <div>
+              <h3 class="rp-panel-title">Estado de Fichas y Solicitudes</h3>
+              <p class="rp-panel-sub">Control de revisión documental y bajas operativas</p>
+            </div>
+            <span class="rp-pill rp-pill--teal">Flujo documental</span>
+          </div>
+
+          <div class="rp-mini-stats">
+            <div class="rp-mini-stat rp-mini-stat--amber">
+              <span class="rp-mini-val">{{ s.fichas.enviadas }}</span>
+              <span class="rp-mini-lbl">Fichas por revisar</span>
+            </div>
+            <div class="rp-mini-stat rp-mini-stat--emerald">
+              <span class="rp-mini-val">{{ s.fichas.validadas }}</span>
+              <span class="rp-mini-lbl">Fichas validadas</span>
+            </div>
+            <div class="rp-mini-stat rp-mini-stat--rose">
+              <span class="rp-mini-val">{{ s.fichas.rechazadas }}</span>
+              <span class="rp-mini-lbl">Fichas rechazadas</span>
+            </div>
+            <div class="rp-mini-stat rp-mini-stat--slate">
+              <span class="rp-mini-val">{{ s.procesos.cancelados }}</span>
+              <span class="rp-mini-lbl">Procesos cancelados</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tabla de Expedientes incompletos -->
+      <section class="rp-section-box">
+        <div class="rp-section-toolbar">
+          <div class="rp-section-title-wrap">
+            <h3 class="rp-subtitle">Expedientes incompletos</h3>
+            <span class="rp-badge-counter" [class.rp-badge-counter--ok]="!s.expedientes_incompletos.length">
+              {{ s.expedientes_incompletos.length }} {{ s.expedientes_incompletos.length === 1 ? 'expediente' : 'expedientes' }}
+            </span>
+          </div>
+
+          @if (s.expedientes_incompletos.length > 0) {
+            <div class="rp-search-box">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input
+                type="search"
+                placeholder="Buscar folio, candidato, estándar o faltante…"
+                [value]="incompletosQuery()"
+                (input)="incompletosQuery.set($any($event.target).value)" />
+            </div>
+          }
+        </div>
+
+        @if (!s.expedientes_incompletos.length) {
+          <div class="rp-empty-card rp-empty-card--success">
+            <div class="rp-empty-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div>
+              <strong>Todos los expedientes están al corriente</strong>
+              <p>Todos los expedientes en curso tienen los documentos y registros que corresponden a su etapa.</p>
+            </div>
+          </div>
+        } @else {
+          <div class="ui-table-wrap rp-table-card">
+            <table class="ui-table ui-table--stack">
+              <thead>
+                <tr>
+                  <th scope="col">Folio</th>
+                  <th scope="col">Candidato</th>
+                  <th scope="col">Estándar</th>
+                  <th scope="col">Evaluador asignado</th>
+                  <th scope="col">Elementos pendientes / faltantes</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of filteredIncompletos(); track e.id) {
+                  <tr>
+                    <td data-label="Folio">
+                      <button type="button" class="rp-folio-btn" (click)="selectedId.set(e.id)" title="Abrir expediente {{ e.folio }}">
+                        <span>{{ e.folio }}</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                        </svg>
+                      </button>
+                    </td>
+                    <td data-label="Candidato">
+                      <span class="rp-cell-strong">{{ e.candidato }}</span>
+                    </td>
+                    <td data-label="Estándar">
+                      <span class="rp-std-chip">{{ e.estandar }}</span>
+                    </td>
+                    <td data-label="Evaluador">
+                      <span class="rp-cell-secondary">{{ e.evaluador || 'Sin asignar' }}</span>
+                    </td>
+                    <td data-label="Falta">
+                      <div class="rp-missing-list">
+                        @for (falta of e.faltantes; track falta) {
+                          <span class="rp-missing-chip">{{ falta }}</span>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="ui-table-empty">No se encontraron expedientes que coincidan con "{{ incompletosQuery() }}".</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+
+    <!-- =======================================================================
+         PESTAÑA 2: EVALUADORES
+         ======================================================================= -->
+    @if (seccion() === 'evaluadores') {
+      <!-- Resumen rápido de Evaluadores -->
+      <div class="rp-subsummary-grid">
+        <div class="rp-subcard rp-subcard--navy">
+          <span class="rp-subcard-lbl">Total evaluadores</span>
+          <strong class="rp-subcard-val">{{ s.evaluadores.length }}</strong>
+        </div>
+        <div class="rp-subcard rp-subcard--emerald">
+          <span class="rp-subcard-lbl">Evaluadores activos</span>
+          <strong class="rp-subcard-val">{{ evaluadoresActivosCount() }}</strong>
+        </div>
+        <div class="rp-subcard rp-subcard--teal">
+          <span class="rp-subcard-lbl">Procesos activos en curso</span>
+          <strong class="rp-subcard-val">{{ totalProcesosActivosEval() }}</strong>
+        </div>
+        <div class="rp-subcard" [class.rp-subcard--amber]="evaluadoresConDocsPendientesCount() > 0" [class.rp-subcard--slate]="evaluadoresConDocsPendientesCount() === 0">
+          <span class="rp-subcard-lbl">Con documentos por validar</span>
+          <strong class="rp-subcard-val">{{ evaluadoresConDocsPendientesCount() }}</strong>
+        </div>
+      </div>
+
+      <!-- Barra de filtros y búsqueda de Evaluadores -->
+      <div class="rp-filter-bar">
+        <div class="rp-filter-pills" role="group" aria-label="Filtrar evaluadores">
+          <button type="button" class="rp-filter-pill" [class.active]="evalFiltro() === 'todos'" (click)="evalFiltro.set('todos')">
+            Todos ({{ s.evaluadores.length }})
+          </button>
+          <button type="button" class="rp-filter-pill" [class.active]="evalFiltro() === 'activos'" (click)="evalFiltro.set('activos')">
+            Activos ({{ evaluadoresActivosCount() }})
+          </button>
+          <button type="button" class="rp-filter-pill" [class.active]="evalFiltro() === 'pendientes'" (click)="evalFiltro.set('pendientes')">
+            Docs sin validar ({{ evaluadoresConDocsPendientesCount() }})
+          </button>
+          <button type="button" class="rp-filter-pill" [class.active]="evalFiltro() === 'inactivos'" (click)="evalFiltro.set('inactivos')">
+            Inactivos ({{ s.evaluadores.length - evaluadoresActivosCount() }})
+          </button>
+        </div>
+
+        <div class="rp-search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="search"
+            placeholder="Buscar evaluador, correo o código EC…"
+            [value]="evalQuery()"
+            (input)="evalQuery.set($any($event.target).value)" />
+        </div>
+      </div>
+
+      <!-- Tabla rediseñada de Evaluadores -->
+      <div class="ui-table-wrap rp-table-card rp-eval-table-wrap">
+        <table class="ui-table ui-table--stack rp-eval-table">
+          <thead>
+            <tr>
+              <th scope="col">Evaluador</th>
+              <th scope="col">Contacto</th>
+              <th scope="col">Estándares vigentes</th>
+              <th scope="col" class="rp-th-center">Carga de trabajo (Procesos)</th>
+              <th scope="col" class="ui-num">Expediente documental</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of filteredEvaluadores(); track e.id) {
+              <tr>
+                <!-- 1. Evaluador + Estatus -->
+                <td data-label="Evaluador">
+                  <div class="rp-eval-profile">
+                    <span class="rp-avatar" [class.rp-avatar--inactive]="!e.activo" aria-hidden="true">
+                      {{ initials(e.nombre) }}
+                    </span>
+                    <div class="rp-eval-identity">
+                      <span class="rp-eval-name">{{ e.nombre }}</span>
+                      <span class="rp-status-badge" [class.rp-status-badge--active]="e.activo" [class.rp-status-badge--inactive]="!e.activo">
+                        <span class="rp-status-dot" aria-hidden="true"></span>
+                        {{ e.activo ? 'Activo' : 'Inactivo' }}
+                      </span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- 2. Contacto agrupado (Correo + Teléfono) -->
+                <td data-label="Contacto">
+                  <div class="rp-eval-contact">
+                    <a class="rp-contact-item" [href]="'mailto:' + e.correo" title="Enviar correo">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+                      </svg>
+                      <span>{{ e.correo }}</span>
+                    </a>
+                    @if (e.telefono) {
+                      <a class="rp-contact-item rp-contact-item--phone" [href]="'tel:' + e.telefono" title="Llamar por teléfono">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                        </svg>
+                        <span>{{ e.telefono }}</span>
+                      </a>
+                    } @else {
+                      <span class="rp-contact-empty">Sin teléfono registrado</span>
+                    }
+                  </div>
+                </td>
+
+                <!-- 3. Estándares vigentes compactos con modal de consulta completa -->
+                <td data-label="Estándares vigentes">
+                  @if (e.estandares.length) {
+                    <div class="rp-std-summary">
+                      <div class="rp-std-preview-row">
+                        @for (st of e.estandares.slice(0, 2); track st) {
+                          <span class="rp-std-chip">{{ st }}</span>
+                        }
+                        @if (e.estandares.length > 2) {
+                          <button
+                            type="button"
+                            class="rp-std-more-btn"
+                            (click)="openEvaluatorStandards(e)"
+                            title="Ver los {{ e.estandares.length }} estándares vigentes de {{ e.nombre }}">
+                            +{{ e.estandares.length - 2 }} más
+                          </button>
+                        }
+                      </div>
+                      <button
+                        type="button"
+                        class="rp-std-view-link"
+                        (click)="openEvaluatorStandards(e)">
+                        <span>{{ e.estandares.length }} {{ e.estandares.length === 1 ? 'estándar acreditado' : 'estándares acreditados' }} · Ver lista</span>
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="rp-std-none">Sin estándares vigentes</span>
+                  }
+                </td>
+
+                <!-- 4. Carga de trabajo en tarjeta compacta de 3 métricas -->
+                <td data-label="Carga de trabajo">
+                  <div class="rp-workload-group">
+                    <div class="rp-workload-cell" title="Total de candidatos asignados">
+                      <span class="rp-workload-num">{{ e.candidatos }}</span>
+                      <span class="rp-workload-lbl">Candidatos</span>
+                    </div>
+                    <div class="rp-workload-divider" aria-hidden="true"></div>
+                    <div class="rp-workload-cell" [class.is-active]="e.procesos_activos > 0" title="Procesos actualmente en curso">
+                      <span class="rp-workload-num">{{ e.procesos_activos }}</span>
+                      <span class="rp-workload-lbl">Activos</span>
+                    </div>
+                    <div class="rp-workload-divider" aria-hidden="true"></div>
+                    <div class="rp-workload-cell" [class.is-done]="e.procesos_concluidos > 0" title="Procesos concluidos">
+                      <span class="rp-workload-num">{{ e.procesos_concluidos }}</span>
+                      <span class="rp-workload-lbl">Concluidos</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- 5. Documentos sin validar -->
+                <td data-label="Expediente documental" class="ui-num">
+                  @if (e.documentos_pendientes > 0) {
+                    <span class="rp-doc-alert" title="Documentos del evaluador pendientes de revisión">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                      </svg>
+                      <span>{{ e.documentos_pendientes }} {{ e.documentos_pendientes === 1 ? 'sin validar' : 'sin validar' }}</span>
+                    </span>
+                  } @else {
+                    <span class="rp-doc-ok">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                      <span>Validado · Al día</span>
+                    </span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="ui-table-empty">
+                  {{ s.evaluadores.length ? 'Ningún evaluador coincide con el filtro actual.' : 'Aún no hay evaluadores registrados.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- =======================================================================
+         PESTAÑA 3: INFORME GRÁFICO
+         ======================================================================= -->
+    @if (seccion() === 'fotos') {
+      @if (photos() === null) {
+        <div class="rp-loading-card" role="status">
+          <div class="rp-spinner" aria-hidden="true"></div>
+          <div>
+            <strong>Cargando galería de evidencias…</strong>
+            <p>Obteniendo fotografías registradas en los procesos de evaluación.</p>
+          </div>
+        </div>
+      } @else {
+        <div class="rp-filter-bar">
+          <div class="rp-section-title-wrap">
+            <h3 class="rp-subtitle rp-subtitle--flush">Evidencia Fotográfica de Evaluaciones</h3>
+            <span class="rp-badge-counter">{{ filteredPhotos().length }} de {{ photos()!.length }} fotos</span>
+          </div>
+
+          @if (photos()!.length > 0) {
+            <div class="rp-search-box">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input
+                type="search"
+                placeholder="Filtrar por candidato, estándar, folio o descripción…"
+                [value]="photoQuery()"
+                (input)="photoQuery.set($any($event.target).value)" />
+            </div>
+          }
+        </div>
+
+        @if (!photos()!.length) {
+          <div class="rp-empty-card">
+            <div class="rp-empty-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+              </svg>
+            </div>
+            <div>
+              <strong>Aún no hay fotos del proceso</strong>
+              <p>El evaluador las sube durante la etapa de Recopilación de evidencias.</p>
+            </div>
+          </div>
+        } @else if (!filteredPhotos().length) {
+          <div class="rp-empty-card">
+            <div>
+              <strong>Sin coincidencias</strong>
+              <p>No se encontraron fotografías que coincidan con "{{ photoQuery() }}".</p>
+            </div>
+          </div>
+        } @else {
+          <div class="rp-photos">
+            @for (f of filteredPhotos(); track f.id) {
+              <figure class="rp-photo">
+                <div class="rp-photo-media" (click)="f.url && selectedPhoto.set(f)" [class.is-clickable]="!!f.url">
+                  @if (f.url) {
+                    <img [src]="f.url" [alt]="f.descripcion || 'Foto de la evaluación de ' + f.candidato" loading="lazy">
+                    <span class="rp-photo-zoom" aria-hidden="true">Ver imagen</span>
+                  } @else {
+                    <div class="rp-photo-placeholder">Sin vista previa</div>
+                  }
+                  <span class="rp-photo-folio">{{ f.folio }}</span>
+                </div>
+                <figcaption class="rp-photo-body">
+                  <div class="rp-photo-meta-top">
+                    <span class="rp-std-chip">{{ f.estandar }}</span>
+                    <time class="rp-photo-date">{{ f.fecha | date:'dd/MM/yyyy' }}</time>
+                  </div>
+                  <strong class="rp-photo-candidate">{{ f.candidato }}</strong>
+                  <p class="rp-photo-desc">{{ f.descripcion || 'Evidencia fotográfica del proceso de evaluación.' }}</p>
+                </figcaption>
+              </figure>
+            }
+          </div>
+        }
+      }
+    }
+
+    <!-- =======================================================================
+         PESTAÑA 4: COTIZACIONES
+         ======================================================================= -->
+    @if (seccion() === 'cotizaciones') {
+      <!-- Resumen rápido de Cotizaciones -->
+      <div class="rp-subsummary-grid rp-subsummary-grid--3">
+        <div class="rp-subcard rp-subcard--navy">
+          <span class="rp-subcard-lbl">Total de solicitudes</span>
+          <strong class="rp-subcard-val">{{ (quotes() ?? []).length }}</strong>
+        </div>
+        <div class="rp-subcard" [class.rp-subcard--amber]="quotesNuevas() > 0" [class.rp-subcard--slate]="quotesNuevas() === 0">
+          <span class="rp-subcard-lbl">Solicitudes nuevas (por atender)</span>
+          <strong class="rp-subcard-val">{{ quotesNuevas() }}</strong>
+        </div>
+        <div class="rp-subcard rp-subcard--emerald">
+          <span class="rp-subcard-lbl">Solicitudes atendidas</span>
+          <strong class="rp-subcard-val">{{ quotesAtendidas() }}</strong>
+        </div>
+      </div>
+
+      <!-- Barra de filtros y búsqueda de Cotizaciones -->
+      <div class="rp-filter-bar">
+        <div class="rp-filter-pills" role="group" aria-label="Filtrar cotizaciones por estado">
+          <button type="button" class="rp-filter-pill" [class.active]="quoteFiltro() === 'todas'" (click)="quoteFiltro.set('todas')">
+            Todas ({{ (quotes() ?? []).length }})
+          </button>
+          <button type="button" class="rp-filter-pill" [class.active]="quoteFiltro() === 'nueva'" (click)="quoteFiltro.set('nueva')">
+            Nuevas ({{ quotesNuevas() }})
+          </button>
+          <button type="button" class="rp-filter-pill" [class.active]="quoteFiltro() === 'atendida'" (click)="quoteFiltro.set('atendida')">
+            Atendidas ({{ quotesAtendidas() }})
+          </button>
+        </div>
+
+        <div class="rp-search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="search"
+            placeholder="Buscar prospecto, organización, estándar o correo…"
+            [value]="quoteQuery()"
+            (input)="quoteQuery.set($any($event.target).value)" />
+        </div>
+      </div>
+
+      <div class="ui-table-wrap rp-table-card">
+        <table class="ui-table ui-table--stack">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Nombre</th>
+              <th scope="col">Contacto</th>
+              <th scope="col">Organización</th>
+              <th scope="col">Estándar</th>
+              <th scope="col" class="ui-num">Personas</th>
+              <th scope="col">Mensaje</th>
+              <th scope="col">Estado y acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (q of filteredQuotes(); track q.id) {
+              <tr [class.rp-quote-row--new]="q.status === 'nueva'">
+                <td data-label="Fecha" class="ui-nowrap">
+                  <span class="rp-date-chip">{{ q.created_at | date:'dd/MM/yyyy' }}</span>
+                </td>
+                <td data-label="Nombre">
+                  <span class="rp-cell-strong">{{ q.nombre }}</span>
+                </td>
+                <td data-label="Contacto">
+                  <div class="rp-contact-stack">
+                    <a class="rp-contact-link" [href]="'mailto:' + q.correo">{{ q.correo }}</a>
+                    @if (q.telefono) {
+                      <a class="rp-contact-phone" [href]="'tel:' + q.telefono">{{ q.telefono }}</a>
+                    }
+                  </div>
+                </td>
+                <td data-label="Organización">
+                  @if (q.organizacion) {
+                    <span class="rp-org-tag">{{ q.organizacion }}</span>
+                  } @else {
+                    <span class="rp-text-muted">Particular</span>
+                  }
+                </td>
+                <td data-label="Estándar">
+                  @if (q.estandar) {
+                    <span class="rp-std-chip">{{ q.estandar }}</span>
+                  } @else {
+                    <span class="rp-text-muted">—</span>
+                  }
+                </td>
+                <td data-label="Personas" class="ui-num">
+                  @if (q.participantes !== null && q.participantes !== undefined) {
+                    <span class="rp-metric-pill rp-metric-pill--blue">{{ q.participantes }}</span>
+                  } @else {
+                    <span class="rp-text-muted">—</span>
+                  }
+                </td>
+                <td data-label="Mensaje">
+                  @if (q.mensaje) {
+                    <p class="rp-quote-msg">{{ q.mensaje }}</p>
+                  } @else {
+                    <span class="rp-text-muted">Sin comentarios adicionales</span>
+                  }
+                </td>
+                <td data-label="Estado">
+                  <div class="rp-quote-actions">
+                    <span class="rp-quote-status" [class.rp-quote-status--new]="q.status === 'nueva'" [class.rp-quote-status--done]="q.status === 'atendida'">
+                      {{ q.status === 'nueva' ? 'Nueva' : 'Atendida' }}
+                    </span>
+                    <button
+                      type="button"
+                      class="rp-btn ui-btn ui-btn--sm"
+                      [class.ui-btn--primary]="q.status === 'nueva'"
+                      [class.ui-btn--secondary]="q.status === 'atendida'"
+                      (click)="toggleQuote(q)">
+                      {{ q.status === 'nueva' ? 'Marcar atendida' : 'Atendida · reabrir' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="ui-table-empty">
+                  {{ (quotes() ?? []).length ? 'No hay solicitudes que coincidan con el filtro seleccionado.' : 'Aún no hay solicitudes de cotización.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   }
 
-  @if (seccion() === 'cotizaciones') {
-  <div class="ui-table-wrap">
-    <table class="ui-table ui-table--stack">
-      <thead><tr><th scope="col">Fecha</th><th scope="col">Nombre</th><th scope="col">Contacto</th><th scope="col">Organización</th><th scope="col">Estándar</th><th scope="col" class="ui-num">Personas</th><th scope="col">Mensaje</th><th scope="col">Estado</th></tr></thead>
-      <tbody>
-        @for (q of quotes(); track q.id) {
-        <tr>
-          <td data-label="Fecha">{{ q.created_at | date:'dd/MM/yyyy' }}</td><td data-label="Nombre">{{ q.nombre }}</td>
-          <td data-label="Contacto"><a [href]="'mailto:' + q.correo">{{ q.correo }}</a>@if (q.telefono) { <br>{{ q.telefono }} }</td>
-          <td data-label="Organización">{{ q.organizacion ?? '—' }}</td><td data-label="Estándar">{{ q.estandar ?? '—' }}</td><td data-label="Personas" class="ui-num">{{ q.participantes ?? '—' }}</td><td data-label="Mensaje">{{ q.mensaje ?? '—' }}</td>
-          <td data-label="Estado"><button type="button" class="rp-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleQuote(q)">{{ q.status === 'nueva' ? 'Marcar atendida' : 'Atendida · reabrir' }}</button></td>
-        </tr>
-        } @empty { <tr><td colspan="8" class="ui-table-empty">Aún no hay solicitudes.</td></tr> }
-      </tbody>
-    </table>
-  </div>
+  <!-- Modal de Estándares Vigentes del Evaluador -->
+  @if (selectedEvaluator(); as ev) {
+    <div class="rp-lightbox-backdrop" (click)="closeEvaluatorStandards()" role="dialog" aria-modal="true" aria-label="Estándares vigentes del evaluador">
+      <div class="rp-eval-modal" (click)="$event.stopPropagation()">
+        <div class="rp-eval-modal-head">
+          <div class="rp-eval-profile">
+            <span class="rp-avatar rp-avatar--lg" [class.rp-avatar--inactive]="!ev.activo" aria-hidden="true">
+              {{ initials(ev.nombre) }}
+            </span>
+            <div>
+              <div class="rp-eval-modal-title-row">
+                <h4 class="rp-eval-modal-title">{{ ev.nombre }}</h4>
+                <span class="rp-status-badge" [class.rp-status-badge--active]="ev.activo" [class.rp-status-badge--inactive]="!ev.activo">
+                  <span class="rp-status-dot" aria-hidden="true"></span>
+                  {{ ev.activo ? 'Activo' : 'Inactivo' }}
+                </span>
+              </div>
+              <p class="rp-eval-modal-sub">{{ ev.correo }} @if (ev.telefono) { · {{ ev.telefono }} }</p>
+            </div>
+          </div>
+          <button type="button" class="rp-lightbox-close" (click)="closeEvaluatorStandards()" aria-label="Cerrar ventana">✕</button>
+        </div>
+
+        <div class="rp-eval-modal-stats">
+          <div class="rp-eval-modal-stat">
+            <strong>{{ ev.estandares.length }}</strong>
+            <span>Estándares vigentes</span>
+          </div>
+          <div class="rp-eval-modal-stat">
+            <strong>{{ ev.candidatos }}</strong>
+            <span>Candidatos</span>
+          </div>
+          <div class="rp-eval-modal-stat">
+            <strong>{{ ev.procesos_activos }}</strong>
+            <span>Procesos activos</span>
+          </div>
+          <div class="rp-eval-modal-stat">
+            <strong>{{ ev.procesos_concluidos }}</strong>
+            <span>Concluidos</span>
+          </div>
+        </div>
+
+        <div class="rp-eval-modal-body">
+          @if (ev.estandares.length > 6) {
+            <div class="rp-search-box rp-search-box--full">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input
+                type="search"
+                placeholder="Filtrar código de estándar…"
+                [value]="evalModalStdQuery()"
+                (input)="evalModalStdQuery.set($any($event.target).value)" />
+            </div>
+          }
+
+          <div class="rp-eval-std-grid">
+            @for (st of filteredModalEstandares(); track st) {
+              <div class="rp-eval-std-card">
+                <span class="rp-eval-std-dot" aria-hidden="true"></span>
+                <span class="rp-eval-std-code">{{ st }}</span>
+              </div>
+            } @empty {
+              <p class="rp-text-muted">No se encontraron estándares que coincidan con "{{ evalModalStdQuery() }}".</p>
+            }
+          </div>
+        </div>
+
+        <div class="rp-eval-modal-foot">
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="closeEvaluatorStandards()">Cerrar</button>
+        </div>
+      </div>
+    </div>
   }
-}
+
+  <!-- Modal Lightbox para ampliar fotos del Informe Gráfico -->
+  @if (selectedPhoto(); as photo) {
+    <div class="rp-lightbox-backdrop" (click)="selectedPhoto.set(null)" role="dialog" aria-modal="true" aria-label="Vista previa de evidencia fotográfica">
+      <div class="rp-lightbox-card" (click)="$event.stopPropagation()">
+        <div class="rp-lightbox-head">
+          <div>
+            <span class="rp-std-chip">{{ photo.estandar }}</span>
+            <h4 class="rp-lightbox-title">{{ photo.candidato }} · Folio {{ photo.folio }}</h4>
+          </div>
+          <button type="button" class="rp-lightbox-close" (click)="selectedPhoto.set(null)" aria-label="Cerrar vista previa">✕</button>
+        </div>
+        @if (photo.url) {
+          <div class="rp-lightbox-img-wrap">
+            <img [src]="photo.url" [alt]="photo.descripcion || 'Foto de evaluación de ' + photo.candidato">
+          </div>
+        }
+        <div class="rp-lightbox-foot">
+          <p>{{ photo.descripcion || 'Evidencia fotográfica registrada durante la evaluación.' }}</p>
+          <time>{{ photo.fecha | date:'dd/MM/yyyy' }}</time>
+        </div>
+      </div>
+    </div>
+  }
+</div>
 }

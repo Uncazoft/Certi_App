@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ProcessPhoto, QuoteRequest, ReportsService, ReportSummary } from '../../core/services/reports.service';
+import { EvaluadorResumen, ProcessPhoto, QuoteRequest, ReportsService, ReportSummary } from '../../core/services/reports.service';
 import { ProcessWorkspaceComponent } from '../../shared/process-workspace/process-workspace.component';
 
 type Seccion = 'indicadores' | 'evaluadores' | 'fotos' | 'cotizaciones';
+type EvalFiltro = 'todos' | 'activos' | 'inactivos' | 'pendientes';
+type QuoteFiltro = 'todas' | 'nueva' | 'atendida';
 
 /** Seguimiento administrativo: indicadores, evaluadores, informe gráfico y cotizaciones. */
 @Component({
@@ -26,8 +28,104 @@ export class ReportesComponent implements OnInit {
   downloading = signal(false);
   /** Expediente abierto desde la lista de incompletos. */
   selectedId = signal<string | null>(null);
+  /** Foto abierta en vista ampliada (lightbox). */
+  selectedPhoto = signal<ProcessPhoto | null>(null);
+  /** Evaluador seleccionado para ver el detalle completo de sus estándares vigentes. */
+  selectedEvaluator = signal<EvaluadorResumen | null>(null);
+  evalModalStdQuery = signal('');
+
+  /** Filtros y búsquedas rápidas para facilitar la lectura al administrador. */
+  incompletosQuery = signal('');
+  evalQuery = signal('');
+  evalFiltro = signal<EvalFiltro>('todos');
+  photoQuery = signal('');
+  quoteQuery = signal('');
+  quoteFiltro = signal<QuoteFiltro>('todas');
 
   quotesNuevas = computed(() => (this.quotes() ?? []).filter(q => q.status === 'nueva').length);
+  quotesAtendidas = computed(() => (this.quotes() ?? []).filter(q => q.status === 'atendida').length);
+
+  evaluadoresActivosCount = computed(() => (this.summary()?.evaluadores ?? []).filter(e => e.activo).length);
+  evaluadoresConDocsPendientesCount = computed(() =>
+    (this.summary()?.evaluadores ?? []).filter(e => e.documentos_pendientes > 0).length
+  );
+  totalProcesosActivosEval = computed(() =>
+    (this.summary()?.evaluadores ?? []).reduce((acc, e) => acc + (e.procesos_activos || 0), 0)
+  );
+
+  filteredIncompletos = computed(() => {
+    const list = this.summary()?.expedientes_incompletos ?? [];
+    const q = this.incompletosQuery().trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      e =>
+        e.folio.toLowerCase().includes(q) ||
+        e.candidato.toLowerCase().includes(q) ||
+        e.estandar.toLowerCase().includes(q) ||
+        e.evaluador.toLowerCase().includes(q) ||
+        e.faltantes.some(f => f.toLowerCase().includes(q))
+    );
+  });
+
+  filteredEvaluadores = computed(() => {
+    const list = this.summary()?.evaluadores ?? [];
+    const filtro = this.evalFiltro();
+    const q = this.evalQuery().trim().toLowerCase();
+
+    return list.filter(e => {
+      if (filtro === 'activos' && !e.activo) return false;
+      if (filtro === 'inactivos' && e.activo) return false;
+      if (filtro === 'pendientes' && e.documentos_pendientes <= 0) return false;
+
+      if (!q) return true;
+      return (
+        e.nombre.toLowerCase().includes(q) ||
+        e.correo.toLowerCase().includes(q) ||
+        (e.telefono ?? '').toLowerCase().includes(q) ||
+        e.estandares.some(st => st.toLowerCase().includes(q))
+      );
+    });
+  });
+
+  filteredModalEstandares = computed(() => {
+    const ev = this.selectedEvaluator();
+    if (!ev) return [];
+    const q = this.evalModalStdQuery().trim().toLowerCase();
+    if (!q) return ev.estandares;
+    return ev.estandares.filter(st => st.toLowerCase().includes(q));
+  });
+
+  filteredPhotos = computed(() => {
+    const list = this.photos() ?? [];
+    const q = this.photoQuery().trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      f =>
+        f.candidato.toLowerCase().includes(q) ||
+        f.estandar.toLowerCase().includes(q) ||
+        f.folio.toLowerCase().includes(q) ||
+        (f.descripcion ?? '').toLowerCase().includes(q)
+    );
+  });
+
+  filteredQuotes = computed(() => {
+    const list = this.quotes() ?? [];
+    const filtro = this.quoteFiltro();
+    const q = this.quoteQuery().trim().toLowerCase();
+
+    return list.filter(item => {
+      if (filtro !== 'todas' && item.status !== filtro) return false;
+      if (!q) return true;
+      return (
+        item.nombre.toLowerCase().includes(q) ||
+        item.correo.toLowerCase().includes(q) ||
+        (item.telefono ?? '').toLowerCase().includes(q) ||
+        (item.organizacion ?? '').toLowerCase().includes(q) ||
+        (item.estandar ?? '').toLowerCase().includes(q) ||
+        (item.mensaje ?? '').toLowerCase().includes(q)
+      );
+    });
+  });
 
   async ngOnInit() {
     await this.load();
@@ -62,8 +160,33 @@ export class ReportesComponent implements OnInit {
     }
   }
 
+  openEvaluatorStandards(ev: EvaluadorResumen) {
+    this.evalModalStdQuery.set('');
+    this.selectedEvaluator.set(ev);
+  }
+
+  closeEvaluatorStandards() {
+    this.selectedEvaluator.set(null);
+    this.evalModalStdQuery.set('');
+  }
+
   onClosed() {
     this.selectedId.set(null);
     this.load();
+  }
+
+  /** Calcula el porcentaje sobre escala máxima 4.0 para barras de satisfacción. */
+  scorePercent(val: number | null | undefined): number {
+    if (val === null || val === undefined || isNaN(val)) return 0;
+    return Math.max(0, Math.min(100, Math.round((val / 4) * 100)));
+  }
+
+  /** Obtiene iniciales de un nombre para el avatar visual. */
+  initials(name: string | null | undefined): string {
+    if (!name) return 'EV';
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'EV';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 }

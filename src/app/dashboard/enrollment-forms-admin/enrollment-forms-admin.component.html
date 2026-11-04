@@ -6,7 +6,30 @@
     <div class="efa-toast">{{ toast() }}</div>
   }
 
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Administración · Expedientes de Inscripción</span>
+      <h2 class="adm-title">Formularios de Inscripción</h2>
+      <p class="adm-subtitle">
+        Consulta las Cartas de Solicitud y Fichas de Registro enviadas por los participantes inscritos.
+      </p>
+    </div>
+    <div class="adm-hero-actions">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="load()" title="Actualizar">
+        Actualizar
+      </button>
+    </div>
+  </header>
+
+  <div class="adm-subsummary-grid">
+    <div class="adm-subcard adm-subcard--navy">
+      <span class="adm-subcard-lbl">Inscripciones mostradas</span>
+      <strong class="adm-subcard-val">{{ filtered().length }}</strong>
+    </div>
+  </div>
+
   <!-- Header -->
+  <div class="efa-header" style="display:none">
   <div class="efa-header">
     <div class="efa-header-text">
       <h2 class="efa-title">Formularios de Inscripción</h2>

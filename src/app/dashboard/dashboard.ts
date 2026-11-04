@@ -25,6 +25,7 @@ import { EvaluadorProcesosComponent } from './evaluador-procesos/evaluador-proce
 import { DictamenBandejaComponent } from './dictamen-bandeja/dictamen-bandeja.component';
 import { EvaluadorDocumentosComponent } from './evaluador-documentos/evaluador-documentos.component';
 import { ReportesComponent } from './reportes/reportes.component';
+import { QuoteRequest, ReportsService, ReportSummary } from '../core/services/reports.service';
 import { EvaluatorDocumentsService, evaluatorDocsPendientes } from '../core/services/evaluator-documents.service';
 import { ConfirmDialogService } from '../shared/confirm-dialog/confirm-dialog.service';
 import { FaceAnalysisService, FaceCheckResult } from '../core/services/face-analysis.service';
@@ -78,6 +79,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly certificatesSvc = inject(CertificatesService);
   private readonly confirmSvc = inject(ConfirmDialogService);
   private readonly pendingEstandarSvc = inject(PendingEstandarService);
+  private readonly reportsSvc = inject(ReportsService);
+
+  adminSummary = signal<ReportSummary | null>(null);
+  adminQuotes = signal<QuoteRequest[]>([]);
+  adminQuotesNuevas = computed(() => this.adminQuotes().filter(q => q.status === 'nueva').length);
+  adminEvalDocsPendientes = computed(() =>
+    (this.adminSummary()?.evaluadores ?? []).filter(e => e.documentos_pendientes > 0).length
+  );
+  evaluadoresActivos = computed(() => this.evaluadores().filter(u => u.is_active));
 
   /** Estándar elegido en el catálogo público antes de iniciar sesión — abre su Ficha de Registro. */
   pendingEstandarId = signal<string | null>(null);
@@ -337,6 +347,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.loadMyCertificates();
     }
     if (this.role === 'EVALUADOR') this.loadEvaluatorDocsAlert();
+    if (this.role === 'ADMIN' || this.role === 'SUPER_ADMIN') this.loadAdminOverview();
+  }
+
+  async loadAdminOverview() {
+    try {
+      const [sum, quotes] = await Promise.all([
+        this.reportsSvc.summary().catch(() => null),
+        this.reportsSvc.quoteRequests().catch(() => []),
+      ]);
+      if (sum) this.adminSummary.set(sum);
+      this.adminQuotes.set(quotes);
+    } catch {
+      // Ignorar errores en resumen rápido de inicio
+    }
   }
 
   async loadMyEnrollments() {

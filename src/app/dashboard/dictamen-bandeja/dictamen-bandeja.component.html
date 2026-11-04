@@ -2,9 +2,26 @@
   @if (selectedId()) {
   <app-process-workspace [processId]="selectedId()!" (closed)="onClosed()"></app-process-workspace>
   } @else {
-  <div class="db-header">
-    <h2 class="db-title">Ratificación de juicios</h2>
-    <p class="db-sub">Expedientes en espera de que se ratifique el juicio del evaluador.</p>
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Administración · Dictamen Oficial</span>
+      <h2 class="adm-title">Ratificación de Juicios</h2>
+      <p class="adm-subtitle">
+        Expedientes en espera de que la administración ratifique el juicio emitido por el evaluador para proceder al certificado.
+      </p>
+    </div>
+    <div class="adm-hero-actions">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="loading()" (click)="load()">
+        Actualizar bandeja
+      </button>
+    </div>
+  </header>
+
+  <div class="adm-subsummary-grid">
+    <div class="adm-subcard" [class.adm-subcard--amber]="pendientes().length > 0" [class.adm-subcard--emerald]="pendientes().length === 0">
+      <span class="adm-subcard-lbl">Expedientes pendientes de ratificación</span>
+      <strong class="adm-subcard-val">{{ pendientes().length }}</strong>
+    </div>
   </div>
 
   @if (loading()) {
@@ -13,17 +30,20 @@
   <app-estado tipo="error" titulo="No se pudieron cargar los expedientes" [mensaje]="loadError()" (reintentar)="load()" />
   } @else if (!pendientes().length) {
   <div class="db-empty">
-    <h3>No hay expedientes por revisar</h3>
-    <p>Aparecerán aquí cuando el candidato responda a sus resultados.</p>
+    <h3>No hay expedientes pendientes por ratificar</h3>
+    <p>Aparecerán aquí automáticamente cuando el candidato responda a la presentación de resultados.</p>
   </div>
   } @else {
   <div class="db-list">
     @for (p of pendientes(); track p.id) {
     <button type="button" class="db-row" (click)="open(p.id)">
       <span class="db-row-main">
-        <strong>{{ p.participants?.full_name }}</strong>
-        <span class="db-muted">{{ p.estandares?.codigo }} · {{ p.estandares?.nombre }}</span>
-        <span class="db-muted">Folio {{ p.folio }} · Evaluador: {{ p.users?.full_name }}</span>
+        <span class="db-row-top">
+          <span class="adm-folio-chip">Folio {{ p.folio }}</span>
+          <span class="adm-std-chip">{{ p.estandares?.codigo }}</span>
+        </span>
+        <strong class="db-candidate">{{ p.participants?.full_name }}</strong>
+        <span class="db-muted">{{ p.estandares?.nombre }} · Evaluador: {{ p.users?.full_name }}</span>
       </span>
       <span class="db-row-side">
         <span class="db-chip" [class.ok]="p.judgment_result === 'competente'">
@@ -32,6 +52,7 @@
         @if (p.participant_accepted === false) {
         <span class="db-chip bad">Candidato no conforme</span>
         }
+        <span class="db-open-hint">Abrir expediente →</span>
       </span>
     </button>
     }

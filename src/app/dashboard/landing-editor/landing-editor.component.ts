@@ -23,6 +23,7 @@ export class LandingEditorComponent implements OnInit {
   loading = signal(true);
   saving  = signal(false);
   toast   = signal('');
+  activeSection = signal<'hero' | 'certificaciones' | 'proceso' | 'empresas' | 'nosotros' | 'testimonios' | 'contacto' | 'todas'>('hero');
 
   content = signal<LandingContent>(structuredClone(DEFAULT_LANDING_CONTENT));
 

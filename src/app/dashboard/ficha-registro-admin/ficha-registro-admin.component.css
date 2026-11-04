@@ -100,3 +100,26 @@
   0%   { background-color: var(--green-100); }
   100% { background-color: transparent; }
 }
+
+
+.fa-estandar-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+.fa-chip {
+  background: #ffffff;
+  border: 1px solid var(--slate-200);
+  font-weight: 700;
+  transition: all 0.15s;
+}
+.fa-chip:hover:not(.active) {
+  background: var(--slate-50);
+  border-color: var(--slate-300);
+}
+.fa-chip.active {
+  background: var(--teal-700);
+  border-color: var(--teal-700);
+  color: #ffffff;
+}

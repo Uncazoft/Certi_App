@@ -4,7 +4,32 @@
     <app-process-workspace [processId]="openProcessId()!" (closed)="onProcessWorkspaceClosed()"></app-process-workspace>
   } @else {
 
-  <div class="ga-header">
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Administración · Seguimiento de Evaluaciones</span>
+      <h2 class="adm-title">Grupos de Certificación</h2>
+      <p class="adm-subtitle">
+        Control de los grupos de certificación formados, asignación de evaluadores y acceso al expediente de cada candidato.
+      </p>
+    </div>
+    <div class="adm-hero-actions">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="load()">Actualizar</button>
+      <button type="button" class="ga-btn-primary ui-btn ui-btn--primary ui-btn--sm adm-btn-accent" (click)="openFormarGrupo()">+ Formar Grupo</button>
+    </div>
+  </header>
+
+  <div class="adm-subsummary-grid">
+    <div class="adm-subcard adm-subcard--navy">
+      <span class="adm-subcard-lbl">Grupos activos / formados</span>
+      <strong class="adm-subcard-val">{{ filteredGrupos().length }}</strong>
+    </div>
+    <div class="adm-subcard adm-subcard--teal">
+      <span class="adm-subcard-lbl">Total expedientes en grupos</span>
+      <strong class="adm-subcard-val">{{ procesos().length }}</strong>
+    </div>
+  </div>
+
+  <div class="ga-header" style="display:none">
     <div>
       <h2 class="ga-title">Grupos</h2>
       <p class="ga-sub">Control de los grupos de certificación ya formados, con sus candidatos y evaluador.</p>

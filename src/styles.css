@@ -360,3 +360,154 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
 /* ── Design system · campos de archivo ────────────────────────────────────────
    Formatos y peso máximo junto a cada carga (ver core/utils/politica-archivos.ts). */
 .ui-file-hint { display: block; flex-basis: 100%; margin-top: var(--space-1); font-size: var(--fs-caption); color: var(--color-text-muted); }
+
+
+/* ── Design system · Vistas Ejecutivas del Panel Administrativo (.adm-*) ───── */
+.adm-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  padding: 1.35rem 1.5rem;
+  margin-bottom: 1.25rem;
+  border-radius: var(--radius-panel);
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(20, 184, 166, 0.16) 0%, transparent 65%),
+    linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 60%, var(--navy-800) 100%);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(45, 212, 191, 0.2);
+}
+.adm-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 68ch;
+}
+.adm-eyebrow {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--teal-300);
+}
+.adm-title {
+  margin: 0;
+  font-size: var(--fs-h1);
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.adm-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: var(--fs-body-sm);
+  color: var(--slate-300);
+  line-height: 1.5;
+}
+.adm-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  align-self: center;
+}
+.adm-btn-glass {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+.adm-btn-glass:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
+.adm-btn-accent {
+  background: linear-gradient(135deg, var(--teal-500), var(--teal-700)) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
+}
+.adm-btn-accent:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--teal-600), var(--teal-800)) !important;
+}
+
+/* Tarjetas de sub-resumen en pestañas admin */
+.adm-subsummary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.15rem;
+}
+.adm-subcard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1.15rem;
+  background: #ffffff;
+  border: 1px solid var(--slate-200);
+  border-left: 4px solid var(--slate-400);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+}
+.adm-subcard-lbl {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--slate-500);
+}
+.adm-subcard-val {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: var(--slate-900);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.adm-subcard--navy { border-left-color: var(--navy-800); }
+.adm-subcard--teal { border-left-color: var(--teal-600); }
+.adm-subcard--emerald { border-left-color: var(--green-600); }
+.adm-subcard--amber { border-left-color: var(--amber-500); background: #fffdf7; }
+.adm-subcard--amber .adm-subcard-val { color: var(--amber-800); }
+.adm-subcard--indigo { border-left-color: #4f46e5; }
+.adm-subcard--rose { border-left-color: var(--red-500); }
+
+/* Tablas con estilo ejecutivo unificado */
+.adm-table-card {
+  box-shadow: var(--shadow-sm);
+  border-color: var(--slate-200);
+}
+.adm-table-card .ui-table th {
+  background: linear-gradient(180deg, var(--slate-50) 0%, var(--slate-100) 100%);
+  color: var(--slate-700);
+  border-bottom: 1px solid var(--slate-200);
+}
+
+/* Chips de código de estándar y folio */
+.adm-std-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.58rem;
+  border-radius: var(--radius-xs);
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  color: var(--navy-800);
+  font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace;
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.adm-folio-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.58rem;
+  border-radius: var(--radius-xs);
+  background: var(--teal-50);
+  border: 1px solid var(--teal-200);
+  color: var(--teal-800);
+  font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace;
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  white-space: nowrap;
+}
