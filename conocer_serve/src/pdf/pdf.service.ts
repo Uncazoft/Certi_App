@@ -29,53 +29,27 @@ pm.addFonts({
 
 @Injectable()
 export class PdfService {
-  /**
-   * Genera el PDF de la Ficha de Registro como Buffer de Node.js.
-   *
-   * pdfmake 0.3.x expone `pm.createPdf()` que devuelve un objeto con
-   * `pdfDocumentPromise` (un PDFKit ReadableStream).
-   * Se lee con eventos .on('data') y .on('end') para concatenar el buffer.
-   */
+  /** Genera el PDF de la Ficha de Registro como Buffer de Node.js. */
   generateFichaRegistroPdf(data: Record<string, any>): Promise<Buffer> {
-    return new Promise((resolve, reject) => {
-      try {
-        const docDefinition = fichaRegistroTemplate(data);
-        const result = pm.createPdf(docDefinition);
-
-        result.pdfDocumentPromise.then((pdfDoc: any) => {
-          const chunks: Buffer[] = [];
-          pdfDoc.on('data', (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
-          pdfDoc.on('end', () => resolve(Buffer.concat(chunks)));
-          pdfDoc.on('error', (err: Error) => reject(err));
-          pdfDoc.end();
-        }).catch((err: Error) => reject(err));
-      } catch (err) {
-        reject(err);
-      }
-    });
-  }
-
-  /** Genera un PDF a partir de una definición de documento (formatos de la ECE). */
-  generate(docDefinition: Record<string, any>): Promise<Buffer> {
-    return new Promise((resolve, reject) => {
-      pm.createPdf(docDefinition).pdfDocumentPromise.then((pdfDoc: any) => {
-        const chunks: Buffer[] = [];
-        pdfDoc.on('data', (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
-        pdfDoc.on('end', () => resolve(Buffer.concat(chunks)));
-        pdfDoc.on('error', (err: Error) => reject(err));
-        pdfDoc.end();
-      }).catch((err: Error) => reject(err));
-    });
+    return this.desdePlantilla(() => fichaRegistroTemplate(data));
   }
 
   /** Genera el PDF de la Evaluación Diagnóstica de un proceso como Buffer. */
   generateDiagnosticoPdf(data: Record<string, any>): Promise<Buffer> {
+    return this.desdePlantilla(() => diagnosticoTemplate(data));
+  }
+
+  /**
+   * Genera un PDF a partir de una definición de documento (formatos de la ECE).
+   *
+   * pdfmake 0.3.x expone `pm.createPdf()` que devuelve un objeto con
+   * `pdfDocumentPromise` (un PDFKit ReadableStream). Se lee con eventos
+   * .on('data') y .on('end') para concatenar el buffer.
+   */
+  generate(docDefinition: Record<string, any>): Promise<Buffer> {
     return new Promise((resolve, reject) => {
       try {
-        const docDefinition = diagnosticoTemplate(data);
-        const result = pm.createPdf(docDefinition);
-
-        result.pdfDocumentPromise.then((pdfDoc: any) => {
+        pm.createPdf(docDefinition).pdfDocumentPromise.then((pdfDoc: any) => {
           const chunks: Buffer[] = [];
           pdfDoc.on('data', (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
           pdfDoc.on('end', () => resolve(Buffer.concat(chunks)));
@@ -86,5 +60,14 @@ export class PdfService {
         reject(err);
       }
     });
+  }
+
+  /** Un error al armar la plantilla rechaza la promesa, igual que un error de pdfmake. */
+  private desdePlantilla(plantilla: () => Record<string, any>): Promise<Buffer> {
+    try {
+      return this.generate(plantilla());
+    } catch (err) {
+      return Promise.reject(err);
+    }
   }
 }

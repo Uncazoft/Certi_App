@@ -6,13 +6,6 @@ import { EstadoComponent } from '../../shared/estado/estado.component';
 
 type ViewMode = 'list' | 'process';
 
-const STATUS_LABELS: Record<string, string> = {
-  PREPARACION: 'Preparación', DIAGNOSTICO: 'Diagnóstico', EVALUACION: 'Evaluación',
-  DICTAMEN: 'Dictamen', RESULTADOS: 'Resultados', TRAMITE: 'Trámite',
-  EMISION: 'Emisión', CIERRE: 'Certificado emitido',
-  AUN_NO_COMPETENTE: 'Aún no competente', CANCELADO: 'Cancelado',
-};
-
 /**
  * "Mis Grupos" — de solo lectura para el candidato: ya no existe aquí el
  * autoservicio "+Nueva solicitud"; el candidato ve directamente los grupos
@@ -21,6 +14,7 @@ const STATUS_LABELS: Record<string, string> = {
  * FichaRegistroAdminComponent → "Formar Grupo").
  */
 import { PanelLayoutService } from '../../core/services/panel-layout.service';
+import { estadoProceso } from '../../core/utils/estados-proceso';
 @Component({
   selector: 'app-mi-certificacion',
   standalone: true,
@@ -56,7 +50,7 @@ export class MiCertificacionComponent implements OnInit {
     this.loading.set(false);
   }
 
-  statusLabel(s: string): string { return STATUS_LABELS[s] ?? s; }
+  statusLabel(s: string): string { return estadoProceso(s); }
 
   openProcess(g: CertificationProcess) {
     this.selectedProcessId.set(g.id);

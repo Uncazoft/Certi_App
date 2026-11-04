@@ -1,9 +1,9 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { tiposPendientes } from '../evaluator-documents/evaluator-documents.rules';
 import { estaConcluido, estaPendiente, faltantesExpediente, satisfaccionPromedio, SurveyQuestion, toCsv } from './reports.rules';
-import { ADMIN_ROLES } from '../common/roles';
+import { requireAdmin } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
 const JUICIO_LABEL: Record<string, string> = { competente: 'Competente', aun_no_competente: 'Todavía no competente' };
@@ -15,10 +15,6 @@ export class ReportsService {
     private readonly supabase: SupabaseService,
     private readonly auditLogs: AuditLogsService,
   ) {}
-
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) throw new ForbiddenException('No tienes permisos para esta acción.');
-  }
 
   private async rows<T = any>(table: string, columns = '*'): Promise<T[]> {
     const { data, error } = await this.supabase.admin.from(table).select(columns);
@@ -36,7 +32,7 @@ export class ReportsService {
   }
 
   async summary(user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const [
       procesos, usuarios, fichas, juicios, documentos, derechos, diagnosticos, cartas, planes, evidencias,
       respuestas, definiciones, certificaciones, documentosEvaluador,
@@ -145,7 +141,7 @@ export class ReportsService {
 
   /** Informe general: una fila por expediente, para abrir en Excel. */
   async processesCsv(user: JwtUser): Promise<string> {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const [procesos, juicios] = await Promise.all([
       this.procesosConDetalle(),
       this.rows('process_judgments', 'process_id, result, final_score, issued_at'),
@@ -168,7 +164,7 @@ export class ReportsService {
 
   /** Respaldo de un expediente: todos sus registros y enlaces temporales a sus archivos. */
   async backup(processId: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data: proceso } = await this.supabase.admin
       .from('certification_processes').select('*').eq('id', processId).maybeSingle();
     if (!proceso) throw new NotFoundException('Proceso de certificación no encontrado.');
@@ -191,7 +187,7 @@ export class ReportsService {
 
   /** Informe gráfico: fotos tomadas durante los procesos, las más recientes primero. */
   async photos(user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('evidences')
       .select('id, process_id, file_path, file_name, description, created_at, mime_type')

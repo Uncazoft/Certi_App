@@ -5,7 +5,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MULTI_FILE_TYPES, puedeVerDocumento } from './evaluator-documents.rules';
 import { ReviewEvaluatorDocumentDto } from './dto/review-evaluator-document.dto';
-import { ADMIN_ROLES } from '../common/roles';
+import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
 interface EvaluatorDocument {
@@ -26,9 +26,6 @@ export class EvaluatorDocumentsService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) throw new ForbiddenException('No tienes permisos para esta acción.');
-  }
 
   private async getDocument(id: string): Promise<EvaluatorDocument> {
     const { data, error } = await this.supabase.admin.from(TABLE).select('*').eq('id', id).maybeSingle();
@@ -42,7 +39,7 @@ export class EvaluatorDocumentsService {
   }
 
   async listFor(userId: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     return this.listByUser(userId);
   }
 
@@ -116,7 +113,7 @@ export class EvaluatorDocumentsService {
   }
 
   async review(id: string, dto: ReviewEvaluatorDocumentDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const motivo = dto.motivo?.trim();
     if (dto.status === 'rejected' && !motivo) throw new BadRequestException('Indica el motivo del rechazo.');
     await this.getDocument(id);

@@ -12,7 +12,7 @@ import { CreateSolicitudDto } from './dto/create-solicitud.dto';
 import { ReviewSolicitudDto } from './dto/review-solicitud.dto';
 import { PrepareSolicitudDto } from './dto/prepare-solicitud.dto';
 import { CreateSolicitudFromFichaDto } from './dto/create-solicitud-from-ficha.dto';
-import { ADMIN_ROLES } from '../common/roles';
+import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
 
@@ -34,11 +34,6 @@ export class SolicitudesService {
     private readonly participants: ParticipantsService,
   ) {}
 
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) {
-      throw new ForbiddenException('No tienes permisos para esta acción.');
-    }
-  }
 
   // ════════════════════════════════════════════════════════════════════════
   //  CREAR / ENVIAR — el candidato ya tiene su ficha de registro para el
@@ -146,7 +141,7 @@ export class SolicitudesService {
   }
 
   async listAll(user: JwtUser, status?: string) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     let q = this.supabase.admin
       .from('course_applications')
       .select('*, participants ( id, full_name, email, phone ), estandares ( codigo, nombre )')
@@ -222,7 +217,7 @@ export class SolicitudesService {
   // ════════════════════════════════════════════════════════════════════════
 
   async review(id: string, dto: ReviewSolicitudDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     let solicitud = await this.getOneRaw(id);
 
     // Primer contacto del admin con la solicitud: pendiente -> en_revision.
@@ -293,7 +288,7 @@ export class SolicitudesService {
   // ════════════════════════════════════════════════════════════════════════
 
   async prepare(id: string, dto: PrepareSolicitudDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const solicitud = await this.getOneRaw(id);
     if (solicitud.status !== 'aprobada') {
       throw new ConflictException('Solo una solicitud aprobada puede prepararse con curso/grupo.');
@@ -336,7 +331,7 @@ export class SolicitudesService {
 
   /** Fichas de registro validadas de un estándar que aún no tienen una solicitud activa. */
   async listFichasDisponibles(estandarId: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
 
     const { data: fichas, error } = await this.supabase.admin
       .from('fichas_registro')
@@ -399,7 +394,7 @@ export class SolicitudesService {
    * CertificationProcessService.formarGrupo() le asigne el evaluador.
    */
   async createFromFicha(dto: CreateSolicitudFromFichaDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
 
     const { data: ficha, error: fichaErr } = await this.supabase.admin
       .from('fichas_registro')

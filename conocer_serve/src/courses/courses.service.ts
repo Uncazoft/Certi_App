@@ -9,7 +9,7 @@ import { CertificationsService } from '../certifications/certifications.service'
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { CreateProgramDto } from './dto/create-program.dto';
 import { CreateCourseDto } from './dto/create-course.dto';
-import { ADMIN_ROLES } from '../common/roles';
+import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 
 type JwtUser = { id: string; role: string };
 
@@ -22,11 +22,6 @@ export class CoursesService {
   ) {}
 
   // ─── Guard helper ─────────────────────────────────────────────────────────
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) {
-      throw new ForbiddenException('No tienes permisos para esta acción.');
-    }
-  }
 
   /**
    * Un admin puede editar cualquier grupo; un EVALUADOR solo el grupo donde
@@ -64,7 +59,7 @@ export class CoursesService {
   }
 
   async createProgram(dto: CreateProgramDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('programs')
       .insert({
@@ -80,7 +75,7 @@ export class CoursesService {
   }
 
   async updateProgram(id: string, dto: Partial<CreateProgramDto>, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('programs').update({ ...dto, updated_at: new Date().toISOString() })
       .eq('id', id).select('*').single();
@@ -89,7 +84,7 @@ export class CoursesService {
   }
 
   async deleteProgram(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { error } = await this.supabase.admin.from('programs').delete().eq('id', id);
     if (error) throw new NotFoundException(error.message);
     return { message: 'Programa eliminado.' };
@@ -121,7 +116,7 @@ export class CoursesService {
   }
 
   async createCourse(dto: CreateCourseDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('courses')
       .insert({
@@ -143,7 +138,7 @@ export class CoursesService {
   }
 
   async updateCourse(id: string, dto: Partial<CreateCourseDto>, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('courses').update({ ...dto, updated_at: new Date().toISOString() })
       .eq('id', id).select('*').single();
@@ -152,7 +147,7 @@ export class CoursesService {
   }
 
   async deleteCourse(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { error } = await this.supabase.admin.from('courses').delete().eq('id', id);
     if (error) throw new NotFoundException(error.message);
     await this.auditLogs.log({
@@ -163,7 +158,7 @@ export class CoursesService {
   }
 
   async toggleCourseActive(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data: current } = await this.supabase.admin
       .from('courses').select('is_active').eq('id', id).single<{ is_active: boolean }>();
     if (!current) throw new NotFoundException('Curso no encontrado.');
@@ -236,7 +231,7 @@ export class CoursesService {
   }
 
   async createGroup(dto: { course_id: string; name: string; code?: string; evaluator_id?: string; start_date?: string; end_date?: string; capacity?: number; status?: string }, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     if (dto.evaluator_id) {
       await this.assertEvaluatorEligible(dto.course_id, dto.evaluator_id, user);
     }
@@ -278,7 +273,7 @@ export class CoursesService {
   }
 
   async deleteGroup(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { error } = await this.supabase.admin.from('groups').delete().eq('id', id);
     if (error) throw new NotFoundException(error.message);
     await this.auditLogs.log({

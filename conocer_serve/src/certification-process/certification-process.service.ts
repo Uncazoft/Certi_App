@@ -14,7 +14,7 @@ import { CreateProcessDto } from './dto/create-process.dto';
 import { FormarGrupoDto } from './dto/formar-grupo.dto';
 import { DeleteGroupDto } from './dto/delete-group.dto';
 import { canTransition } from './process-rules';
-import { ADMIN_ROLES } from '../common/roles';
+import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 
 export interface FormarGrupoResultItem {
   ficha_id: string;
@@ -46,18 +46,13 @@ export class CertificationProcessService {
     private readonly solicitudes: SolicitudesService,
   ) {}
 
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) {
-      throw new ForbiddenException('No tienes permisos para esta acción.');
-    }
-  }
 
   // ════════════════════════════════════════════════════════════════════════
   //  EVALUADORES CALIFICADOS (para la pantalla de selección)
   // ════════════════════════════════════════════════════════════════════════
 
   async getQualifiedEvaluators(estandarId: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     return this.certifications.getQualifiedEvaluators(estandarId);
   }
 
@@ -66,7 +61,7 @@ export class CertificationProcessService {
   // ════════════════════════════════════════════════════════════════════════
 
   async create(dto: CreateProcessDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
 
     const { data: application, error: appErr } = await this.supabase.admin
       .from('course_applications')
@@ -162,7 +157,7 @@ export class CertificationProcessService {
   // ════════════════════════════════════════════════════════════════════════
 
   async formarGrupo(dto: FormarGrupoDto, user: JwtUser): Promise<FormarGrupoResultItem[]> {
-    this.requireAdmin(user);
+    requireAdmin(user);
 
     // Se valida una sola vez para todo el grupo — si el evaluador no
     // califica, no tiene sentido seguir candidato por candidato.
@@ -212,7 +207,7 @@ export class CertificationProcessService {
    * para "Formar Grupo" en este estándar.
    */
   async cancelProcess(processId: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const process = await this.getProcessRaw(processId);
     if (['CIERRE', 'CANCELADO'].includes(process.status)) {
       throw new ConflictException('Este proceso ya está cerrado o cancelado.');
@@ -425,7 +420,7 @@ export class CertificationProcessService {
   }
 
   async listAll(user: JwtUser, status?: string) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     let q = this.supabase.admin
       .from('certification_processes')
       .select('*, estandares ( codigo, nombre ), courses ( name, code ), groups ( id, name ), participants ( full_name, email ), users:evaluator_id ( full_name, email )')

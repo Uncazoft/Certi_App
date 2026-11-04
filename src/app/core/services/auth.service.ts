@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
+import { apiErrorMessage } from '../utils/api-error';
 
 // Roles que coinciden con public.users en Supabase
 export type UserRole =
@@ -393,18 +394,8 @@ export class AuthService {
 
   // ─── Helper: extraer mensaje de error HTTP ────────────────────────────────
 
+  /** Igual que el resto de servicios: incluye el caso "sin conexión" (status 0). */
   private extractError(err: unknown): string {
-    if (
-      err !== null &&
-      typeof err === 'object' &&
-      'error' in err &&
-      (err as { error: unknown }).error !== null &&
-      typeof (err as { error: unknown }).error === 'object' &&
-      'message' in (err as { error: Record<string, unknown> }).error
-    ) {
-      const msg = (err as { error: { message: unknown } }).error.message;
-      return Array.isArray(msg) ? (msg as string[]).join(', ') : String(msg);
-    }
-    return 'Ocurrió un error. Intenta de nuevo.';
+    return apiErrorMessage(err);
   }
 }

@@ -1,7 +1,6 @@
 import {
   Injectable,
   NotFoundException,
-  ForbiddenException,
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
@@ -13,7 +12,7 @@ import { ImportIecDto } from './dto/import-iec.dto';
 import { GuardarBateriasDto } from './dto/baterias.dto';
 import { extraerBaterias } from './baterias.parser';
 import { lineasDeDocumento, TIPOS_BATERIA } from './baterias.reader';
-import { ADMIN_ROLES } from '../common/roles';
+import { requireAdmin } from '../common/roles';
 import { criterioDe } from '../certification-process/process-rules';
 
 type JwtUser = { id: string; role: string };
@@ -21,12 +20,6 @@ type JwtUser = { id: string; role: string };
 @Injectable()
 export class EstandaresService {
   constructor(private readonly supabase: SupabaseService) {}
-
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) {
-      throw new ForbiddenException('No tienes permisos para esta acción.');
-    }
-  }
 
   // ════════════════════════════════════════════════════════════════════════════
   //  ESTÁNDARES
@@ -79,7 +72,7 @@ export class EstandaresService {
   }
 
   async create(dto: CreateEstandarDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('estandares')
       .insert({
@@ -109,7 +102,7 @@ export class EstandaresService {
   }
 
   async update(id: string, dto: Partial<CreateEstandarDto>, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('estandares')
       .update({ ...dto, updated_at: new Date().toISOString() })
@@ -121,7 +114,7 @@ export class EstandaresService {
   }
 
   async remove(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { error } = await this.supabase.admin.from('estandares').delete().eq('id', id);
     if (error) throw new NotFoundException(error.message);
     return { message: 'Estándar eliminado.' };
@@ -132,7 +125,7 @@ export class EstandaresService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async createGuia(estandarId: string, dto: CreateGuiaDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('guias_observacion')
       .insert({
@@ -151,7 +144,7 @@ export class EstandaresService {
   }
 
   async updateGuia(id: string, dto: Partial<CreateGuiaDto>, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('guias_observacion')
       .update({ ...dto, updated_at: new Date().toISOString() })
@@ -163,7 +156,7 @@ export class EstandaresService {
   }
 
   async removeGuia(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { error } = await this.supabase.admin.from('guias_observacion').delete().eq('id', id);
     if (error) throw new NotFoundException(error.message);
     return { message: 'Guía eliminada.' };
@@ -174,7 +167,7 @@ export class EstandaresService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async createReactivo(guiaId: string, dto: CreateReactivoDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('reactivos')
       .insert({
@@ -193,7 +186,7 @@ export class EstandaresService {
   }
 
   async updateReactivo(id: string, dto: Partial<CreateReactivoDto>, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('reactivos')
       .update({ ...dto, updated_at: new Date().toISOString() })
@@ -205,7 +198,7 @@ export class EstandaresService {
   }
 
   async removeReactivo(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { error } = await this.supabase.admin.from('reactivos').delete().eq('id', id);
     if (error) throw new NotFoundException(error.message);
     return { message: 'Reactivo eliminado.' };
@@ -231,7 +224,7 @@ export class EstandaresService {
   }
 
   async analizarBaterias(estandarId: string, file: Express.Multer.File | undefined, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     if (!file || !Object.values(TIPOS_BATERIA).includes(file.mimetype)) {
       throw new BadRequestException('Sube el IEC en PDF o Word (.docx).');
     }
@@ -262,7 +255,7 @@ export class EstandaresService {
   }
 
   async listBaterias(estandarId: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const reactivos = await this.reactivosVigentes(estandarId);
     const { data, error } = await this.supabase.admin
       .from('reactivo_preguntas').select('reactivo_id, orden, enunciado, opciones, correcta')
@@ -278,7 +271,7 @@ export class EstandaresService {
 
   /** Sustituye las preguntas de cada reactivo recibido; los expedientes iniciados conservan su copia. */
   async guardarBaterias(estandarId: string, dto: GuardarBateriasDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const validos = new Set((await this.reactivosVigentes(estandarId)).map((r) => r.id));
     for (const b of dto.baterias) {
       if (!validos.has(b.reactivo_id)) throw new ConflictException('Una batería no corresponde al instrumento de este estándar.');
@@ -302,7 +295,7 @@ export class EstandaresService {
   }
 
   async importIec(estandarId: string, dto: ImportIecDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data: estandar } = await this.supabase.admin
       .from('estandares').select('id').eq('id', estandarId).maybeSingle();
     if (!estandar) throw new NotFoundException('Estándar no encontrado.');

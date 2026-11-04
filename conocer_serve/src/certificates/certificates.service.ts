@@ -15,7 +15,7 @@ import { CreateCertificateRequestDto } from './dto/create-certificate-request.dt
 import { ReviewCertificateRequestDto } from './dto/review-certificate-request.dto';
 import { PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
 import { isNextTramite } from '../certification-process/process-rules';
-import { ADMIN_ROLES } from '../common/roles';
+import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 
 
 /**
@@ -35,18 +35,13 @@ export class CertificatesService {
     private readonly stages: StagesService,
   ) {}
 
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) {
-      throw new ForbiddenException('No tienes permisos para esta acción.');
-    }
-  }
 
   // ════════════════════════════════════════════════════════════════════════════
   //  TRÁMITE — certificate_requests
   // ════════════════════════════════════════════════════════════════════════════
 
   async createRequest(dto: CreateCertificateRequestDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
 
     const process = await this.processes.getProcessRaw(dto.process_id);
     const { data: judgment } = await this.supabase.admin
@@ -123,7 +118,7 @@ export class CertificatesService {
 
   /** Aprobar el trámite significa enviarlo a la ECE/OC; el certificado lo emite CONOCER. */
   async reviewRequest(id: string, dto: ReviewCertificateRequestDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
 
     const { data: request, error } = await this.supabase.admin
       .from('certificate_requests').select('*').eq('id', id).single();
@@ -166,7 +161,7 @@ export class CertificatesService {
     const request = await this.getRequest(id);
     const process = await this.processes.getProcessForActor(request.process_id, user);
     if (user.role === 'CANDIDATO') await this.processes.assertStageUnlockedForCandidate(process.id, 'TRAMITE_CERTIFICADO', user);
-    else this.requireAdmin(user);
+    else requireAdmin(user);
     if (request.tramite_estado === 'entregado') throw new ConflictException('El certificado ya fue entregado.');
     const { data, error } = await this.supabase.admin
       .from('certificate_requests')
@@ -178,7 +173,7 @@ export class CertificatesService {
 
   /** El administrador registra cada paso del certificado oficial. */
   async updateTramite(id: string, dto: UpdateTramiteDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const request = await this.getRequest(id);
     if (request.status !== 'aprobada') throw new ConflictException('Primero aprueba el trámite.');
     if (!isNextTramite(request.tramite_estado, dto.estado)) {
@@ -296,7 +291,7 @@ export class CertificatesService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async list(user: JwtUser, filters: { participant_id?: string; course_id?: string } = {}) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     let q = this.supabase.admin
       .from('certificates')
       .select(`*, participants ( id, full_name, email ), courses ( id, name, code )`)
@@ -329,7 +324,7 @@ export class CertificatesService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async revoke(id: string, reason: string | undefined, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('certificates')
       .update({ status: 'revocado', revocation_reason: reason ?? null, revoked_by: user.id })

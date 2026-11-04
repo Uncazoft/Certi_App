@@ -4,53 +4,9 @@
 // ============================================================
 
 import { CartaSolicitudData } from '../../core/interfaces/pdf-data.interface';
+import { encabezadoConocer } from './encabezado-conocer';
 
 const val = (v: string | undefined | null): string => v || '';
-
-function makeHeader(): any {
-  return {
-    columns: [
-      {
-        stack: [
-          { text: 'red', bold: true, color: '#CC0000', fontSize: 12 },
-          { text: 'conocer', bold: true, color: '#333333', fontSize: 12 },
-          { text: 'de prestadores de servicios', fontSize: 5, color: '#555' },
-          { text: 'Entidad de Certificación y Evaluación', fontSize: 5, color: '#555' }
-        ],
-        width: '*'
-      },
-      {
-        stack: [
-          {
-            table: {
-              widths: [30, '*'],
-              body: [[
-                {
-                  canvas: [
-                    { type: 'ellipse', x: 15, y: 15, r1: 15, r2: 15, color: '#FF6600' },
-                    { type: 'ellipse', x: 15, y: 15, r1: 10, r2: 10, color: '#FFCC00' }
-                  ],
-                  border: [false, false, false, false]
-                },
-                {
-                  stack: [
-                    { text: 'UNIPOLL', bold: true, color: '#FF6600', fontSize: 11 },
-                    { text: 'Universidad Politécnica de Durango', fontSize: 5, color: '#555' }
-                  ],
-                  border: [false, false, false, false],
-                  margin: [4, 6, 0, 0]
-                }
-              ]]
-            },
-            layout: 'noBorders'
-          }
-        ],
-        width: 'auto'
-      }
-    ],
-    margin: [0, 0, 0, 10]
-  };
-}
 
 export function cartaSolicitudTemplate(data: Partial<CartaSolicitudData>): any {
   const d = data as CartaSolicitudData;
@@ -78,7 +34,7 @@ export function cartaSolicitudTemplate(data: Partial<CartaSolicitudData>): any {
     defaultStyle: { fontSize: 10, font: 'Roboto', lineHeight: 1.4 },
 
     content: [
-      makeHeader(),
+      encabezadoConocer(10),
 
       { text: '\n' },
 

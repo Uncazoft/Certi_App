@@ -10,7 +10,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { ParticipantsService } from '../participants/participants.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { ADMIN_ROLES } from '../common/roles';
+import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
 type ParticipantRow = { id: string; user_id: string | null };
@@ -26,11 +26,6 @@ export class DocumentsService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) {
-      throw new ForbiddenException('No tienes permisos para esta acción.');
-    }
-  }
 
   /**
    * Administrador: cualquiera. Evaluador: solo candidatos que tiene asignados.
@@ -66,7 +61,7 @@ export class DocumentsService {
     dto: { type: string; participant_id: string },
     user: JwtUser,
   ) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data: participant, error } = await this.supabase.admin
       .from('participants')
       .select('id, user_id')
@@ -217,7 +212,7 @@ export class DocumentsService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async updateStatus(id: string, status: 'validated' | 'rejected', user: JwtUser, observaciones?: string) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const motivo = observaciones?.trim();
     if (status === 'rejected' && !motivo) throw new BadRequestException('Indica qué debe corregir el candidato.');
     const { data, error } = await this.supabase.admin
@@ -254,7 +249,7 @@ export class DocumentsService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async remove(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data: doc } = await this.supabase.admin
       .from('documents')
       .select('file_path')

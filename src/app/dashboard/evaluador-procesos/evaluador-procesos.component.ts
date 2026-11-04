@@ -4,12 +4,6 @@ import { ProcessWorkspaceComponent } from '../../shared/process-workspace/proces
 import { CertificationProcessService, CertificationProcess } from '../../core/services/certification-process.service';
 import { EstadoComponent } from '../../shared/estado/estado.component';
 
-const STATUS_LABELS: Record<string, string> = {
-  PREPARACION: 'Preparación', DIAGNOSTICO: 'Diagnóstico', EVALUACION: 'Evaluación',
-  DICTAMEN: 'Dictamen emitido', RESULTADOS: 'Resultados presentados', TRAMITE: 'Trámite de certificado',
-  EMISION: 'Certificado emitido', CIERRE: 'Cerrado', AUN_NO_COMPETENTE: 'Aún no competente', CANCELADO: 'Cancelado',
-};
-
 /**
  * Fila agregada: candidatos que comparten estándar del evaluador. No es una
  * entidad persistida — el grupo es momentáneo, dura lo que dura la
@@ -29,6 +23,7 @@ interface GrupoAgregado {
  * acceso a su propio proceso.
  */
 import { PanelLayoutService } from '../../core/services/panel-layout.service';
+import { estadoProceso } from '../../core/utils/estados-proceso';
 @Component({
   selector: 'app-evaluador-procesos',
   standalone: true,
@@ -65,7 +60,7 @@ export class EvaluadorProcesosComponent implements OnInit {
     this.loading.set(false);
   }
 
-  statusLabel(s: string): string { return STATUS_LABELS[s] ?? s; }
+  statusLabel(s: string): string { return estadoProceso(s); }
 
   open(id: string) { this.selectedId.set(id); }
   onClosed() { this.selectedId.set(null); this.load(); }

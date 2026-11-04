@@ -8,7 +8,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { ParticipantsService } from '../participants/participants.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
-import { ADMIN_ROLES } from '../common/roles';
+import { requireAdmin } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
 
@@ -19,12 +19,6 @@ export class EnrollmentsService {
     private readonly participants: ParticipantsService,
     private readonly auditLogs: AuditLogsService,
   ) {}
-
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) {
-      throw new ForbiddenException('No tienes permisos para esta acción.');
-    }
-  }
 
   private requireAtLeastEvaluator(user: JwtUser) {
     if (!['SUPER_ADMIN', 'ADMIN', 'EVALUADOR'].includes(user.role)) {
@@ -150,7 +144,7 @@ export class EnrollmentsService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async createEnrollment(dto: CreateEnrollmentDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
 
     // Verificar que no esté ya inscrito en ese grupo
     const { data: existing } = await this.supabase.admin
@@ -186,7 +180,7 @@ export class EnrollmentsService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async updateEnrollment(id: string, dto: Partial<CreateEnrollmentDto>, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('enrollments')
       .update({ ...dto, updated_at: new Date().toISOString() })
@@ -202,7 +196,7 @@ export class EnrollmentsService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async deleteEnrollment(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { error } = await this.supabase.admin
       .from('enrollments')
       .delete()

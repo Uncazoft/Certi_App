@@ -22,6 +22,7 @@ import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { criterioDeCodigo } from '../../core/utils/iec-import';
 import { WorkspaceContext } from './workspace-context';
 import { PanelLayoutService } from '../../core/services/panel-layout.service';
+import { estadoProceso } from '../../core/utils/estados-proceso';
 import { EtapaRatificacionComponent } from './etapas/etapa-ratificacion.component';
 import { EtapaTramiteComponent } from './etapas/etapa-tramite.component';
 import { EtapaDerechosComponent } from './etapas/etapa-derechos.component';
@@ -572,14 +573,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     }
   }
 
-  statusLabel(status: string): string {
-    const map: Record<string, string> = {
-      PREPARACION: 'Preparación', DIAGNOSTICO: 'Diagnóstico', EVALUACION: 'Evaluación',
-      DICTAMEN: 'Juicio emitido', RESULTADOS: 'Resultados presentados', TRAMITE: 'Trámite de certificado',
-      EMISION: 'Certificado entregado', CIERRE: 'Cerrado', AUN_NO_COMPETENTE: 'Aún no competente', CANCELADO: 'Cancelado',
-    };
-    return map[status] ?? status;
-  }
+  statusLabel(status: string): string { return estadoProceso(status); }
 
   /** Mensaje "¿qué sigue?" para el candidato, según la etapa actual. */
   candidateNextStep = computed<string>(() => {

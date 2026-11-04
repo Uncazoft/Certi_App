@@ -5,6 +5,7 @@
 // ============================================================
 
 import { FichaRegistroData } from '../../core/interfaces/pdf-data.interface';
+import { encabezadoConocer } from './encabezado-conocer';
 
 // ── Helpers ──────────────────────────────────────────────────
 
@@ -50,50 +51,6 @@ const styles: any = {
 
 // ── Componentes compartidos ────────────────────────────────────
 
-function makeHeader(): any {
-  return {
-    columns: [
-      {
-        stack: [
-          { text: 'red', bold: true, color: '#CC0000', fontSize: 12 },
-          { text: 'conocer', bold: true, color: '#333333', fontSize: 12 },
-          { text: 'de prestadores de servicios', fontSize: 5, color: '#555' },
-          { text: 'Entidad de Certificación y Evaluación', fontSize: 5, color: '#555' }
-        ],
-        width: '*'
-      },
-      {
-        stack: [
-          {
-            table: {
-              widths: [30, '*'],
-              body: [[
-                {
-                  canvas: [
-                    { type: 'ellipse', x: 15, y: 15, r1: 15, r2: 15, color: '#FF6600' },
-                    { type: 'ellipse', x: 15, y: 15, r1: 10, r2: 10, color: '#FFCC00' }
-                  ],
-                  border: [false, false, false, false]
-                },
-                {
-                  stack: [
-                    { text: 'UNIPOLL', bold: true, color: '#FF6600', fontSize: 11 },
-                    { text: 'Universidad Politécnica de Durango', fontSize: 5, color: '#555' }
-                  ],
-                  border: [false, false, false, false],
-                  margin: [4, 6, 0, 0]
-                }
-              ]]
-            },
-            layout: 'noBorders'
-          }
-        ],
-        width: 'auto'
-      }
-    ],
-    margin: [0, 0, 0, 6]
-  };
-}
 
 function makeDivider(): any {
   return { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1, lineColor: '#000' }], margin: [0, 0, 0, 4] };
@@ -124,7 +81,7 @@ export function fichaRegistroTemplate(data: Partial<FichaRegistroData>): any {
 
     content: [
       // ── PÁGINA 1 ──────────────────────────────────────────
-      makeHeader(),
+      encabezadoConocer(6),
       makeDivider(),
       { text: 'Ficha de Registro del Candidato', style: 'title', margin: [0, 4, 0, 4] },
       makeDivider(),
@@ -338,7 +295,7 @@ export function fichaRegistroTemplate(data: Partial<FichaRegistroData>): any {
 
       // ── PÁGINA 2 ─────────────────────────────────────────
       { text: '', pageBreak: 'before' },
-      makeHeader(),
+      encabezadoConocer(6),
       makeDivider(),
       { text: 'Ficha de Registro del Candidato', style: 'title', margin: [0, 4, 0, 4] },
       makeDivider(),

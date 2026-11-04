@@ -12,13 +12,6 @@ import { QualifiedEvaluator } from '../../core/services/certifications.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { EstadoComponent } from '../../shared/estado/estado.component';
 
-const STATUS_LABELS: Record<string, string> = {
-  PREPARACION: 'Preparación', DIAGNOSTICO: 'Diagnóstico', EVALUACION: 'Evaluación',
-  DICTAMEN: 'Dictamen', RESULTADOS: 'Resultados', TRAMITE: 'Trámite',
-  EMISION: 'Emisión', CIERRE: 'Certificado emitido',
-  AUN_NO_COMPETENTE: 'Aún no competente', CANCELADO: 'Cancelado',
-};
-
 /** Estándar con al menos una ficha validada — opción para iniciar "Formar Grupo". */
 interface EstandarOpcion { id: string; codigo: string; nombre: string }
 
@@ -49,6 +42,7 @@ interface GrupoAgregado {
  * nombre/fechas que administrar, dura lo que dura la certificación.
  */
 import { PanelLayoutService } from '../../core/services/panel-layout.service';
+import { estadoProceso } from '../../core/utils/estados-proceso';
 @Component({
   selector: 'app-grupos-admin',
   standalone: true,
@@ -93,7 +87,7 @@ export class GruposAdminComponent implements OnInit {
   }
 
   statusLabel(s: string): string {
-    return STATUS_LABELS[s] ?? s;
+    return estadoProceso(s);
   }
 
   grupos = computed<GrupoAgregado[]>(() => {

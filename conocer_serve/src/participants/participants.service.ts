@@ -7,7 +7,7 @@ import {
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { CreateParticipantDto } from './dto/create-participant.dto';
-import { ADMIN_ROLES } from '../common/roles';
+import { requireAdmin } from '../common/roles';
 
 type JwtUser = { id: string; role: string; email: string };
 
@@ -20,12 +20,6 @@ export class ParticipantsService {
 
   private requireAtLeastEvaluator(user: JwtUser) {
     if (!['SUPER_ADMIN', 'ADMIN', 'EVALUADOR'].includes(user.role)) {
-      throw new ForbiddenException('No tienes permisos para esta acción.');
-    }
-  }
-
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) {
       throw new ForbiddenException('No tienes permisos para esta acción.');
     }
   }
@@ -62,7 +56,7 @@ export class ParticipantsService {
    * ficha ni generó una solicitud).
    */
   async findByUserId(userId: string, requester: JwtUser) {
-    this.requireAdmin(requester);
+    requireAdmin(requester);
     const { data, error } = await this.supabase.admin
       .from('participants')
       .select('*')
@@ -213,7 +207,7 @@ export class ParticipantsService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async createParticipant(dto: CreateParticipantDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
 
     const { data, error } = await this.supabase.admin
       .from('participants')
@@ -236,7 +230,7 @@ export class ParticipantsService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async updateParticipant(id: string, dto: Partial<CreateParticipantDto>, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('participants')
       .update({ ...dto, updated_at: new Date().toISOString() })
@@ -252,7 +246,7 @@ export class ParticipantsService {
   // ════════════════════════════════════════════════════════════════════════════
 
   async deleteParticipant(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { error } = await this.supabase.admin
       .from('participants')
       .delete()

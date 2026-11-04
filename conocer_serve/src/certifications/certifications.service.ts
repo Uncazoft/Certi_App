@@ -1,13 +1,12 @@
 import {
   Injectable,
   NotFoundException,
-  ForbiddenException,
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateCertificationDto } from './dto/create-certification.dto';
-import { ADMIN_ROLES } from '../common/roles';
+import { requireAdmin } from '../common/roles';
 
 type JwtUser = { id: string; role: string };
 
@@ -28,18 +27,12 @@ export interface QualifiedEvaluator {
 export class CertificationsService {
   constructor(private readonly supabase: SupabaseService) {}
 
-  private requireAdmin(user: JwtUser) {
-    if (!ADMIN_ROLES.includes(user.role)) {
-      throw new ForbiddenException('No tienes permisos para esta acción.');
-    }
-  }
-
   // ════════════════════════════════════════════════════════════════════════════
   //  CRUD
   // ════════════════════════════════════════════════════════════════════════════
 
   async list(user: JwtUser, userId?: string) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     let q = this.supabase.admin
       .from('certifications')
       .select('*, estandares ( codigo, nombre )')
@@ -51,7 +44,7 @@ export class CertificationsService {
   }
 
   async create(dto: CreateCertificationDto, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
 
     let estandarCodigo = dto.code ?? null;
     let estandarNombre = dto.name ?? null;
@@ -96,7 +89,7 @@ export class CertificationsService {
   }
 
   async update(id: string, dto: Partial<CreateCertificationDto>, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { data, error } = await this.supabase.admin
       .from('certifications')
       .update({ ...dto, updated_at: new Date().toISOString() })
@@ -108,7 +101,7 @@ export class CertificationsService {
   }
 
   async remove(id: string, user: JwtUser) {
-    this.requireAdmin(user);
+    requireAdmin(user);
     const { error } = await this.supabase.admin.from('certifications').delete().eq('id', id);
     if (error) throw new NotFoundException(error.message);
     return { message: 'Certificación eliminada.' };

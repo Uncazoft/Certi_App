@@ -330,12 +330,11 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
     this.ctx.lineJoin = 'round';
     this.canvasReady.set(true);
 
+    // MouseEvent y Touch tienen clientX/clientY; no se usa `instanceof Touch`
+    // porque `Touch` no existe en navegadores de escritorio sin pantalla táctil.
     const getPos = (e: MouseEvent | Touch) => {
       const r = canvas.getBoundingClientRect();
-      return {
-        x: (e instanceof Touch ? e.clientX : e.clientX) - r.left,
-        y: (e instanceof Touch ? e.clientY : e.clientY) - r.top,
-      };
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
 
     canvas.addEventListener('mousedown', (e) => {
