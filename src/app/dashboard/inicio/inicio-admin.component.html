@@ -1,0 +1,136 @@
+<div class="ia">
+  <header class="ia-hola">
+    <h1>Hola, {{ nombre() }}</h1>
+    <p>
+      @if (pendientesTotal()) { Hay <strong>{{ pendientesTotal() }}</strong> {{ pendientesTotal() === 1 ? 'asunto que solo la administración puede destrabar' : 'asuntos que solo la administración puede destrabar' }}. }
+      @else { La administración está al día: nada espera tu revisión. }
+    </p>
+  </header>
+
+  <!-- ═══ Bandeja ═══ -->
+  <section class="ia-card ia-bandeja" aria-labelledby="ia-bandeja-h">
+    <div class="ia-card-head">
+      <h2 id="ia-bandeja-h">Bandeja</h2>
+      @if (pendientesTotal()) { <span class="ia-count">{{ pendientesTotal() }}</span> }
+    </div>
+    <ul class="ia-filas">
+      @for (f of bandeja(); track f.clave) {
+      <li class="ia-fila" [class.al-dia]="f.total === 0" [class.abierta]="abierta() === f.clave">
+        <div class="ia-fila-main">
+          <button type="button" class="ia-fila-toggle" [disabled]="f.total === 0" (click)="alternar(f.clave)"
+            [attr.aria-expanded]="f.total ? abierta() === f.clave : null" [attr.aria-controls]="'ia-casos-' + f.clave">
+            <span class="ia-fila-titulo">{{ f.titulo }}</span>
+            @if (f.total && f.masAntigua) { <span class="ia-fila-meta">el más antiguo, {{ hace(f.masAntigua) }}</span> }
+            @if (!f.total) { <span class="ia-fila-meta">Al día</span> }
+          </button>
+          <span class="ia-fila-total" [attr.aria-label]="f.total + ' pendientes'">{{ f.total }}</span>
+          @if (f.total) {
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="irFila(f)">Ir <span aria-hidden="true">→</span></button>
+          }
+        </div>
+        @if (abierta() === f.clave) {
+        <ul class="ia-casos" [id]="'ia-casos-' + f.clave">
+          @for (c of f.casos; track c.id ?? c.process_id) {
+          <li>
+            <button type="button" (click)="irCaso(f, c)">
+              <strong>{{ c.nombre }}</strong>
+              @if (c.detalle) { <span>{{ c.detalle }}</span> }
+              @if (c.desde) { <em>{{ hace(c.desde) }}</em> }
+            </button>
+          </li>
+          }
+          @if (f.total > f.casos.length) {
+          <li class="ia-casos-mas"><button type="button" (click)="irFila(f)">Ver los {{ f.total }} <span aria-hidden="true">→</span></button></li>
+          }
+        </ul>
+        }
+      </li>
+      }
+    </ul>
+  </section>
+
+  <div class="ia-grid">
+    <!-- ═══ Procesos por fase ═══ -->
+    <section class="ia-card" aria-labelledby="ia-fases-h">
+      <div class="ia-card-head">
+        <h2 id="ia-fases-h">Procesos en curso</h2>
+        <span class="ia-count muted">{{ totalProcesos() }}</span>
+      </div>
+      <ul class="ia-fases">
+        @for (f of datos().porFase; track f.id) {
+        <li>
+          <button type="button" (click)="ir.emit({ tab: 'solicitudes-certificacion' })" [attr.aria-label]="f.titulo + ': ' + f.total + ' procesos'">
+            <span class="ia-fase-nombre">{{ f.titulo }}</span>
+            <span class="ia-fase-barra" aria-hidden="true"><span [style.width.%]="ancho(f.total)" [attr.data-fase]="f.id"></span></span>
+            <strong class="ia-fase-total">{{ f.total }}</strong>
+          </button>
+        </li>
+        }
+      </ul>
+    </section>
+
+    <!-- ═══ Sin movimiento (informativo) ═══ -->
+    <section class="ia-card" aria-labelledby="ia-quietos-h">
+      <div class="ia-card-head">
+        <h2 id="ia-quietos-h">Más tiempo en su etapa</h2>
+      </div>
+      <p class="ia-nota">Solo informativo: no hay plazos en el proceso.</p>
+      @if (datos().sinMovimiento.length) {
+      <ul class="ia-lista">
+        @for (s of datos().sinMovimiento; track s.process_id) {
+        <li>
+          <button type="button" (click)="abrirExpediente(s.process_id)">
+            <span class="ia-lista-quien"><strong>{{ s.candidato ?? s.folio }}</strong><span>{{ s.etapa }} · {{ s.evaluador ?? 'Sin evaluador' }}</span></span>
+            <em>{{ hace(s.desde) }}</em>
+          </button>
+        </li>
+        }
+      </ul>
+      } @else {
+      <p class="ia-vacio">Todavía no hay expedientes con fechas de avance registradas.</p>
+      }
+    </section>
+
+    <!-- ═══ Actividad reciente ═══ -->
+    <section class="ia-card" aria-labelledby="ia-actividad-h">
+      <div class="ia-card-head"><h2 id="ia-actividad-h">Actividad reciente</h2></div>
+      @if (datos().actividad.length) {
+      <ul class="ia-actividad">
+        @for (a of datos().actividad; track a.id) {
+        <li [class.nueva]="!a.read">
+          <div><strong>{{ a.title }}</strong><span>{{ a.message }}</span></div>
+          <em>{{ hace(a.created_at) }}</em>
+        </li>
+        }
+      </ul>
+      } @else {
+      <p class="ia-vacio">Sin avisos recientes.</p>
+      }
+    </section>
+
+    <!-- ═══ Salud del sistema (solo super admin) ═══ -->
+    @if (esSuper()) {
+    <section class="ia-card ia-sistema" aria-labelledby="ia-sistema-h">
+      <div class="ia-card-head">
+        <h2 id="ia-sistema-h">Sistema</h2>
+        <div class="ia-sistema-acciones">
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="ir.emit({ tab: 'auditoria' })">Auditoría</button>
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="ir.emit({ tab: 'landing' })">Landing page</button>
+        </div>
+      </div>
+      @if (datos().auditoria?.length) {
+      <ul class="ia-actividad">
+        @for (l of datos().auditoria; track l.id) {
+        <li>
+          <div><strong>{{ accion(l.action) }}</strong><span>{{ l.users?.full_name ?? 'Sistema' }}@if (l.entity_type) { · {{ l.entity_type }} }</span></div>
+          <em>{{ hace(l.created_at) }}</em>
+        </li>
+        }
+      </ul>
+      } @else {
+      <p class="ia-vacio">Sin acciones registradas en la auditoría.</p>
+      }
+    </section>
+    }
+  </div>
+</div>

@@ -115,13 +115,7 @@
     padding: 1.25rem 0.875rem;
   }
 
-  .dash-welcome h1 { font-size: var(--fs-h2); }
   .section-h2 { font-size: var(--fs-h3); }
-
-  .stats-row {
-    grid-template-columns: 1fr;
-    gap: 0.875rem;
-  }
 
   .profile-grid {
     grid-template-columns: 1fr;
@@ -140,9 +134,5 @@
   /* Cards: 2 columnas en mobile (en lugar de 3) */
   .profile-cards { grid-template-columns: repeat(2, 1fr); }
   .profile-pwd-grid { grid-template-columns: 1fr; }
-
-  .stat-card {
-    padding: 1rem 1.15rem;
-  }
 }
 

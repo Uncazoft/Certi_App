@@ -1,0 +1,158 @@
+<div class="ic">
+  <header class="ic-hola">
+    <h1>Hola, {{ nombre() }}</h1>
+    <p>
+      @if (enCurso().length) { Aquí está lo que sigue en tu certificación. }
+      @else if (terminados().length) { Tu proceso de certificación concluyó. }
+      @else { Te guiamos para empezar tu certificación. }
+    </p>
+  </header>
+
+  <!-- ═══ Procesos en curso: el siguiente paso de cada uno ═══ -->
+  @for (e of enCurso(); track e.id) {
+  <section class="ic-proceso" [attr.aria-label]="'Proceso ' + (e.estandar?.codigo ?? e.folio)">
+    <div class="ic-ec">
+      <span class="ic-ec-codigo">{{ e.estandar?.codigo }}</span>
+      <span class="ic-ec-nombre">{{ e.estandar?.nombre }}</span>
+    </div>
+
+    @if (e.misPasos.length) {
+    <div class="ic-paso te-toca">
+      <span class="ic-paso-label">Tu siguiente paso</span>
+      <h2 class="ic-paso-titulo">{{ e.misPasos[0].accion }}</h2>
+      @if (e.misPasos[0].detalle) { <p class="ic-paso-detalle">{{ e.misPasos[0].detalle }}</p> }
+      @if (e.misPasos.length > 1) {
+      <ul class="ic-paso-mas">
+        @for (p of e.misPasos.slice(1); track p.accion) { <li>También: {{ p.accion }}</li> }
+      </ul>
+      }
+      <button type="button" class="ui-btn ui-btn--primary ic-paso-btn" (click)="abrir(e, e.misPasos[0].etapa)">
+        Ir ahora <span aria-hidden="true">→</span>
+      </button>
+    </div>
+    } @else {
+    <div class="ic-paso espera">
+      <span class="ic-paso-label">En espera</span>
+      <h2 class="ic-paso-titulo">{{ espera(e).titulo }}</h2>
+      @if (espera(e).detalle) { <p class="ic-paso-detalle">{{ espera(e).detalle }}</p> }
+      <button type="button" class="ui-btn ui-btn--secondary ic-paso-btn" (click)="abrir(e)">Ver mi expediente</button>
+    </div>
+    }
+
+    <!-- Avance en las 4 fases del expediente -->
+    <ol class="ic-avance" aria-label="Avance del proceso">
+      @for (f of fases; track f.id) {
+      <li [attr.data-estado]="estadoFase(e, f.id)" [attr.aria-current]="estadoFase(e, f.id) === 'actual' ? 'step' : null">
+        <span class="ic-avance-punto" aria-hidden="true">@if (estadoFase(e, f.id) === 'hecha') { ✓ }</span>
+        <span class="ic-avance-nombre">{{ f.titulo }}</span>
+      </li>
+      }
+    </ol>
+    <p class="ic-avance-texto">{{ e.avance.hechas }} de {{ e.avance.total }} etapas completadas</p>
+
+    <div class="ic-datos">
+      @if (e.evaluacion) {
+      <div class="ic-dato">
+        <span class="ic-dato-label">Tu evaluación</span>
+        <strong>{{ fecha(e.evaluacion.fecha) }}</strong>
+        <span>
+          @if (e.evaluacion.horario) { {{ e.evaluacion.horario }} · }
+          {{ e.evaluacion.lugar }}
+          @if (e.evaluacion.modalidad) { · {{ e.evaluacion.modalidad }} }
+        </span>
+      </div>
+      }
+      @if (e.evaluador) {
+      <div class="ic-dato">
+        <span class="ic-dato-label">Tu evaluador</span>
+        <strong>{{ e.evaluador }}</strong>
+        @if (e.grupo) { <span>Grupo {{ e.grupo }}</span> }
+      </div>
+      }
+      <div class="ic-dato">
+        <span class="ic-dato-label">Expediente</span>
+        <strong>{{ e.folio }}</strong>
+        @if (e.fase) { <span>Fase: {{ e.fase.titulo }}</span> }
+      </div>
+    </div>
+  </section>
+  }
+
+  <!-- ═══ Procesos concluidos ═══ -->
+  @for (e of terminados(); track e.id) {
+  <section class="ic-proceso ic-concluido">
+    <div class="ic-ec">
+      <span class="ic-ec-codigo">{{ e.estandar?.codigo }}</span>
+      <span class="ic-ec-nombre">{{ e.estandar?.nombre }}</span>
+    </div>
+    @if (certificadoDe(e); as c) {
+    <div class="ic-paso logro">
+      <span class="ic-paso-label">Certificado</span>
+      <h2 class="ic-paso-titulo">¡Eres competente!</h2>
+      <p class="ic-paso-detalle">Folio {{ c.folio }} · emitido el {{ fechaEmision(c.issued_at) }}</p>
+      <div class="ic-paso-acciones">
+        <a class="ui-btn ui-btn--primary" [href]="'/verificar/' + c.verification_token" target="_blank" rel="noopener">Ver verificación <span aria-hidden="true">↗</span></a>
+        <button type="button" class="ui-btn ui-btn--secondary" (click)="abrir(e)">Ver mi expediente</button>
+      </div>
+    </div>
+    } @else {
+    <div class="ic-paso espera">
+      <span class="ic-paso-label">Proceso concluido</span>
+      <h2 class="ic-paso-titulo">{{ e.status === 'AUN_NO_COMPETENTE' ? 'Todavía no competente' : 'Tu proceso terminó' }}</h2>
+      <p class="ic-paso-detalle">Puedes consultar tu expediente y tus resultados cuando quieras.</p>
+      <button type="button" class="ui-btn ui-btn--secondary ic-paso-btn" (click)="abrir(e)">Ver mi expediente</button>
+    </div>
+    }
+  </section>
+  }
+
+  <!-- ═══ Sin proceso: cómo llegar a uno ═══ -->
+  @if (!tieneProceso()) {
+  <section class="ic-proceso">
+    <div class="ic-paso te-toca">
+      <span class="ic-paso-label">Para empezar</span>
+      @switch (pasoGuia(2)) {
+        @case ('observada') {
+          <h2 class="ic-paso-titulo">Corrige tu ficha de registro</h2>
+          <p class="ic-paso-detalle">{{ fichaGuia()?.motivo_rechazo || 'La administración dejó observaciones en tu ficha.' }}</p>
+          <button type="button" class="ui-btn ui-btn--primary ic-paso-btn" (click)="ir.emit({ tab: 'ficha-registro' })">Corregir mi ficha <span aria-hidden="true">→</span></button>
+        }
+        @case ('actual') {
+          <h2 class="ic-paso-titulo">Estamos revisando tu ficha</h2>
+          <p class="ic-paso-detalle">La administración valida tu ficha de {{ fichaGuia()?.estandar_codigo }}. Te avisaremos cuando esté lista.</p>
+          <button type="button" class="ui-btn ui-btn--secondary ic-paso-btn" (click)="ir.emit({ tab: 'ficha-registro' })">Ver mi ficha</button>
+        }
+        @case ('hecha') {
+          <h2 class="ic-paso-titulo">Tu ficha está validada</h2>
+          <p class="ic-paso-detalle">La administración te asignará a un grupo y a un evaluador. Aquí verás tu proceso en cuanto empiece.</p>
+        }
+        @default {
+          <h2 class="ic-paso-titulo">Llena tu ficha de registro</h2>
+          <p class="ic-paso-detalle">Elige el estándar en el que te quieres certificar y captura tus datos. Es el primer paso.</p>
+          <button type="button" class="ui-btn ui-btn--primary ic-paso-btn" (click)="ir.emit({ tab: 'ficha-registro' })">Llenar mi ficha <span aria-hidden="true">→</span></button>
+        }
+      }
+    </div>
+
+    <ol class="ic-guia" aria-label="Cómo empieza tu certificación">
+      <li [attr.data-estado]="pasoGuia(1)"><span class="ic-guia-num" aria-hidden="true">1</span><div><strong>Llena tu ficha</strong><span>Tus datos y el estándar que eliges.</span></div></li>
+      <li [attr.data-estado]="pasoGuia(2)"><span class="ic-guia-num" aria-hidden="true">2</span><div><strong>La validamos</strong><span>La administración revisa tu ficha.</span></div></li>
+      <li [attr.data-estado]="pasoGuia(3)"><span class="ic-guia-num" aria-hidden="true">3</span><div><strong>Te asignamos grupo</strong><span>Y un evaluador para tu proceso.</span></div></li>
+    </ol>
+  </section>
+  } @else if (fichasSinProceso().length) {
+  <section class="ic-otras">
+    <h3>Otras solicitudes</h3>
+    <ul>
+      @for (f of fichasSinProceso(); track f.id) {
+      <li>
+        <span><strong>{{ f.estandar_codigo }}</strong> {{ f.estandar_nombre }}</span>
+        <span class="ic-chip" [attr.data-status]="f.status">
+          {{ f.status === 'rechazada' ? 'Observada' : (f.status === 'validada' || f.status === 'aprobada') ? 'Validada' : f.status === 'borrador' ? 'Borrador' : 'En revisión' }}
+        </span>
+      </li>
+      }
+    </ul>
+  </section>
+  }
+</div>

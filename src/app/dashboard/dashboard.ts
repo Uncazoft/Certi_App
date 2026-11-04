@@ -25,8 +25,6 @@ import { EvaluadorProcesosComponent } from './evaluador-procesos/evaluador-proce
 import { DictamenBandejaComponent } from './dictamen-bandeja/dictamen-bandeja.component';
 import { EvaluadorDocumentosComponent } from './evaluador-documentos/evaluador-documentos.component';
 import { ReportesComponent } from './reportes/reportes.component';
-import { QuoteRequest, ReportsService, ReportSummary } from '../core/services/reports.service';
-import { EvaluatorDocumentsService, evaluatorDocsPendientes } from '../core/services/evaluator-documents.service';
 import { ConfirmDialogService } from '../shared/confirm-dialog/confirm-dialog.service';
 import { FaceAnalysisService, FaceCheckResult } from '../core/services/face-analysis.service';
 import { UserDetailModalComponent } from './user-detail-modal/user-detail-modal.component';
@@ -34,10 +32,13 @@ import { PendingEstandarService } from '../core/services/pending-estandar.servic
 
 import { acceptDe, ayudaDe, validarArchivo } from '../core/utils/politica-archivos';
 import { PanelLayoutService } from '../core/services/panel-layout.service';
+import { InicioComponent } from './inicio/inicio.component';
+import { DestinoInicio } from './inicio/inicio-candidato.component';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   imports: [
+    InicioComponent,
     CertificadosAdminComponent,
     AuditoriaComponent,
     RouterLink,
@@ -78,19 +79,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly certSvc = inject(CertificationsService);
   private readonly coursesSvc = inject(CoursesService);
   private readonly docsSvc = inject(DocumentsService);
-  private readonly evaluatorDocsSvc = inject(EvaluatorDocumentsService);
   private readonly certificatesSvc = inject(CertificatesService);
   private readonly confirmSvc = inject(ConfirmDialogService);
   private readonly pendingEstandarSvc = inject(PendingEstandarService);
-  private readonly reportsSvc = inject(ReportsService);
-
-  adminSummary = signal<ReportSummary | null>(null);
-  adminQuotes = signal<QuoteRequest[]>([]);
-  adminQuotesNuevas = computed(() => this.adminQuotes().filter(q => q.status === 'nueva').length);
-  adminEvalDocsPendientes = computed(() =>
-    (this.adminSummary()?.evaluadores ?? []).filter(e => e.documentos_pendientes > 0).length
-  );
-  evaluadoresActivos = computed(() => this.evaluadores().filter(u => u.is_active));
 
   /** Estándar elegido en el catálogo público antes de iniciar sesión — abre su Ficha de Registro. */
   pendingEstandarId = signal<string | null>(null);
@@ -342,27 +333,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
     // Refrescar perfil al iniciar para tener ficha_registro_submitted_at actualizado
     this.auth.refreshProfile();
-    this.loadUsers();
+    // La lista de usuarios solo la usa la administración (pestaña Usuarios).
+    if (this.role === 'ADMIN' || this.role === 'SUPER_ADMIN') this.loadUsers();
     this.loadMyEnrollments();
     if (this.role === 'CANDIDATO') {
       this.loadAvailableGroups();
       this.loadMyDocuments();
       this.loadMyCertificates();
-    }
-    if (this.role === 'EVALUADOR') this.loadEvaluatorDocsAlert();
-    if (this.role === 'ADMIN' || this.role === 'SUPER_ADMIN') this.loadAdminOverview();
-  }
-
-  async loadAdminOverview() {
-    try {
-      const [sum, quotes] = await Promise.all([
-        this.reportsSvc.summary().catch(() => null),
-        this.reportsSvc.quoteRequests().catch(() => []),
-      ]);
-      if (sum) this.adminSummary.set(sum);
-      this.adminQuotes.set(quotes);
-    } catch {
-      // Ignorar errores en resumen rápido de inicio
     }
   }
 
@@ -401,16 +378,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // ─── Mis documentos ────────────────────────────────────────────────────────
   /** Mensaje de error si la última carga de "mis documentos" falló (null = sin error). */
   myDocumentsLoadError = signal<string | null>(null);
-
-  /** Aviso de Inicio para el evaluador: documentos rechazados o que faltan por validar. */
-  evaluatorDocsRejected = signal(0);
-  evaluatorDocsPending = signal(0);
-
-  async loadEvaluatorDocsAlert() {
-    const docs = await this.evaluatorDocsSvc.listMine();
-    this.evaluatorDocsRejected.set(docs.filter(d => d.status === 'rejected').length);
-    this.evaluatorDocsPending.set(evaluatorDocsPendientes(docs).length);
-  }
 
   openMyEvaluatorDocs() {
     this.setTab('perfil');
@@ -622,7 +589,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // Filtros por rol (nuevos nombres del esquema)
   candidatos = computed(() => this.allUsers().filter(u => u.role === 'CANDIDATO'));
   evaluadores = computed(() => this.allUsers().filter(u => u.role === 'EVALUADOR'));
-  admins = computed(() => this.allUsers().filter(u => u.role === 'ADMIN'));
   inactivos = computed(() => this.allUsers().filter(u => !u.is_active));
 
   // ─── Vista unificada "Usuarios": búsqueda + filtro por rol ────────────────
@@ -882,6 +848,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   async logout() { await this.auth.logout(); }
+
+  /**
+   * Botón del Inicio: abre la pestaña y, si trae expediente, lo deja abierto en
+   * la etapa. La URL se fija antes de cambiar de pestaña porque el componente
+   * de esa pestaña lee ?exp= al crearse (ver PanelLayoutService).
+   */
+  irDesdeInicio(d: DestinoInicio) {
+    if (d.ficha) { this.onOpenSolicitudFromNotification(d.ficha); return; }
+    if (d.usuario) { this.setTab(d.tab); void this.openUserDetailById(d.usuario); return; }
+    if (!d.exp) { this.setTab(d.tab); return; }
+    this.panel.fijarParams({ tab: d.tab === 'inicio' ? null : d.tab, exp: d.exp, etapa: d.etapa ?? null });
+    this.activeTab.set(d.tab);
+    this.mobileMenuOpen.set(false);
+    this.panel.cerrarMenu();
+  }
 
   /** Primer nombre del usuario actual */
   firstNombre(): string {

@@ -1,0 +1,103 @@
+/* Inicio del admin. Solo tokens del design system (paleta navy/teal). */
+.ia { display: flex; flex-direction: column; gap: var(--space-5); max-width: 1200px; }
+
+.ia-hola h1 { margin: 0; font-size: var(--fs-h1); font-weight: 800; color: var(--navy-900); }
+.ia-hola p { margin: 0.25rem 0 0; color: var(--color-text-secondary); font-size: var(--fs-body); }
+.ia-hola strong { color: var(--teal-700); }
+
+.ia-card {
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm); padding: var(--space-4) var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); min-width: 0;
+}
+.ia-card-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.ia-card-head h2 { margin: 0; font-size: var(--fs-body-lg); font-weight: 800; color: var(--navy-900); }
+.ia-count {
+  min-width: 26px; height: 26px; padding: 0 0.5rem; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center;
+  font-size: var(--fs-label); font-weight: 800; background: var(--teal-600); color: #fff;
+}
+.ia-count.muted { background: var(--slate-100); color: var(--color-text-secondary); }
+.ia-vacio { margin: var(--space-2) 0; color: var(--color-text-muted); font-size: var(--fs-body-sm); }
+.ia-nota { margin: -0.25rem 0 0; font-size: var(--fs-caption); color: var(--color-text-muted); }
+
+/* Bandeja: la pieza principal, con franja navy arriba. */
+.ia-bandeja { border-top: 4px solid var(--navy-900); }
+.ia-filas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ia-fila { border-top: 1px solid var(--slate-100); }
+.ia-fila:first-child { border-top: none; }
+.ia-fila-main { display: flex; align-items: center; gap: var(--space-3); padding: 0.6rem 0; }
+.ia-fila-toggle {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; text-align: left;
+  border: none; background: none; padding: 0.2rem 0; font: inherit; cursor: pointer;
+}
+.ia-fila-toggle:disabled { cursor: default; }
+.ia-fila-toggle:not(:disabled):hover .ia-fila-titulo { color: var(--teal-800); text-decoration: underline; }
+.ia-fila-titulo { font-size: var(--fs-body-sm); font-weight: 700; color: var(--color-text); }
+.ia-fila-meta { font-size: var(--fs-caption); color: var(--color-text-muted); }
+.ia-fila-total {
+  min-width: 36px; text-align: center; font-size: var(--fs-body-lg); font-weight: 800; color: var(--navy-900); font-variant-numeric: tabular-nums;
+}
+.ia-fila.al-dia .ia-fila-titulo { color: var(--color-text-secondary); font-weight: 600; }
+.ia-fila.al-dia .ia-fila-total { color: var(--slate-300); }
+.ia-fila.abierta { background: linear-gradient(90deg, var(--teal-50), transparent 70%); }
+
+.ia-casos { list-style: none; margin: 0 0 0.6rem; padding: 0 0 0 var(--space-3); display: flex; flex-direction: column; gap: 2px; border-left: 3px solid var(--teal-200); }
+.ia-casos button {
+  width: 100%; display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; text-align: left; cursor: pointer;
+  border: none; background: none; padding: 0.35rem 0.5rem; border-radius: var(--radius-sm); font: inherit; font-size: var(--fs-body-sm);
+}
+.ia-casos button:hover { background: var(--color-surface); }
+.ia-casos strong { color: var(--color-primary-strong); }
+.ia-casos span { color: var(--color-text-secondary); }
+.ia-casos em { margin-left: auto; font-style: normal; font-size: var(--fs-caption); color: var(--color-text-muted); }
+.ia-casos-mas button { font-weight: 700; color: var(--color-primary-strong); }
+
+.ia-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+
+/* Procesos por fase: barras horizontales con el color de cada fase. */
+.ia-fases { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.ia-fases button {
+  width: 100%; display: grid; grid-template-columns: minmax(110px, 0.9fr) minmax(0, 2fr) 32px; align-items: center; gap: var(--space-3);
+  border: none; background: none; padding: 0.35rem 0.25rem; border-radius: var(--radius-sm); font: inherit; cursor: pointer; text-align: left;
+}
+.ia-fases button:hover { background: var(--slate-50); }
+.ia-fase-nombre { font-size: var(--fs-body-sm); color: var(--color-text-body); }
+.ia-fase-barra { height: 10px; border-radius: var(--radius-pill); background: var(--slate-100); overflow: hidden; }
+.ia-fase-barra span { display: block; height: 100%; min-width: 2px; border-radius: var(--radius-pill); background: var(--teal-500); transition: width 0.4s; }
+.ia-fase-barra span[data-fase="inicio"] { background: var(--teal-300); }
+.ia-fase-barra span[data-fase="evaluacion"] { background: var(--teal-500); }
+.ia-fase-barra span[data-fase="resultados"] { background: var(--teal-700); }
+.ia-fase-barra span[data-fase="certificacion"] { background: var(--navy-800); }
+.ia-fase-total { text-align: right; font-variant-numeric: tabular-nums; color: var(--navy-900); }
+
+/* Listas de expedientes y actividad. */
+.ia-lista, .ia-actividad { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ia-lista li + li, .ia-actividad li + li { border-top: 1px solid var(--slate-100); }
+.ia-lista button {
+  width: 100%; display: flex; align-items: center; gap: var(--space-3); text-align: left; cursor: pointer;
+  border: none; background: none; padding: 0.55rem 0.25rem; font: inherit;
+}
+.ia-lista button:hover strong { color: var(--teal-800); text-decoration: underline; }
+.ia-lista-quien { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.ia-lista-quien strong { font-size: var(--fs-body-sm); color: var(--color-text); }
+.ia-lista-quien span { font-size: var(--fs-caption); color: var(--color-text-secondary); }
+.ia-lista em, .ia-actividad em { flex-shrink: 0; font-style: normal; font-size: var(--fs-caption); color: var(--color-text-muted); white-space: nowrap; }
+
+.ia-actividad li { display: flex; align-items: flex-start; gap: var(--space-3); padding: 0.55rem 0; }
+.ia-actividad li div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.ia-actividad strong { font-size: var(--fs-body-sm); color: var(--color-text); }
+.ia-actividad span { font-size: var(--fs-caption); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.ia-actividad li.nueva strong::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 0.4rem; border-radius: 50%; background: var(--teal-500); vertical-align: middle;
+}
+
+.ia-sistema-acciones { margin-left: auto; display: flex; gap: var(--space-2); }
+
+@media (max-width: 860px) {
+  .ia-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .ia-card { padding: var(--space-4); }
+  .ia-fases button { grid-template-columns: minmax(0, 1fr) 32px; }
+  .ia-fase-barra { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .ia-fase-barra span { transition: none; } }

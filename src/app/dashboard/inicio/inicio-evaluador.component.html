@@ -1,0 +1,126 @@
+<div class="ie">
+  <header class="ie-hola">
+    <h1>Hola, {{ nombre() }}</h1>
+    <p>
+      @if (teToca().length === 1) { Tienes <strong>1 expediente</strong> que necesita tu acción. }
+      @else if (teToca().length) { Tienes <strong>{{ teToca().length }} expedientes</strong> que necesitan tu acción. }
+      @else if (datos().expedientes.length) { Estás al día: ningún expediente espera tu acción. }
+      @else { Todavía no tienes expedientes asignados. }
+    </p>
+  </header>
+
+  @if (datos().documentos.rechazados || datos().documentos.pendientes) {
+  <div class="ie-aviso" [class.grave]="datos().documentos.rechazados > 0" role="status">
+    <span>
+      @if (datos().documentos.rechazados) {
+        Tienes <strong>{{ datos().documentos.rechazados }}</strong> {{ datos().documentos.rechazados === 1 ? 'documento rechazado' : 'documentos rechazados' }} en tu expediente de evaluador.
+      } @else {
+        A tu expediente de evaluador le {{ datos().documentos.pendientes === 1 ? 'falta' : 'faltan' }} <strong>{{ datos().documentos.pendientes }}</strong> {{ datos().documentos.pendientes === 1 ? 'documento validado' : 'documentos validados' }}.
+      }
+    </span>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="verDocumentos.emit()">Ver mis documentos</button>
+  </div>
+  }
+
+  <!-- ═══ Te toca ═══ -->
+  <section class="ie-card ie-tetoca" aria-labelledby="ie-tetoca-h">
+    <div class="ie-card-head">
+      <h2 id="ie-tetoca-h">Te toca</h2>
+      @if (teToca().length) { <span class="ie-count">{{ teToca().length }}</span> }
+    </div>
+    @if (teToca().length) {
+    <ul class="ie-lista">
+      @for (e of teTocaVisibles(); track e.id) {
+      <li class="ie-fila">
+        <span class="ie-punto" aria-hidden="true"></span>
+        <div class="ie-fila-quien">
+          <strong>{{ e.candidato ?? e.folio }}</strong>
+          <span>{{ e.estandar?.codigo }} · {{ e.folio }}</span>
+        </div>
+        <div class="ie-fila-que">
+          <strong>{{ e.misPasos[0].accion }}</strong>
+          @if (e.misPasos[0].detalle) { <span>{{ e.misPasos[0].detalle }}</span> }
+          @if (e.misPasos.length > 1) { <span class="ie-mas">y {{ e.misPasos.length - 1 }} más: {{ otrasAcciones(e) }}</span> }
+        </div>
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm ie-abrir" (click)="abrir(e, e.misPasos[0].etapa)"
+          [attr.aria-label]="'Abrir el expediente de ' + (e.candidato ?? e.folio)">Abrir</button>
+      </li>
+      }
+    </ul>
+    @if (hayMas()) {
+    <button type="button" class="ie-ver-todos" (click)="verTodos.set(!verTodos())">
+      {{ verTodos() ? 'Ver menos' : 'Ver los ' + teToca().length }}
+    </button>
+    }
+    } @else {
+    <p class="ie-vacio">{{ datos().expedientes.length ? 'Nada pendiente por ahora. Cuando un candidato avance, aparecerá aquí.' : 'Cuando la administración te asigne candidatos, aparecerán aquí.' }}</p>
+    }
+  </section>
+
+  <div class="ie-grid">
+    <!-- ═══ Esta semana ═══ -->
+    <section class="ie-card" aria-labelledby="ie-agenda-h">
+      <div class="ie-card-head"><h2 id="ie-agenda-h">Esta semana</h2></div>
+      @if (datos().agenda.length) {
+      <ul class="ie-agenda">
+        @for (a of datos().agenda; track a.process_id) {
+        <li>
+          <button type="button" class="ie-agenda-item" (click)="abrirAgenda(a)" [attr.aria-label]="'Evaluación de ' + (a.candidato ?? a.folio) + ', ' + fecha(a.fecha)">
+            <span class="ie-agenda-fecha" aria-hidden="true">
+              <span>{{ partes(a.fecha).dia }}</span><strong>{{ partes(a.fecha).numero }}</strong>
+            </span>
+            <span class="ie-agenda-info">
+              <strong>{{ a.candidato ?? a.folio }}</strong>
+              <span>
+                @if (a.horario || partes(a.fecha).hora) { {{ a.horario || partes(a.fecha).hora }} · }
+                {{ a.lugar || 'Lugar por confirmar' }}
+              </span>
+            </span>
+          </button>
+        </li>
+        }
+      </ul>
+      } @else {
+      <p class="ie-vacio">Sin evaluaciones acordadas en los próximos 7 días.</p>
+      }
+    </section>
+
+    <!-- ═══ Esperando a otros ═══ -->
+    <section class="ie-card" aria-labelledby="ie-espera-h">
+      <div class="ie-card-head">
+        <h2 id="ie-espera-h">Esperando a otros</h2>
+        @if (totalEspera()) { <span class="ie-count muted">{{ totalEspera() }}</span> }
+      </div>
+      @if (totalEspera()) {
+      @if (esperandoCandidato().length) {
+      <p class="ie-sub">Al candidato</p>
+      @for (g of esperandoCandidato(); track g.accion) {
+      <details class="ie-espera">
+        <summary><span>{{ enTercera(g.accion) }}</span><strong>{{ g.casos.length }}</strong></summary>
+        <ul>
+          @for (e of g.casos; track e.id) {
+          <li><button type="button" (click)="abrir(e)">{{ e.candidato ?? e.folio }} <span>· {{ e.folio }}</span></button></li>
+          }
+        </ul>
+      </details>
+      }
+      }
+      @if (esperandoAdmin().length) {
+      <p class="ie-sub">A la administración</p>
+      @for (g of esperandoAdmin(); track g.accion) {
+      <details class="ie-espera">
+        <summary><span>{{ g.accion }}</span><strong>{{ g.casos.length }}</strong></summary>
+        <ul>
+          @for (e of g.casos; track e.id) {
+          <li><button type="button" (click)="abrir(e)">{{ e.candidato ?? e.folio }} <span>· {{ e.folio }}</span></button></li>
+          }
+        </ul>
+      </details>
+      }
+      }
+      } @else {
+      <p class="ie-vacio">Ningún expediente está esperando a otra persona.</p>
+      }
+    </section>
+  </div>
+</div>

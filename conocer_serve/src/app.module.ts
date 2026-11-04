@@ -15,6 +15,7 @@ import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { DocumentsModule } from './documents/documents.module';
 import { EvaluatorDocumentsModule } from './evaluator-documents/evaluator-documents.module';
 import { ReportsModule } from './reports/reports.module';
+import { InicioModule } from './inicio/inicio.module';
 import { QuoteRequestsModule } from './quote-requests/quote-requests.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { LandingContentModule } from './landing-content/landing-content.module';
@@ -51,6 +52,7 @@ import { DiagnosticQuestionsModule } from './diagnostic-questions/diagnostic-que
     DocumentsModule,
     EvaluatorDocumentsModule,
     ReportsModule,
+    InicioModule,
     QuoteRequestsModule,
     CertificatesModule,
     LandingContentModule,

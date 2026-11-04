@@ -1,0 +1,100 @@
+/* Inicio del evaluador. Solo tokens del design system (paleta navy/teal). */
+.ie { display: flex; flex-direction: column; gap: var(--space-5); max-width: 1100px; }
+
+.ie-hola h1 { margin: 0; font-size: var(--fs-h1); font-weight: 800; color: var(--navy-900); }
+.ie-hola p { margin: 0.25rem 0 0; color: var(--color-text-secondary); font-size: var(--fs-body); }
+.ie-hola strong { color: var(--teal-700); }
+
+.ie-aviso {
+  display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: 0.75rem 1rem;
+  border-radius: var(--radius-md); background: var(--amber-50); border: 1px solid var(--amber-100); border-left: 4px solid var(--amber-500);
+  font-size: var(--fs-body-sm); color: var(--amber-800);
+}
+.ie-aviso.grave { background: var(--red-50); border-color: var(--red-100); border-left-color: var(--red-600); color: var(--red-800); }
+.ie-aviso span { flex: 1; min-width: 200px; }
+.ie-aviso .ui-btn { margin-left: auto; }
+
+.ie-card {
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm); padding: var(--space-4) var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); min-width: 0;
+}
+.ie-card-head { display: flex; align-items: center; gap: var(--space-2); }
+.ie-card-head h2 { margin: 0; font-size: var(--fs-body-lg); font-weight: 800; color: var(--navy-900); }
+.ie-count {
+  min-width: 26px; height: 26px; padding: 0 0.5rem; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center;
+  font-size: var(--fs-label); font-weight: 800; background: var(--teal-600); color: #fff;
+}
+.ie-count.muted { background: var(--slate-100); color: var(--color-text-secondary); }
+.ie-vacio { margin: var(--space-2) 0; color: var(--color-text-muted); font-size: var(--fs-body-sm); }
+.ie-sub { margin: var(--space-2) 0 0; font-size: var(--fs-caption); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--teal-700); }
+
+/* Te toca: la lista principal, con franja navy arriba. */
+.ie-tetoca { border-top: 4px solid var(--navy-900); }
+.ie-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ie-fila {
+  display: grid; grid-template-columns: auto minmax(160px, 0.8fr) minmax(0, 1.6fr) auto; align-items: center; gap: var(--space-3);
+  padding: 0.8rem 0; border-top: 1px solid var(--slate-100);
+}
+.ie-fila:first-child { border-top: none; }
+.ie-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--teal-500); box-shadow: 0 0 0 4px var(--teal-50); }
+.ie-fila-quien, .ie-fila-que { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.ie-fila-quien strong { font-size: var(--fs-body-sm); color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ie-fila-quien span { font-size: var(--fs-caption); color: var(--color-text-muted); }
+.ie-fila-que strong { font-size: var(--fs-body-sm); color: var(--teal-800); }
+.ie-fila-que span { font-size: var(--fs-caption); color: var(--color-text-secondary); }
+.ie-fila-que .ie-mas { color: var(--color-text-muted); }
+.ie-ver-todos {
+  align-self: flex-start; margin-top: var(--space-1); border: none; background: none; padding: 0.25rem 0; cursor: pointer;
+  font: inherit; font-size: var(--fs-body-sm); font-weight: 700; color: var(--color-primary-strong);
+}
+.ie-ver-todos:hover { text-decoration: underline; }
+
+.ie-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+
+/* Agenda de la semana. */
+.ie-agenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.ie-agenda-item {
+  width: 100%; display: flex; align-items: center; gap: var(--space-3); padding: 0.55rem 0.6rem; text-align: left; font: inherit; cursor: pointer;
+  border: 1px solid var(--slate-100); border-radius: var(--radius-md); background: var(--color-surface);
+}
+.ie-agenda-item:hover { border-color: var(--teal-200); background: var(--teal-50); }
+.ie-agenda-fecha {
+  flex-shrink: 0; width: 48px; display: flex; flex-direction: column; align-items: center; padding: 0.25rem 0;
+  border-radius: var(--radius-sm); background: var(--navy-900); color: #fff;
+}
+.ie-agenda-fecha span { font-size: var(--fs-caption); font-weight: 700; color: var(--teal-300); text-transform: capitalize; }
+.ie-agenda-fecha strong { font-size: var(--fs-body-lg); line-height: 1.1; }
+.ie-agenda-info { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.ie-agenda-info strong { font-size: var(--fs-body-sm); color: var(--color-text); }
+.ie-agenda-info span { font-size: var(--fs-caption); color: var(--color-text-secondary); }
+
+/* Esperando a otros: grupos plegables. */
+.ie-espera { border-top: 1px solid var(--slate-100); }
+.ie-espera summary {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: 0.55rem 0; cursor: pointer;
+  font-size: var(--fs-body-sm); color: var(--color-text-body); list-style: none;
+}
+.ie-espera summary::-webkit-details-marker { display: none; }
+.ie-espera summary::before { content: "▸"; color: var(--color-text-muted); margin-right: 0.35rem; transition: transform 0.15s; }
+.ie-espera[open] summary::before { transform: rotate(90deg); }
+.ie-espera summary span { flex: 1; }
+.ie-espera summary strong { font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
+.ie-espera ul { list-style: none; margin: 0 0 0.5rem; padding: 0 0 0 1rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.ie-espera li button {
+  border: none; background: none; padding: 0.2rem 0; cursor: pointer; font: inherit; font-size: var(--fs-body-sm); color: var(--color-primary-strong); text-align: left;
+}
+.ie-espera li button span { color: var(--color-text-muted); }
+.ie-espera li button:hover { text-decoration: underline; }
+
+@media (max-width: 860px) {
+  .ie-grid { grid-template-columns: minmax(0, 1fr); }
+  .ie-fila { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "punto quien abrir" ". que que"; row-gap: 0.35rem; }
+  .ie-punto { grid-area: punto; }
+  .ie-fila-quien { grid-area: quien; }
+  .ie-fila-que { grid-area: que; }
+  .ie-abrir { grid-area: abrir; }
+}
+@media (max-width: 640px) {
+  .ie-card { padding: var(--space-4); }
+}
+@media (prefers-reduced-motion: reduce) { .ie-espera summary::before { transition: none; } }
