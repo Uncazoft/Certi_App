@@ -20,6 +20,7 @@ const STATUS_LABELS: Record<string, string> = {
  * con un evaluador, a partir de su Ficha de Registro (ver
  * FichaRegistroAdminComponent → "Formar Grupo").
  */
+import { PanelLayoutService } from '../../core/services/panel-layout.service';
 @Component({
   selector: 'app-mi-certificacion',
   standalone: true,
@@ -28,6 +29,8 @@ const STATUS_LABELS: Record<string, string> = {
   styleUrl: './mi-certificacion.component.css',
 })
 export class MiCertificacionComponent implements OnInit {
+  /** Expediente abierto en la URL (?exp=) para restaurarlo al recargar. */
+  private readonly panel = inject(PanelLayoutService);
   private readonly svc = inject(CertificationProcessService);
 
   view = signal<ViewMode>('list');
@@ -36,7 +39,11 @@ export class MiCertificacionComponent implements OnInit {
   grupos = signal<CertificationProcess[]>([]);
   selectedProcessId = signal<string | null>(null);
 
-  async ngOnInit() { await this.load(); }
+  async ngOnInit() {
+    const exp = this.panel.expedienteEnUrl();
+    if (exp) { this.selectedProcessId.set(exp); this.view.set('process'); }
+    await this.load();
+  }
 
   async load() {
     this.loading.set(true);

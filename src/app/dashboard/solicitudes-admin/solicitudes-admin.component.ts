@@ -26,6 +26,7 @@ const TABS: { id: DetailTab; label: string }[] = [
   { id: 'confirmacion', label: 'Confirmación del proceso' },
 ];
 
+import { PanelLayoutService } from '../../core/services/panel-layout.service';
 @Component({
   selector: 'app-solicitudes-admin',
   standalone: true,
@@ -34,6 +35,8 @@ const TABS: { id: DetailTab; label: string }[] = [
   styleUrl: './solicitudes-admin.component.css',
 })
 export class SolicitudesAdminComponent implements OnInit {
+  /** Expediente abierto en la URL (?exp=) para restaurarlo al recargar. */
+  private readonly panel = inject(PanelLayoutService);
   private readonly svc = inject(SolicitudesService);
   private readonly coursesSvc = inject(CoursesService);
   private readonly processSvc = inject(CertificationProcessService);
@@ -83,7 +86,11 @@ export class SolicitudesAdminComponent implements OnInit {
     return this.courses().filter(c => c.estandar_id === s.estandar_id);
   });
 
-  async ngOnInit() { await this.load(); }
+  async ngOnInit() {
+    const exp = this.panel.expedienteEnUrl();
+    if (exp) { this.openProcessId.set(exp); }
+    await this.load();
+  }
 
   async load() {
     this.loading.set(true);

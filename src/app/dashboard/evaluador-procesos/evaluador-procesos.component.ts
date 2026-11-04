@@ -28,6 +28,7 @@ interface GrupoAgregado {
  * acceso directo al expediente de cada uno y la opción de habilitarles el
  * acceso a su propio proceso.
  */
+import { PanelLayoutService } from '../../core/services/panel-layout.service';
 @Component({
   selector: 'app-evaluador-procesos',
   standalone: true,
@@ -36,6 +37,8 @@ interface GrupoAgregado {
   styleUrl: './evaluador-procesos.component.css',
 })
 export class EvaluadorProcesosComponent implements OnInit {
+  /** Expediente abierto en la URL (?exp=) para restaurarlo al recargar. */
+  private readonly panel = inject(PanelLayoutService);
   private readonly svc = inject(CertificationProcessService);
 
   loading = signal(true);
@@ -45,7 +48,11 @@ export class EvaluadorProcesosComponent implements OnInit {
   expandedKey = signal<string | null>(null);
   actionFeedback = signal('');
 
-  async ngOnInit() { await this.load(); }
+  async ngOnInit() {
+    const exp = this.panel.expedienteEnUrl();
+    if (exp) { this.selectedId.set(exp); }
+    await this.load();
+  }
 
   async load() {
     this.loading.set(true);

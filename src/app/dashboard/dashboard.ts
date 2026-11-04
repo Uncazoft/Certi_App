@@ -831,7 +831,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.panel.cerrarMenu();
     void this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
-      queryParams: { tab: tab === 'inicio' ? null : tab }, queryParamsHandling: 'merge',
+      // Cambiar de pestaña cierra el expediente abierto: se quita de la URL.
+      queryParams: { tab: tab === 'inicio' ? null : tab, exp: null, etapa: null }, queryParamsHandling: 'merge',
     });
   }
 

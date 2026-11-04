@@ -48,6 +48,7 @@ interface GrupoAgregado {
  * solo elegir candidatos + evaluador: el grupo no es una entidad con
  * nombre/fechas que administrar, dura lo que dura la certificación.
  */
+import { PanelLayoutService } from '../../core/services/panel-layout.service';
 @Component({
   selector: 'app-grupos-admin',
   standalone: true,
@@ -56,6 +57,8 @@ interface GrupoAgregado {
   styleUrl: './grupos-admin.component.css',
 })
 export class GruposAdminComponent implements OnInit {
+  /** Expediente abierto en la URL (?exp=) para restaurarlo al recargar. */
+  private readonly panel = inject(PanelLayoutService);
   private readonly processSvc = inject(CertificationProcessService);
   private readonly fichaSvc = inject(FichaRegistroService);
   private readonly solicitudesSvc = inject(SolicitudesService);
@@ -73,6 +76,8 @@ export class GruposAdminComponent implements OnInit {
   actionFeedback = signal('');
 
   async ngOnInit() {
+    const exp = this.panel.expedienteEnUrl();
+    if (exp) { this.openProcessId.set(exp); }
     await this.load();
   }
 

@@ -9,6 +9,7 @@ import { EstadoComponent } from '../../shared/estado/estado.component';
  * esperan ratificación del juicio. La revisión y la decisión se hacen dentro
  * del expediente (etapa "Ratificación del juicio").
  */
+import { PanelLayoutService } from '../../core/services/panel-layout.service';
 @Component({
   selector: 'app-dictamen-bandeja',
   standalone: true,
@@ -17,6 +18,8 @@ import { EstadoComponent } from '../../shared/estado/estado.component';
   styleUrl: './dictamen-bandeja.component.css',
 })
 export class DictamenBandejaComponent implements OnInit {
+  /** Expediente abierto en la URL (?exp=) para restaurarlo al recargar. */
+  private readonly panel = inject(PanelLayoutService);
   private readonly stagesSvc = inject(StagesService);
 
   loading = signal(true);
@@ -24,7 +27,11 @@ export class DictamenBandejaComponent implements OnInit {
   pendientes = signal<DictamenPendiente[]>([]);
   selectedId = signal<string | null>(null);
 
-  async ngOnInit() { await this.load(); }
+  async ngOnInit() {
+    const exp = this.panel.expedienteEnUrl();
+    if (exp) { this.selectedId.set(exp); }
+    await this.load();
+  }
 
   async load() {
     this.loading.set(true);

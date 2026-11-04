@@ -492,10 +492,19 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.certRequests().find(r => r.status !== 'rechazada' && r.status !== 'cancelada') ?? null);
 
   async ngOnInit() {
-    if (!this.enVentana()) this.panel.abrirExpediente();
+    // La etapa pedida en la URL solo vale si es de este mismo expediente.
+    const dentroDelPanel = !this.enVentana();
+    const mismoExp = !dentroDelPanel || this.panel.param('exp') === this.processId();
+    const etapaUrl = mismoExp ? this.panel.param('etapa') : null;
+    if (dentroDelPanel) {
+      this.panel.abrirExpediente();
+      // En la URL, para que una recarga vuelva a este expediente.
+      this.panel.fijarParams({ exp: this.processId(), ...(mismoExp ? {} : { etapa: null }) });
+    }
     await this.load();
     const accessible = this.stages().filter(s => !this.isCandidato() || s.candidate_access);
-    const current = this.currentStage() ?? accessible[accessible.length - 1] ?? this.stages()[0] ?? null;
+    const pedida = etapaUrl ? accessible.find(s => s.stage_code === etapaUrl) : undefined;
+    const current = pedida ?? this.currentStage() ?? accessible[accessible.length - 1] ?? this.stages()[0] ?? null;
     if (current) await this.select(current);
   }
 
@@ -613,6 +622,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   async select(stage: ProcessStage) {
     if (!(await this.confirmarSalida())) return;
     this.selected.set(stage.stage_code);
+    this.panel.fijarParams({ etapa: stage.stage_code });
     this.feedback.set('');
     await this.loadPanel(stage.stage_code);
   }
@@ -1226,7 +1236,11 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   }
 
   ngOnDestroy() {
-    if (!this.enVentana()) this.panel.cerrarExpediente();
+    if (!this.enVentana()) {
+      this.panel.cerrarExpediente();
+      // Al cerrar se quita de la URL (solo si sigue siendo este expediente).
+      if (this.panel.param('exp') === this.processId()) this.panel.fijarParams({ exp: null, etapa: null });
+    }
     void this.flushInstrument();
   }
 

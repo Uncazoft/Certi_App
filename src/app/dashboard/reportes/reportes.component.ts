@@ -8,6 +8,7 @@ type EvalFiltro = 'todos' | 'activos' | 'inactivos' | 'pendientes';
 type QuoteFiltro = 'todas' | 'nueva' | 'atendida';
 
 /** Seguimiento administrativo: indicadores, evaluadores, informe gráfico y cotizaciones. */
+import { PanelLayoutService } from '../../core/services/panel-layout.service';
 @Component({
   selector: 'app-reportes',
   standalone: true,
@@ -16,6 +17,8 @@ type QuoteFiltro = 'todas' | 'nueva' | 'atendida';
   styleUrl: './reportes.component.css',
 })
 export class ReportesComponent implements OnInit {
+  /** Expediente abierto en la URL (?exp=) para restaurarlo al recargar. */
+  private readonly panel = inject(PanelLayoutService);
   private readonly svc = inject(ReportsService);
 
   loading = signal(true);
@@ -128,6 +131,8 @@ export class ReportesComponent implements OnInit {
   });
 
   async ngOnInit() {
+    const exp = this.panel.expedienteEnUrl();
+    if (exp) { this.selectedId.set(exp); }
     await this.load();
     this.quotes.set(await this.svc.quoteRequests());
   }
