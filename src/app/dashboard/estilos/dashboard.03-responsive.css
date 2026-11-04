@@ -69,8 +69,11 @@
     box-shadow: var(--shadow-sm);
   }
 
+  /* transform: none (no translateX(0)): cualquier transform convierte al menú
+     en el contenedor de sus hijos position: fixed y el panel de notificaciones
+     quedaría recortado dentro del menú en lugar de flotar sobre la pantalla. */
   .dash-sidebar.mobile-open {
-    transform: translateX(0);
+    transform: none;
   }
 
   .dash-sidebar-overlay {

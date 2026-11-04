@@ -30,7 +30,7 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
   unreadCount = signal(0);
   notifications = signal<AppNotification[]>([]);
   loading = signal(false);
-  dropdownPos = signal({ top: 0, left: 0 });
+  dropdownPos = signal({ top: 0, left: 0, width: 340, maxHeight: 420 });
 
   private pollHandle: ReturnType<typeof setInterval> | null = null;
 
@@ -50,8 +50,14 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
   async toggle() {
     const willOpen = !this.open();
     if (willOpen) {
+      // Alineado a la campana, pero siempre dentro de la pantalla (en un
+      // teléfono la campana queda cerca del borde derecho del menú).
       const rect = this.bellBtn.nativeElement.getBoundingClientRect();
-      this.dropdownPos.set({ top: rect.bottom + 8, left: rect.left });
+      const margen = 8;
+      const ancho = Math.min(340, window.innerWidth - margen * 2);
+      const left = Math.max(margen, Math.min(rect.left, window.innerWidth - ancho - margen));
+      const top = rect.bottom + margen;
+      this.dropdownPos.set({ top, left, width: ancho, maxHeight: Math.max(200, Math.min(420, window.innerHeight - top - margen)) });
     }
     this.open.set(willOpen);
     if (willOpen) await this.loadList();
@@ -63,7 +69,8 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
 
   private async loadList() {
     this.loading.set(true);
-    this.notifications.set(await this.notifSvc.list());
+    // Solo las pendientes: una notificación leída ya no ocupa lugar en el panel.
+    this.notifications.set(await this.notifSvc.list(true));
     this.loading.set(false);
   }
 
@@ -71,7 +78,9 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
     ev.stopPropagation();
     const ok = await this.notifSvc.markRead(n.id);
     if (ok) {
-      this.notifications.update(list => list.map(x => x.id === n.id ? { ...x, read: true } : x));
+      // Al marcarla como leída sale del panel y baja el contador al instante.
+      this.notifications.update(list => list.filter(x => x.id !== n.id));
+      this.unreadCount.update(c => Math.max(0, c - 1));
       await this.refreshUnreadCount();
     }
   }

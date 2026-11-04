@@ -11,13 +11,14 @@
 
   @if (open()) {
   <div class="nb-backdrop" (click)="close()"></div>
-  <div class="nb-dropdown" [style.top.px]="dropdownPos().top" [style.left.px]="dropdownPos().left">
+  <div class="nb-dropdown" [style.top.px]="dropdownPos().top" [style.left.px]="dropdownPos().left"
+    [style.width.px]="dropdownPos().width" [style.max-height.px]="dropdownPos().maxHeight">
     <div class="nb-dropdown-header">Notificaciones</div>
 
     @if (loading()) {
     <div class="nb-empty">Cargando…</div>
     } @else if (notifications().length === 0) {
-    <div class="nb-empty">Sin notificaciones por ahora.</div>
+    <div class="nb-empty">No tienes notificaciones pendientes.</div>
     } @else {
     <div class="nb-list">
       @for (n of notifications(); track n.id) {

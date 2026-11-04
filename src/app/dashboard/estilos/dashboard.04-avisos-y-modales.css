@@ -416,7 +416,8 @@
   transform: translateX(-100%); visibility: hidden; box-shadow: var(--shadow-lg);
   transition: transform 0.25s ease-out, visibility 0.25s;
 }
-.dash-layout.enfoque .dash-sidebar.mobile-open { transform: translateX(0); visibility: visible; }
+/* transform: none para que el panel de notificaciones (fixed) no quede recortado por el menú. */
+.dash-layout.enfoque .dash-sidebar.mobile-open { transform: none; visibility: visible; }
 .dash-layout.enfoque .dash-sidebar-overlay {
   display: block; position: fixed; inset: 0; z-index: 1999; background: rgba(15, 23, 42, 0.45);
 }
