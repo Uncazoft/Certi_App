@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { EstandaresService, Estandar } from '../../core/services/estandares.service';
 import { PendingEstandarService } from '../../core/services/pending-estandar.service';
@@ -11,16 +12,18 @@ import { EstandarSignupModalComponent } from '../../shared/estandar-signup-modal
 @Component({
   selector: 'app-certificaciones',
   standalone: true,
-  imports: [FormsModule, RouterLink, EstandarSignupModalComponent],
+  imports: [CommonModule, FormsModule, EstandarSignupModalComponent],
   templateUrl: './certificaciones.html',
   styleUrl: './certificaciones.css',
 })
 export class CertificacionesComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly estandaresSvc = inject(EstandaresService);
   private readonly pendingSvc = inject(PendingEstandarService);
   auth = inject(AuthService);
 
+  mobileMenuOpen = false;
   loading = signal(true);
   estandares = signal<Estandar[]>([]);
   searchQuery = signal('');
@@ -45,6 +48,24 @@ export class CertificacionesComponent implements OnInit {
     this.estandares.set(await this.estandaresSvc.listPublic());
     this.loading.set(false);
   }
+
+  toggleMobileMenu() { this.mobileMenuOpen = !this.mobileMenuOpen; }
+  closeMobileMenu() { this.mobileMenuOpen = false; }
+
+  goToSection(section: string) {
+    this.closeMobileMenu();
+    this.router.navigate(['/'], { queryParams: { seccion: section } });
+  }
+
+  goToHome() {
+    this.closeMobileMenu();
+    this.router.navigate(['/']);
+  }
+
+  goToLogin() { this.router.navigate(['/login']); }
+  goToRegister() { this.router.navigate(['/registro']); }
+  goToDashboard() { this.router.navigate(['/dashboard']); }
+  async logout() { await this.auth.logout(); }
 
   selectCategory(cat: string) { this.selectedCategory.set(cat); }
 

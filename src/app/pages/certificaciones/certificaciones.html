@@ -1,34 +1,63 @@
-<nav class="cp-nav">
-  <div class="cp-nav-container">
-    <a routerLink="/" class="cp-logo">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-        <rect width="28" height="28" rx="6" fill="#2dd4bf"/>
-        <path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-        <circle cx="14" cy="14" r="2.5" fill="white"/>
-      </svg>
-      <span class="cp-logo-text">
-        <span class="cp-logo-main">CONOCER</span>
-        <span class="cp-logo-sub">Casa Certificadora</span>
-      </span>
+<!-- ===== NAVEGACIÓN UNIFICADA ===== -->
+<nav class="navbar scrolled">
+  <div class="nav-container">
+    <a class="nav-logo" (click)="goToHome()">
+      <div class="logo-icon">
+        <svg width="30" height="30" viewBox="0 0 28 28" fill="none">
+          <rect width="28" height="28" rx="7" fill="#2dd4bf"/>
+          <path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="#071525" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="#071525" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="14" cy="14" r="2.5" fill="#071525"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <span class="logo-main">CONOCER</span>
+        <span class="logo-sub">Casa Certificadora</span>
+      </div>
     </a>
-    <div class="cp-nav-actions">
-      <a routerLink="/" class="cp-nav-link">Inicio</a>
-      @if (auth.isAuthenticated()) {
-      <a routerLink="/dashboard" class="cp-btn-cta">Mi panel</a>
-      } @else {
-      <a routerLink="/login" class="cp-btn-ghost">Iniciar sesión</a>
-      <a routerLink="/registro" class="cp-btn-cta">Registrarse</a>
-      }
+
+    <div class="nav-links" [class.open]="mobileMenuOpen">
+      <div class="nav-menu-pill">
+        <a (click)="goToHome()" class="nav-link">Inicio</a>
+        <a class="nav-link nav-link--active">Catálogo</a>
+        <a (click)="goToSection('categorias')" class="nav-link">Categorías</a>
+        <a (click)="goToSection('destacadas')" class="nav-link">Destacados</a>
+        <a (click)="goToSection('proceso')" class="nav-link">Proceso</a>
+        <a (click)="goToSection('empresas')" class="nav-link">Empresas</a>
+        <a (click)="goToSection('nosotros')" class="nav-link">Nosotros</a>
+        <a (click)="goToSection('cotizacion')" class="nav-link nav-link--quote">Cotización</a>
+      </div>
+
+      <div class="nav-auth-group" *ngIf="!auth.isAuthenticated()">
+        <button class="btn-nav-login" (click)="goToLogin()">Iniciar sesión</button>
+        <button class="btn-nav-cta" (click)="goToRegister()">Registrarse</button>
+      </div>
+
+      <div class="nav-user-group" *ngIf="auth.isAuthenticated()">
+        <div class="nav-user-badge">
+          <div class="user-avatar-sm">{{ auth.currentUser()?.full_name?.charAt(0) }}</div>
+          <span class="user-name-sm">{{ (auth.currentUser()?.full_name?.split(' ') ?? [])[0] }}</span>
+        </div>
+        <button class="btn-nav-dashboard" (click)="goToDashboard()">Mi panel</button>
+        <button class="btn-nav-logout" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
     </div>
+
+    <button class="hamburger" (click)="toggleMobileMenu()" [class.active]="mobileMenuOpen" aria-label="Menú">
+      <span></span><span></span><span></span>
+    </button>
   </div>
 </nav>
 
 <header class="cp-hero">
   <div class="cp-container">
-    <span class="cp-tag">Certificaciones</span>
+    <span class="cp-tag">Catálogo Oficial CONOCER</span>
     <h1 class="cp-title">Todas las certificaciones</h1>
-    <p class="cp-desc">Explora los estándares de competencia disponibles y elige el tuyo para iniciar tu registro.</p>
+    <p class="cp-desc">Explora los estándares de competencia laboral disponibles y elige el tuyo para iniciar tu registro.</p>
   </div>
 </header>
 

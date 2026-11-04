@@ -1,53 +1,101 @@
 @if (!open()) {
-<button type="button" class="qr-toggle" (click)="abrir()">Solicitar cotización</button>
+<div class="qr-promo-card">
+  <div class="qr-promo-badge">Atención a Empresas e Instituciones</div>
+  <h3 class="qr-promo-title">¿Buscas certificar a un grupo o equipo de trabajo?</h3>
+  <p class="qr-promo-desc">
+    Solicita una cotización personalizada sin costo. Diseñamos planes de evaluación para instituciones educativas, empresas y dependencias.
+  </p>
+  <ul class="qr-promo-list">
+    <li>✓ Atención a grupos desde 5 hasta +500 participantes</li>
+    <li>✓ Evaluadores acreditados en modalidad presencial o en línea</li>
+    <li>✓ Respuesta formal en menos de 24 horas hábiles</li>
+  </ul>
+  <button type="button" class="qr-toggle" (click)="abrir()">
+    <span>Solicitar cotización grupal</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+      <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+</div>
 } @else if (sent()) {
-<div class="qr-card qr-sent" role="status">¡Gracias! Recibimos tu solicitud y te contactaremos por correo.</div>
+<div class="qr-card qr-sent" role="status">
+  <div class="qr-sent-icon">✓</div>
+  <h4>¡Solicitud enviada con éxito!</h4>
+  <p>Recibimos los datos de tu organización y te contactaremos muy pronto por correo electrónico con tu propuesta formal.</p>
+</div>
 } @else {
 <form class="qr-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  <h3 class="qr-title">Solicitar cotización</h3>
+  <div class="qr-card-header">
+    <div>
+      <span class="qr-eyebrow">Cotización sin compromiso</span>
+      <h3 class="qr-title">Solicitar cotización</h3>
+    </div>
+    <button type="button" class="qr-close-btn" (click)="open.set(false)" aria-label="Cerrar formulario">✕</button>
+  </div>
+
   <div class="qr-grid">
-    <label class="qr-field">Nombre *
-      <input type="text" formControlName="nombre" autocomplete="name">
+    <label class="qr-field">
+      <span>Nombre completo *</span>
+      <input type="text" formControlName="nombre" autocomplete="name" placeholder="Ej. Ana López">
       @if (invalid('nombre')) { <span class="qr-error">Escribe tu nombre.</span> }
     </label>
-    <label class="qr-field">Correo *
-      <input type="email" formControlName="correo" autocomplete="email">
+
+    <label class="qr-field">
+      <span>Correo electrónico *</span>
+      <input type="email" formControlName="correo" autocomplete="email" placeholder="nombre@empresa.com">
       @if (invalid('correo')) { <span class="qr-error">Escribe un correo válido.</span> }
     </label>
-    <label class="qr-field">Teléfono
-      <input type="tel" formControlName="telefono" autocomplete="tel">
+
+    <label class="qr-field">
+      <span>Teléfono de contacto</span>
+      <input type="tel" formControlName="telefono" autocomplete="tel" placeholder="(55) 0000 0000">
     </label>
-    <label class="qr-field">Institución *
-      <input type="text" formControlName="organizacion" autocomplete="organization">
+
+    <label class="qr-field">
+      <span>Institución o Empresa *</span>
+      <input type="text" formControlName="organizacion" autocomplete="organization" placeholder="Nombre de tu organización">
       @if (invalid('organizacion')) { <span class="qr-error">Escribe de qué institución vienen.</span> }
     </label>
-    <label class="qr-field">Número de personas *
-      <input type="number" min="1" formControlName="participantes">
+
+    <label class="qr-field">
+      <span>Número de participantes *</span>
+      <input type="number" min="1" formControlName="participantes" placeholder="Ej. 15">
       @if (invalid('participantes')) { <span class="qr-error">Escribe cuántas personas son.</span> }
     </label>
-    <label class="qr-field qr-wide">Estándar de interés *
+
+    <label class="qr-field qr-wide">
+      <span>Estándar de interés *</span>
       <select formControlName="estandar">
         <option value="" disabled>Selecciona un estándar</option>
         <option [value]="sinEstandar">{{ sinEstandar }}</option>
-        @for (e of estandares(); track e.id) { <option [value]="e.codigo + ' - ' + e.nombre">{{ e.codigo }} - {{ e.nombre }}</option> }
+        @for (e of estandares(); track e.id) {
+        <option [value]="e.codigo + ' - ' + e.nombre">{{ e.codigo }} - {{ e.nombre }}</option>
+        }
       </select>
       @if (invalid('estandar')) { <span class="qr-error">Selecciona un estándar o «{{ sinEstandar }}».</span> }
     </label>
   </div>
-  <label class="qr-field">Mensaje
-    <textarea rows="3" formControlName="mensaje"></textarea>
+
+  <label class="qr-field">
+    <span>Comentarios o requerimientos adicionales</span>
+    <textarea rows="3" formControlName="mensaje" placeholder="Cuéntanos fechas estimadas, modalidad preferida o dudas específicas…"></textarea>
   </label>
+
   <!-- Campo trampa para bots: oculto para las personas. -->
   <label class="qr-trap" aria-hidden="true">Sitio web <input type="text" formControlName="website" tabindex="-1" autocomplete="off"></label>
+
   <label class="qr-check">
     <input type="checkbox" formControlName="acepta_privacidad">
-    Acepto que usen estos datos para responder mi solicitud. *
+    <span>Acepto el uso de estos datos de contacto para recibir seguimiento a mi cotización. *</span>
   </label>
   @if (invalid('acepta_privacidad')) { <span class="qr-error">Debes aceptar para poder enviarla.</span> }
-  @if (error()) { <p class="qr-error" role="alert">{{ error() }}</p> }
+  @if (error()) { <p class="qr-error qr-error-banner" role="alert">{{ error() }}</p> }
+
   <div class="qr-actions">
     <button type="button" class="qr-cancel" (click)="open.set(false)">Cancelar</button>
-    <button type="submit" class="qr-submit" [disabled]="sending()">{{ sending() ? 'Enviando…' : 'Enviar solicitud' }}</button>
+    <button type="submit" class="qr-submit" [disabled]="sending()">
+      {{ sending() ? 'Enviando…' : 'Enviar solicitud' }}
+    </button>
   </div>
 </form>
 }

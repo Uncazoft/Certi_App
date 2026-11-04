@@ -3,11 +3,11 @@
   <div class="nav-container">
     <a class="nav-logo" (click)="scrollTo('hero')">
       <div class="logo-icon">
-        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-          <rect width="28" height="28" rx="6" fill="#2dd4bf"/>
-          <path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-          <circle cx="14" cy="14" r="2.5" fill="white"/>
+        <svg width="30" height="30" viewBox="0 0 28 28" fill="none">
+          <rect width="28" height="28" rx="7" fill="#2dd4bf"/>
+          <path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="#071525" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="#071525" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="14" cy="14" r="2.5" fill="#071525"/>
         </svg>
       </div>
       <div class="logo-text">
@@ -17,13 +17,16 @@
     </a>
 
     <div class="nav-links" [class.open]="mobileMenuOpen">
-      <a (click)="goToCatalog()" class="nav-link">Certificaciones</a>
-      <a (click)="scrollTo('categorias')" class="nav-link">Categorías</a>
-      <a (click)="scrollTo('destacadas')" class="nav-link">Destacados</a>
-      <a (click)="scrollTo('proceso')" class="nav-link">Cómo funciona</a>
-      <a (click)="scrollTo('empresas')" class="nav-link">Empresas</a>
-      <a (click)="scrollTo('nosotros')" class="nav-link">Nosotros</a>
-      <a (click)="openQuote()" class="nav-link">Cotización</a>
+      <div class="nav-menu-pill">
+        <a (click)="scrollTo('hero')" class="nav-link nav-link--active">Inicio</a>
+        <a (click)="goToCatalog()" class="nav-link">Catálogo</a>
+        <a (click)="scrollTo('categorias')" class="nav-link">Categorías</a>
+        <a (click)="scrollTo('destacadas')" class="nav-link">Destacados</a>
+        <a (click)="scrollTo('proceso')" class="nav-link">Proceso</a>
+        <a (click)="scrollTo('empresas')" class="nav-link">Empresas</a>
+        <a (click)="scrollTo('nosotros')" class="nav-link">Nosotros</a>
+        <a (click)="openQuote()" class="nav-link nav-link--quote">Cotización</a>
+      </div>
 
       <div class="nav-auth-group" *ngIf="!auth.isAuthenticated()">
         <button class="btn-nav-login" (click)="goToLogin()">Iniciar sesión</button>
@@ -36,7 +39,7 @@
           <span class="user-name-sm">{{ (auth.currentUser()?.full_name?.split(' ') ?? [])[0] }}</span>
         </div>
         <button class="btn-nav-dashboard" (click)="goToDashboard()">Mi panel</button>
-        <button class="btn-nav-logout" (click)="logout()" aria-label="Cerrar sesión">
+        <button class="btn-nav-logout" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
             <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -55,58 +58,92 @@
   <div class="hero-bg-shapes">
     <div class="shape shape-1"></div>
     <div class="shape shape-2"></div>
+    <div class="hero-grid-pattern"></div>
   </div>
 
   <div class="hero-container">
     <div class="hero-main">
       <div class="hero-badge">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <span class="hero-badge-dot"></span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+          <path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span>{{ content.hero.badgeText }}</span>
       </div>
+
       <h1 class="hero-title">
-        {{ content.hero.titleLine1 }}<br>
-        <span class="hero-title-accent">{{ content.hero.titleAccent }}</span><br>
-        {{ content.hero.titleLine3 }}
+        {{ content.hero.titleLine1 }}
+        <span class="hero-title-accent">{{ content.hero.titleAccent }}</span>
+        <span class="hero-title-sub">{{ content.hero.titleLine3 }}</span>
       </h1>
+
       <p class="hero-description">{{ content.hero.description }}</p>
 
-      <form class="hero-search" (submit)="$event.preventDefault(); searchCatalog(heroSearch.value)">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <circle cx="11" cy="11" r="7" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input #heroSearch type="text" class="hero-search-input" aria-label="Buscar certificación"
-          placeholder="Busca tu certificación por código o nombre…">
-        <button type="submit" class="hero-search-btn">Buscar</button>
-      </form>
+      <!-- Bloque unificado de búsqueda y filtros rápidos -->
+      <div class="hero-search-box">
+        <form class="hero-search" (submit)="$event.preventDefault(); searchCatalog(heroSearch.value)">
+          <svg class="hero-search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input #heroSearch type="text" class="hero-search-input" aria-label="Buscar certificación"
+            placeholder="Busca por código (ej. EC0217) o nombre del estándar…">
+          <button type="submit" class="hero-search-btn">
+            Buscar
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </form>
 
-      <button type="button" class="hero-quote" (click)="openQuote()">¿Vienes con un grupo? Solicita una cotización →</button>
-
-      @if (categories().length > 0) {
-      <div class="hero-chips">
-        <span class="hero-chips-label">Populares:</span>
-        @for (cat of categories().slice(0, 4); track cat.name) {
-        <button type="button" class="hero-chip" (click)="goToCatalog({ categoria: cat.name })">
-          {{ cat.meta.emoji }} {{ cat.name }}
-        </button>
+        @if (categories().length > 0) {
+        <div class="hero-chips">
+          <span class="hero-chips-label">Áreas populares:</span>
+          @for (cat of categories().slice(0, 4); track cat.name) {
+          <button type="button" class="hero-chip" (click)="goToCatalog({ categoria: cat.name })">
+            <span>{{ cat.meta.emoji }}</span>
+            <span>{{ cat.name }}</span>
+          </button>
+          }
+        </div>
         }
       </div>
-      }
 
+      <!-- Acciones principales alineadas -->
       <div class="hero-actions">
         <button class="btn-primary" (click)="goToRegister()">
           {{ content.hero.ctaPrimaryText }}
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
         <button class="btn-ghost" (click)="scrollTo('proceso')">{{ content.hero.ctaSecondaryText }}</button>
+        <button type="button" class="hero-quote" (click)="openQuote()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          ¿Vienes en grupo? Solicitar cotización →
+        </button>
       </div>
     </div>
 
     <aside class="hero-panel">
+      <div class="hero-panel-header">
+        <div class="trust-badge">
+          <div class="trust-icon-box">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L3 7V12C3 16.55 6.84 20.74 12 22C17.16 20.74 21 16.55 21 12V7L12 2Z" stroke="#2dd4bf" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M9 12L11 14L15 10" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <span class="trust-title">{{ content.hero.trustTitle }}</span>
+            <span class="trust-sub">{{ content.hero.trustSub }}</span>
+          </div>
+        </div>
+        <span class="trust-seal">SEP · CONOCER</span>
+      </div>
+
       <div class="hero-stats">
         @for (stat of content.hero.stats; track stat.label) {
         <div class="stat-item">
@@ -114,22 +151,6 @@
           <span class="stat-label">{{ stat.label }}</span>
         </div>
         }
-      </div>
-      <div class="trust-badge">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-          <path d="M12 2L3 7V12C3 16.55 6.84 20.74 12 22C17.16 20.74 21 16.55 21 12V7L12 2Z" stroke="#2dd4bf" stroke-width="2" stroke-linejoin="round"/>
-          <path d="M9 12L11 14L15 10" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <div>
-          <span class="trust-title">{{ content.hero.trustTitle }}</span>
-          <span class="trust-sub">{{ content.hero.trustSub }}</span>
-        </div>
-      </div>
-      <div class="trust-institutions">
-        <span class="trust-label">{{ content.hero.trustLabel }}</span>
-        <div class="institutions-list">
-          <span class="institution-tag" *ngFor="let inst of content.hero.institutions">{{ inst }}</span>
-        </div>
       </div>
     </aside>
   </div>
@@ -150,13 +171,34 @@
       <button type="button" class="cat-tile" [style.--accent]="cat.meta.color" (click)="goToCatalog({ categoria: cat.name })">
         <span class="cat-tile-top">
           <span class="cat-tile-icon">{{ cat.meta.emoji }}</span>
-          <span class="cat-tile-count">{{ cat.count }}</span>
+          <span class="cat-tile-count">{{ cat.count }} {{ cat.count === 1 ? 'estándar' : 'estándares' }}</span>
         </span>
         <span class="cat-tile-name">{{ cat.name }}</span>
         <span class="cat-tile-desc">{{ cat.meta.description }}</span>
         <span class="cat-tile-link">
-          Ver {{ cat.count === 1 ? 'certificación' : 'certificaciones' }}
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <span>Explorar área</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </button>
+      }
+    </div>
+    } @else {
+    <div class="cats-grid">
+      @for (item of content.certificaciones.items; track item.title) {
+      <button type="button" class="cat-tile" [style.--accent]="item.color || '#2dd4bf'" (click)="goToCatalog({ q: item.title })">
+        <span class="cat-tile-top">
+          <span class="cat-tile-icon">{{ item.icon }}</span>
+          @if (item.codes) {
+          <span class="cat-tile-count">{{ item.codes }}</span>
+          }
+        </span>
+        <span class="cat-tile-name">{{ item.title }}</span>
+        <span class="cat-tile-desc">{{ item.description }}</span>
+        <span class="cat-tile-link">
+          <span>Ver certificaciones</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
             <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
@@ -172,14 +214,14 @@
 <section class="section section-white section-divided" id="destacadas">
   <div class="container">
     <div class="row-header">
-      <div>
-        <span class="section-tag">Certificaciones destacadas</span>
-        <h2 class="section-title">Comienza tu certificación hoy</h2>
-        <p class="row-header-desc">Elige tu certificación y regístrate para iniciar tu proceso.</p>
+      <div class="row-header-text">
+        <span class="section-tag">Catálogo Oficial</span>
+        <h2 class="section-title">Certificaciones destacadas</h2>
+        <p class="row-header-desc">Selecciona un estándar de competencia para iniciar tu inscripción en línea.</p>
       </div>
       <button type="button" class="btn-outline" (click)="goToCatalog()">
         Ver las {{ totalEstandares() }} certificaciones
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
           <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </button>
@@ -193,25 +235,31 @@
       @for (e of featured(); track e.id) {
       <article class="product-card" [style.--accent]="metaOf(e).color">
         <div class="product-card-band">
-          <span class="product-icon">{{ metaOf(e).emoji }}</span>
+          <div class="product-band-left">
+            <span class="product-icon">{{ metaOf(e).emoji }}</span>
+            <span class="product-category">{{ categoryLabel(e) }}</span>
+          </div>
           <span class="product-code">{{ e.codigo }}</span>
         </div>
         <div class="product-body">
-          <span class="product-category">{{ categoryLabel(e) }}</span>
           <h3 class="product-title">{{ e.nombre }}</h3>
-          <span class="product-official">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M9 12L11 14L15 10M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            Estándar oficial CONOCER
-          </span>
+          <div class="product-meta-row">
+            <span class="product-official">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path d="M9 12L11 14L15 10M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Estándar oficial CONOCER
+            </span>
+          </div>
         </div>
-        <button type="button" class="product-cta" (click)="onSelectEstandar(e)">
-          Registrarme
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-            <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
+        <div class="product-footer">
+          <button type="button" class="product-cta" (click)="onSelectEstandar(e)">
+            <span>Iniciar registro</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
       </article>
       }
     </div>
@@ -231,47 +279,71 @@
       <h2 class="section-title">{{ content.proceso.title }}</h2>
       <p class="section-description">{{ content.proceso.description }}</p>
     </div>
+
     <ol class="steps-row">
-      <li class="step-card" *ngFor="let step of content.proceso.steps; let i = index">
-        <span class="step-number">{{ stepNumber(i) }}</span>
+      <li class="step-card" *ngFor="let step of content.proceso.steps; let i = index; let last = last">
+        <div class="step-card-top">
+          <span class="step-number">{{ stepNumber(i) }}</span>
+          <span class="step-label">Etapa {{ i + 1 }}</span>
+          <span class="step-arrow" *ngIf="!last" aria-hidden="true">→</span>
+        </div>
         <h3 class="step-title">{{ step.title }}</h3>
         <p class="step-description">{{ step.description }}</p>
       </li>
     </ol>
-    <div class="section-cta">
-      <button class="btn-dark" (click)="goToCatalog()">
-        Elegir mi certificación
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-      <button class="btn-text" (click)="goToRegister()">{{ content.proceso.ctaText }}</button>
+
+    <div class="proceso-cta-bar">
+      <div class="proceso-cta-text">
+        <strong>¿Tienes dudas sobre qué estándar elegir?</strong>
+        <span>Explora nuestro catálogo completo o crea tu cuenta para recibir orientación personalizada.</span>
+      </div>
+      <div class="proceso-cta-actions">
+        <button class="btn-dark" (click)="goToCatalog()">
+          Elegir mi certificación
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button class="btn-outline" (click)="goToRegister()">{{ content.proceso.ctaText }}</button>
+      </div>
     </div>
   </div>
 </section>
 
 <!-- ===== PARA EMPRESAS ===== -->
-<section class="section section-white" id="empresas">
+<section class="section section-white section-divided" id="empresas">
   <div class="container">
     <div class="split-layout">
       <div class="split-content">
         <span class="section-tag">{{ content.empresas.tag }}</span>
         <h2 class="section-title">{{ content.empresas.title }}</h2>
         <p class="section-description left">{{ content.empresas.description }}</p>
+
         <ul class="benefit-list">
           <li *ngFor="let benefit of content.empresas.benefits">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#2dd4bf" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            {{ benefit }}
+            <span class="benefit-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span>{{ benefit }}</span>
           </li>
         </ul>
-        <button class="btn-dark" (click)="scrollTo('contacto')">
-          {{ content.empresas.ctaText }}
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+
+        <div class="split-actions">
+          <button class="btn-dark" (click)="openQuote()">
+            {{ content.empresas.ctaText }}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="btn-outline" (click)="scrollTo('contacto')">Ver datos de contacto</button>
+        </div>
       </div>
+
       <div class="empresas-stats">
-        <div class="emp-stat" *ngFor="let stat of content.empresas.stats">
-          <span class="emp-number">{{ stat.number }}</span><span class="emp-label">{{ stat.label }}</span>
+        <div class="emp-stat" *ngFor="let stat of content.empresas.stats; let idx = index">
+          <span class="emp-stat-index">0{{ idx + 1 }}</span>
+          <span class="emp-number">{{ stat.number }}</span>
+          <span class="emp-label">{{ stat.label }}</span>
         </div>
       </div>
     </div>
@@ -286,11 +358,23 @@
         <span class="section-tag-light">{{ content.nosotros.tag }}</span>
         <h2 class="section-title-light">{{ content.nosotros.title }}</h2>
         <p class="section-description-light">{{ content.nosotros.description }}</p>
+
+        <div class="nosotros-highlight">
+          <div class="nosotros-highlight-icon">🏛️</div>
+          <div>
+            <strong>Respaldo y Validez Nacional</strong>
+            <p>Todos nuestros procesos de evaluación se rigen bajo los lineamientos oficiales del Sistema Nacional de Competencias.</p>
+          </div>
+        </div>
       </div>
+
       <div class="nosotros-values">
         <div class="value-card" *ngFor="let v of content.nosotros.values">
           <div class="value-icon">{{ v.icon }}</div>
-          <div><h3>{{ v.title }}</h3><p>{{ v.description }}</p></div>
+          <div class="value-body">
+            <h3>{{ v.title }}</h3>
+            <p>{{ v.description }}</p>
+          </div>
         </div>
       </div>
     </div>
@@ -298,15 +382,20 @@
 </section>
 
 <!-- ===== TESTIMONIOS ===== -->
-<section class="section section-light">
+<section class="section section-light" id="testimonios">
   <div class="container">
     <div class="section-header">
       <span class="section-tag">{{ content.testimonios.tag }}</span>
       <h2 class="section-title">{{ content.testimonios.title }}</h2>
+      <p class="section-description">Experiencias de profesionales y organizaciones que certificaron sus competencias con nosotros.</p>
     </div>
+
     <div class="testimonials-grid">
-      <div class="testimonial-card" *ngFor="let t of content.testimonios.items">
-        <div class="testimonial-quote">"</div>
+      <article class="testimonial-card" *ngFor="let t of content.testimonios.items">
+        <div class="testimonial-top">
+          <div class="testimonial-stars" aria-label="5 de 5 estrellas">★★★★★</div>
+          <span class="testimonial-quote" aria-hidden="true">“</span>
+        </div>
         <p class="testimonial-text">{{ t.quote }}</p>
         <div class="testimonial-author">
           <div class="author-avatar">{{ t.initials }}</div>
@@ -315,38 +404,65 @@
             <span class="author-role">{{ t.role }}</span>
           </div>
         </div>
-      </div>
+      </article>
     </div>
   </div>
 </section>
 
-<!-- ===== CONTACTO / CTA FINAL ===== -->
+<!-- ===== CONTACTO / CTA FINAL + COTIZACIÓN ===== -->
 <section class="section section-navy-deep" id="contacto">
   <div class="container">
-    <div class="contact-inner">
-      <h2 class="contact-title">{{ content.contacto.title }}</h2>
-      <p class="contact-description">{{ content.contacto.description }}</p>
-      <div class="contact-actions">
-        <button class="btn-primary" (click)="goToCatalog()">
-          Explorar certificaciones
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <button class="btn-ghost" (click)="goToRegister()">Crear mi cuenta</button>
+    <div class="contact-layout">
+      <!-- Columna izquierda: Información de contacto y llamadas a la acción -->
+      <div class="contact-left">
+        <span class="section-tag-light">Atención y Contacto</span>
+        <h2 class="contact-title">{{ content.contacto.title }}</h2>
+        <p class="contact-description">{{ content.contacto.description }}</p>
+
+        <div class="contact-cards">
+          <a [href]="'mailto:' + content.contacto.email" class="contact-card-item">
+            <span class="contact-card-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 8L10.89 13.26C11.2187 13.4793 11.6049 13.5963 12 13.5963C12.3951 13.5963 12.7813 13.4793 13.11 13.26L21 8M5 19H19C20.1046 19 21 18.1046 21 17V7C21 5.89543 20.1046 5 19 5H5C3.89543 5 3 5.89543 3 7V17C3 18.1046 3.89543 19 5 19Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </span>
+            <div>
+              <span class="contact-card-lbl">Correo electrónico</span>
+              <strong class="contact-card-val">{{ content.contacto.email }}</strong>
+            </div>
+          </a>
+
+          <div class="contact-card-item">
+            <span class="contact-card-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M22 16.92V19.92C22 20.48 21.76 21.02 21.33 21.4C20.89 21.78 20.32 21.96 19.76 21.91C16.44 21.59 13.26 20.53 10.41 18.84C7.76 17.3 5.55 15.09 4.01 12.44C2.31 9.58 1.26 6.38 0.94 3.04C0.89 2.48 1.07 1.91 1.45 1.48C1.82 1.05 2.36 0.8 2.92 0.8H5.92C6.91 0.79 7.75 1.49 7.92 2.46C8.12 3.42 8.43 4.35 8.84 5.24C9.1 5.83 8.95 6.51 8.48 6.94L7.22 8.2C8.63 10.93 10.87 13.17 13.6 14.58L14.86 13.32C15.29 12.85 15.97 12.7 16.56 12.96C17.45 13.37 18.39 13.68 19.35 13.88C20.34 14.05 21.04 14.91 21.01 15.9L22 16.92Z" stroke="currentColor" stroke-width="2"/></svg>
+            </span>
+            <div>
+              <span class="contact-card-lbl">Teléfono de atención</span>
+              <strong class="contact-card-val">{{ content.contacto.phone }}</strong>
+            </div>
+          </div>
+
+          <div class="contact-card-item">
+            <span class="contact-card-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 10C21 17 12 23 12 23C12 23 3 17 3 10C3 7.61305 3.94821 5.32387 5.63604 3.63604C7.32387 1.94821 9.61305 1 12 1C14.3869 1 16.6761 1.94821 18.364 3.63604C20.0518 5.32387 21 7.61305 21 10Z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="3" stroke="currentColor" stroke-width="2"/></svg>
+            </span>
+            <div>
+              <span class="contact-card-lbl">Ubicación oficial</span>
+              <strong class="contact-card-val">{{ content.contacto.address }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="contact-actions">
+          <button class="btn-primary" (click)="goToCatalog()">
+            Explorar certificaciones
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="btn-ghost" (click)="goToRegister()">Crear mi cuenta</button>
+        </div>
       </div>
-      <div id="cotizacion"><app-quote-request-form></app-quote-request-form></div>
-      <div class="contact-info">
-        <a [href]="'mailto:' + content.contacto.email" class="contact-info-item">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 8L10.89 13.26C11.2187 13.4793 11.6049 13.5963 12 13.5963C12.3951 13.5963 12.7813 13.4793 13.11 13.26L21 8M5 19H19C20.1046 19 21 18.1046 21 17V7C21 5.89543 20.1046 5 19 5H5C3.89543 5 3 5.89543 3 7V17C3 18.1046 3.89543 19 5 19Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <span>{{ content.contacto.email }}</span>
-        </a>
-        <div class="contact-info-item">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 10C21 17 12 23 12 23C12 23 3 17 3 10C3 7.61305 3.94821 5.32387 5.63604 3.63604C7.32387 1.94821 9.61305 1 12 1C14.3869 1 16.6761 1.94821 18.364 3.63604C20.0518 5.32387 21 7.61305 21 10Z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="3" stroke="currentColor" stroke-width="2"/></svg>
-          <span>{{ content.contacto.address }}</span>
-        </div>
-        <div class="contact-info-item">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M22 16.92V19.92C22 20.48 21.76 21.02 21.33 21.4C20.89 21.78 20.32 21.96 19.76 21.91C16.44 21.59 13.26 20.53 10.41 18.84C7.76 17.3 5.55 15.09 4.01 12.44C2.31 9.58 1.26 6.38 0.94 3.04C0.89 2.48 1.07 1.91 1.45 1.48C1.82 1.05 2.36 0.8 2.92 0.8H5.92C6.91 0.79 7.75 1.49 7.92 2.46C8.12 3.42 8.43 4.35 8.84 5.24C9.1 5.83 8.95 6.51 8.48 6.94L7.22 8.2C8.63 10.93 10.87 13.17 13.6 14.58L14.86 13.32C15.29 12.85 15.97 12.7 16.56 12.96C17.45 13.37 18.39 13.68 19.35 13.88C20.34 14.05 21.04 14.91 21.01 15.9L22 16.92Z" stroke="currentColor" stroke-width="2"/></svg>
-          <span>{{ content.contacto.phone }}</span>
-        </div>
+
+      <!-- Columna derecha: Módulo de solicitud de cotización -->
+      <div class="contact-right" id="cotizacion">
+        <app-quote-request-form></app-quote-request-form>
       </div>
     </div>
   </div>
@@ -359,11 +475,11 @@
       <div class="footer-brand">
         <div class="footer-logo">
           <div class="logo-icon">
-            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
-              <rect width="28" height="28" rx="6" fill="#2dd4bf"/>
-              <path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-              <path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
-              <circle cx="14" cy="14" r="2.5" fill="white"/>
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <rect width="28" height="28" rx="7" fill="#2dd4bf"/>
+              <path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="#071525" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="#071525" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="14" cy="14" r="2.5" fill="#071525"/>
             </svg>
           </div>
           <span class="footer-logo-text">CONOCER</span>
@@ -386,15 +502,15 @@
             <li><a (click)="goToRegister()">Registro candidato</a></li>
             <li><a (click)="goToLogin()">Iniciar sesión</a></li>
             <li><a (click)="scrollTo('proceso')">Cómo funciona</a></li>
-            <li><a (click)="scrollTo('contacto')">Contacto</a></li>
+            <li><a (click)="openQuote()">Solicitar cotización</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h4>Legal</h4>
+          <h4>Institucional</h4>
           <ul>
-            <li><a href="#">Aviso de privacidad</a></li>
-            <li><a href="#">Términos de servicio</a></li>
-            <li><a href="#">Código de ética</a></li>
+            <li><a (click)="scrollTo('nosotros')">Sobre nosotros</a></li>
+            <li><a (click)="scrollTo('empresas')">Soluciones a empresas</a></li>
+            <li><a (click)="scrollTo('contacto')">Contacto</a></li>
           </ul>
         </div>
       </div>

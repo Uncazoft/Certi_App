@@ -1,7 +1,7 @@
 import { Component, OnInit, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { QuoteRequestFormComponent } from './quote-request-form.component';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LandingContentService, LandingContent, DEFAULT_LANDING_CONTENT } from '../../core/services/landing-content.service';
 import { EstandaresService, Estandar } from '../../core/services/estandares.service';
@@ -21,6 +21,7 @@ const FEATURED_COUNT = 6;
 })
 export class HomeComponent implements OnInit {
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private landingSvc = inject(LandingContentService);
   private estandaresSvc = inject(EstandaresService);
   private pendingSvc = inject(PendingEstandarService);
@@ -46,6 +47,16 @@ export class HomeComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const [content] = await Promise.all([this.landingSvc.getContent(), this.loadFeatured()]);
     this.content = content;
+    const sec = this.route.snapshot.queryParamMap.get('seccion') || this.route.snapshot.fragment;
+    if (sec) {
+      setTimeout(() => {
+        if (sec === 'cotizacion') {
+          this.openQuote();
+        } else {
+          this.scrollTo(sec);
+        }
+      }, 120);
+    }
   }
 
   private async loadFeatured() {
