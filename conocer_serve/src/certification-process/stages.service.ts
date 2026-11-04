@@ -1658,6 +1658,8 @@ export class StagesService {
   async submitSurvey(processId: string, dto: SubmitSurveyDto, user: JwtUser) {
     const process = await this.processes.getOpenProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
+    // Como las demás acciones del candidato: no en una etapa que su evaluador aún no le habilita.
+    await this.processes.assertStageUnlockedForCandidate(processId, dto.survey_code, user);
 
     const { data: survey, error: surveyErr } = await this.supabase.admin
       .from('survey_definitions').select('id, questions').eq('code', dto.survey_code).eq('is_active', true).single();
@@ -1731,6 +1733,7 @@ export class StagesService {
     if (user.role !== 'CANDIDATO') throw new ForbiddenException('Solo el candidato corrige su encuesta.');
     const process = await this.processes.getProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
+    await this.processes.assertStageUnlockedForCandidate(processId, PROCESS_SURVEY_CODE, user);
 
     const { survey, response } = await this.getProcessSurveyResponse(processId);
     if (!response.edit_enabled) throw new ConflictException('La corrección de esta encuesta no está autorizada.');
