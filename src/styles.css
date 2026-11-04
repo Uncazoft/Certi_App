@@ -511,3 +511,9 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* ── Modo enfoque del panel ───────────────────────────────────────────────────
+   Con un expediente abierto (ver PanelLayoutService), el contenedor de la
+   pantalla que lo muestra (mis procesos, grupos, dictamen…) deja de limitar su
+   ancho. !important porque cada pantalla define su ancho con estilos encapsulados. */
+.dash-layout.enfoque :has(> app-process-workspace) { max-width: none !important; margin: 0 !important; padding: 0 !important; }

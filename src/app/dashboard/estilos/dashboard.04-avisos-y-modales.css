@@ -403,3 +403,21 @@
 
 .doc-observaciones { color: var(--red-700); font-weight: 600; }
 
+/* ── Modo enfoque (expediente abierto) ───────────────────────────────────────
+   El menú lateral se oculta y el expediente usa todo el ancho; el menú vuelve
+   como cajón, encima de las fases, con el botón "Menú del panel". Va al final
+   para ganarle a las reglas de escritorio y a las responsive. */
+.dash-layout.enfoque { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+.dash-layout.enfoque .dash-mobile-bar { display: none; }
+.dash-layout.enfoque .dash-main { padding: 0; }
+.dash-layout.enfoque .dash-section { max-width: none; }
+.dash-layout.enfoque .dash-sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0; width: 280px; height: 100dvh; z-index: 2000;
+  transform: translateX(-100%); visibility: hidden; box-shadow: var(--shadow-lg);
+  transition: transform 0.25s ease-out, visibility 0.25s;
+}
+.dash-layout.enfoque .dash-sidebar.mobile-open { transform: translateX(0); visibility: visible; }
+.dash-layout.enfoque .dash-sidebar-overlay {
+  display: block; position: fixed; inset: 0; z-index: 1999; background: rgba(15, 23, 42, 0.45);
+}
+@media (prefers-reduced-motion: reduce) { .dash-layout.enfoque .dash-sidebar { transition: none; } }

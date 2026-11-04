@@ -47,8 +47,15 @@
   }
 
   @if (ctx.cedulaPreview(); as c) {
-  <!-- Pre-calificación: paso previo al juicio definitivo -->
-  @if (!ctx.precal()) {
+  <!-- Pre-calificación: paso previo al juicio definitivo. El backend la rechaza
+       mientras la recopilación de evidencias siga abierta. -->
+  @if (!ctx.precal() && !ctx.etapaCompleta('RECOPILACION_EVIDENCIAS')) {
+  <div class="pw-prereq">
+    <strong>Todavía no se puede pre-calificar.</strong>
+    <span>Primero cierra la Recopilación de evidencias: todos los productos validados y todos los reactivos evaluados. La pre-calificación toma el instrumento completo.</span>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="ctx.irAEtapa('RECOPILACION_EVIDENCIAS')">Ir a Recopilación de evidencias</button>
+  </div>
+  } @else if (!ctx.precal()) {
   <div class="pw-precal">
     <h4 class="pw-subtitle">Pre-calificación</h4>
     <p class="pw-muted">Registra este resultado como pre-calificación. El candidato no la ve. Después podrás corregir reactivos, con motivo, antes del juicio definitivo.</p>

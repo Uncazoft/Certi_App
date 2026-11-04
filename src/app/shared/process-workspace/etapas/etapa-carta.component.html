@@ -13,6 +13,9 @@
 } @else if (ctx.isCandidato()) {
   @if (!ctx.diagnostic()?.['result']) {
   <p class="pw-muted">Podrás firmar cuando concluya tu diagnóstico.</p>
+  } @else if ($any(ctx.diagnostic()?.['data'])?.decision === 'curso_taller') {
+  <!-- El backend no deja firmar si en el diagnóstico se eligió el curso-taller. -->
+  <p class="pw-muted">En tu diagnóstico elegiste tomar un curso-taller. Tu evaluador debe actualizar esa decisión antes de que firmes esta carta.</p>
   } @else {
   <app-signature-pad label="Tu firma (sin salir del recuadro)" (changed)="cartaSignature.set($event)"></app-signature-pad>
   <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doSignCommitment()">Firmar carta</button>

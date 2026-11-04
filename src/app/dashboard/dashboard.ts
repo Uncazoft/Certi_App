@@ -32,7 +32,8 @@ import { FaceAnalysisService, FaceCheckResult } from '../core/services/face-anal
 import { UserDetailModalComponent } from './user-detail-modal/user-detail-modal.component';
 import { PendingEstandarService } from '../core/services/pending-estandar.service';
 
-import { acceptDe, ayudaDe, validarArchivo } from '../core/utils/politica-archivos';
+import { acceptDe, ayudaDe, validarArchivo } from '../core/utils/politica-archivos';
+import { PanelLayoutService } from '../core/services/panel-layout.service';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -71,6 +72,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   protected readonly acceptDe = acceptDe;
   protected readonly ayudaDe = ayudaDe;
   auth = inject(AuthService);
+  /** Con un expediente abierto el menú se oculta (ver PanelLayoutService). */
+  readonly panel = inject(PanelLayoutService);
   private readonly partSvc = inject(ParticipantsService);
   private readonly certSvc = inject(CertificationsService);
   private readonly coursesSvc = inject(CoursesService);
@@ -600,7 +603,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   toggleMobileMenu() { this.mobileMenuOpen.update(v => !v); }
-  closeMobileMenu() { this.mobileMenuOpen.set(false); }
+  closeMobileMenu() { this.mobileMenuOpen.set(false); this.panel.cerrarMenu(); }
 
   async loadUsers() {
     try {
@@ -825,6 +828,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   setTab(tab: string) {
     this.activeTab.set(tab);
     this.mobileMenuOpen.set(false);
+    this.panel.cerrarMenu();
     void this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
       queryParams: { tab: tab === 'inicio' ? null : tab }, queryParamsHandling: 'merge',

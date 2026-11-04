@@ -1,5 +1,5 @@
 <!-- DASHBOARD -->
-<div class="dash-layout" [attr.data-role]="role">
+<div class="dash-layout" [attr.data-role]="role" [class.enfoque]="panel.enfoque()">
 
   <!-- Mobile Top Navigation Bar (< 1024px) -->
   <header class="dash-mobile-bar">
@@ -27,12 +27,12 @@
   </header>
 
   <!-- Mobile Backdrop Overlay -->
-  @if (mobileMenuOpen()) {
+  @if (mobileMenuOpen() || (panel.enfoque() && panel.menuAbierto())) {
   <div class="dash-sidebar-overlay" (click)="closeMobileMenu()"></div>
   }
 
   <!-- Sidebar (Desktop & Mobile Slide-Out Drawer) -->
-  <aside class="dash-sidebar" [class.mobile-open]="mobileMenuOpen()">
+  <aside class="dash-sidebar" [class.mobile-open]="mobileMenuOpen() || (panel.enfoque() && panel.menuAbierto())">
     <div class="sidebar-top-row">
       <a routerLink="/" class="dash-logo">
         <svg width="28" height="28" viewBox="0 0 28 28" fill="none">

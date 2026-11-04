@@ -5,140 +5,232 @@
   <div class="pw-empty">No se encontró el proceso de certificación o no tienes acceso a él.</div>
   } @else {
 
-  <!-- ═══ ENCABEZADO ═══ -->
-  <div class="pw-crumbs">
-    <button type="button" class="pw-back" (click)="close()">{{ enVentana() ? '✕ Cerrar ventana' : '← Volver' }}</button>
-    <span class="pw-crumb-sep" aria-hidden="true">/</span>
-    <span>Folio <strong>{{ process()!.folio }}</strong></span>
-  </div>
-  <div class="pw-titlebar">
-    <h2 class="pw-title">{{ process()!.estandar?.nombre }} <span class="pw-codigo">({{ process()!.estandar?.codigo }})</span></h2>
-    <div class="pw-title-actions">
+  <div class="pw-player" [class.nav-cerrada]="!navOpen()" [class.en-ventana]="enVentana()">
+
+  <!-- ═══ BARRA SUPERIOR ═══ -->
+  <header class="pw-appbar">
+    @if (enVentana()) {
+    <a href="/dashboard" class="pw-appbar-logo" aria-label="CertiApp, ir al panel">
+      <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect width="28" height="28" rx="6" fill="#2dd4bf" />
+        <path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="white" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="white" stroke-width="2.5" stroke-linecap="round" />
+        <circle cx="14" cy="14" r="2.5" fill="white" />
+      </svg>
+    </a>
+    } @else {
+    <button type="button" class="pw-iconbtn" (click)="panel.alternarMenu()" [attr.aria-expanded]="panel.menuAbierto()"
+      aria-label="Menú del panel" title="Menú del panel">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    </button>
+    <button type="button" class="pw-iconbtn" (click)="close()" aria-label="Volver" title="Volver">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    }
+    <div class="pw-appbar-title">
+      <h2 class="pw-title">{{ process()!.estandar?.nombre }}</h2>
+      <span class="pw-appbar-meta"><span class="pw-codigo">{{ process()!.estandar?.codigo }}</span> · Folio {{ process()!.folio }}</span>
+    </div>
+    <div class="pw-appbar-actions">
       <span class="pw-status-badge" [attr.data-status]="process()!.status">{{ statusLabel(process()!.status) }}</span>
-      @if (isAdmin()) { <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="busy()" (click)="doBackup()">Descargar respaldo</button> }
+      @if (isAdmin()) {
+      <button type="button" class="pw-iconbtn" [disabled]="busy()" (click)="doBackup()" aria-label="Descargar respaldo" title="Descargar respaldo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg></button>
+      }
       @if (!enVentana()) {
-      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="abrirEnVentana()" title="Abre el expediente a pantalla completa en otra pestaña">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M21 14v7H3V3h7"/></svg>
-        Abrir en ventana nueva
+      <button type="button" class="pw-iconbtn" (click)="abrirEnVentana()" aria-label="Abrir en ventana nueva" title="Abrir en ventana nueva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M21 14v7H3V3h7"/></svg></button>
+      } @else {
+      <button type="button" class="pw-iconbtn" (click)="close()" aria-label="Cerrar ventana" title="Cerrar ventana">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
       }
     </div>
-  </div>
+  </header>
 
-  <!-- Detalles del expediente, en columnas con divisores -->
-  <section class="pw-summary" aria-label="Detalles del expediente">
-    <div class="pw-kv"><span class="pw-meta-label">Candidato</span><span>{{ process()!.participant?.full_name }}</span></div>
-    <div class="pw-kv"><span class="pw-meta-label">Evaluador</span><span>{{ process()!.evaluator?.full_name }}</span></div>
-    @if (process()!.group) {
-    <div class="pw-kv"><span class="pw-meta-label">Grupo</span><span>{{ process()!.group?.name }}</span></div>
-    }
-    @if (process()!.estandar?.nivel) {
-    <div class="pw-kv"><span class="pw-meta-label">Nivel</span><span>{{ process()!.estandar?.nivel }}</span></div>
-    }
-    @if (process()!.estandar?.puntaje_minimo != null) {
-    <div class="pw-kv"><span class="pw-meta-label">Puntaje mínimo</span><span>{{ process()!.estandar?.puntaje_minimo }}</span></div>
-    }
-    @if (process()!.estandar?.url_estandar) {
-    <div class="pw-kv"><span class="pw-meta-label">Estándar</span><a [href]="process()!.estandar?.url_estandar" target="_blank" rel="noopener">Ver EC (PDF) →</a></div>
-    }
-  </section>
-
-  <!-- Avisos: una línea cada uno, con el color de su tipo -->
-  @if (isCandidato()) {
-  <div class="pw-alert info" role="status">
-    <span class="pw-alert-label">Tu siguiente paso</span>
-    <span>{{ candidateNextStep() }}</span>
-  </div>
-  }
-  @if (process()!.judgment) {
-  <div class="pw-alert" [class.ok]="process()!.judgment!.result === 'competente'" [class.bad]="process()!.judgment!.result !== 'competente'">
-    <span class="pw-alert-label">Juicio de competencia</span>
-    <span><strong>{{ process()!.judgment!.result === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong>
-      @if (process()!.judgment!.final_score != null) { · Puntaje {{ process()!.judgment!.final_score }} }</span>
-  </div>
-  }
-  @if (myCertificate()) {
-  <div class="pw-alert ok">
-    <span class="pw-alert-label">🎓 Constancia interna</span>
-    <span>{{ myCertificate()!.status }} — folio <strong>{{ myCertificate()!.folio }}</strong>. El certificado oficial lo emite CONOCER.
-      <a href="/verificar/{{ myCertificate()!.folio }}" target="_blank">Ver verificación pública →</a></span>
-  </div>
-  }
-  @if (canActEvaluador() && nextStageToEnable(); as next) {
-  <div class="pw-alert warn">
-    <span class="pw-alert-label">Acceso del candidato</span>
-    <span>Ve <strong>{{ visibleCount() }}</strong> de {{ stages().length }} etapas. Siguiente por habilitar: <strong>{{ info(next.stage_code).label }}</strong>.</span>
-    <button class="ui-btn ui-btn--primary ui-btn--sm pw-alert-action" [disabled]="busy()" (click)="doToggleCandidateAccess(next)">Habilitar «{{ info(next.stage_code).short }}»</button>
-  </div>
-  }
-
-  @if (canActEvaluador()) {
-  <div class="pw-files">
-    <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleCandidateFiles()">{{ filesOpen() ? 'Ocultar documentos del candidato' : 'Documentos del candidato' }}</button>
-    @if (filesOpen() && candidateFiles(); as a) {
-    <div class="pw-files-list">
-      @if (a.ficha; as f) {
-      <div class="pw-file">
-        <button type="button" class="pw-file-name" (click)="doViewFicha(f.id)">📋 Ficha de registro · {{ f.estandar_codigo }}</button>
-        <span class="pw-chip">{{ documentStatusLabel(f.status) }}</span>
+  <div class="pw-body">
+    <!-- ═══ BARRA LATERAL ═══ -->
+    <aside class="pw-side" id="pw-side" aria-label="Navegación del expediente">
+      <div class="pw-sidetabs" role="tablist">
+        <button type="button" role="tab" class="pw-sidetab" [class.on]="navTab() === 'etapas'" [attr.aria-selected]="navTab() === 'etapas'" (click)="navTab.set('etapas')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          Etapas
+        </button>
+        <button type="button" role="tab" class="pw-sidetab" [class.on]="navTab() === 'recursos'" [attr.aria-selected]="navTab() === 'recursos'" (click)="navTab.set('recursos')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+          Recursos
+        </button>
       </div>
-      } @else {
-      <p class="pw-muted small">No tiene ficha de registro de este estándar.</p>
-      }
-      @for (d of a.documentos; track d.id) {
-      <div class="pw-file">
-        <button type="button" class="pw-file-name" (click)="doOpenCandidateDocument(d.id)">📎 {{ documentLabel(d.type) }} · {{ d.file_name }}</button>
-        <span class="pw-chip">{{ documentStatusLabel(d.status) }}</span>
-      </div>
-      } @empty {
-      <p class="pw-muted small">Todavía no sube documentos.</p>
-      }
-      <p class="pw-muted small">Solo consulta: la validación es de la administración.</p>
-    </div>
-    }
-  </div>
-  }
 
-  <div class="pw-layout">
-    <!-- Navegación lateral de etapas, con el avance en su encabezado -->
-    <nav class="pw-nav" aria-label="Etapas del proceso">
-      <div class="pw-nav-head">
-        <span class="pw-nav-title">Etapas</span>
-        <span class="pw-nav-count">{{ completedCount() }} de {{ stages().length }}</span>
+      @if (navTab() === 'etapas') {
+      <div class="pw-search">
+        <input type="search" placeholder="Buscar etapa" aria-label="Buscar etapa" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       </div>
-      <div class="pw-progress-bar" role="progressbar" [attr.aria-valuenow]="completedCount()" aria-valuemin="0" [attr.aria-valuemax]="stages().length"
-        [attr.aria-label]="'Avance: ' + completedCount() + ' de ' + stages().length + ' etapas'"><span [style.width.%]="progressPct()"></span></div>
-      <ol class="pw-steps">
-        @for (stage of stages(); track stage.id; let i = $index) {
-        <li>
-          <button type="button" class="pw-step" [attr.data-state]="stageState(stage)"
-            [class.selected]="selected() === stage.stage_code" [attr.aria-current]="selected() === stage.stage_code ? 'step' : null" (click)="select(stage)">
-            <span class="pw-step-num" aria-hidden="true">
-              @switch (stageState(stage)) {
-              @case ('done') { ✓ }
-              @case ('locked') { 🔒 }
-              @default { {{ i + 1 }} }
-              }
+      <div class="pw-overall">
+        <span>Avance del proceso</span><strong>{{ completedCount() }} de {{ stages().length }} etapas</strong>
+      </div>
+
+      <ol class="pw-fases">
+        @for (f of fases(); track f.id; let fi = $index) {
+        @if (!busqueda().trim() || etapasVisibles(f.etapas).length) {
+        <li class="pw-fase" [class.abierta]="faseAbierta(f.id, f.etapas)" [class.actual]="faseDe()?.id === f.id">
+          <button type="button" class="pw-fase-head" [attr.aria-expanded]="faseAbierta(f.id, f.etapas)" [attr.aria-controls]="'pw-fase-' + f.id" (click)="toggleFase(f.id)">
+            <span class="pw-fase-title">Fase {{ fi + 1 }}: {{ f.titulo }}</span>
+            <span class="pw-fase-chev" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg>
             </span>
-            <span class="pw-step-name">{{ info(stage.stage_code).label }}</span>
-            @if (canActEvaluador()) {
-            <span class="pw-step-eye" [class.on]="stage.candidate_access"
-              [title]="stage.candidate_access ? 'Visible para el candidato' : 'Oculta para el candidato'">
-              {{ stage.candidate_access ? '👁' : '🚫' }}
-            </span>
-            }
+            <span class="pw-fase-progress" aria-hidden="true"><span [style.width.%]="f.pct"></span></span>
+            <span class="pw-fase-pct">{{ f.pct }}%</span>
           </button>
+          @if (faseAbierta(f.id, f.etapas)) {
+          <ol class="pw-steps" [id]="'pw-fase-' + f.id">
+            @for (stage of etapasVisibles(f.etapas); track stage.id) {
+            <li>
+              <button type="button" class="pw-step" [attr.data-state]="stageState(stage)"
+                [class.selected]="selected() === stage.stage_code" [attr.aria-current]="selected() === stage.stage_code ? 'step' : null" (click)="irA(stage)">
+                <span class="pw-step-dot" aria-hidden="true">
+                  @if (stageState(stage) === 'done') { ✓ } @else if (stageState(stage) === 'locked') { 🔒 }
+                </span>
+                <span class="pw-step-name">{{ numeroDe(stage) }}. {{ info(stage.stage_code).label }}</span>
+                @if (canActEvaluador()) {
+                <span class="pw-step-eye" [class.on]="stage.candidate_access"
+                  [title]="stage.candidate_access ? 'Visible para el candidato' : 'Oculta para el candidato'">
+                  {{ stage.candidate_access ? '👁' : '🚫' }}
+                </span>
+                }
+              </button>
+            </li>
+            }
+          </ol>
+          }
         </li>
         }
+        }
       </ol>
-    </nav>
+      @if (busqueda().trim() && !etapasVisibles(stages()).length) {
+      <p class="pw-muted small pw-side-pad">Ninguna etapa coincide con «{{ busqueda() }}».</p>
+      }
+      } @else {
+      <div class="pw-recursos">
+        <h4 class="pw-recursos-h">Detalles</h4>
+        <dl class="pw-kv-list">
+          <div><dt>Candidato</dt><dd>{{ process()!.participant?.full_name }}</dd></div>
+          <div><dt>Evaluador</dt><dd>{{ process()!.evaluator?.full_name }}</dd></div>
+          @if (process()!.group) { <div><dt>Grupo</dt><dd>{{ process()!.group?.name }}</dd></div> }
+          @if (process()!.estandar?.nivel) { <div><dt>Nivel</dt><dd>{{ process()!.estandar?.nivel }}</dd></div> }
+          @if (process()!.estandar?.puntaje_minimo != null) { <div><dt>Puntaje mínimo</dt><dd>{{ process()!.estandar?.puntaje_minimo }}</dd></div> }
+          <div><dt>Folio</dt><dd>{{ process()!.folio }}</dd></div>
+        </dl>
+        @if (process()!.estandar?.url_estandar) {
+        <a class="pw-recurso-link" [href]="process()!.estandar?.url_estandar" target="_blank" rel="noopener">📘 Estándar de competencia (PDF) →</a>
+        }
+        @if (canActEvaluador()) {
+        <div class="pw-files">
+          <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleCandidateFiles()">{{ filesOpen() ? 'Ocultar documentos del candidato' : 'Documentos del candidato' }}</button>
+          @if (filesOpen() && candidateFiles(); as a) {
+          <div class="pw-files-list">
+            @if (a.ficha; as f) {
+            <div class="pw-file">
+              <button type="button" class="pw-file-name" (click)="doViewFicha(f.id)">📋 Ficha de registro · {{ f.estandar_codigo }}</button>
+              <span class="pw-chip">{{ documentStatusLabel(f.status) }}</span>
+            </div>
+            } @else {
+            <p class="pw-muted small">No tiene ficha de registro de este estándar.</p>
+            }
+            @for (d of a.documentos; track d.id) {
+            <div class="pw-file">
+              <button type="button" class="pw-file-name" (click)="doOpenCandidateDocument(d.id)">📎 {{ documentLabel(d.type) }} · {{ d.file_name }}</button>
+              <span class="pw-chip">{{ documentStatusLabel(d.status) }}</span>
+            </div>
+            } @empty {
+            <p class="pw-muted small">Todavía no sube documentos.</p>
+            }
+            <p class="pw-muted small">Solo consulta: la validación es de la administración.</p>
+          </div>
+          }
+        </div>
+        }
 
-    <!-- Panel de la etapa seleccionada -->
+      </div>
+      }
+    </aside>
+    @if (navOpen()) { <div class="pw-scrim" (click)="navOpen.set(false)" aria-hidden="true"></div> }
+
+    <!-- ═══ CONTENIDO ═══ -->
+    <main class="pw-content">
+      <div class="pw-subbar">
+        <button type="button" class="pw-iconbtn" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()" aria-controls="pw-side"
+          [attr.aria-label]="navOpen() ? 'Ocultar navegación' : 'Mostrar navegación'" [title]="navOpen() ? 'Ocultar navegación' : 'Mostrar navegación'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h12M3 18h18"/></svg></button>
+        <span class="pw-subbar-crumb">
+          @if (faseDe(); as f) { <span class="pw-subbar-fase">{{ f.titulo }}</span><span aria-hidden="true"> › </span> }
+          @if (selectedStage(); as st) { <strong>{{ numeroDe(st) }}. {{ info(st.stage_code).label }}</strong> }
+        </span>
+        <div class="pw-subbar-nav">
+          <button type="button" class="pw-iconbtn" [disabled]="!etapaAnterior()" (click)="irA(etapaAnterior())" aria-label="Etapa anterior" title="Etapa anterior">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <button type="button" class="pw-iconbtn" [disabled]="!etapaSiguiente()" (click)="irA(etapaSiguiente())" aria-label="Etapa siguiente" title="Etapa siguiente">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="pw-column">
+        <!-- Avisos: una línea cada uno, con el color de su tipo -->
+        @if (isCandidato()) {
+        <div class="pw-alert info" role="status">
+          <span class="pw-alert-label">Tu siguiente paso</span>
+          <span>{{ candidateNextStep() }}</span>
+        </div>
+        }
+        @if (process()!.judgment) {
+        <div class="pw-alert" [class.ok]="process()!.judgment!.result === 'competente'" [class.bad]="process()!.judgment!.result !== 'competente'">
+          <span class="pw-alert-label">Juicio de competencia</span>
+          <span><strong>{{ process()!.judgment!.result === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong>
+            @if (process()!.judgment!.final_score != null) { · Puntaje {{ process()!.judgment!.final_score }} }</span>
+        </div>
+        }
+        @if (myCertificate()) {
+        <div class="pw-alert ok">
+          <span class="pw-alert-label">🎓 Constancia interna</span>
+          <span>{{ myCertificate()!.status }} — folio <strong>{{ myCertificate()!.folio }}</strong>. El certificado oficial lo emite CONOCER.
+            <a href="/verificar/{{ myCertificate()!.folio }}" target="_blank">Ver verificación pública →</a></span>
+        </div>
+        }
+        <!-- Acceso del candidato: el único lugar donde se da o se quita el permiso de ver etapas.
+             Cada etapa es independiente; la leyenda de la cabecera de la etapa solo informa. -->
+        @if (canActEvaluador()) {
+        <div class="pw-alert pw-acceso" [class.warn]="visibleCount() < stages().length">
+          <span class="pw-alert-label">Acceso del candidato</span>
+          <span>Ve <strong>{{ visibleCount() }}</strong> de {{ stages().length }} etapas.</span>
+          <span class="pw-alert-action">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="accesoAbierto.set(!accesoAbierto())"
+              [attr.aria-expanded]="accesoAbierto()" aria-controls="pw-acceso-lista">
+              {{ accesoAbierto() ? 'Cerrar' : 'Administrar acceso' }}
+            </button>
+          </span>
+          @if (accesoAbierto()) {
+          <ul class="pw-acceso-lista" id="pw-acceso-lista">
+            @for (s of stages(); track s.id) {
+            <li>
+              <label class="pw-acceso-item" [class.fija]="isAlwaysVisible(s)">
+                <input type="checkbox" class="pw-acceso-check" [checked]="s.candidate_access"
+                  [disabled]="busy() || isAlwaysVisible(s)" (change)="$any($event.target).checked = s.candidate_access; doToggleCandidateAccess(s)">
+                <span class="pw-acceso-nombre">{{ numeroDe(s) }}. {{ info(s.stage_code).label }}</span>
+                <span class="pw-acceso-estado">{{ isAlwaysVisible(s) ? 'Siempre visible' : (s.candidate_access ? 'Visible' : 'Oculta') }}</span>
+              </label>
+            </li>
+            }
+          </ul>
+          }
+        </div>
+        }
+
+
     <section class="pw-panel">
       @if (selectedStage(); as stage) {
       <header class="pw-panel-head">
         <div>
-          <h3 class="pw-panel-title">{{ info(stage.stage_code).label }}</h3>
+          <h3 class="pw-panel-title">{{ numeroDe(stage) }}. {{ info(stage.stage_code).label }}</h3>
           <p class="pw-panel-desc">{{ info(stage.stage_code).description }}</p>
         </div>
         <div class="pw-panel-side">
@@ -149,9 +241,10 @@
             @if (isAlwaysVisible(stage)) {
             <span class="pw-access always">👁 Siempre visible para el candidato</span>
             } @else {
-            <button type="button" class="pw-access" [class.on]="stage.candidate_access" [disabled]="busy()" (click)="doToggleCandidateAccess(stage)">
-              {{ stage.candidate_access ? '👁 Visible para el candidato · Ocultar' : '🚫 Oculta para el candidato · Dar permiso' }}
-            </button>
+            <!-- Solo informa; el permiso se da con "Habilitar «…»" del aviso de acceso. -->
+            <span class="pw-access" [class.on]="stage.candidate_access">
+              {{ stage.candidate_access ? '👁 Visible para el candidato' : '🚫 Oculta para el candidato' }}
+            </span>
             }
           }
         </div>
@@ -175,7 +268,13 @@
       @if (stage.stage_code === 'DIAGNOSTICO') {
           <!-- Elegir modalidad -->
           @if (!diagModality()) {
-            @if (canActEvaluador()) {
+            @if (canActEvaluador() && !etapaCompleta('DERECHOS_OBLIGACIONES')) {
+              <div class="pw-prereq">
+                <strong>Todavía no se puede aplicar el diagnóstico.</strong>
+                <span>Primero el candidato debe aceptar sus derechos y obligaciones.</span>
+                <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="irAEtapa('DERECHOS_OBLIGACIONES')">Ir a Derechos y obligaciones</button>
+              </div>
+            } @else if (canActEvaluador()) {
               <p>Elige la modalidad de este diagnóstico:</p>
               <p class="pw-muted">El examen en línea es el oficial del estándar y lo crea el administrador; aquí solo se aplica y se califica.</p>
               <div class="pw-diag-modality-choice">
@@ -418,11 +517,14 @@
         <app-signature-pad label="Firma del evaluador" (changed)="planEvaluatorSignature.set($event)"></app-signature-pad>
         <div class="pw-actions">
           <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doSavePlan(false)">Guardar borrador</button>
-          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSavePlan(true)">Enviar plan al candidato</button>
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || !etapaCompleta('DIAGNOSTICO') || !etapaCompleta('CARTA_COMPROMISO')" (click)="doSavePlan(true)">Enviar plan al candidato</button>
           @if (planStatus() === 'propuesto') {
           <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('plan')">Ver plan (PDF)</button>
           }
         </div>
+          @if (!etapaCompleta('DIAGNOSTICO') || !etapaCompleta('CARTA_COMPROMISO')) {
+          <p class="pw-muted small">Puedes guardar el borrador. Se envía cuando el candidato concluya su diagnóstico y firme su carta de interés.</p>
+          }
         } @else if (plan() && (planStatus() !== 'borrador' || !isCandidato())) {
         <div class="pw-plan">
           <div><span class="pw-meta-label">Fecha</span><span>{{ $any(plan()!['planned_start']) | date:'dd/MM/yyyy' }}</span></div>
@@ -610,9 +712,9 @@
         </div>
 
         <!-- Pestañas: una sección del instrumento a la vez -->
-        <div class="pw-tabs" role="tablist">
+        <div class="pw-sidetabs" role="tablist">
           @for (group of instrumentGroups(); track group.key) {
-          <button type="button" role="tab" class="pw-tab" [attr.data-tipo]="group.tipo"
+          <button type="button" role="tab" class="pw-sidetab" [attr.data-tipo]="group.tipo"
             [class.active]="activeGroup()?.key === group.key"
             [class.complete]="groupStats(group).contestados === groupStats(group).total"
             (click)="selectGroup(group)">
@@ -732,8 +834,14 @@
             @else { ✓ Cada reactivo se guarda al calificarlo }
           </span>
           @if (saveFailed() > 0) { <button class="pw-btn ui-btn ui-btn--secondary" (click)="flushInstrument()">Reintentar</button> }
-          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doCompleteEvidenceStage()">Cerrar recopilación de evidencias</button>
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || faltasCierreEvidencias().length > 0" (click)="doCompleteEvidenceStage()">Cerrar recopilación de evidencias</button>
         </div>
+        @if (faltasCierreEvidencias().length) {
+        <div class="pw-prereq">
+          <strong>Para cerrar la recopilación falta:</strong>
+          <ul class="pw-prereq-list">@for (f of faltasCierreEvidencias(); track f) { <li>{{ f }}</li> }</ul>
+        </div>
+        }
         }
         }
         } @else if (stage.status !== 'completed') {
@@ -758,6 +866,19 @@
       }
       }
     </section>
+
+    <!-- Anterior / siguiente, como al final de cada tema de un curso -->
+    <nav class="pw-pager" aria-label="Cambiar de etapa">
+      @if (etapaAnterior(); as a) {
+      <button type="button" class="pw-pager-btn" (click)="irA(a)"><span>← Anterior</span><strong>{{ numeroDe(a) }}. {{ info(a.stage_code).label }}</strong></button>
+      } @else { <span></span> }
+      @if (etapaSiguiente(); as n) {
+      <button type="button" class="pw-pager-btn next" (click)="irA(n)"><span>Siguiente →</span><strong>{{ numeroDe(n) }}. {{ info(n.stage_code).label }}</strong></button>
+      }
+    </nav>
+      </div>
+    </main>
+  </div>
   </div>
   }
 </div>

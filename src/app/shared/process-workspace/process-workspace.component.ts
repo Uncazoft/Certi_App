@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, effect, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, effect, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
@@ -21,6 +21,7 @@ import { SignaturePadComponent } from '../signature-pad/signature-pad.component'
 import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { criterioDeCodigo } from '../../core/utils/iec-import';
 import { WorkspaceContext } from './workspace-context';
+import { PanelLayoutService } from '../../core/services/panel-layout.service';
 import { EtapaRatificacionComponent } from './etapas/etapa-ratificacion.component';
 import { EtapaTramiteComponent } from './etapas/etapa-tramite.component';
 import { EtapaDerechosComponent } from './etapas/etapa-derechos.component';
@@ -69,6 +70,20 @@ const STAGE_INFO: Record<string, StageInfo> = {
 
 /** Etapas del flujo anterior que ahora viven dentro de otras (no se muestran). */
 const MERGED_STAGES = ['PLAN_EVALUACION', 'INSTRUMENTO_EVALUACION', 'CEDULA_EVALUACION', 'ENCUESTA_SATISFACCION'];
+
+/**
+ * Fases del proceso, como los módulos de un curso: agrupan las etapas en la
+ * navegación lateral. Incluye los códigos fusionados por si la BD no está migrada.
+ */
+const FASES: { id: string; titulo: string; codigos: string[] }[] = [
+  { id: 'inicio', titulo: 'Inicio del proceso', codigos: ['DERECHOS_OBLIGACIONES', 'DIAGNOSTICO', 'CARTA_COMPROMISO'] },
+  { id: 'evaluacion', titulo: 'Evaluación', codigos: ['PREPARACION_EVALUACION', 'PLAN_EVALUACION', 'RECOPILACION_EVIDENCIAS', 'INSTRUMENTO_EVALUACION', 'EMISION_JUICIO', 'CEDULA_EVALUACION'] },
+  { id: 'resultados', titulo: 'Resultados y dictamen', codigos: ['PRESENTACION_RESULTADOS', 'ENCUESTA_SATISFACCION', 'RATIFICACION_DICTAMEN'] },
+  { id: 'certificacion', titulo: 'Certificación', codigos: ['TRAMITE_CERTIFICADO', 'ENCUESTA_PROCESO_CERTIFICACION'] },
+];
+
+/** Para buscar sin importar acentos ni mayúsculas. */
+const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Escala de las encuestas de la ECE. */
 /** Los dos nombres de cada nivel del diagnóstico (Evaluación Diagnóstica y Carta de diagnóstico). */
@@ -123,6 +138,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   protected readonly ayudaDe = ayudaDe;
   processId = input.required<string>();
   closed = output<void>();
+  /** Modo enfoque del panel: menú oculto mientras el expediente está abierto. */
+  protected readonly panel = inject(PanelLayoutService);
   /** Abierto en su propia ventana (/expediente/:id): oculta "Abrir en ventana nueva". */
   enVentana = input(false);
 
@@ -150,13 +167,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   process = signal<CertificationProcessDetail | null>(null);
   /** Etapa abierta en el panel (por defecto la etapa actual). */
   selected = signal<string | null>(null);
-  private readonly host = inject(ElementRef<HTMLElement>);
-  // En móvil las etapas son una tira horizontal: la etapa abierta se desliza a la vista.
-  private readonly verEtapaActiva = effect(() => {
-    if (!this.selected() || typeof window === 'undefined' || window.innerWidth > 860) return;
-    setTimeout(() => this.host.nativeElement.querySelector('.pw-step.selected')
-      ?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }));
-  });
   busy = signal(false);
   feedback = signal('');
 
@@ -285,8 +295,86 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   /** Siguiente etapa que el evaluador todavía no le habilita al candidato. */
   nextStageToEnable = computed<ProcessStage | null>(() => this.stages().find(s => !s.candidate_access) ?? null);
   visibleCount = computed(() => this.stages().filter(s => s.candidate_access).length);
+  /**
+   * Lista de acceso desplegada. Cada etapa se habilita u oculta por separado:
+   * el sistema no impone orden (el evaluador decide; el backend tampoco lo exige).
+   */
+  accesoAbierto = signal(false);
   selectedStage = computed<ProcessStage | null>(() =>
     this.stages().find(s => s.stage_code === this.selected()) ?? null);
+
+  // ─── Navegación tipo curso (fases, búsqueda, anterior/siguiente) ─────────
+  /** Pestaña de la barra lateral. */
+  navTab = signal<'etapas' | 'recursos'>('etapas');
+  /** Barra lateral visible; en móvil empieza cerrada y se abre como cajón. */
+  navOpen = signal(typeof window === 'undefined' || window.innerWidth > 860);
+  busqueda = signal('');
+  private fasesAbiertas = signal<ReadonlySet<string>>(new Set());
+
+  fases = computed(() => {
+    const todas = this.stages();
+    const conocidas = new Set(FASES.flatMap(f => f.codigos));
+    const grupos = [...FASES, { id: 'otras', titulo: 'Otras etapas', codigos: todas.filter(e => !conocidas.has(e.stage_code)).map(e => e.stage_code) }];
+    return grupos.map(f => {
+      const etapas = todas.filter(e => f.codigos.includes(e.stage_code));
+      const hechas = etapas.filter(e => e.status === 'completed' || e.status === 'skipped').length;
+      return { id: f.id, titulo: f.titulo, etapas, hechas, pct: etapas.length ? Math.round(hechas / etapas.length * 100) : 0 };
+    }).filter(f => f.etapas.length);
+  });
+  faseDe = computed(() => this.fases().find(f => f.etapas.some(e => e.stage_code === this.selected())) ?? null);
+  private indiceSel = computed(() => this.stages().findIndex(s => s.stage_code === this.selected()));
+  etapaAnterior = computed(() => this.stages()[this.indiceSel() - 1] ?? null);
+  etapaSiguiente = computed(() => this.indiceSel() >= 0 ? this.stages()[this.indiceSel() + 1] ?? null : null);
+
+  // La fase de la etapa abierta se despliega sola, como el módulo actual de un curso.
+  private readonly abrirFaseActual = effect(() => {
+    const f = this.faseDe();
+    if (f) this.fasesAbiertas.update(a => a.has(f.id) ? a : new Set([...a, f.id]));
+  });
+
+  numeroDe(stage: ProcessStage): number { return this.stages().indexOf(stage) + 1; }
+
+  /** Códigos fusionados: la etapa nueva y la vieja cuentan como la misma. */
+  private static readonly EQUIVALENTES: Record<string, string[]> = {
+    RECOPILACION_EVIDENCIAS: ['RECOPILACION_EVIDENCIAS', 'INSTRUMENTO_EVALUACION'],
+    PREPARACION_EVALUACION: ['PREPARACION_EVALUACION', 'PLAN_EVALUACION'],
+  };
+
+  /**
+   * La etapa ya está completa. Es lo que el backend exige antes de ciertas
+   * acciones (p. ej. pre-calificar pide cerrar la recopilación), así que la
+   * pantalla lo usa para no ofrecerlas antes de tiempo.
+   */
+  etapaCompleta(code: string): boolean {
+    const codigos = ProcessWorkspaceComponent.EQUIVALENTES[code] ?? [code];
+    return this.stages().some(s => codigos.includes(s.stage_code) && (s.status === 'completed' || s.status === 'skipped'));
+  }
+
+  /** Abre la etapa con ese código (para los avisos "primero completa…"). */
+  irAEtapa(code: string) {
+    const codigos = ProcessWorkspaceComponent.EQUIVALENTES[code] ?? [code];
+    void this.irA(this.stages().find(s => codigos.includes(s.stage_code)) ?? null);
+  }
+
+  /** Con búsqueda activa, cada fase muestra solo sus coincidencias y se despliega. */
+  etapasVisibles(etapas: ProcessStage[]): ProcessStage[] {
+    const q = normalizar(this.busqueda().trim());
+    return q ? etapas.filter(e => normalizar(this.info(e.stage_code).label).includes(q)) : etapas;
+  }
+  faseAbierta(id: string, etapas: ProcessStage[]): boolean {
+    return this.busqueda().trim() ? this.etapasVisibles(etapas).length > 0 : this.fasesAbiertas().has(id);
+  }
+  toggleFase(id: string) {
+    this.fasesAbiertas.update(a => { const n = new Set(a); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  }
+
+  /** Abre una etapa desde la barra lateral; en móvil cierra el cajón. */
+  async irA(stage: ProcessStage | null) {
+    if (!stage) return;
+    await this.select(stage);
+    if (typeof window !== 'undefined' && window.innerWidth <= 860) this.navOpen.set(false);
+    if (typeof window !== 'undefined') document.querySelector('.pw-content')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
 
   // ─── Diagnóstico (computados) ─────────────────────────────────────────────
   diagModality = computed<'presencial' | 'en_linea' | null>(() => {
@@ -369,6 +457,21 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   });
 
   productsDelivered = computed(() => this.products().filter(p => p.entregado).length);
+  /**
+   * Lo que falta para cerrar la recopilación, con las mismas reglas que
+   * completeEvidenceStage en el backend. Vacío = ya se puede cerrar.
+   */
+  faltasCierreEvidencias = computed<string[]>(() => {
+    const faltas: string[] = [];
+    const s = this.liveScore();
+    if (!s.total) faltas.push('El estándar no tiene instrumento de evaluación configurado. Pide al administrador que lo capture.');
+    else if (s.answered < s.total) faltas.push(`Faltan ${s.total - s.answered} reactivo(s) por evaluar en el instrumento.`);
+    const sinEntregar = this.products().filter(p => !p.entregado);
+    if (sinEntregar.length) faltas.push(`Faltan productos por entregar: ${sinEntregar.map(p => p.producto).join(', ')}.`);
+    const porValidar = this.evidences().filter(e => e.status === 'pendiente').length;
+    if (porValidar) faltas.push(`Hay ${porValidar} evidencia(s) pendiente(s) de validar.`);
+    return faltas;
+  });
 
   /** Nivel que corresponde a la calificación del diagnóstico en línea. */
   diagNivelSugerido = computed(() => DIAG_LEVELS.find(n => this.diagCalificacion() >= n.min) ?? DIAG_LEVELS[2]);
@@ -389,6 +492,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.certRequests().find(r => r.status !== 'rechazada' && r.status !== 'cancelada') ?? null);
 
   async ngOnInit() {
+    if (!this.enVentana()) this.panel.abrirExpediente();
     await this.load();
     const accessible = this.stages().filter(s => !this.isCandidato() || s.candidate_access);
     const current = this.currentStage() ?? accessible[accessible.length - 1] ?? this.stages()[0] ?? null;
@@ -1122,6 +1226,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   }
 
   ngOnDestroy() {
+    if (!this.enVentana()) this.panel.cerrarExpediente();
     void this.flushInstrument();
   }
 

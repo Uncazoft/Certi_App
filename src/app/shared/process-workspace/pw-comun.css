@@ -40,3 +40,13 @@
 @media (max-width: 600px) {
   .pw-grid2 { grid-template-columns: 1fr; }
 }
+
+/* Requisito previo: en lugar de una acción que el backend rechazaría. */
+.pw-prereq {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem;
+  margin: 0.75rem 0; padding: 0.85rem 1rem; border-radius: var(--radius-md);
+  background: var(--slate-50); border: 1px dashed var(--color-border-strong); font-size: var(--fs-body-sm); color: var(--color-text-body);
+}
+.pw-prereq strong { color: var(--color-text); }
+.pw-prereq .ui-btn { margin-top: 0.25rem; }
+.pw-prereq-list { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }

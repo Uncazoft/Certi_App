@@ -22,6 +22,10 @@ export abstract class WorkspaceContext {
   abstract readonly canActEvaluador: Signal<boolean>;
   /** Es el evaluador asignado a este expediente (no basta con ser administrador). */
   abstract readonly isAssignedEvaluador: Signal<boolean>;
+  /** La etapa ya está completa (requisito previo de otras acciones). */
+  abstract etapaCompleta(code: string): boolean;
+  /** Abre la etapa con ese código. */
+  abstract irAEtapa(code: string): void;
 
   abstract readonly rights: Signal<DerechosEstado | null>;
   abstract readonly diagnostic: Signal<Record<string, unknown> | null>;
