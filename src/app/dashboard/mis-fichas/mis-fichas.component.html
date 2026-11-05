@@ -2,39 +2,41 @@
 
   <!-- ── VISTA CATÁLOGO DE ESTÁNDARES Y MIS FICHAS ── -->
   @if (viewMode() === 'catalog') {
-  <div class="mf-header">
-    <div class="mf-header-texts">
-      <h2 class="mf-title">Ficha de Registro</h2>
-      <p class="mf-sub">Selecciona el estándar de competencia en el que deseas certificarte para completar tu registro
-        oficial CONOCER.</p>
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Registro Oficial CONOCER · Catálogo de Estándares</span>
+      <h2 class="adm-title">Ficha de Registro</h2>
+      <p class="adm-subtitle">Selecciona el estándar de competencia en el que deseas certificarte para completar tu registro oficial CONOCER.</p>
     </div>
 
     <!-- Selector de pestañas: Estándares disponibles vs Mis Fichas enviadas -->
-    <div class="mf-nav-tabs">
-      <button type="button" class="mf-tab-btn" [class.active]="activeTab() === 'estandares'"
-        (click)="activeTab.set('estandares')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7"></rect>
-          <rect x="14" y="3" width="7" height="7"></rect>
-          <rect x="14" y="14" width="7" height="7"></rect>
-          <rect x="3" y="14" width="7" height="7"></rect>
-        </svg>
-        Estándares de Competencia
-        <span class="mf-counter-pill">{{ estandares().length }}</span>
-      </button>
-      <button type="button" class="mf-tab-btn" [class.active]="activeTab() === 'mis-fichas'"
-        (click)="activeTab.set('mis-fichas')">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <polyline points="14 2 14 8 20 8" />
-        </svg>
-        Mis Fichas Enviadas
-        @if (fichas().length > 0) {
-        <span class="mf-counter-pill active-pill">{{ fichas().length }}</span>
-        }
-      </button>
+    <div class="adm-hero-actions">
+      <div class="mf-nav-tabs">
+        <button type="button" class="mf-tab-btn" [class.active]="activeTab() === 'estandares'"
+          (click)="activeTab.set('estandares')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          Estándares de Competencia
+          <span class="mf-counter-pill">{{ estandares().length }}</span>
+        </button>
+        <button type="button" class="mf-tab-btn" [class.active]="activeTab() === 'mis-fichas'"
+          (click)="activeTab.set('mis-fichas')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          Mis Fichas Enviadas
+          @if (fichas().length > 0) {
+          <span class="mf-counter-pill active-pill">{{ fichas().length }}</span>
+          }
+        </button>
+      </div>
     </div>
-  </div>
+  </header>
 
   <!-- ── PESTAÑA 1: CATÁLOGO DE CARTAS DE ESTÁNDARES ORGANIZADAS POR CATEGORÍA ── -->
   @if (activeTab() === 'estandares') {
@@ -90,17 +92,8 @@
         </button>
         @for (cat of categories(); track cat.name) {
         <button type="button" class="mf-cat-pill" [class.active]="selectedCategory() === cat.name"
-          [class]="cat.meta.colorClass" (click)="selectCategory(cat.name)">
-          <span class="mf-pill-icon">
-            @switch (cat.meta.icon) {
-            @case ('book') { 📚 }
-            @case ('heart') { 🩺 }
-            @case ('sparkles') { ✨ }
-            @case ('layers') { ⚙️ }
-            @case ('cpu') { 💻 }
-            @default { 🏷️ }
-            }
-          </span>
+          [class]="cat.meta.colorClass" [style.--cat-accent]="cat.meta.color" (click)="selectCategory(cat.name)">
+          <span class="mf-pill-icon" aria-hidden="true">{{ cat.meta.emoji }}</span>
           <span>{{ cat.name }}</span>
           <span class="mf-pill-counter">{{ cat.count }}</span>
         </button>
@@ -137,7 +130,7 @@
   <!-- ── SECCIONES POR CATEGORÍA ── -->
   <div class="mf-sections-container">
     @for (group of groupedEstandares(); track group.name) {
-    <section class="mf-category-section" [class]="group.meta.colorClass">
+    <section class="mf-category-section" [class]="group.meta.colorClass" [style.--cat-accent]="group.meta.color">
       <!-- Encabezado de la Sección de Categoría -->
       <div class="mf-cat-section-header">
         <div class="mf-cat-header-left">
@@ -306,11 +299,14 @@
   } @else {
   <div class="mf-fichas-list">
     @for (f of fichas(); track f.id) {
-    <div class="mf-ficha-row">
+    <div class="mf-ficha-row" [class]="fichaCategoryMeta(f).colorClass" [style.--cat-accent]="fichaCategoryMeta(f).color">
       <div class="mf-row-left">
         <span class="mf-row-code">{{ f.estandar_codigo }}</span>
         <div class="mf-row-info">
-          <h4 class="mf-row-name">{{ f.estandar_nombre }}</h4>
+          <div class="mf-row-title-line">
+            <h4 class="mf-row-name">{{ f.estandar_nombre }}</h4>
+            <span class="mf-row-cat-chip">{{ fichaCategoryMeta(f).emoji }} {{ fichaCategoryName(f) }}</span>
+          </div>
           <span class="mf-row-date">Enviada el {{ f.submitted_at | date:'dd/MM/yyyy · HH:mm' }} hrs @if (f.users?.folio_interno) { · Folio {{ f.users?.folio_interno }} }</span>
           @if (f.status === 'rechazada' && f.motivo_rechazo) {
           <span class="ec-ficha-motivo">Por corregir: {{ f.motivo_rechazo }}</span>
@@ -323,7 +319,7 @@
           <span class="status-dot"></span>
           {{ fichaPillLabel(f.status) }}
         </span>
-        <button type="button" class="mf-btn-download ui-btn ui-btn--secondary" [disabled]="downloadingId() === f.id" (click)="verPdf(f)">
+        <button type="button" class="mf-btn-download ui-btn ui-btn--secondary ui-btn--sm" [disabled]="downloadingId() === f.id" (click)="verPdf(f)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
@@ -341,10 +337,10 @@
 
   <!-- ── VISTA FORMULARIO: PÁGINA DE REGISTRO DEL ESTÁNDAR SELECCIONADO ── -->
   @if (viewMode() === 'form' && chosenEstandar()) {
-  <div class="mf-form-container">
+  <div class="mf-form-container" [class]="estandarCategoryMeta(chosenEstandar()).colorClass" [style.--cat-accent]="estandarCategoryMeta(chosenEstandar()).color">
     <div class="mf-form-top-bar">
-      <button type="button" class="mf-back-catalog-btn ui-btn ui-btn--secondary" (click)="backToCatalog()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <button type="button" class="mf-back-catalog-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="backToCatalog()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <line x1="19" y1="12" x2="5" y2="12" />
           <polyline points="12 19 5 12 12 5" />
         </svg>

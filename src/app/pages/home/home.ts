@@ -100,6 +100,10 @@ export class HomeComponent implements OnInit {
     this.goToCatalog(q ? { q } : {});
   }
 
+  itemColor(title: string, fallback?: string): string {
+    const meta = resolveCategoryMeta(title);
+    return meta.colorClass !== 'cat-theme-slate' ? meta.color : (fallback || meta.color);
+  }
   metaOf(e: Estandar): CategoryMeta {
     return resolveCategoryMeta(categoryOf(e));
   }

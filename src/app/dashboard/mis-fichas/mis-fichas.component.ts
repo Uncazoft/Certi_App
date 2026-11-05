@@ -6,7 +6,7 @@ import { FichaRegistroService, FichaRegistro, FichaRegistroStatus } from '../../
 import { PdfService } from '../../core/services/pdf.service';
 import { PdfPreviewDialogService } from '../../shared/pdf-preview-dialog/pdf-preview-dialog.service';
 import { EstandaresService, Estandar } from '../../core/services/estandares.service';
-import { buildCategories, groupEstandares } from '../../shared/estandar-categories';
+import { buildCategories, categoryOf, groupEstandares, resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
 import { FichaRegistroPageComponent } from '../ficha-registro-page/ficha-registro-page.component';
 
 type TabView = 'estandares' | 'mis-fichas';
@@ -142,6 +142,20 @@ export class MisFichasComponent implements OnInit {
     this.selectedCategory.set('TODAS');
   }
 
+  fichaCategoryName(f: FichaRegistro): string {
+    const est = this.estandares().find(e => e.id === f.estandar_id || e.codigo === f.estandar_codigo);
+    return est ? categoryOf(est) : 'Otros servicios';
+  }
+
+  fichaCategoryMeta(f: FichaRegistro): CategoryMeta {
+    return resolveCategoryMeta(this.fichaCategoryName(f));
+  }
+
+  estandarCategoryMeta(e: Estandar | null): CategoryMeta {
+    if (!e) return resolveCategoryMeta('');
+    return resolveCategoryMeta(categoryOf(e));
+  }
+
   fichaStatusLabel(status: FichaRegistroStatus | string): string {
     if (status === 'pendiente' || status === 'enviada') return 'Ficha en revisión';
     if (status === 'aprobada' || status === 'validada') return 'Ficha validada';
@@ -156,4 +170,3 @@ export class MisFichasComponent implements OnInit {
     return 'Borrador';
   }
 }
-

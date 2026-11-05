@@ -53,6 +53,23 @@
     >
   </div>
 
+  @if (!loading() && fichaCategories().length > 0) {
+  <div class="fa-cat-pills">
+    <button type="button" class="fa-cat-pill" [class.active]="categoryFilter() === 'TODAS'" (click)="categoryFilter.set('TODAS')">
+      <span>Todas las categorías</span>
+      <span class="fa-cat-count">{{ fichas().length }}</span>
+    </button>
+    @for (cat of fichaCategories(); track cat.name) {
+    <button type="button" class="fa-cat-pill" [class.active]="categoryFilter() === cat.name"
+      [style.--cat-accent]="cat.meta.color" (click)="categoryFilter.set(cat.name)">
+      <span aria-hidden="true">{{ cat.meta.emoji }}</span>
+      <span>{{ cat.name }}</span>
+      <span class="fa-cat-count">{{ cat.count }}</span>
+    </button>
+    }
+  </div>
+  }
+
   @if (loading()) {
     <div class="fa-empty">Cargando solicitudes de ficha…</div>
   } @else if (loadError()) {
@@ -73,7 +90,7 @@
         </thead>
         <tbody>
           @for (f of filtered(); track f.id) {
-            <tr [id]="'ficha-row-' + f.id" [class.fa-row-highlight]="highlighted() === f.id">
+            <tr [id]="'ficha-row-' + f.id" [class.fa-row-highlight]="highlighted() === f.id" [style.--cat-accent]="fichaCategoryMeta(f).color">
               <td data-label="Candidato">
                 <div class="fa-candidato">
                   <span class="fa-candidato-nombre">{{ f.users?.full_name ?? '—' }}</span>
@@ -83,7 +100,10 @@
               </td>
               <td data-label="Estándar">
                 <div class="fa-estandar-cell">
-                  <span class="adm-std-chip">{{ f.estandar_codigo }}</span>
+                  <div class="fa-estandar-badges">
+                    <span class="fa-std-cat-code">{{ f.estandar_codigo }}</span>
+                    <span class="fa-std-cat-pill">{{ fichaCategoryMeta(f).emoji }} {{ fichaCategoryName(f) }}</span>
+                  </div>
                   <span class="fa-estandar-nombre">{{ f.estandar_nombre }}</span>
                 </div>
               </td>

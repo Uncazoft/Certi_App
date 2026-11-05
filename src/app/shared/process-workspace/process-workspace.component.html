@@ -23,8 +23,8 @@
       aria-label="Menú del panel" title="Menú del panel">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
     </button>
-    <button type="button" class="pw-iconbtn" (click)="close()" aria-label="Volver" title="Volver">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    <button type="button" class="pw-iconbtn pw-back-btn" (click)="close()" aria-label="Volver al panel" title="Volver al panel">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span class="pw-back-label">Volver</span>
     </button>
     }
     <div class="pw-appbar-title">
@@ -32,6 +32,7 @@
       <span class="pw-appbar-meta"><span class="pw-codigo">{{ process()!.estandar?.codigo }}</span> · Folio {{ process()!.folio }}</span>
     </div>
     <div class="pw-appbar-actions">
+      <div class="pw-appbar-progress" title="Avance general del expediente"><span class="pw-appbar-progress-txt">Avance <strong>{{ progressPct() }}%</strong></span><span class="pw-appbar-progress-track"><span [style.width.%]="progressPct()"></span></span></div>
       <span class="pw-status-badge" [attr.data-status]="process()!.status">{{ statusLabel(process()!.status) }}</span>
       @if (isAdmin()) {
       <button type="button" class="pw-iconbtn" [disabled]="busy()" (click)="doBackup()" aria-label="Descargar respaldo" title="Descargar respaldo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg></button>
@@ -66,7 +67,8 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       </div>
       <div class="pw-overall">
-        <span>Avance del proceso</span><strong>{{ completedCount() }} de {{ stages().length }} etapas</strong>
+        <div class="pw-overall-row"><span>Avance del proceso</span><strong>{{ completedCount() }} de {{ stages().length }} etapas ({{ progressPct() }}%)</strong></div>
+        <div class="pw-overall-bar" aria-hidden="true"><span [style.width.%]="progressPct()"></span></div>
       </div>
 
       <ol class="pw-fases">
@@ -111,8 +113,93 @@
       }
       } @else {
       <div class="pw-recursos">
-        <h4 class="pw-recursos-h">Detalles</h4>
-        <dl class="pw-kv-list">
+        <h4 class="pw-recursos-h">Participantes</h4>
+        <div class="pw-rec-people">
+          <div class="pw-rec-person">
+            <span class="pw-rec-avatar">{{ (process()!.participant?.full_name || 'C').charAt(0) }}</span>
+            <div class="pw-rec-person-info">
+              <span class="pw-rec-lbl">Candidato</span>
+              <strong class="pw-rec-val">{{ process()!.participant?.full_name || '—' }}</strong>
+            </div>
+          </div>
+          <div class="pw-rec-person">
+            <span class="pw-rec-avatar eval">{{ (process()!.evaluator?.full_name || 'E').charAt(0) }}</span>
+            <div class="pw-rec-person-info">
+              <span class="pw-rec-lbl">Evaluador asignado</span>
+              <strong class="pw-rec-val">{{ process()!.evaluator?.full_name || 'Por asignar' }}</strong>
+            </div>
+          </div>
+          @if (process()!.group) {
+          <div class="pw-rec-person">
+            <span class="pw-rec-avatar grp">👥</span>
+            <div class="pw-rec-person-info">
+              <span class="pw-rec-lbl">Grupo</span>
+              <strong class="pw-rec-val">{{ process()!.group?.name }}</strong>
+            </div>
+          </div>
+          }
+        </div>
+
+        <h4 class="pw-recursos-h">Parámetros del Estándar</h4>
+        <div class="pw-rec-metrics">
+          <div class="pw-rec-metric">
+            <span class="pw-rec-lbl">Puntaje mínimo</span>
+            <strong class="pw-rec-num">{{ process()!.estandar?.puntaje_minimo ?? '—' }} <small>pts</small></strong>
+          </div>
+          <div class="pw-rec-metric">
+            <span class="pw-rec-lbl">Nivel CONOCER</span>
+            <strong class="pw-rec-num">{{ process()!.estandar?.nivel ? 'Nivel ' + process()!.estandar?.nivel : 'Oficial' }}</strong>
+          </div>
+        </div>
+
+        <h4 class="pw-recursos-h">Documentos y Formatos</h4>
+        <div class="pw-rec-docs">
+          @if (process()!.estandar?.url_estandar) {
+          <a class="pw-recurso-link" [href]="process()!.estandar?.url_estandar" target="_blank" rel="noopener">
+            <span class="pw-rec-doc-icon">📘</span>
+            <span class="pw-rec-doc-txt">
+              <strong>Estándar de competencia</strong>
+              <small>Ficha oficial CONOCER (PDF)</small>
+            </span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          }
+          @if (diagIsFinalized()) {
+          <button type="button" class="pw-recurso-link" (click)="doViewDiagnosticoPdf()">
+            <span class="pw-rec-doc-icon">📄</span>
+            <span class="pw-rec-doc-txt">
+              <strong>Evaluación diagnóstica</strong>
+              <small>Formato oficial (PDF)</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="pw-recurso-link" (click)="doViewFormato('carta-diagnostico')">
+            <span class="pw-rec-doc-icon">📋</span>
+            <span class="pw-rec-doc-txt">
+              <strong>Carta de diagnóstico</strong>
+              <small>Resultados y sugerencia (PDF)</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </button>
+          }
+          @if (planStatus() === 'propuesto' || planStatus() === 'aprobado') {
+          <button type="button" class="pw-recurso-link" (click)="doViewFormato('plan')">
+            <span class="pw-rec-doc-icon">🗓️</span>
+            <span class="pw-rec-doc-txt">
+              <strong>Plan de evaluación</strong>
+              <small>Actividades y fechas (PDF)</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </button>
+          }
+          @if (!process()!.estandar?.url_estandar && !diagIsFinalized() && planStatus() !== 'propuesto' && planStatus() !== 'aprobado') {
+          <div class="pw-rec-empty-docs">
+            <span>📂</span>
+            <p>Los formatos oficiales en PDF (diagnóstico, plan, cédula) aparecerán aquí conforme completes cada etapa.</p>
+          </div>
+          }
+        </div>
+        @if (false) { <dl class="pw-kv-list">
           <div><dt>Candidato</dt><dd>{{ process()!.participant?.full_name }}</dd></div>
           <div><dt>Evaluador</dt><dd>{{ process()!.evaluator?.full_name }}</dd></div>
           @if (process()!.group) { <div><dt>Grupo</dt><dd>{{ process()!.group?.name }}</dd></div> }
@@ -121,7 +208,7 @@
           <div><dt>Folio</dt><dd>{{ process()!.folio }}</dd></div>
         </dl>
         @if (process()!.estandar?.url_estandar) {
-        <a class="pw-recurso-link" [href]="process()!.estandar?.url_estandar" target="_blank" rel="noopener">📘 Estándar de competencia (PDF) →</a>
+        <a class="pw-recurso-link" [href]="process()!.estandar?.url_estandar" target="_blank" rel="noopener">📘 Estándar de competencia (PDF) →</a> }
         }
         @if (canActEvaluador()) {
         <div class="pw-files">
@@ -165,11 +252,11 @@
           @if (selectedStage(); as st) { <strong>{{ numeroDe(st) }}. {{ info(st.stage_code).label }}</strong> }
         </span>
         <div class="pw-subbar-nav">
-          <button type="button" class="pw-iconbtn" [disabled]="!etapaAnterior()" (click)="irA(etapaAnterior())" aria-label="Etapa anterior" title="Etapa anterior">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          <button type="button" class="pw-iconbtn pw-subnav-btn" [disabled]="!etapaAnterior()" (click)="irA(etapaAnterior())" aria-label="Etapa anterior" title="Etapa anterior">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span class="pw-subnav-lbl">Anterior</span>
           </button>
-          <button type="button" class="pw-iconbtn" [disabled]="!etapaSiguiente()" (click)="irA(etapaSiguiente())" aria-label="Etapa siguiente" title="Etapa siguiente">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          <button type="button" class="pw-iconbtn pw-subnav-btn" [disabled]="!etapaSiguiente()" (click)="irA(etapaSiguiente())" aria-label="Etapa siguiente" title="Etapa siguiente">
+            <span class="pw-subnav-lbl">Siguiente</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
           </button>
         </div>
       </div>

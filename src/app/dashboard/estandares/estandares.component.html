@@ -1,654 +1,781 @@
 <div class="est-wrap">
 
   @if (toast()) {
-    <div class="est-toast">{{ toast() }}</div>
+  <div class="est-toast">{{ toast() }}</div>
   }
 
   <!-- ══════════ VISTA: LISTADO DE ESTÁNDARES ══════════ -->
   @if (view() === 'list') {
-    <header class="adm-hero">
-      <div class="adm-hero-text">
-        <span class="adm-eyebrow">Administración · Catálogo CONOCER</span>
-        <h2 class="adm-title">Estándares de Competencia</h2>
-        <p class="adm-subtitle">
-          Catálogo oficial de estándares, versiones, fichas técnicas, Guías de Observación, Reactivos y Examen Diagnóstico.
-        </p>
-      </div>
-      <div class="adm-hero-actions">
-        <button class="btn-est-primary ui-btn ui-btn--primary ui-btn--sm adm-btn-accent" (click)="openNewEstandar()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-          Nuevo estándar
-        </button>
-      </div>
-    </header>
-
-    <div class="adm-subsummary-grid">
-      <div class="adm-subcard adm-subcard--navy">
-        <span class="adm-subcard-lbl">Estándares en catálogo</span>
-        <strong class="adm-subcard-val">{{ filteredEstandares().length }}</strong>
-      </div>
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Administración · Catálogo CONOCER</span>
+      <h2 class="adm-title">Estándares de Competencia</h2>
+      <p class="adm-subtitle">
+        Catálogo oficial de estándares, versiones, fichas técnicas, Guías de Observación, Reactivos y Examen
+        Diagnóstico.
+      </p>
     </div>
-
-    <div class="est-header" style="display:none">
-      <div>
-        <h2 class="est-title">Estándares de Competencia</h2>
-        <p class="est-subtitle">Catálogo de estándares, sus Guías de Observación y Reactivos</p>
-      </div>
-      <button class="btn-est-primary ui-btn ui-btn--primary" (click)="openNewEstandar()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <div class="adm-hero-actions">
+      <button class="btn-est-primary ui-btn ui-btn--primary ui-btn--sm adm-btn-accent" (click)="openNewEstandar()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
         Nuevo estándar
       </button>
     </div>
+  </header>
 
-    <div class="est-search-wrap">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input class="est-search" type="text" placeholder="Buscar por código o nombre…"
-             [value]="search()" (input)="search.set($any($event.target).value)">
+  <div class="adm-subsummary-grid">
+    <div class="adm-subcard adm-subcard--navy">
+      <span class="adm-subcard-lbl">Estándares en catálogo</span>
+      <strong class="adm-subcard-val">{{ filteredEstandares().length }}</strong>
     </div>
+  </div>
 
-    @if (loading()) {
-      <div class="est-loading"><div class="est-spinner"></div><span>Cargando…</span></div>
-    } @else if (filteredEstandares().length === 0) {
-      <div class="est-empty">
-        <p>Sin estándares registrados todavía.</p>
-        <button class="btn-est-primary ui-btn ui-btn--primary" (click)="openNewEstandar()">Crear el primero</button>
-      </div>
-    } @else {
-      <div class="ui-table-wrap">
-        <table class="ui-table ui-table--stack ui-table--clickable">
-          <thead>
-            <tr><th scope="col">Código</th><th scope="col">Nombre</th><th scope="col">Categoría</th><th scope="col" class="ui-num">Versión</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr>
-          </thead>
-          <tbody>
-            @for (e of filteredEstandares(); track e.id) {
-              <tr (click)="openDetail(e)">
-                <td data-label="Código" class="est-code"><span class="adm-std-chip">{{ e.codigo }}</span></td>
-                <td data-label="Nombre"><button type="button" class="ui-row-link">{{ e.nombre }}</button></td>
-                <td data-label="Categoría">{{ e.categoria || '—' }}</td>
-                <td data-label="Versión" class="ui-num">v{{ e.version }}</td>
-                <td data-label="Estado">
-                  <span class="est-chip" [class.ok]="e.vigente" [class.off]="!e.vigente">
-                    {{ e.vigente ? 'Vigente' : 'No vigente' }}
-                  </span>
-                </td>
-                <td data-label="Acciones">
-                  <div class="est-row-actions">
-                    <button class="est-icon-btn" title="Editar" aria-label="Editar" (click)="openEditEstandar(e, $event)">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                    </button>
-                    <button class="est-icon-btn danger" title="Eliminar" aria-label="Eliminar" (click)="deleteEstandar(e, $event)">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/></svg>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+  <div class="est-header" style="display:none">
+    <div>
+      <h2 class="est-title">Estándares de Competencia</h2>
+      <p class="est-subtitle">Catálogo de estándares, sus Guías de Observación y Reactivos</p>
+    </div>
+    <button class="btn-est-primary ui-btn ui-btn--primary" (click)="openNewEstandar()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+        <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+      </svg>
+      Nuevo estándar
+    </button>
+  </div>
+
+  <div class="est-search-wrap">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="7" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+    <input class="est-search" type="text" placeholder="Buscar por código o nombre…" [value]="search()"
+      (input)="search.set($any($event.target).value)">
+  </div>
+  @if (!loading() && categories().length > 0) {
+  <div class="est-cat-pills">
+    <button type="button" class="est-cat-pill" [class.active]="categoryFilter() === 'TODAS'"
+      (click)="categoryFilter.set('TODAS')"><span>Todas</span><span class="est-cat-count">{{ estandares().length
+        }}</span></button>
+    @for (cat of categories(); track cat.name) {
+    <button type="button" class="est-cat-pill" [class.active]="categoryFilter() === cat.name"
+      [style.--cat-accent]="cat.meta.color" (click)="categoryFilter.set(cat.name)"><span aria-hidden="true">{{
+        cat.meta.emoji }}</span><span>{{ cat.name }}</span><span class="est-cat-count">{{ cat.count }}</span></button>
     }
+  </div>
+  }
+  <div style="display:none">
+  </div>
+
+  @if (loading()) {
+  <div class="est-loading">
+    <div class="est-spinner"></div><span>Cargando…</span>
+  </div>
+  } @else if (filteredEstandares().length === 0) {
+  <div class="est-empty">
+    <p>Sin estándares registrados todavía.</p>
+    <button class="btn-est-primary ui-btn ui-btn--primary" (click)="openNewEstandar()">Crear el primero</button>
+  </div>
+  } @else {
+  <div class="ui-table-wrap">
+    <table class="ui-table ui-table--stack ui-table--clickable">
+      <thead>
+        <tr>
+          <th scope="col">Código</th>
+          <th scope="col">Nombre</th>
+          <th scope="col">Categoría</th>
+          <th scope="col" class="ui-num">Versión</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of filteredEstandares(); track e.id) {
+        <tr (click)="openDetail(e)" [style.--cat-accent]="catMeta(e).color">
+          <td data-label="Código" class="est-code"><span class="est-code-pill">{{ e.codigo }}</span></td>
+          <td data-label="Nombre"><button type="button" class="ui-row-link">{{ e.nombre }}</button></td>
+          <td data-label="Categoría"><span class="est-cat-badge">{{ catMeta(e).emoji }} {{ catName(e) }}</span></td>
+          <td data-label="Versión" class="ui-num">v{{ e.version }}</td>
+          <td data-label="Estado">
+            <span class="est-chip" [class.ok]="e.vigente" [class.off]="!e.vigente">
+              {{ e.vigente ? 'Vigente' : 'No vigente' }}
+            </span>
+          </td>
+          <td data-label="Acciones">
+            <div class="est-row-actions">
+              <button class="est-icon-btn" title="Editar" aria-label="Editar" (click)="openEditEstandar(e, $event)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                </svg>
+              </button>
+              <button class="est-icon-btn danger" title="Eliminar" aria-label="Eliminar"
+                (click)="deleteEstandar(e, $event)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2" />
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
   }
 
   <!-- ══════════ VISTA: DETALLE DE ESTÁNDAR ══════════ -->
   @if (view() === 'detail' && selectedEstandar(); as est) {
-    <button class="est-back" (click)="backToList()">← Volver al catálogo</button>
+  <button class="est-back" (click)="backToList()">← Volver al catálogo</button>
 
-    <div class="est-detail-header">
-      <div>
-        <div class="est-detail-code">{{ est.codigo }} <span class="est-chip" [class.ok]="est.vigente" [class.off]="!est.vigente">{{ est.vigente ? 'Vigente' : 'No vigente' }}</span></div>
-        <h2 class="est-detail-title">{{ est.nombre }}</h2>
-        <p class="est-detail-meta">{{ est.categoria || 'Sin categoría' }} · versión {{ est.version }}</p>
-      </div>
-      <div class="est-detail-actions">
-        <button class="btn-est-secondary ui-btn ui-btn--secondary" (click)="openEditEstandar(est, $event)">Editar</button>
-        <button class="btn-est-secondary ui-btn ui-btn--secondary" (click)="bumpVersion()">Nueva versión</button>
-      </div>
+  <div class="est-detail-header" [style.--cat-accent]="catMeta(est).color">
+    <div>
+      <div class="est-detail-code"><span class="est-code-pill">{{ est.codigo }}</span> <span class="est-cat-badge">{{
+          catMeta(est).emoji }} {{ catName(est) }}</span> <span class="est-chip" [class.ok]="est.vigente"
+          [class.off]="!est.vigente">{{ est.vigente ? 'Vigente' : 'No vigente' }}</span></div>
+      <h2 class="est-detail-title">{{ est.nombre }}</h2>
+      <p class="est-detail-meta">{{ est.categoria || 'Sin categoría' }} · versión {{ est.version }}</p>
     </div>
+    <div class="est-detail-actions">
+      <button class="btn-est-secondary ui-btn ui-btn--secondary" (click)="openEditEstandar(est, $event)">Editar</button>
+      <button class="btn-est-secondary ui-btn ui-btn--secondary" (click)="bumpVersion()">Nueva versión</button>
+    </div>
+  </div>
 
-    <!-- ══════════ Ficha técnica del EC ══════════ -->
-    <div class="est-ficha">
-      <div class="est-ficha-header">
-        <h3>Ficha del estándar</h3>
-        @if (!editingFicha()) {
-          <button class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="openEditFicha()">Editar ficha</button>
-        }
-      </div>
+  <!-- ══════════ Ficha técnica del EC ══════════ -->
+  <div class="est-ficha">
+    <div class="est-ficha-header">
+      <h3>Ficha del estándar</h3>
       @if (!editingFicha()) {
-        <div class="est-ficha-grid">
-          <div><span class="est-ficha-label">Publicación en el DOF</span><span>{{ est.fecha_dof ? (est.fecha_dof | date:'dd/MM/yyyy') : '—' }}</span></div>
-          <div><span class="est-ficha-label">Nivel</span><span>{{ est.nivel || '—' }}</span></div>
-          <div><span class="est-ficha-label">Valor del estándar</span><span>{{ iecResumen().max }}</span></div>
-          <div>
-            <span class="est-ficha-label">Puntaje mínimo (competente)</span>
-            <span [class.est-warn]="est.puntaje_minimo == null">{{ est.puntaje_minimo ?? 'Sin definir — requerido para emitir juicio' }}</span>
-          </div>
-          @if (est.proposito) { <div class="wide"><span class="est-ficha-label">Propósito</span><span>{{ est.proposito }}</span></div> }
-          @if (est.elementos?.length) {
-            <div class="wide"><span class="est-ficha-label">Elementos</span>
-              @for (el of est.elementos!; track el.numero) { <span>Elemento {{ el.numero }} de {{ est.elementos!.length }}: {{ el.nombre }}</span> }
-            </div>
-          }
-          @if (est.url_estandar) { <div class="wide"><a [href]="est.url_estandar" target="_blank" rel="noopener">Ver estándar (PDF) →</a></div> }
-        </div>
-      } @else {
-        <form [formGroup]="fichaForm" (ngSubmit)="saveFicha()" class="est-form">
-          <div class="est-form-row">
-            <div class="est-form-group"><label>Publicación en el DOF</label><input type="date" formControlName="fecha_dof"></div>
-            <div class="est-form-group"><label>Nivel</label><input type="text" formControlName="nivel" placeholder="Ej: Dos"></div>
-            <div class="est-form-group"><label>Puntaje mínimo *</label><input type="number" step="0.01" min="0" formControlName="puntaje_minimo" placeholder="Ej: 96.86"></div>
-          </div>
-          <div class="est-form-group"><label>Propósito</label><textarea rows="2" formControlName="proposito"></textarea></div>
-          <div class="est-form-group"><label>Liga al estándar (PDF)</label><input type="url" formControlName="url_estandar" placeholder="https://..."></div>
-          <div class="est-form-group">
-            <label>Elementos del estándar</label>
-            @for (el of fichaElementos(); track $index; let i = $index) {
-              <div class="est-elemento-row">
-                <span>{{ i + 1 }}.</span>
-                <input type="text" [value]="el.nombre" (input)="updateElemento(i, $any($event.target).value)" placeholder="Nombre del elemento">
-                <button type="button" class="est-icon-btn danger" (click)="removeElemento(i)">×</button>
-              </div>
-            }
-            <button type="button" class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="addElemento()">+ Agregar elemento</button>
-          </div>
-          <div class="est-form-actions">
-            <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary" (click)="editingFicha.set(false)">Cancelar</button>
-            <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar ficha</button>
-          </div>
-        </form>
+      <button class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="openEditFicha()">Editar
+        ficha</button>
       }
     </div>
-
-    <div class="est-section-head">
+    @if (!editingFicha()) {
+    <div class="est-ficha-grid">
+      <div><span class="est-ficha-label">Publicación en el DOF</span><span>{{ est.fecha_dof ? (est.fecha_dof |
+          date:'dd/MM/yyyy') : '—' }}</span></div>
+      <div><span class="est-ficha-label">Nivel</span><span>{{ est.nivel || '—' }}</span></div>
+      <div><span class="est-ficha-label">Valor del estándar</span><span>{{ iecResumen().max }}</span></div>
       <div>
-        <h3>Instrumento de evaluación (IEC)</h3>
-        <p class="est-diag-subtitle">Guías de observación (desempeños), listas de cotejo (productos que sube el candidato) y cuestionarios (conocimientos). El evaluador solo marca si cada reactivo se cumple.</p>
+        <span class="est-ficha-label">Puntaje mínimo (competente)</span>
+        <span [class.est-warn]="est.puntaje_minimo == null">{{ est.puntaje_minimo ?? 'Sin definir — requerido para
+          emitir juicio' }}</span>
       </div>
-      <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary" [title]="'Excel con las columnas Código, Criterio, Peso y Reactivo · ' + ayudaDe('excelIec')">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Importar desde Excel
-        <input type="file" [accept]="acceptDe('excelIec')" hidden (change)="onIecFileSelected($event)">
-      </label>
-      @if (selectedEstandar()?.guias?.length) {
-        <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary" [disabled]="batBusy()" title="Preguntas de los cuestionarios y situaciones emergentes" (click)="openBaterias()">Baterías de preguntas</button>
+      @if (est.proposito) { <div class="wide"><span class="est-ficha-label">Propósito</span><span>{{ est.proposito
+          }}</span></div> }
+      @if (est.elementos?.length) {
+      <div class="wide"><span class="est-ficha-label">Elementos</span>
+        @for (el of est.elementos!; track el.numero) { <span>Elemento {{ el.numero }} de {{ est.elementos!.length }}: {{
+          el.nombre }}</span> }
+      </div>
+      }
+      @if (est.url_estandar) { <div class="wide"><a [href]="est.url_estandar" target="_blank" rel="noopener">Ver
+          estándar (PDF) →</a></div> }
+    </div>
+    } @else {
+    <form [formGroup]="fichaForm" (ngSubmit)="saveFicha()" class="est-form">
+      <div class="est-form-row">
+        <div class="est-form-group"><label>Publicación en el DOF</label><input type="date" formControlName="fecha_dof">
+        </div>
+        <div class="est-form-group"><label>Nivel</label><input type="text" formControlName="nivel"
+            placeholder="Ej: Dos"></div>
+        <div class="est-form-group"><label>Puntaje mínimo *</label><input type="number" step="0.01" min="0"
+            formControlName="puntaje_minimo" placeholder="Ej: 96.86"></div>
+      </div>
+      <div class="est-form-group"><label>Propósito</label><textarea rows="2" formControlName="proposito"></textarea>
+      </div>
+      <div class="est-form-group"><label>Liga al estándar (PDF)</label><input type="url" formControlName="url_estandar"
+          placeholder="https://..."></div>
+      <div class="est-form-group">
+        <label>Elementos del estándar</label>
+        @for (el of fichaElementos(); track $index; let i = $index) {
+        <div class="est-elemento-row">
+          <span>{{ i + 1 }}.</span>
+          <input type="text" [value]="el.nombre" (input)="updateElemento(i, $any($event.target).value)"
+            placeholder="Nombre del elemento">
+          <button type="button" class="est-icon-btn danger" (click)="removeElemento(i)">×</button>
+        </div>
+        }
+        <button type="button" class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="addElemento()">+
+          Agregar elemento</button>
+      </div>
+      <div class="est-form-actions">
+        <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary"
+          (click)="editingFicha.set(false)">Cancelar</button>
+        <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar
+          ficha</button>
+      </div>
+    </form>
+    }
+  </div>
+
+  <div class="est-section-head">
+    <div>
+      <h3>Instrumento de evaluación (IEC)</h3>
+      <p class="est-diag-subtitle">Guías de observación (desempeños), listas de cotejo (productos que sube el candidato)
+        y cuestionarios (conocimientos). El evaluador solo marca si cada reactivo se cumple.</p>
+    </div>
+    <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary"
+      [title]="'Excel con las columnas Código, Criterio, Peso y Reactivo · ' + ayudaDe('excelIec')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </svg>
+      Importar desde Excel
+      <input type="file" [accept]="acceptDe('excelIec')" hidden (change)="onIecFileSelected($event)">
+    </label>
+    @if (selectedEstandar()?.guias?.length) {
+    <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary" [disabled]="batBusy()"
+      title="Preguntas de los cuestionarios y situaciones emergentes" (click)="openBaterias()">Baterías de
+      preguntas</button>
+    }
+  </div>
+
+  <div class="est-iec-bar">
+    <div class="est-iec-stats">
+      <span><strong>{{ iecResumen().reactivos }}</strong> reactivos</span>
+      <span><strong>{{ iecResumen().max }}</strong> pts</span>
+      <span class="g"><strong>{{ iecResumen().porTipo['guia_observacion'] }}</strong> guías</span>
+      <span class="l"><strong>{{ iecResumen().porTipo['lista_cotejo'] }}</strong> listas de cotejo</span>
+      <span class="c"><strong>{{ iecResumen().porTipo['cuestionario'] }}</strong> cuestionarios</span>
+      @if (iecResumen().ahv) { <span class="a"><strong>{{ iecResumen().ahv }}</strong> actitudes/valores</span> }
+    </div>
+    <div class="est-iec-add">
+      <span>Agregar manualmente:</span>
+      @for (t of instrumentoTipos; track t.value) {
+      <button class="est-add-btn" [attr.data-tipo]="t.value" [title]="t.hint" (click)="openNewGuia(t.value)">+ {{
+        t.label }}</button>
       }
     </div>
+  </div>
 
-    <div class="est-iec-bar">
-      <div class="est-iec-stats">
-        <span><strong>{{ iecResumen().reactivos }}</strong> reactivos</span>
-        <span><strong>{{ iecResumen().max }}</strong> pts</span>
-        <span class="g"><strong>{{ iecResumen().porTipo['guia_observacion'] }}</strong> guías</span>
-        <span class="l"><strong>{{ iecResumen().porTipo['lista_cotejo'] }}</strong> listas de cotejo</span>
-        <span class="c"><strong>{{ iecResumen().porTipo['cuestionario'] }}</strong> cuestionarios</span>
-        @if (iecResumen().ahv) { <span class="a"><strong>{{ iecResumen().ahv }}</strong> actitudes/valores</span> }
+  @if (!est.guias || est.guias.length === 0) {
+  <div class="est-iec-empty">
+    <div class="est-iec-empty-icon">📋</div>
+    <h4>Este estándar todavía no tiene instrumento de evaluación</h4>
+    <p>La forma más rápida es importar el Excel del IEC (columnas Código, Criterio, Peso y Reactivo).<br>También puedes
+      capturar cada instrumento a mano.</p>
+    <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary">
+      Importar desde Excel
+      <input type="file" [accept]="acceptDe('excelIec')" hidden (change)="onIecFileSelected($event)">
+    </label>
+    <span class="ui-file-hint">{{ ayudaDe('excelIec') }}</span>
+  </div>
+  } @else {
+  @for (g of est.guias; track g.id) {
+  <div class="est-guia-card">
+    <div class="est-guia-header">
+      <div>
+        <span class="est-tipo-chip" [attr.data-tipo]="g.tipo ?? 'guia_observacion'">{{ tipoLabel(g.tipo) }}</span>
+        @if (g.elemento) { <span class="est-tipo-chip el">Elemento {{ g.elemento }}</span> }
+        <h4>{{ g.titulo }}</h4>
+        @if (g.tipo === 'lista_cotejo' && g.producto) { <p class="est-guia-producto">📄 Producto que entrega el
+          candidato: <strong>{{ g.producto }}</strong></p> }
+        @if (g.instrucciones) { <p class="est-guia-instrucciones">{{ g.instrucciones }}</p> }
       </div>
-      <div class="est-iec-add">
-        <span>Agregar manualmente:</span>
-        @for (t of instrumentoTipos; track t.value) {
-          <button class="est-add-btn" [attr.data-tipo]="t.value" [title]="t.hint" (click)="openNewGuia(t.value)">+ {{ t.label }}</button>
-        }
+      <div class="est-row-actions">
+        <span class="est-peso-total">Peso total: {{ pesoTotalGuia(g) }}</span>
+        <button class="est-icon-btn" title="Editar guía" aria-label="Editar guía" (click)="openEditGuia(g)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+          </svg>
+        </button>
+        <button class="est-icon-btn danger" title="Eliminar guía" aria-label="Eliminar guía" (click)="deleteGuia(g)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2" />
+          </svg>
+        </button>
       </div>
     </div>
 
-    @if (!est.guias || est.guias.length === 0) {
-      <div class="est-iec-empty">
-        <div class="est-iec-empty-icon">📋</div>
-        <h4>Este estándar todavía no tiene instrumento de evaluación</h4>
-        <p>La forma más rápida es importar el Excel del IEC (columnas Código, Criterio, Peso y Reactivo).<br>También puedes capturar cada instrumento a mano.</p>
-        <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary">
-          Importar desde Excel
-          <input type="file" [accept]="acceptDe('excelIec')" hidden (change)="onIecFileSelected($event)">
-        </label>
-        <span class="ui-file-hint">{{ ayudaDe('excelIec') }}</span>
-      </div>
-    } @else {
-      @for (g of est.guias; track g.id) {
-        <div class="est-guia-card">
-          <div class="est-guia-header">
-            <div>
-              <span class="est-tipo-chip" [attr.data-tipo]="g.tipo ?? 'guia_observacion'">{{ tipoLabel(g.tipo) }}</span>
-              @if (g.elemento) { <span class="est-tipo-chip el">Elemento {{ g.elemento }}</span> }
-              <h4>{{ g.titulo }}</h4>
-              @if (g.tipo === 'lista_cotejo' && g.producto) { <p class="est-guia-producto">📄 Producto que entrega el candidato: <strong>{{ g.producto }}</strong></p> }
-              @if (g.instrucciones) { <p class="est-guia-instrucciones">{{ g.instrucciones }}</p> }
-            </div>
+    <table class="ui-table ui-table--stack ui-table--compact">
+      <thead>
+        <tr>
+          <th scope="col">Código</th>
+          <th scope="col">Reactivo</th>
+          <th scope="col" class="ui-num">Peso</th>
+          <th scope="col">Act./Val.</th>
+          <th scope="col"><span class="sr-only">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of g.reactivos; track r.id) {
+        <tr>
+          <td data-label="Código" class="est-code">{{ r.codigo_reactivo }}</td>
+          <td data-label="Reactivo">{{ r.descripcion }}</td>
+          <td data-label="Peso" class="ui-num">{{ r.peso }}</td>
+          <td data-label="Act./Val.">{{ r.es_actitud_valor ? 'Sí' : '—' }}</td>
+          <td data-label="">
             <div class="est-row-actions">
-              <span class="est-peso-total">Peso total: {{ pesoTotalGuia(g) }}</span>
-              <button class="est-icon-btn" title="Editar guía" aria-label="Editar guía" (click)="openEditGuia(g)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              <button class="est-icon-btn" title="Editar" aria-label="Editar" (click)="openEditReactivo(g, r)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                </svg>
               </button>
-              <button class="est-icon-btn danger" title="Eliminar guía" aria-label="Eliminar guía" (click)="deleteGuia(g)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/></svg>
-              </button>
+              <button class="est-icon-btn danger" title="Eliminar" aria-label="Eliminar"
+                (click)="deleteReactivo(r)">×</button>
             </div>
-          </div>
-
-          <table class="ui-table ui-table--stack ui-table--compact">
-            <thead>
-              <tr><th scope="col">Código</th><th scope="col">Reactivo</th><th scope="col" class="ui-num">Peso</th><th scope="col">Act./Val.</th><th scope="col"><span class="sr-only">Acciones</span></th></tr>
-            </thead>
-            <tbody>
-              @for (r of g.reactivos; track r.id) {
-                <tr>
-                  <td data-label="Código" class="est-code">{{ r.codigo_reactivo }}</td>
-                  <td data-label="Reactivo">{{ r.descripcion }}</td>
-                  <td data-label="Peso" class="ui-num">{{ r.peso }}</td>
-                  <td data-label="Act./Val.">{{ r.es_actitud_valor ? 'Sí' : '—' }}</td>
-                  <td data-label="">
-                    <div class="est-row-actions">
-                      <button class="est-icon-btn" title="Editar" aria-label="Editar" (click)="openEditReactivo(g, r)">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                      </button>
-                      <button class="est-icon-btn danger" title="Eliminar" aria-label="Eliminar" (click)="deleteReactivo(r)">×</button>
-                    </div>
-                  </td>
-                </tr>
-              } @empty {
-                <tr><td colspan="5" class="ui-table-empty">Sin reactivos todavía.</td></tr>
-              }
-            </tbody>
-          </table>
-
-          <button class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="openNewReactivo(g)">+ Agregar reactivo</button>
-        </div>
-      }
-    }
-
-    <!-- ══════════ Examen Diagnóstico (banco oficial por estándar) ══════════ -->
-    <div class="est-diag-header">
-      <div>
-        <h3>Examen Diagnóstico</h3>
-        <p class="est-diag-subtitle">Banco oficial de preguntas para la etapa de Diagnóstico — el mismo examen aplica a todos los grupos de este estándar.</p>
-      </div>
-      <button class="btn-est-primary ui-btn ui-btn--primary" (click)="openNewQuestion()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-        Nueva pregunta
-      </button>
-    </div>
-
-    @if (diagQuestions().length > 0) {
-      <div class="est-diag-summary">
-        <span>{{ diagQuestions().length }} pregunta{{ diagQuestions().length === 1 ? '' : 's' }}</span>
-        <span class="est-diag-summary-dot">·</span>
-        <span>{{ diagTotalPoints() }} punto{{ diagTotalPoints() === 1 ? '' : 's' }} en total</span>
-      </div>
-    }
-
-    @if (diagLoading()) {
-      <div class="est-loading"><div class="est-spinner"></div><span>Cargando…</span></div>
-    } @else if (diagQuestions().length === 0) {
-      <div class="est-empty"><p>Este estándar todavía no tiene preguntas para el examen diagnóstico.</p></div>
-    } @else {
-      <div class="est-diag-list">
-        @for (q of diagQuestions(); track q.id; let i = $index) {
-          <div class="est-diag-card">
-            <div class="est-diag-card-head">
-              <div class="est-diag-order-controls">
-                <button class="est-diag-order-btn" title="Subir" [disabled]="i === 0" (click)="moveQuestion(q, -1)">▲</button>
-                <button class="est-diag-order-btn" title="Bajar" [disabled]="i === diagQuestions().length - 1" (click)="moveQuestion(q, 1)">▼</button>
-              </div>
-              <span class="est-diag-type-chip" [attr.data-type]="q.type">{{ typeLabel(q.type) }}</span>
-              <span class="est-diag-points">{{ q.points }} pt{{ q.points === 1 ? '' : 's' }}</span>
-              <div class="est-row-actions est-diag-card-actions">
-                <button class="est-icon-btn" title="Editar" aria-label="Editar" (click)="openEditQuestion(q)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                </button>
-                <button class="est-icon-btn danger" title="Eliminar" aria-label="Eliminar" (click)="deleteQuestion(q)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/></svg>
-                </button>
-              </div>
-            </div>
-
-            <p class="est-diag-prompt">{{ q.prompt }}</p>
-
-            @if (q.type === 'opcion_multiple') {
-              <ul class="est-diag-opts">
-                @for (o of q.options; track o.id) {
-                  <li [class.correct]="o.id === q.correct_option_id">
-                    <span>{{ o.text }}</span>
-                    @if (o.id === q.correct_option_id) { <span class="est-diag-correct-tag">✓ correcta</span> }
-                  </li>
-                }
-              </ul>
-            }
-            @if (q.type === 'unir_reactivos') {
-              <ul class="est-diag-pairs">
-                @for (o of q.options; track o.id) {
-                  <li><span class="est-diag-pair-left">{{ o.left }}</span><span class="est-diag-pair-arrow">→</span><span class="est-diag-pair-right">{{ o.right }}</span></li>
-                }
-              </ul>
-            }
-            @if (q.type === 'abierta') {
-              <p class="est-diag-open-hint">Respuesta libre — el evaluador la califica manualmente al revisar el diagnóstico del candidato.</p>
-            }
-          </div>
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="5" class="ui-table-empty">Sin reactivos todavía.</td>
+        </tr>
         }
+      </tbody>
+    </table>
+
+    <button class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="openNewReactivo(g)">+ Agregar
+      reactivo</button>
+  </div>
+  }
+  }
+
+  <!-- ══════════ Examen Diagnóstico (banco oficial por estándar) ══════════ -->
+  <div class="est-diag-header">
+    <div>
+      <h3>Examen Diagnóstico</h3>
+      <p class="est-diag-subtitle">Banco oficial de preguntas para la etapa de Diagnóstico — el mismo examen aplica a
+        todos los grupos de este estándar.</p>
+    </div>
+    <button class="btn-est-primary ui-btn ui-btn--primary" (click)="openNewQuestion()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+        <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+      </svg>
+      Nueva pregunta
+    </button>
+  </div>
+
+  @if (diagQuestions().length > 0) {
+  <div class="est-diag-summary">
+    <span>{{ diagQuestions().length }} pregunta{{ diagQuestions().length === 1 ? '' : 's' }}</span>
+    <span class="est-diag-summary-dot">·</span>
+    <span>{{ diagTotalPoints() }} punto{{ diagTotalPoints() === 1 ? '' : 's' }} en total</span>
+  </div>
+  }
+
+  @if (diagLoading()) {
+  <div class="est-loading">
+    <div class="est-spinner"></div><span>Cargando…</span>
+  </div>
+  } @else if (diagQuestions().length === 0) {
+  <div class="est-empty">
+    <p>Este estándar todavía no tiene preguntas para el examen diagnóstico.</p>
+  </div>
+  } @else {
+  <div class="est-diag-list">
+    @for (q of diagQuestions(); track q.id; let i = $index) {
+    <div class="est-diag-card">
+      <div class="est-diag-card-head">
+        <div class="est-diag-order-controls">
+          <button class="est-diag-order-btn" title="Subir" [disabled]="i === 0" (click)="moveQuestion(q, -1)">▲</button>
+          <button class="est-diag-order-btn" title="Bajar" [disabled]="i === diagQuestions().length - 1"
+            (click)="moveQuestion(q, 1)">▼</button>
+        </div>
+        <span class="est-diag-type-chip" [attr.data-type]="q.type">{{ typeLabel(q.type) }}</span>
+        <span class="est-diag-points">{{ q.points }} pt{{ q.points === 1 ? '' : 's' }}</span>
+        <div class="est-row-actions est-diag-card-actions">
+          <button class="est-icon-btn" title="Editar" aria-label="Editar" (click)="openEditQuestion(q)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+            </svg>
+          </button>
+          <button class="est-icon-btn danger" title="Eliminar" aria-label="Eliminar" (click)="deleteQuestion(q)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2" />
+            </svg>
+          </button>
+        </div>
       </div>
+
+      <p class="est-diag-prompt">{{ q.prompt }}</p>
+
+      @if (q.type === 'opcion_multiple') {
+      <ul class="est-diag-opts">
+        @for (o of q.options; track o.id) {
+        <li [class.correct]="o.id === q.correct_option_id">
+          <span>{{ o.text }}</span>
+          @if (o.id === q.correct_option_id) { <span class="est-diag-correct-tag">✓ correcta</span> }
+        </li>
+        }
+      </ul>
+      }
+      @if (q.type === 'unir_reactivos') {
+      <ul class="est-diag-pairs">
+        @for (o of q.options; track o.id) {
+        <li><span class="est-diag-pair-left">{{ o.left }}</span><span class="est-diag-pair-arrow">→</span><span
+            class="est-diag-pair-right">{{ o.right }}</span></li>
+        }
+      </ul>
+      }
+      @if (q.type === 'abierta') {
+      <p class="est-diag-open-hint">Respuesta libre — el evaluador la califica manualmente al revisar el diagnóstico del
+        candidato.</p>
+      }
+    </div>
     }
+  </div>
+  }
   }
 
   <!-- ══════════ MODAL: Estándar ══════════ -->
   @if (showEstandarModal()) {
-    <div class="est-modal-backdrop" (click)="showEstandarModal.set(false)">
-      <div class="est-modal-box" (click)="$event.stopPropagation()">
-        <div class="est-modal-header">
-          <h3>{{ editingEstandar() ? 'Editar estándar' : 'Nuevo estándar' }}</h3>
-          <button class="est-modal-close" (click)="showEstandarModal.set(false)">×</button>
-        </div>
-        <form [formGroup]="estandarForm" (ngSubmit)="saveEstandar()" class="est-form">
-          <div class="est-form-group">
-            <label>Código *</label>
-            <input type="text" formControlName="codigo" placeholder="Ej: EC0755">
-          </div>
-          <div class="est-form-group">
-            <label>Nombre *</label>
-            <input type="text" formControlName="nombre" placeholder="Nombre del estándar">
-          </div>
-          <div class="est-form-group">
-            <label>Categoría</label>
-            <input type="text" formControlName="categoria" placeholder="Ej: Administración">
-          </div>
-          <label class="est-checkbox-row">
-            <input type="checkbox" formControlName="vigente"> Vigente
-          </label>
-          <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar</button>
-        </form>
+  <div class="est-modal-backdrop" (click)="showEstandarModal.set(false)">
+    <div class="est-modal-box" (click)="$event.stopPropagation()">
+      <div class="est-modal-header">
+        <h3>{{ editingEstandar() ? 'Editar estándar' : 'Nuevo estándar' }}</h3>
+        <button class="est-modal-close" (click)="showEstandarModal.set(false)">×</button>
       </div>
+      <form [formGroup]="estandarForm" (ngSubmit)="saveEstandar()" class="est-form">
+        <div class="est-form-group">
+          <label>Código *</label>
+          <input type="text" formControlName="codigo" placeholder="Ej: EC0755">
+        </div>
+        <div class="est-form-group">
+          <label>Nombre *</label>
+          <input type="text" formControlName="nombre" placeholder="Nombre del estándar">
+        </div>
+        <div class="est-form-group">
+          <label>Categoría</label>
+          <input type="text" formControlName="categoria" placeholder="Ej: Administración">
+        </div>
+        <label class="est-checkbox-row">
+          <input type="checkbox" formControlName="vigente"> Vigente
+        </label>
+        <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar</button>
+      </form>
     </div>
+  </div>
   }
 
   <!-- ══════════ MODAL: Baterías de preguntas ══════════ -->
   @if (batEditor(); as lista) {
-    <div class="est-modal-backdrop" (click)="batEditor.set(null)">
-      <div class="est-modal-box wide est-modal-flex" (click)="$event.stopPropagation()">
-        <div class="est-modal-header">
-          <div>
-            <h3>Baterías de preguntas</h3>
-            <p class="est-modal-sub">Sube el IEC en PDF o Word para extraer las preguntas, o captúralas a mano. Nada se guarda hasta confirmar.</p>
-          </div>
-          <button class="est-modal-close" (click)="batEditor.set(null)">×</button>
+  <div class="est-modal-backdrop" (click)="batEditor.set(null)">
+    <div class="est-modal-box wide est-modal-flex" (click)="$event.stopPropagation()">
+      <div class="est-modal-header">
+        <div>
+          <h3>Baterías de preguntas</h3>
+          <p class="est-modal-sub">Sube el IEC en PDF o Word para extraer las preguntas, o captúralas a mano. Nada se
+            guarda hasta confirmar.</p>
         </div>
+        <button class="est-modal-close" (click)="batEditor.set(null)">×</button>
+      </div>
 
-        <div class="est-modal-body">
-          <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary">
-            {{ batBusy() ? 'Leyendo…' : 'Extraer de un documento (PDF o Word)' }}
-            <input type="file" [accept]="acceptDe('documentoIec')" hidden [disabled]="batBusy()" (change)="onBateriaFile($event)">
-          </label>
-          <span class="ui-file-hint">{{ ayudaDe('documentoIec') }}</span>
-          @if (batFileName()) { <p class="est-import-note">Documento: {{ batFileName() }}. Revisa las preguntas antes de guardar.</p> }
-          @if (batError()) { <div class="est-import-warn" role="alert">{{ batError() }}</div> }
-          @if (batAdvertencias().length) {
-            <div class="est-import-warn">
-              <strong>Advertencias</strong>
-              <ul>@for (w of batAdvertencias(); track $index) { <li>{{ w }}</li> }</ul>
-            </div>
-          }
-          @if (!lista.length) {
-            <p class="est-import-note">Este instrumento no tiene cuestionarios ni situaciones emergentes.</p>
-          }
-
-          @for (b of lista; track b.reactivo_id; let bi = $index) {
-            <div class="est-bat">
-              <div class="est-import-head">
-                <strong class="est-import-title">{{ b.codigo_reactivo }} · {{ b.titulo }}</strong>
-                <span class="est-import-meta">{{ b.preguntas.length }} preguntas</span>
-              </div>
-              @for (p of b.preguntas; track p.orden; let pi = $index) {
-                <div class="est-bat-q">
-                  <div class="est-bat-q-head">
-                    <span>{{ p.orden }}.</span>
-                    <textarea rows="2" aria-label="Enunciado" [value]="p.enunciado" (change)="setBatEnunciado(bi, pi, $any($event.target).value)"></textarea>
-                    <button type="button" class="est-bat-del" title="Quitar pregunta" (click)="removeBatPregunta(bi, pi)">×</button>
-                  </div>
-                  @for (o of p.opciones; track o.id; let oi = $index) {
-                    <label class="est-bat-op">
-                      <input type="radio" title="Respuesta correcta" [name]="'correcta-' + bi + '-' + pi" [checked]="p.correcta === o.id" (change)="setBatCorrecta(bi, pi, o.id)">
-                      <span>{{ o.id }})</span>
-                      <input type="text" aria-label="Texto de la opción" [value]="o.texto" (change)="setBatOpcion(bi, pi, oi, $any($event.target).value)">
-                    </label>
-                  }
-                  <button type="button" class="est-bat-link" (click)="addBatOpcion(bi, pi)">+ Opción</button>
-                </div>
-              }
-              <button type="button" class="est-bat-link" (click)="addBatPregunta(bi)">+ Pregunta</button>
-            </div>
-          }
+      <div class="est-modal-body">
+        <label class="btn-est-primary est-import-btn ui-btn ui-btn--primary">
+          {{ batBusy() ? 'Leyendo…' : 'Extraer de un documento (PDF o Word)' }}
+          <input type="file" [accept]="acceptDe('documentoIec')" hidden [disabled]="batBusy()"
+            (change)="onBateriaFile($event)">
+        </label>
+        <span class="ui-file-hint">{{ ayudaDe('documentoIec') }}</span>
+        @if (batFileName()) { <p class="est-import-note">Documento: {{ batFileName() }}. Revisa las preguntas antes de
+          guardar.</p> }
+        @if (batError()) { <div class="est-import-warn" role="alert">{{ batError() }}</div> }
+        @if (batAdvertencias().length) {
+        <div class="est-import-warn">
+          <strong>Advertencias</strong>
+          <ul>@for (w of batAdvertencias(); track $index) { <li>{{ w }}</li> }</ul>
         </div>
+        }
+        @if (!lista.length) {
+        <p class="est-import-note">Este instrumento no tiene cuestionarios ni situaciones emergentes.</p>
+        }
 
-        <div class="est-modal-footer">
-          <span class="est-import-note">Marca con el círculo la respuesta correcta. Los expedientes ya iniciados conservan sus preguntas.</span>
-          <div class="est-form-actions">
-            <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary" (click)="batEditor.set(null)">Cancelar</button>
-            <button type="button" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="batBusy()" (click)="saveBaterias()">Guardar baterías</button>
+        @for (b of lista; track b.reactivo_id; let bi = $index) {
+        <div class="est-bat">
+          <div class="est-import-head">
+            <strong class="est-import-title">{{ b.codigo_reactivo }} · {{ b.titulo }}</strong>
+            <span class="est-import-meta">{{ b.preguntas.length }} preguntas</span>
           </div>
+          @for (p of b.preguntas; track p.orden; let pi = $index) {
+          <div class="est-bat-q">
+            <div class="est-bat-q-head">
+              <span>{{ p.orden }}.</span>
+              <textarea rows="2" aria-label="Enunciado" [value]="p.enunciado"
+                (change)="setBatEnunciado(bi, pi, $any($event.target).value)"></textarea>
+              <button type="button" class="est-bat-del" title="Quitar pregunta"
+                (click)="removeBatPregunta(bi, pi)">×</button>
+            </div>
+            @for (o of p.opciones; track o.id; let oi = $index) {
+            <label class="est-bat-op">
+              <input type="radio" title="Respuesta correcta" [name]="'correcta-' + bi + '-' + pi"
+                [checked]="p.correcta === o.id" (change)="setBatCorrecta(bi, pi, o.id)">
+              <span>{{ o.id }})</span>
+              <input type="text" aria-label="Texto de la opción" [value]="o.texto"
+                (change)="setBatOpcion(bi, pi, oi, $any($event.target).value)">
+            </label>
+            }
+            <button type="button" class="est-bat-link" (click)="addBatOpcion(bi, pi)">+ Opción</button>
+          </div>
+          }
+          <button type="button" class="est-bat-link" (click)="addBatPregunta(bi)">+ Pregunta</button>
+        </div>
+        }
+      </div>
+
+      <div class="est-modal-footer">
+        <span class="est-import-note">Marca con el círculo la respuesta correcta. Los expedientes ya iniciados conservan
+          sus preguntas.</span>
+        <div class="est-form-actions">
+          <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary"
+            (click)="batEditor.set(null)">Cancelar</button>
+          <button type="button" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="batBusy()"
+            (click)="saveBaterias()">Guardar baterías</button>
         </div>
       </div>
     </div>
+  </div>
   }
 
   <!-- ══════════ MODAL: Vista previa de importación del IEC ══════════ -->
   @if (iecPreview(); as pv) {
-    <div class="est-modal-backdrop" (click)="iecPreview.set(null)">
-      <div class="est-modal-box wide est-modal-flex" (click)="$event.stopPropagation()">
-        <div class="est-modal-header">
-          <div>
-            <h3>Importar instrumento de evaluación</h3>
-            <p class="est-modal-sub">{{ iecFileName() }} · hoja «{{ pv.hoja }}»</p>
-          </div>
-          <button class="est-modal-close" (click)="iecPreview.set(null)">×</button>
+  <div class="est-modal-backdrop" (click)="iecPreview.set(null)">
+    <div class="est-modal-box wide est-modal-flex" (click)="$event.stopPropagation()">
+      <div class="est-modal-header">
+        <div>
+          <h3>Importar instrumento de evaluación</h3>
+          <p class="est-modal-sub">{{ iecFileName() }} · hoja «{{ pv.hoja }}»</p>
         </div>
+        <button class="est-modal-close" (click)="iecPreview.set(null)">×</button>
+      </div>
 
-        <div class="est-modal-body">
-          <div class="est-import-summary">
-            <div><strong>{{ pv.totalReactivos }}</strong><span>reactivos</span></div>
-            <div><strong>{{ pv.instrumentos.length }}</strong><span>instrumentos</span></div>
-            <div><strong>{{ pv.puntajeMaximo }}</strong><span>valor del estándar</span></div>
-          </div>
-          <p class="est-import-note">
-            Se tomaron las columnas <strong>Código, Criterio, Peso y Reactivo</strong>. El evaluador solo marca si cada reactivo se cumple:
-            cumple = todo su peso, no cumple = 0. Los reactivos en <span class="est-ahv-tag">ámbar</span> son actitudes/hábitos/valores.
-          </p>
+      <div class="est-modal-body">
+        <div class="est-import-summary">
+          <div><strong>{{ pv.totalReactivos }}</strong><span>reactivos</span></div>
+          <div><strong>{{ pv.instrumentos.length }}</strong><span>instrumentos</span></div>
+          <div><strong>{{ pv.puntajeMaximo }}</strong><span>valor del estándar</span></div>
+        </div>
+        <p class="est-import-note">
+          Se tomaron las columnas <strong>Código, Criterio, Peso y Reactivo</strong>. El evaluador solo marca si cada
+          reactivo se cumple:
+          cumple = todo su peso, no cumple = 0. Los reactivos en <span class="est-ahv-tag">ámbar</span> son
+          actitudes/hábitos/valores.
+        </p>
 
-          <div class="est-import-list">
-            @for (inst of pv.instrumentos; track $index; let i = $index) {
-              <div class="est-import-item" [attr.data-tipo]="inst.tipo">
-                <div class="est-import-head">
-                  <span class="est-tipo-chip" [attr.data-tipo]="inst.tipo">{{ tipoLabel(inst.tipo) }}</span>
-                  <strong class="est-import-title">{{ inst.titulo }}</strong>
-                  <span class="est-import-meta">{{ inst.reactivos.length }} reactivos · {{ pesoInstrumento(inst) }} pts</span>
-                </div>
-                @if (inst.tipo === 'lista_cotejo') {
-                  <label class="est-import-producto">Producto que entrega el candidato
-                    <input type="text" [value]="inst.producto ?? ''" (change)="updateIecProducto(i, $any($event.target).value)">
-                  </label>
-                }
-                <div class="est-import-codes">
-                  @for (r of inst.reactivos; track r.codigo_reactivo) {
-                    <span [class.ahv]="r.es_actitud_valor" [title]="r.descripcion">{{ r.codigo_reactivo }} <em>{{ r.peso }}</em></span>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-
-          @if (pv.advertencias.length) {
-            <div class="est-import-warn">
-              <strong>Advertencias</strong>
-              <ul>@for (w of pv.advertencias; track $index) { <li>{{ w }}</li> }</ul>
+        <div class="est-import-list">
+          @for (inst of pv.instrumentos; track $index; let i = $index) {
+          <div class="est-import-item" [attr.data-tipo]="inst.tipo">
+            <div class="est-import-head">
+              <span class="est-tipo-chip" [attr.data-tipo]="inst.tipo">{{ tipoLabel(inst.tipo) }}</span>
+              <strong class="est-import-title">{{ inst.titulo }}</strong>
+              <span class="est-import-meta">{{ inst.reactivos.length }} reactivos · {{ pesoInstrumento(inst) }}
+                pts</span>
             </div>
+            @if (inst.tipo === 'lista_cotejo') {
+            <label class="est-import-producto">Producto que entrega el candidato
+              <input type="text" [value]="inst.producto ?? ''"
+                (change)="updateIecProducto(i, $any($event.target).value)">
+            </label>
+            }
+            <div class="est-import-codes">
+              @for (r of inst.reactivos; track r.codigo_reactivo) {
+              <span [class.ahv]="r.es_actitud_valor" [title]="r.descripcion">{{ r.codigo_reactivo }} <em>{{ r.peso
+                  }}</em></span>
+              }
+            </div>
+          </div>
           }
         </div>
 
-        <div class="est-modal-footer">
-          @if (selectedEstandar()?.guias?.length) {
-            <label class="est-checkbox-row">
-              <input type="checkbox" [checked]="iecReplace()" (change)="iecReplace.set($any($event.target).checked)">
-              Reemplazar el instrumento actual ({{ selectedEstandar()!.guias!.length }})
-            </label>
-          } @else { <span></span> }
-          <div class="est-form-actions">
-            <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary" (click)="iecPreview.set(null)">Cancelar</button>
-            <button type="button" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="iecImporting()" (click)="confirmIecImport()">
-              {{ iecImporting() ? 'Importando…' : 'Importar instrumento' }}
-            </button>
-          </div>
+        @if (pv.advertencias.length) {
+        <div class="est-import-warn">
+          <strong>Advertencias</strong>
+          <ul>@for (w of pv.advertencias; track $index) { <li>{{ w }}</li> }</ul>
+        </div>
+        }
+      </div>
+
+      <div class="est-modal-footer">
+        @if (selectedEstandar()?.guias?.length) {
+        <label class="est-checkbox-row">
+          <input type="checkbox" [checked]="iecReplace()" (change)="iecReplace.set($any($event.target).checked)">
+          Reemplazar el instrumento actual ({{ selectedEstandar()!.guias!.length }})
+        </label>
+        } @else { <span></span> }
+        <div class="est-form-actions">
+          <button type="button" class="btn-est-secondary ui-btn ui-btn--secondary"
+            (click)="iecPreview.set(null)">Cancelar</button>
+          <button type="button" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="iecImporting()"
+            (click)="confirmIecImport()">
+            {{ iecImporting() ? 'Importando…' : 'Importar instrumento' }}
+          </button>
         </div>
       </div>
     </div>
+  </div>
   }
 
   <!-- ══════════ MODAL: Guía de Observación ══════════ -->
   @if (showGuiaModal()) {
-    <div class="est-modal-backdrop" (click)="showGuiaModal.set(false)">
-      <div class="est-modal-box" (click)="$event.stopPropagation()">
-        <div class="est-modal-header">
-          <h3>{{ editingGuia() ? 'Editar instrumento' : 'Nuevo instrumento' }}</h3>
-          <button class="est-modal-close" (click)="showGuiaModal.set(false)">×</button>
+  <div class="est-modal-backdrop" (click)="showGuiaModal.set(false)">
+    <div class="est-modal-box" (click)="$event.stopPropagation()">
+      <div class="est-modal-header">
+        <h3>{{ editingGuia() ? 'Editar instrumento' : 'Nuevo instrumento' }}</h3>
+        <button class="est-modal-close" (click)="showGuiaModal.set(false)">×</button>
+      </div>
+      <form [formGroup]="guiaForm" (ngSubmit)="saveGuia()" class="est-form">
+        <div class="est-form-row">
+          <div class="est-form-group">
+            <label>Tipo *</label>
+            <select formControlName="tipo">
+              @for (t of instrumentoTipos; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+            </select>
+          </div>
+          <div class="est-form-group">
+            <label>Elemento del EC</label>
+            <input type="number" min="1" formControlName="elemento" placeholder="1">
+          </div>
         </div>
-        <form [formGroup]="guiaForm" (ngSubmit)="saveGuia()" class="est-form">
-          <div class="est-form-row">
-            <div class="est-form-group">
-              <label>Tipo *</label>
-              <select formControlName="tipo">
-                @for (t of instrumentoTipos; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
-              </select>
-            </div>
-            <div class="est-form-group">
-              <label>Elemento del EC</label>
-              <input type="number" min="1" formControlName="elemento" placeholder="1">
-            </div>
-          </div>
+        <div class="est-form-group">
+          <label>Título *</label>
+          <input type="text" formControlName="titulo" placeholder="Ej: Guía de Observación 1">
+        </div>
+        @if (guiaForm.value.tipo === 'lista_cotejo') {
+        <div class="est-form-group">
+          <label>Producto que entrega el candidato *</label>
+          <input type="text" formControlName="producto" placeholder="Ej: Registro de atención al usuario">
+        </div>
+        }
+        <div class="est-form-group">
+          <label>Instrucciones para el evaluador</label>
+          <textarea formControlName="instrucciones" rows="4" placeholder="Instrucciones..."></textarea>
+        </div>
+        <div class="est-form-group">
+          <label>Orden</label>
+          <input type="number" formControlName="orden" min="1">
+        </div>
+        <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar</button>
+      </form>
+    </div>
+  </div>
+  }
+
+  <!-- ══════════ MODAL: Reactivo ══════════ -->
+  @if (showReactivoModal()) {
+  <div class="est-modal-backdrop" (click)="showReactivoModal.set(false)">
+    <div class="est-modal-box" (click)="$event.stopPropagation()">
+      <div class="est-modal-header">
+        <h3>{{ editingReactivo() ? 'Editar reactivo' : 'Nuevo reactivo' }}</h3>
+        <button class="est-modal-close" (click)="showReactivoModal.set(false)">×</button>
+      </div>
+      <form [formGroup]="reactivoForm" (ngSubmit)="saveReactivo()" class="est-form">
+        <div class="est-form-group">
+          <label>Código del reactivo *</label>
+          <input type="text" formControlName="codigo_reactivo" placeholder="Ej: 1.1/5-D1E1">
+        </div>
+        <div class="est-form-group">
+          <label>Descripción *</label>
+          <textarea formControlName="descripcion" rows="3" placeholder="Describe la actividad a observar"></textarea>
+        </div>
+        <div class="est-form-row">
           <div class="est-form-group">
-            <label>Título *</label>
-            <input type="text" formControlName="titulo" placeholder="Ej: Guía de Observación 1">
-          </div>
-          @if (guiaForm.value.tipo === 'lista_cotejo') {
-            <div class="est-form-group">
-              <label>Producto que entrega el candidato *</label>
-              <input type="text" formControlName="producto" placeholder="Ej: Registro de atención al usuario">
-            </div>
-          }
-          <div class="est-form-group">
-            <label>Instrucciones para el evaluador</label>
-            <textarea formControlName="instrucciones" rows="4" placeholder="Instrucciones..."></textarea>
+            <label>Peso *</label>
+            <input type="number" formControlName="peso" min="0" step="0.01">
           </div>
           <div class="est-form-group">
             <label>Orden</label>
             <input type="number" formControlName="orden" min="1">
           </div>
-          <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar</button>
-        </form>
-      </div>
-    </div>
-  }
-
-  <!-- ══════════ MODAL: Reactivo ══════════ -->
-  @if (showReactivoModal()) {
-    <div class="est-modal-backdrop" (click)="showReactivoModal.set(false)">
-      <div class="est-modal-box" (click)="$event.stopPropagation()">
-        <div class="est-modal-header">
-          <h3>{{ editingReactivo() ? 'Editar reactivo' : 'Nuevo reactivo' }}</h3>
-          <button class="est-modal-close" (click)="showReactivoModal.set(false)">×</button>
         </div>
-        <form [formGroup]="reactivoForm" (ngSubmit)="saveReactivo()" class="est-form">
-          <div class="est-form-group">
-            <label>Código del reactivo *</label>
-            <input type="text" formControlName="codigo_reactivo" placeholder="Ej: 1.1/5-D1E1">
-          </div>
-          <div class="est-form-group">
-            <label>Descripción *</label>
-            <textarea formControlName="descripcion" rows="3" placeholder="Describe la actividad a observar"></textarea>
-          </div>
-          <div class="est-form-row">
-            <div class="est-form-group">
-              <label>Peso *</label>
-              <input type="number" formControlName="peso" min="0" step="0.01">
-            </div>
-            <div class="est-form-group">
-              <label>Orden</label>
-              <input type="number" formControlName="orden" min="1">
-            </div>
-          </div>
-          <label class="est-checkbox-row">
-            <input type="checkbox" formControlName="es_actitud_valor"> Es de tipo Actitud/Hábito/Valor
-          </label>
-          <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar</button>
-        </form>
-      </div>
+        <label class="est-checkbox-row">
+          <input type="checkbox" formControlName="es_actitud_valor"> Es de tipo Actitud/Hábito/Valor
+        </label>
+        <button type="submit" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="loading()">Guardar</button>
+      </form>
     </div>
+  </div>
   }
 
   <!-- ══════════ MODAL: Pregunta del Examen Diagnóstico ══════════ -->
   @if (showQuestionModal()) {
-    <div class="est-modal-backdrop" (click)="closeQuestionModal()">
-      <div class="est-modal-box est-diag-modal" (click)="$event.stopPropagation()">
-        <div class="est-modal-header">
-          <h3>{{ editingQuestion() ? 'Editar pregunta' : 'Nueva pregunta del examen' }}</h3>
-          <button class="est-modal-close" (click)="closeQuestionModal()">×</button>
-        </div>
-        <div class="est-form">
-          <div class="est-form-row">
-            <div class="est-form-group">
-              <label>Tipo</label>
-              <select [ngModel]="qType()" (ngModelChange)="qType.set($event)">
-                <option value="opcion_multiple">Opción múltiple</option>
-                <option value="abierta">Abierta</option>
-                <option value="unir_reactivos">Unir reactivos</option>
-              </select>
-            </div>
-            <div class="est-form-group">
-              <label>Puntos</label>
-              <input type="number" min="0.1" step="0.1" [ngModel]="qPoints()" (ngModelChange)="qPoints.set($event)">
-            </div>
-          </div>
-
+  <div class="est-modal-backdrop" (click)="closeQuestionModal()">
+    <div class="est-modal-box est-diag-modal" (click)="$event.stopPropagation()">
+      <div class="est-modal-header">
+        <h3>{{ editingQuestion() ? 'Editar pregunta' : 'Nueva pregunta del examen' }}</h3>
+        <button class="est-modal-close" (click)="closeQuestionModal()">×</button>
+      </div>
+      <div class="est-form">
+        <div class="est-form-row">
           <div class="est-form-group">
-            <label>Enunciado / instrucciones *</label>
-            <textarea rows="3" [ngModel]="qPrompt()" (ngModelChange)="qPrompt.set($event)" placeholder="Escribe la pregunta o instrucción del reactivo"></textarea>
+            <label>Tipo</label>
+            <select [ngModel]="qType()" (ngModelChange)="qType.set($event)">
+              <option value="opcion_multiple">Opción múltiple</option>
+              <option value="abierta">Abierta</option>
+              <option value="unir_reactivos">Unir reactivos</option>
+            </select>
           </div>
-
-          @if (qType() === 'opcion_multiple') {
-            <div class="est-form-group">
-              <label>Opciones — marca con el radio cuál es la correcta</label>
-              <div class="est-diag-option-editor">
-                @for (o of qOptions(); track o.id) {
-                  <div class="est-diag-option-row">
-                    <input type="radio" name="correctOpt" [checked]="qCorrectId() === o.id" (change)="qCorrectId.set(o.id)">
-                    <input type="text" placeholder="Texto de la opción" [ngModel]="o.text" (ngModelChange)="updateOptionField(o.id, 'text', $event)">
-                    <button type="button" class="est-icon-btn danger" (click)="removeOptionRow(o.id)">×</button>
-                  </div>
-                }
-              </div>
-              <button type="button" class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="addOptionRow()">+ Agregar opción</button>
-            </div>
-          }
-
-          @if (qType() === 'unir_reactivos') {
-            <div class="est-form-group">
-              <label>Pares término → definición</label>
-              <div class="est-diag-option-editor">
-                @for (o of qOptions(); track o.id) {
-                  <div class="est-diag-option-row">
-                    <input type="text" placeholder="Término (columna izquierda)" [ngModel]="o.left" (ngModelChange)="updateOptionField(o.id, 'left', $event)">
-                    <input type="text" placeholder="Definición (columna derecha)" [ngModel]="o.right" (ngModelChange)="updateOptionField(o.id, 'right', $event)">
-                    <button type="button" class="est-icon-btn danger" (click)="removeOptionRow(o.id)">×</button>
-                  </div>
-                }
-              </div>
-              <button type="button" class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm" (click)="addOptionRow()">+ Agregar par</button>
-            </div>
-          }
-
-          @if (qType() === 'abierta') {
-            <p class="est-diag-open-hint">El candidato responderá con texto libre; el evaluador la calificará manualmente al revisar el diagnóstico.</p>
-          }
-
-          <button type="button" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="savingQuestion()" (click)="saveQuestion()">
-            {{ savingQuestion() ? 'Guardando…' : 'Guardar pregunta' }}
-          </button>
+          <div class="est-form-group">
+            <label>Puntos</label>
+            <input type="number" min="0.1" step="0.1" [ngModel]="qPoints()" (ngModelChange)="qPoints.set($event)">
+          </div>
         </div>
+
+        <div class="est-form-group">
+          <label>Enunciado / instrucciones *</label>
+          <textarea rows="3" [ngModel]="qPrompt()" (ngModelChange)="qPrompt.set($event)"
+            placeholder="Escribe la pregunta o instrucción del reactivo"></textarea>
+        </div>
+
+        @if (qType() === 'opcion_multiple') {
+        <div class="est-form-group">
+          <label>Opciones — marca con el radio cuál es la correcta</label>
+          <div class="est-diag-option-editor">
+            @for (o of qOptions(); track o.id) {
+            <div class="est-diag-option-row">
+              <input type="radio" name="correctOpt" [checked]="qCorrectId() === o.id" (change)="qCorrectId.set(o.id)">
+              <input type="text" placeholder="Texto de la opción" [ngModel]="o.text"
+                (ngModelChange)="updateOptionField(o.id, 'text', $event)">
+              <button type="button" class="est-icon-btn danger" (click)="removeOptionRow(o.id)">×</button>
+            </div>
+            }
+          </div>
+          <button type="button" class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm"
+            (click)="addOptionRow()">+ Agregar opción</button>
+        </div>
+        }
+
+        @if (qType() === 'unir_reactivos') {
+        <div class="est-form-group">
+          <label>Pares término → definición</label>
+          <div class="est-diag-option-editor">
+            @for (o of qOptions(); track o.id) {
+            <div class="est-diag-option-row">
+              <input type="text" placeholder="Término (columna izquierda)" [ngModel]="o.left"
+                (ngModelChange)="updateOptionField(o.id, 'left', $event)">
+              <input type="text" placeholder="Definición (columna derecha)" [ngModel]="o.right"
+                (ngModelChange)="updateOptionField(o.id, 'right', $event)">
+              <button type="button" class="est-icon-btn danger" (click)="removeOptionRow(o.id)">×</button>
+            </div>
+            }
+          </div>
+          <button type="button" class="btn-est-secondary sm ui-btn ui-btn--secondary ui-btn--sm"
+            (click)="addOptionRow()">+ Agregar par</button>
+        </div>
+        }
+
+        @if (qType() === 'abierta') {
+        <p class="est-diag-open-hint">El candidato responderá con texto libre; el evaluador la calificará manualmente al
+          revisar el diagnóstico.</p>
+        }
+
+        <button type="button" class="btn-est-primary ui-btn ui-btn--primary" [disabled]="savingQuestion()"
+          (click)="saveQuestion()">
+          {{ savingQuestion() ? 'Guardando…' : 'Guardar pregunta' }}
+        </button>
       </div>
     </div>
+  </div>
   }
 
 </div>

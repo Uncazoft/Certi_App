@@ -1,20 +1,18 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ProcessWorkspaceComponent } from '../../shared/process-workspace/process-workspace.component';
 import { CertificationProcessService, CertificationProcess } from '../../core/services/certification-process.service';
 import { EstadoComponent } from '../../shared/estado/estado.component';
+import { PanelLayoutService } from '../../core/services/panel-layout.service';
+import { estadoProceso } from '../../core/utils/estados-proceso';
 
 type ViewMode = 'list' | 'process';
 
 /**
- * "Mis Grupos" — de solo lectura para el candidato: ya no existe aquí el
- * autoservicio "+Nueva solicitud"; el candidato ve directamente los grupos
+ * "Mis Grupos" — vista para el candidato donde consulta los grupos
  * (procesos de certificación) a los que un administrador ya lo asignó junto
- * con un evaluador, a partir de su Ficha de Registro (ver
- * FichaRegistroAdminComponent → "Formar Grupo").
+ * con un evaluador, a partir de su Ficha de Registro.
  */
-import { PanelLayoutService } from '../../core/services/panel-layout.service';
-import { estadoProceso } from '../../core/utils/estados-proceso';
 @Component({
   selector: 'app-mi-certificacion',
   standalone: true,
@@ -32,6 +30,14 @@ export class MiCertificacionComponent implements OnInit {
   loadError = signal('');
   grupos = signal<CertificationProcess[]>([]);
   selectedProcessId = signal<string | null>(null);
+
+  enCursoCount = computed(() =>
+    this.grupos().filter(g => !['CIERRE', 'EMISION', 'AUN_NO_COMPETENTE', 'CANCELADO'].includes(g.status)).length
+  );
+
+  concluidosCount = computed(() =>
+    this.grupos().filter(g => ['CIERRE', 'EMISION', 'RESULTADOS'].includes(g.status)).length
+  );
 
   async ngOnInit() {
     const exp = this.panel.expedienteEnUrl();

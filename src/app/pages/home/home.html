@@ -187,7 +187,7 @@
     } @else {
     <div class="cats-grid">
       @for (item of content.certificaciones.items; track item.title) {
-      <button type="button" class="cat-tile" [style.--accent]="item.color || '#2dd4bf'" (click)="goToCatalog({ q: item.title })">
+      <button type="button" class="cat-tile" [style.--accent]="itemColor(item.title, item.color)" (click)="goToCatalog({ q: item.title })">
         <span class="cat-tile-top">
           <span class="cat-tile-icon">{{ item.icon }}</span>
           @if (item.codes) {

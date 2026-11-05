@@ -21,6 +21,7 @@ export const INSTRUMENTO_TIPOS: { value: InstrumentoTipo; label: string; hint: s
 interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 
 import { acceptDe, ayudaDe, validarArchivo } from '../../core/utils/politica-archivos';
+import { buildCategories, categoryOf, resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
 @Component({
   selector: 'app-estandares',
   standalone: true,
@@ -43,11 +44,17 @@ export class EstandaresComponent implements OnInit {
 
   estandares = signal<Estandar[]>([]);
   search = signal('');
+  categoryFilter = signal<string>('TODAS');
   selectedEstandar = signal<Estandar | null>(null);
+  categories = computed(() => buildCategories(this.estandares()));
+  catName(e: Estandar): string { return categoryOf(e); }
+  catMeta(e: Estandar): CategoryMeta { return resolveCategoryMeta(categoryOf(e)); }
 
   filteredEstandares = computed(() => {
     const q = this.search().trim().toLowerCase();
-    if (!q) return this.estandares();
+    const cat = this.categoryFilter();
+    return this.estandares().filter(e => (cat === 'TODAS' || categoryOf(e) === cat) && (!q || e.codigo.toLowerCase().includes(q) || e.nombre.toLowerCase().includes(q) || (e.categoria?.toLowerCase().includes(q) ?? false)));
+    if (false && !q) return this.estandares();
     return this.estandares().filter(e =>
       e.codigo.toLowerCase().includes(q) || e.nombre.toLowerCase().includes(q)
     );

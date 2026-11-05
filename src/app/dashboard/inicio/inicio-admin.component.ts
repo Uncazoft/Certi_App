@@ -35,6 +35,7 @@ export class InicioAdminComponent {
   bandeja = computed(() => [...this.datos().bandeja].sort((a, b) => Number(b.total > 0) - Number(a.total > 0)));
   pendientesTotal = computed(() => this.datos().bandeja.reduce((n, f) => n + f.total, 0));
   totalProcesos = computed(() => this.datos().porFase.reduce((n, f) => n + f.total, 0));
+  avisosNuevos = computed(() => this.datos().actividad.filter(a => !a.read).length);
   maxFase = computed(() => Math.max(1, ...this.datos().porFase.map(f => f.total)));
   esSuper = computed(() => this.datos().rol === 'SUPER_ADMIN');
 

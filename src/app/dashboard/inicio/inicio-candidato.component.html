@@ -1,19 +1,56 @@
 <div class="ic">
-  <header class="ic-hola">
-    <h1>Hola, {{ nombre() }}</h1>
-    <p>
-      @if (enCurso().length) { Aquí está lo que sigue en tu certificación. }
-      @else if (terminados().length) { Tu proceso de certificación concluyó. }
-      @else { Te guiamos para empezar tu certificación. }
-    </p>
+  <!-- ═══ Hero Ejecutivo del Candidato ═══ -->
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Panel del Candidato · Seguimiento CONOCER</span>
+      <h1 class="adm-title">Hola, {{ nombre() }}</h1>
+      <p class="adm-subtitle">
+        @if (enCurso().length) { Aquí está el estado actual y tu siguiente paso en tu proceso de certificación. }
+        @else if (terminados().length) { Tu proceso de certificación ha concluido. Consulta tu expediente o certificado. }
+        @else { Te guiamos paso a paso para iniciar tu proceso de certificación oficial. }
+      </p>
+    </div>
+    <div class="adm-hero-actions">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="ir.emit({ tab: 'ficha-registro' })">
+        Explorar Estándares
+      </button>
+      @if (tieneProceso()) {
+      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="ir.emit({ tab: 'mi-certificacion' })">
+        Mis Grupos
+      </button>
+      }
+    </div>
   </header>
+
+  <!-- ═══ Tarjetas de Resumen Rápido ═══ -->
+  <div class="adm-subsummary-grid">
+    <div class="adm-subcard adm-subcard--teal">
+      <span class="adm-subcard-lbl">Procesos en curso</span>
+      <strong class="adm-subcard-val">{{ enCurso().length }}</strong>
+    </div>
+    <div class="adm-subcard adm-subcard--navy">
+      <span class="adm-subcard-lbl">Fichas registradas</span>
+      <strong class="adm-subcard-val">{{ datos().fichas.length }}</strong>
+    </div>
+    <div class="adm-subcard adm-subcard--indigo">
+      <span class="adm-subcard-lbl">Procesos concluidos</span>
+      <strong class="adm-subcard-val">{{ terminados().length }}</strong>
+    </div>
+    <div class="adm-subcard" [class.adm-subcard--green]="datos().certificados.length > 0">
+      <span class="adm-subcard-lbl">Certificados emitidos</span>
+      <strong class="adm-subcard-val">{{ datos().certificados.length }}</strong>
+    </div>
+  </div>
 
   <!-- ═══ Procesos en curso: el siguiente paso de cada uno ═══ -->
   @for (e of enCurso(); track e.id) {
   <section class="ic-proceso" [attr.aria-label]="'Proceso ' + (e.estandar?.codigo ?? e.folio)">
-    <div class="ic-ec">
-      <span class="ic-ec-codigo">{{ e.estandar?.codigo }}</span>
-      <span class="ic-ec-nombre">{{ e.estandar?.nombre }}</span>
+    <div class="ic-proceso-head">
+      <div class="ic-ec">
+        <span class="adm-std-chip">{{ e.estandar?.codigo }}</span>
+        <span class="ic-ec-nombre">{{ e.estandar?.nombre }}</span>
+      </div>
+      <span class="adm-folio-chip">{{ e.folio }}</span>
     </div>
 
     @if (e.misPasos.length) {
@@ -40,15 +77,20 @@
     }
 
     <!-- Avance en las 4 fases del expediente -->
-    <ol class="ic-avance" aria-label="Avance del proceso">
-      @for (f of fases; track f.id) {
-      <li [attr.data-estado]="estadoFase(e, f.id)" [attr.aria-current]="estadoFase(e, f.id) === 'actual' ? 'step' : null">
-        <span class="ic-avance-punto" aria-hidden="true">@if (estadoFase(e, f.id) === 'hecha') { ✓ }</span>
-        <span class="ic-avance-nombre">{{ f.titulo }}</span>
-      </li>
-      }
-    </ol>
-    <p class="ic-avance-texto">{{ e.avance.hechas }} de {{ e.avance.total }} etapas completadas</p>
+    <div class="ic-avance-box">
+      <div class="ic-avance-head">
+        <span class="ic-avance-title">Progreso general del expediente</span>
+        <span class="ic-avance-texto">{{ e.avance.hechas }} de {{ e.avance.total }} etapas completadas</span>
+      </div>
+      <ol class="ic-avance" aria-label="Avance del proceso">
+        @for (f of fases; track f.id) {
+        <li [attr.data-estado]="estadoFase(e, f.id)" [attr.aria-current]="estadoFase(e, f.id) === 'actual' ? 'step' : null">
+          <span class="ic-avance-punto" aria-hidden="true">@if (estadoFase(e, f.id) === 'hecha') { ✓ }</span>
+          <span class="ic-avance-nombre">{{ f.titulo }}</span>
+        </li>
+        }
+      </ol>
+    </div>
 
     <div class="ic-datos">
       @if (e.evaluacion) {
@@ -72,7 +114,7 @@
       <div class="ic-dato">
         <span class="ic-dato-label">Expediente</span>
         <strong>{{ e.folio }}</strong>
-        @if (e.fase) { <span>Fase: {{ e.fase.titulo }}</span> }
+        @if (e.fase) { <span>Fase actual: {{ e.fase.titulo }}</span> }
       </div>
     </div>
   </section>
@@ -81,13 +123,16 @@
   <!-- ═══ Procesos concluidos ═══ -->
   @for (e of terminados(); track e.id) {
   <section class="ic-proceso ic-concluido">
-    <div class="ic-ec">
-      <span class="ic-ec-codigo">{{ e.estandar?.codigo }}</span>
-      <span class="ic-ec-nombre">{{ e.estandar?.nombre }}</span>
+    <div class="ic-proceso-head">
+      <div class="ic-ec">
+        <span class="adm-std-chip">{{ e.estandar?.codigo }}</span>
+        <span class="ic-ec-nombre">{{ e.estandar?.nombre }}</span>
+      </div>
+      <span class="adm-folio-chip">{{ e.folio }}</span>
     </div>
     @if (certificadoDe(e); as c) {
     <div class="ic-paso logro">
-      <span class="ic-paso-label">Certificado</span>
+      <span class="ic-paso-label">Certificado Oficial Emitido</span>
       <h2 class="ic-paso-titulo">¡Eres competente!</h2>
       <p class="ic-paso-detalle">Folio {{ c.folio }} · emitido el {{ fechaEmision(c.issued_at) }}</p>
       <div class="ic-paso-acciones">
@@ -142,11 +187,17 @@
   </section>
   } @else if (fichasSinProceso().length) {
   <section class="ic-otras">
-    <h3>Otras solicitudes</h3>
+    <div class="ic-otras-head">
+      <h3>Otras solicitudes de registro</h3>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="ir.emit({ tab: 'ficha-registro' })">Ver todas</button>
+    </div>
     <ul>
       @for (f of fichasSinProceso(); track f.id) {
       <li>
-        <span><strong>{{ f.estandar_codigo }}</strong> {{ f.estandar_nombre }}</span>
+        <div class="ic-otras-left">
+          <span class="adm-std-chip">{{ f.estandar_codigo }}</span>
+          <span class="ic-otras-nombre">{{ f.estandar_nombre }}</span>
+        </div>
         <span class="ic-chip" [attr.data-status]="f.status">
           {{ f.status === 'rechazada' ? 'Observada' : (f.status === 'validada' || f.status === 'aprobada') ? 'Validada' : f.status === 'borrador' ? 'Borrador' : 'En revisión' }}
         </span>

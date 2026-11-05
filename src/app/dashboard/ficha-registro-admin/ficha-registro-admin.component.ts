@@ -5,6 +5,8 @@ import { PdfService } from '../../core/services/pdf.service';
 import {
   FichaRegistroService, FichaRegistroWithUser, FichaRegistroStatus,
 } from '../../core/services/ficha-registro.service';
+import { EstandaresService, Estandar } from '../../core/services/estandares.service';
+import { categoryOf, resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
 import { PdfPreviewDialogService } from '../../shared/pdf-preview-dialog/pdf-preview-dialog.service';
 
 const STATUS_FILTERS: { value: FichaRegistroStatus | 'TODAS'; label: string }[] = [
@@ -16,9 +18,7 @@ const STATUS_FILTERS: { value: FichaRegistroStatus | 'TODAS'; label: string }[] 
 
 /**
  * Vista admin "Solicitudes de Ficha" — todas las fichas de registro
- * enviadas, con su estado. Una vez validada una ficha, el admin la agrupa
- * junto con otros candidatos del mismo estándar desde la pantalla "Grupos"
- * (→ botón "Formar Grupo"), que le asigna curso/grupo/evaluador.
+ * enviadas, con su estado y categoría de estándar.
  */
 @Component({
   selector: 'app-ficha-registro-admin',
@@ -29,6 +29,7 @@ const STATUS_FILTERS: { value: FichaRegistroStatus | 'TODAS'; label: string }[] 
 })
 export class FichaRegistroAdminComponent implements OnInit {
   private readonly svc = inject(FichaRegistroService);
+  private readonly estandaresSvc = inject(EstandaresService);
   private readonly pdfSvc = inject(PdfService);
   private readonly pdfPreview = inject(PdfPreviewDialogService);
   private readonly auth = inject(AuthService);
@@ -41,8 +42,10 @@ export class FichaRegistroAdminComponent implements OnInit {
   loading = signal(true);
   loadError = signal('');
   fichas = signal<FichaRegistroWithUser[]>([]);
+  estandares = signal<Estandar[]>([]);
   search = signal('');
   statusFilter = signal<FichaRegistroStatus | 'TODAS'>('TODAS');
+  categoryFilter = signal<string>('TODAS');
   downloadingId = signal<string | null>(null);
   updatingId = signal<string | null>(null);
   highlighted = signal<string | null>(null);
@@ -51,10 +54,19 @@ export class FichaRegistroAdminComponent implements OnInit {
   countValidadas = computed(() => this.fichas().filter(f => f.status === 'validada').length);
   countRechazadas = computed(() => this.fichas().filter(f => f.status === 'rechazada').length);
 
+  /** Categorías presentes en las fichas recibidas con su color y conteo */
+  fichaCategories = computed(() => {
+    const counts = new Map<string, number>();
+    for (const f of this.fichas()) {
+      const cat = this.fichaCategoryName(f);
+      counts.set(cat, (counts.get(cat) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .map(([name, count]) => ({ name, count, meta: resolveCategoryMeta(name) }))
+      .sort((a, b) => b.count - a.count);
+  });
+
   constructor() {
-    // Cuando llega un highlightId (o cambian las fichas cargadas), nos
-    // aseguramos de que los filtros no lo oculten, lo resaltamos y hacemos
-    // scroll hasta su fila.
     effect(() => {
       const id = this.highlightId();
       const fichas = this.fichas();
@@ -62,6 +74,7 @@ export class FichaRegistroAdminComponent implements OnInit {
       if (!fichas.some(f => f.id === id)) return;
 
       this.statusFilter.set('TODAS');
+      this.categoryFilter.set('TODAS');
       this.search.set('');
       this.highlighted.set(id);
 
@@ -77,14 +90,16 @@ export class FichaRegistroAdminComponent implements OnInit {
   filtered = computed(() => {
     const q = this.search().trim().toLowerCase();
     const status = this.statusFilter();
+    const cat = this.categoryFilter();
     return this.fichas().filter(f => {
       const matchesStatus = status === 'TODAS' || f.status === status;
+      const matchesCat = cat === 'TODAS' || this.fichaCategoryName(f) === cat;
       const matchesQuery = !q
         || (f.users?.full_name ?? '').toLowerCase().includes(q)
         || (f.users?.email ?? '').toLowerCase().includes(q)
         || f.estandar_codigo.toLowerCase().includes(q)
         || f.estandar_nombre.toLowerCase().includes(q);
-      return matchesStatus && matchesQuery;
+      return matchesStatus && matchesCat && matchesQuery;
     });
   });
 
@@ -96,11 +111,25 @@ export class FichaRegistroAdminComponent implements OnInit {
     this.loading.set(true);
     this.loadError.set('');
     try {
-      this.fichas.set(await this.svc.listAll());
+      const [fichasList, estList] = await Promise.all([
+        this.svc.listAll(),
+        this.estandaresSvc.list(),
+      ]);
+      this.fichas.set(fichasList);
+      this.estandares.set(estList);
     } catch (e: unknown) {
       this.loadError.set(e instanceof Error ? e.message : 'No se pudieron cargar las fichas.');
     }
     this.loading.set(false);
+  }
+
+  fichaCategoryName(f: FichaRegistroWithUser): string {
+    const est = this.estandares().find(e => e.id === f.estandar_id || e.codigo === f.estandar_codigo);
+    return est ? categoryOf(est) : 'Otros servicios';
+  }
+
+  fichaCategoryMeta(f: FichaRegistroWithUser): CategoryMeta {
+    return resolveCategoryMeta(this.fichaCategoryName(f));
   }
 
   async verPdf(f: FichaRegistroWithUser) {
@@ -126,7 +155,6 @@ export class FichaRegistroAdminComponent implements OnInit {
     if (status === f.status) return;
     let motivo: string | undefined;
     if (status === 'rechazada') {
-      // El candidato corrige su ficha a partir de este motivo.
       motivo = window.prompt('¿Qué debe corregir el candidato?')?.trim();
       if (!motivo) {
         if (select) select.value = f.status;

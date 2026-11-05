@@ -1,36 +1,205 @@
-.mc-wrap { font-family: 'Inter', sans-serif; max-width: 860px; margin: 0 auto; }
-.mc-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-.mc-title { font-size: var(--fs-h2); font-weight: 800; color: var(--slate-900); margin: 0; }
-.mc-sub { font-size: var(--fs-body); color: var(--slate-500); margin: 0.25rem 0 0; }
-.mc-muted { color: var(--slate-400); font-size: var(--fs-body-sm); }
+/* Mis Grupos — Tema Ejecutivo Navy / Teal */
+.mc-wrap {
+  font-family: 'Inter', sans-serif;
+  max-width: 1180px;
+}
 
 .mc-empty {
-  background: #fff; border: 1.5px dashed var(--slate-300); border-radius: var(--radius-panel); padding: 3rem 1.5rem;
-  text-align: center; color: var(--slate-500);
+  background: #ffffff;
+  border: 1.5px dashed var(--slate-300);
+  border-radius: 16px;
+  padding: 3.5rem 2rem;
+  text-align: center;
+  color: var(--slate-500);
 }
-.mc-empty h3 { font-size: var(--fs-body-lg); color: var(--slate-900); margin: 0 0 0.4rem; }
-.mc-empty p { font-size: var(--fs-body-sm); margin: 0; }
 
-.mc-list { display: flex; flex-direction: column; gap: 0.75rem; }
-.mc-card {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card); padding: 1rem 1.25rem; flex-wrap: wrap;
+.mc-empty-icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 1.1rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--navy-900), var(--navy-800));
+  color: var(--teal-400);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
 }
-.mc-card-body { display: flex; flex-direction: column; gap: 0.15rem; }
-.mc-card-codigo { font-size: var(--fs-label); font-weight: 800; color: var(--teal-600); letter-spacing: 0.02em; }
-.mc-card-nombre { font-size: var(--fs-body); font-weight: 700; color: var(--slate-900); }
-.mc-card-date { font-size: var(--fs-label); color: var(--slate-400); }
-.mc-card-btn { white-space: nowrap; }
+
+.mc-empty h3 {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--navy-900);
+  margin: 0 0 0.4rem;
+}
+
+.mc-empty p {
+  font-size: 0.88rem;
+  max-width: 480px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+.mc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.mc-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  background: #ffffff;
+  border: 1px solid var(--slate-200);
+  border-left: 4px solid var(--teal-600);
+  border-radius: 16px;
+  padding: 1.35rem 1.5rem;
+  flex-wrap: wrap;
+  box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.06);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.mc-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--teal-300);
+  border-left-color: var(--teal-500);
+  box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.12);
+}
+
+.mc-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 280px;
+}
+
+.mc-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.mc-card-nombre {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--navy-900);
+  margin: 0;
+  line-height: 1.35;
+}
+
+.mc-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  flex-wrap: wrap;
+  margin-top: 0.15rem;
+}
+
+.mc-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--slate-600);
+}
+
+.mc-meta-item svg {
+  color: var(--teal-600);
+  flex-shrink: 0;
+}
+
+.mc-meta-item strong {
+  color: var(--navy-900);
+  font-weight: 700;
+}
+
+.mc-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.mc-card-btn {
+  white-space: nowrap;
+}
 
 .mc-status {
-  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); white-space: nowrap;
-  color: var(--slate-500); background: var(--slate-100);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0.32rem 0.8rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: var(--slate-700);
+  background: var(--slate-100);
+  border: 1px solid var(--slate-200);
 }
-.mc-status[data-status="PREPARACION"], .mc-status[data-status="DIAGNOSTICO"],
-.mc-status[data-status="EVALUACION"], .mc-status[data-status="DICTAMEN"],
-.mc-status[data-status="TRAMITE"] { color: var(--amber-700); background: var(--amber-50); }
-.mc-status[data-status="RESULTADOS"], .mc-status[data-status="EMISION"],
-.mc-status[data-status="CIERRE"] { color: var(--green-700); background: var(--green-50); }
-.mc-status[data-status="AUN_NO_COMPETENTE"], .mc-status[data-status="CANCELADO"] { color: var(--red-700); background: var(--red-50); }
 
-.mc-locked { font-size: var(--fs-label); color: var(--slate-400); font-weight: 600; white-space: nowrap; }
+.mc-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--slate-400);
+}
+
+.mc-status[data-status="PREPARACION"],
+.mc-status[data-status="DIAGNOSTICO"],
+.mc-status[data-status="EVALUACION"],
+.mc-status[data-status="DICTAMEN"],
+.mc-status[data-status="TRAMITE"] {
+  color: var(--teal-800);
+  background: #f0fdfa;
+  border-color: var(--teal-200);
+}
+
+.mc-status[data-status="PREPARACION"] .mc-status-dot,
+.mc-status[data-status="DIAGNOSTICO"] .mc-status-dot,
+.mc-status[data-status="EVALUACION"] .mc-status-dot,
+.mc-status[data-status="DICTAMEN"] .mc-status-dot,
+.mc-status[data-status="TRAMITE"] .mc-status-dot {
+  background: var(--teal-500);
+}
+
+.mc-status[data-status="RESULTADOS"],
+.mc-status[data-status="EMISION"],
+.mc-status[data-status="CIERRE"] {
+  color: var(--green-700);
+  background: var(--green-50);
+  border-color: #a7f3d0;
+}
+
+.mc-status[data-status="RESULTADOS"] .mc-status-dot,
+.mc-status[data-status="EMISION"] .mc-status-dot,
+.mc-status[data-status="CIERRE"] .mc-status-dot {
+  background: var(--green-500);
+}
+
+.mc-status[data-status="AUN_NO_COMPETENTE"],
+.mc-status[data-status="CANCELADO"] {
+  color: var(--red-700);
+  background: var(--red-50);
+  border-color: var(--red-200);
+}
+
+.mc-status[data-status="AUN_NO_COMPETENTE"] .mc-status-dot,
+.mc-status[data-status="CANCELADO"] .mc-status-dot {
+  background: var(--red-500);
+}
+
+@media (max-width: 640px) {
+  .mc-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .mc-card-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

@@ -5,10 +5,33 @@
   }
 
   @if (view() === 'list') {
-  <div class="mc-header">
-    <div>
-      <h2 class="mc-title">Mis Grupos</h2>
-      <p class="mc-sub">Grupos de certificación a los que ya fuiste asignado, con tu evaluador y el avance de tu proceso.</p>
+  <!-- ── Hero Ejecutivo ── -->
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Certificación CONOCER · Seguimiento de Expedientes</span>
+      <h2 class="adm-title">Mis Grupos de Certificación</h2>
+      <p class="adm-subtitle">Grupos oficiales a los que fuiste asignado con tu evaluador acreditado y acceso directo a las etapas de tu expediente.</p>
+    </div>
+    <div class="adm-hero-actions">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="load()" [disabled]="loading()">
+        Actualizar lista
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Resumen de Grupos ── -->
+  <div class="adm-subsummary-grid">
+    <div class="adm-subcard adm-subcard--navy">
+      <span class="adm-subcard-lbl">Total asignados</span>
+      <strong class="adm-subcard-val">{{ grupos().length }}</strong>
+    </div>
+    <div class="adm-subcard adm-subcard--teal">
+      <span class="adm-subcard-lbl">En proceso activo</span>
+      <strong class="adm-subcard-val">{{ enCursoCount() }}</strong>
+    </div>
+    <div class="adm-subcard adm-subcard--green">
+      <span class="adm-subcard-lbl">Con resultados / cierre</span>
+      <strong class="adm-subcard-val">{{ concluidosCount() }}</strong>
     </div>
   </div>
 
@@ -18,24 +41,64 @@
   <app-estado tipo="error" titulo="No se pudieron cargar tus grupos" [mensaje]="loadError()" (reintentar)="load()" />
   } @else if (!grupos().length) {
   <div class="mc-empty">
+    <div class="mc-empty-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    </div>
     <h3>Aún no perteneces a ningún grupo</h3>
     <p>Envía tu Ficha de Registro para el estándar que te interesa certificar. Un administrador te asignará a un grupo y a un evaluador para comenzar tu proceso.</p>
   </div>
   } @else {
   <div class="mc-list">
     @for (g of grupos(); track g.id) {
-    <div class="mc-card">
-      <div class="mc-card-body">
-        <span class="mc-card-codigo">{{ g.estandares?.codigo }} · Folio {{ g.folio }}</span>
-        <span class="mc-card-nombre">{{ g.estandares?.nombre }}</span>
-        <span class="mc-card-date">
-          Grupo: {{ g.groups?.name ?? '—' }} · Evaluador: {{ g.users?.full_name ?? '—' }}
-        </span>
-        <span class="mc-card-date">Asignado el {{ g.created_at | date:'dd/MM/yyyy' }}</span>
+    <article class="mc-card">
+      <div class="mc-card-main">
+        <div class="mc-card-top">
+          <span class="adm-std-chip">{{ g.estandares?.codigo }}</span>
+          <span class="adm-folio-chip">{{ g.folio }}</span>
+        </div>
+        <h3 class="mc-card-nombre">{{ g.estandares?.nombre }}</h3>
+        <div class="mc-card-meta">
+          <span class="mc-meta-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+            </svg>
+            <strong>Grupo:</strong> {{ g.groups?.name ?? '—' }}
+          </span>
+          <span class="mc-meta-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <strong>Evaluador:</strong> {{ g.users?.full_name ?? 'Por asignar' }}
+          </span>
+          <span class="mc-meta-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <strong>Asignado:</strong> {{ g.created_at | date:'dd/MM/yyyy' }}
+          </span>
+        </div>
       </div>
-      <span class="mc-status" [attr.data-status]="g.status">{{ statusLabel(g.status) }}</span>
-      <button class="mc-card-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="openProcess(g)">Ver mi proceso</button>
-    </div>
+
+      <div class="mc-card-actions">
+        <span class="mc-status" [attr.data-status]="g.status">
+          <span class="mc-status-dot"></span>
+          {{ statusLabel(g.status) }}
+        </span>
+        <button type="button" class="mc-card-btn ui-btn ui-btn--primary ui-btn--sm" (click)="openProcess(g)">
+          Abrir expediente <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </article>
     }
   </div>
   }

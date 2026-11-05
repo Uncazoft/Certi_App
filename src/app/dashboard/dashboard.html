@@ -83,6 +83,28 @@
             <line x1="16" y1="17" x2="8" y2="17" />
           </svg>
           }
+          @case ('mi-certificacion') {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          }
+          @case ('solicitudes-certificacion') {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          }
+          @case ('mis-procesos') {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M8 2v4M16 2v4M3 10h18" />
+          </svg>
+          }
           @case ('perfil') {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <circle cx="12" cy="8" r="4" />
@@ -247,6 +269,7 @@
           @if (user?.avatar_url) { <img [src]="user!.avatar_url" alt="" class="avatar-img"> } @else { {{ getInitial() }} }
         </div>
         <div class="profile-hero-info">
+          <span class="adm-eyebrow">Mi Cuenta · Expediente Personal</span>
           <h1 class="profile-hero-name">{{ user?.full_name ?? '—' }}</h1>
           <div class="profile-hero-meta">
             <span class="profile-hero-email">{{ user?.email ?? '—' }}</span>
@@ -367,10 +390,10 @@
             @switch (activeProfileCard()) {
             @case ('datos') { Datos personales }
             @case ('contrasena') { Contraseña }
-            @case ('documentos') { 📄 Mis Documentos }
-            @case ('cursos-disponibles') { 📚 Cursos disponibles }
-            @case ('mis-cursos') { 📝 Mis Cursos y Formularios }
-            @case ('certificados') { 🏅 Mis Certificados }
+            @case ('documentos') { Mis Documentos }
+            @case ('cursos-disponibles') { Cursos disponibles }
+            @case ('mis-cursos') { Mis Cursos y Formularios }
+            @case ('certificados') { Mis Certificados }
             }
           </span>
           <button class="profile-detail-close" (click)="toggleProfileCard(activeProfileCard()!)" aria-label="Cerrar">
