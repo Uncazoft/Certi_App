@@ -45,7 +45,14 @@
         </svg>
         <span>CertiApp</span>
       </a>
-      <button class="mobile-close-btn" (click)="closeMobileMenu()" aria-label="Cerrar menú">✕</button>
+      <div class="sidebar-top-actions">
+        @if (role && role !== 'SUPER_ADMIN') {
+        <app-notifications-bell (openSolicitudes)="onOpenSolicitudFromNotification($event)"
+          (openUsuario)="onOpenUsuarioFromNotification($event)"
+          (openParticipantDocs)="onOpenParticipantDocsFromNotification($event)"></app-notifications-bell>
+        }
+        <button class="mobile-close-btn" (click)="closeMobileMenu()" aria-label="Cerrar menú">✕</button>
+      </div>
     </div>
 
     <div class="dash-user-card">
@@ -53,14 +60,9 @@
         @if (user?.avatar_url) { <img [src]="user!.avatar_url" alt="" class="avatar-img"> } @else { {{ getInitial() }} }
       </div>
       <div class="dash-user-info">
-        <span class="dash-user-name">{{ user?.full_name }}</span>
+        <span class="dash-user-name" [title]="user?.full_name">{{ user?.full_name }}</span>
         <span class="dash-role-badge" [class]="role ?? ''">{{ getRoleLabel(role ?? '') }}</span>
       </div>
-      @if (role && role !== 'SUPER_ADMIN') {
-      <app-notifications-bell (openSolicitudes)="onOpenSolicitudFromNotification($event)"
-        (openUsuario)="onOpenUsuarioFromNotification($event)"
-        (openParticipantDocs)="onOpenParticipantDocsFromNotification($event)"></app-notifications-bell>
-      }
     </div>
 
     <span class="dash-nav-label">{{ panelLabel }}</span>

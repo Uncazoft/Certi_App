@@ -99,7 +99,7 @@
     border-radius: 50%;
     cursor: pointer;
     font-size: var(--fs-body-lg);
-    margin-bottom: 1.75rem;
+    margin-bottom: 0;
     transition: background 0.2s;
   }
   .mobile-close-btn:hover { background: rgba(239, 68, 68, 0.3); color: #f87171; }
