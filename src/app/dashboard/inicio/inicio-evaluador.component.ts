@@ -2,6 +2,7 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import { AgendaItem, ExpedienteInicio, InicioEvaluador } from '../../core/services/inicio.service';
 import { DestinoInicio } from './inicio-candidato.component';
 import { fechaLargaEs, partesAgenda } from './inicio-formato';
+import { resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
 
 /** Cuántas filas de "Te toca" se ven antes de "Ver todos". */
 const VISIBLES = 6;
@@ -49,6 +50,10 @@ export class InicioEvaluadorComponent {
   esperandoAdmin = computed(() => this.esperaDe('ADMIN'));
   /** Expedientes distintos en espera (uno puede esperar al candidato y a la administración a la vez). */
   totalEspera = computed(() => new Set([...this.esperandoCandidato(), ...this.esperandoAdmin()].flatMap(g => g.casos.map(e => e.id))).size);
+
+  categoryMeta(nameOrCode?: string | null): CategoryMeta {
+    return resolveCategoryMeta(nameOrCode ?? '');
+  }
 
   abrir(e: ExpedienteInicio, etapa?: string) {
     this.ir.emit({ tab: 'mis-procesos', exp: e.id, ...(etapa ? { etapa } : {}) });

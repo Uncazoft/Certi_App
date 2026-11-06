@@ -1,53 +1,441 @@
-.ep-wrap { font-family: 'Inter', sans-serif; max-width: 860px; margin: 0 auto; }
-.ep-header { margin-bottom: 1.5rem; }
-.ep-title { font-size: var(--fs-h2); font-weight: 800; color: var(--slate-900); margin: 0; }
-.ep-sub { font-size: var(--fs-body); color: var(--slate-500); margin: 0.25rem 0 0; }
-.ep-muted { color: var(--slate-400); font-size: var(--fs-body-sm); }
-.ep-empty {
-  background: #fff; border: 1.5px dashed var(--slate-300); border-radius: var(--radius-panel); padding: 3rem 1.5rem;
-  text-align: center; color: var(--slate-500);
+/* Mis Procesos del Evaluador — Estilo Ejecutivo Navy / Teal */
+
+.ep-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 1200px;
+  margin: 0 auto;
 }
-.ep-empty h3 { font-size: var(--fs-body-lg); color: var(--slate-900); margin: 0 0 0.4rem; }
-.ep-empty p { font-size: var(--fs-body-sm); margin: 0; }
+
+/* ── Hero Ejecutivo ── */
+.adm-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-800) 100%);
+  color: #fff;
+  border-radius: var(--radius-card);
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.adm-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 760px;
+}
+
+.adm-eyebrow {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--teal-300);
+}
+
+.adm-title {
+  margin: 0;
+  font-size: var(--fs-h1);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.adm-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: var(--fs-body);
+  color: var(--slate-300);
+  line-height: 1.45;
+}
+
+.adm-hero-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.adm-btn-glass {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #fff !important;
+  backdrop-filter: blur(4px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+.adm-btn-glass:hover {
+  background: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+/* ── KPI Subsummary Grid ── */
+.adm-subsummary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.adm-subcard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.adm-subcard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.adm-subcard-lbl {
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-secondary);
+}
+
+.adm-subcard-val {
+  font-size: 1.65rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--navy-900);
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-subcard--navy { border-top: 3.5px solid var(--navy-800); }
+.adm-subcard--teal { border-top: 3.5px solid var(--teal-500); }
+.adm-subcard--amber { border-top: 3.5px solid var(--amber-500); }
+.adm-subcard--green { border-top: 3.5px solid var(--green-600); }
+
+/* ── Estado vacío ── */
+.ep-empty {
+  background: #fff;
+  border: 1.5px dashed var(--slate-300);
+  border-radius: var(--radius-card);
+  padding: 3.5rem 1.5rem;
+  text-align: center;
+  color: var(--slate-500);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ep-empty-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--slate-100);
+  color: var(--slate-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ep-empty h3 {
+  font-size: var(--fs-h2);
+  color: var(--navy-900);
+  margin: 0;
+  font-weight: 800;
+}
+
+.ep-empty p {
+  font-size: var(--fs-body-sm);
+  margin: 0;
+  max-width: 480px;
+}
+
+/* ── Lista de Grupos por Estándar ── */
+.ep-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ep-group-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--cat-accent, var(--teal-600));
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.ep-group-card:hover {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+}
+
+.ep-group-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  background: none;
+  border: none;
+  padding: 1.15rem 1.35rem;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: background 0.15s ease;
+}
+
+.ep-group-header:hover {
+  background: var(--slate-50);
+}
+
+.ep-group-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.ep-group-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ep-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--fs-caption);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--cat-accent, var(--teal-700));
+  background: rgba(15, 23, 42, 0.04);
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--cat-accent, var(--teal-600));
+}
+
+.ep-cat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cat-accent, var(--teal-600));
+}
+
+.ep-group-course {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.ep-group-estandar-name {
+  font-size: var(--fs-body-lg);
+  font-weight: 800;
+  color: var(--navy-900);
+}
+
+.ep-group-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-shrink: 0;
+}
+
+.ep-group-count {
+  font-size: var(--fs-caption);
+  font-weight: 800;
+  color: var(--slate-700);
+  background: var(--slate-100);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 0.75rem;
+  white-space: nowrap;
+}
+
+.ep-chevron {
+  color: var(--slate-400);
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.ep-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+/* ── Cuerpo Expandido del Grupo ── */
+.ep-group-body {
+  border-top: 1px solid var(--slate-100);
+  background: #fcfdfe;
+  padding: 1.15rem 1.35rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ep-feedback {
+  font-size: var(--fs-body-sm);
+  color: var(--amber-700);
+  font-weight: 600;
+  margin: 0;
+}
+
+/* ── Roster de Candidatos ── */
+.ep-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ep-roster-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: #fff;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ep-roster-row:hover {
+  border-color: var(--teal-300);
+  background: var(--teal-50);
+}
+
+.ep-roster-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--navy-900);
+  color: #fff;
+  font-size: var(--fs-body-sm);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ep-roster-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.ep-roster-header-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ep-roster-nombre {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.ep-roster-folio {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--slate-500);
+  background: var(--slate-100);
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-sm);
+}
+
+.ep-roster-email {
+  font-size: var(--fs-caption);
+  color: var(--color-text-secondary);
+}
+
+.ep-roster-status-wrap {
+  flex-shrink: 0;
+}
 
 .ep-status {
-  font-size: var(--fs-caption); font-weight: 800; padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); white-space: nowrap;
-  color: var(--slate-500); background: var(--slate-100);
+  display: inline-block;
+  font-size: var(--fs-caption);
+  font-weight: 800;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  color: var(--slate-600);
+  background: var(--slate-100);
+  border: 1px solid var(--slate-200);
 }
-.ep-status[data-status="EMISION"], .ep-status[data-status="CIERRE"] { color: var(--green-700); background: var(--green-50); }
-.ep-status[data-status="AUN_NO_COMPETENTE"], .ep-status[data-status="CANCELADO"] { color: var(--red-700); background: var(--red-50); }
 
-/* ─── Grupos (vista tipo LMS) ──────────────────────────────────────────── */
-.ep-groups { display: flex; flex-direction: column; gap: 0.75rem; }
-.ep-group-card { background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card); overflow: hidden; }
-.ep-group-header {
-  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  background: none; border: none; padding: 1rem 1.25rem; cursor: pointer; text-align: left; font-family: inherit;
+.ep-status[data-status="EMISION"],
+.ep-status[data-status="CIERRE"] {
+  color: var(--green-800);
+  background: var(--green-50);
+  border-color: var(--green-200);
 }
-.ep-group-header:hover { background: var(--slate-50); }
-.ep-group-info { display: flex; flex-direction: column; gap: 0.15rem; }
-.ep-group-estandar { font-size: var(--fs-label); font-weight: 800; color: var(--teal-600); letter-spacing: 0.02em; }
-.ep-group-nombre { font-size: var(--fs-body); font-weight: 700; color: var(--slate-900); }
-.ep-group-meta { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
-.ep-group-count {
-  font-size: var(--fs-caption); font-weight: 700; color: var(--slate-700); background: var(--slate-100);
-  border-radius: var(--radius-pill); padding: 0.3rem 0.7rem; white-space: nowrap;
+
+.ep-status[data-status="EVALUACION"],
+.ep-status[data-status="DIAGNOSTICO"] {
+  color: var(--teal-800);
+  background: var(--teal-50);
+  border-color: var(--teal-200);
 }
-.ep-chevron { color: var(--slate-400); transition: transform 0.15s; flex-shrink: 0; }
-.ep-chevron.rotated { transform: rotate(180deg); }
 
-.ep-group-body { border-top: 1px solid var(--slate-100); padding: 1rem 1.25rem 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
-.ep-feedback { font-size: var(--fs-body-sm); color: var(--amber-700); font-weight: 600; margin: 0; }
-
-.ep-roster { display: flex; flex-direction: column; gap: 0.4rem; }
-.ep-roster-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
-  background: var(--slate-50); border-radius: var(--radius-md); padding: 0.6rem 0.85rem;
+.ep-status[data-status="DICTAMEN"],
+.ep-status[data-status="RESULTADOS"] {
+  color: var(--indigo-800);
+  background: var(--indigo-50);
+  border-color: var(--indigo-200);
 }
-.ep-roster-info { display: flex; flex-direction: column; gap: 0.1rem; }
-.ep-roster-nombre { font-weight: 700; color: var(--slate-900); font-size: var(--fs-body-sm); }
-.ep-roster-email { font-size: var(--fs-caption); color: var(--slate-400); }
-.ep-roster-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
-.ep-btn { white-space: nowrap; }
+.ep-status[data-status="AUN_NO_COMPETENTE"],
+.ep-status[data-status="CANCELADO"] {
+  color: var(--red-800);
+  background: var(--red-50);
+  border-color: var(--red-200);
+}
 
+.ep-roster-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.ep-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .adm-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .adm-subsummary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ep-roster-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .adm-subsummary-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,30 +1,59 @@
-<!-- Attendance Component -->
+<!-- Attendance Component — Estilo Ejecutivo Navy / Teal -->
 <div class="att-wrap">
 
   <!-- Toast -->
   @if (toast()) {
     <div class="att-toast">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 12L11 14L15 10M21 12A9 9 0 11 3 12a9 9 0 0118 0z" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"/></svg>
-      {{ toast() }}
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M20 6L9 17l-5-5" />
+      </svg>
+      <span>{{ toast() }}</span>
     </div>
   }
 
   <!-- ════ VISTA: GRUPOS ════ -->
   @if (view() === 'groups') {
-    <div class="att-header">
-      <div>
-        <h2 class="att-title">✅ Asistencia</h2>
-        <p class="att-subtitle">Selecciona un grupo para registrar asistencia por sesión</p>
+    <header class="adm-hero">
+      <div class="adm-hero-text">
+        <span class="adm-eyebrow">Registro Operativo · Control de Sesiones</span>
+        <h2 class="adm-title">Control de Asistencia</h2>
+        <p class="adm-subtitle">Selecciona un grupo asignado para registrar y dar seguimiento a la asistencia de participantes por cada sesión.</p>
+      </div>
+      <div class="adm-hero-actions">
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="ngOnInit()" [disabled]="loading()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+          </svg>
+          Actualizar
+        </button>
+      </div>
+    </header>
+
+    <div class="adm-subsummary-grid">
+      <div class="adm-subcard adm-subcard--navy">
+        <span class="adm-subcard-lbl">Total Grupos</span>
+        <strong class="adm-subcard-val">{{ totalGrupos() }}</strong>
+      </div>
+      <div class="adm-subcard adm-subcard--teal">
+        <span class="adm-subcard-lbl">Grupos en Curso</span>
+        <strong class="adm-subcard-val">{{ gruposActivos() }}</strong>
       </div>
     </div>
 
     @if (loading()) {
-      <div class="att-loading"><div class="att-spinner"></div><span>Cargando grupos…</span></div>
+      <div class="att-loading"><div class="att-spinner"></div><span>Cargando grupos de capacitación…</span></div>
     } @else if (groups().length === 0) {
       <div class="att-empty">
-        <div class="att-empty-icon">📋</div>
+        <div class="att-empty-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="9" y1="9" x2="15" y2="9" />
+            <line x1="9" y1="13" x2="15" y2="13" />
+            <line x1="9" y1="17" x2="11" y2="17" />
+          </svg>
+        </div>
         <h3>Sin grupos activos</h3>
-        <p>No hay grupos disponibles para registrar asistencia</p>
+        <p>No tienes grupos de capacitación asignados para registrar asistencia en este momento.</p>
       </div>
     } @else {
       <div class="att-group-grid">
@@ -32,12 +61,16 @@
           <div class="att-group-card" (click)="openGroup(g)">
             <div class="att-group-card-top">
               <span class="att-status-badge" [class]="getStatusColor(g.status)">{{ getStatusLabel(g.status) }}</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
             </div>
             <div class="att-group-name">{{ g.name }}</div>
-            <div class="att-group-course">{{ g.courses?.name ?? 'Curso desconocido' }}</div>
+            <div class="att-group-course">{{ g.courses?.name ?? 'Curso de capacitación' }}</div>
             @if (g.start_date) {
-              <div class="att-group-dates">📅 {{ g.start_date }} → {{ g.end_date ?? '…' }}</div>
+              <div class="att-group-dates">
+                <span>📅 {{ g.start_date }} → {{ g.end_date ?? 'En desarrollo' }}</span>
+              </div>
             }
           </div>
         }
@@ -47,24 +80,40 @@
 
   <!-- ════ VISTA: SESIONES DEL GRUPO ════ -->
   @if (view() === 'sessions') {
-    <div>
+    <div class="att-subview">
       <div class="att-breadcrumb">
-        <button class="att-back" (click)="backToGroups()">← Grupos</button>
+        <button type="button" class="att-back" (click)="backToGroups()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          Volver a Grupos
+        </button>
         <span class="att-sep">/</span>
-        <span>{{ selectedGroup()?.name }}</span>
+        <span class="att-current">{{ selectedGroup()?.name }}</span>
       </div>
 
-      <div class="att-section-header">
-        <h3 class="att-section-title">Sesiones de {{ selectedGroup()?.name }}</h3>
-      </div>
+      <header class="adm-hero">
+        <div class="adm-hero-text">
+          <span class="adm-eyebrow">Sesiones de Capacitación · Grupo Oficial</span>
+          <h2 class="adm-title">{{ selectedGroup()?.name }}</h2>
+          <p class="adm-subtitle">Selecciona una de las sesiones programadas para abrir el pase de lista y registrar la asistencia.</p>
+        </div>
+      </header>
 
       @if (loading()) {
-        <div class="att-loading"><div class="att-spinner"></div><span>Cargando sesiones…</span></div>
+        <div class="att-loading"><div class="att-spinner"></div><span>Cargando sesiones programadas…</span></div>
       } @else if (sessions().length === 0) {
         <div class="att-empty sm">
-          <div class="att-empty-icon">📋</div>
-          <h3>Sin sesiones</h3>
-          <p>Este grupo no tiene sesiones registradas aún</p>
+          <div class="att-empty-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+          </div>
+          <h3>Sin sesiones registradas</h3>
+          <p>Este grupo aún no tiene sesiones registradas en el cronograma.</p>
         </div>
       } @else {
         <div class="att-session-list">
@@ -74,13 +123,17 @@
               <div class="att-session-info">
                 <div class="att-session-title">{{ s.topic || ('Sesión del ' + (s.session_date | date:'dd/MM/yyyy')) }}</div>
                 <div class="att-session-meta">
-                  📅 {{ s.session_date | date:'EEEE dd/MM/yyyy' }}
-                  @if (s.start_time) { · 🕐 {{ s.start_time }}{{ s.end_time ? ' - ' + s.end_time : '' }} }
+                  <span>📅 {{ s.session_date | date:'EEEE dd/MM/yyyy' }}</span>
+                  @if (s.start_time) {
+                    <span>· 🕒 {{ s.start_time }}{{ s.end_time ? ' - ' + s.end_time : '' }}</span>
+                  }
                 </div>
               </div>
               <div class="att-session-action">
                 <span>Registrar asistencia</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
               </div>
             </div>
           }
@@ -91,42 +144,53 @@
 
   <!-- ════ VISTA: REGISTRO DE ASISTENCIA ════ -->
   @if (view() === 'attendance') {
-    <div>
+    <div class="att-subview">
       <div class="att-breadcrumb">
-        <button class="att-back" (click)="backToGroups()">Grupos</button>
+        <button type="button" class="att-back" (click)="backToGroups()">Grupos</button>
         <span class="att-sep">/</span>
-        <button class="att-back" (click)="backToSessions()">{{ selectedGroup()?.name }}</button>
+        <button type="button" class="att-back" (click)="backToSessions()">{{ selectedGroup()?.name }}</button>
         <span class="att-sep">/</span>
-        <span>{{ selectedSession()?.topic || (selectedSession()?.session_date | date:'dd/MM/yyyy') }}</span>
+        <span class="att-current">{{ selectedSession()?.topic || (selectedSession()?.session_date | date:'dd/MM/yyyy') }}</span>
       </div>
 
-      <!-- Summary bar -->
+      <!-- Barra de resumen y guardado -->
       <div class="att-summary-bar">
         <div class="att-summary-info">
-          <span class="att-summary-label">Sesión:</span>
-          <span class="att-summary-val">{{ selectedSession()?.session_date | date:'dd/MM/yyyy' }}</span>
-          <span class="att-summary-count">
-            <span class="att-present">{{ presentCount() }}</span> / {{ totalCount() }} presentes
-          </span>
+          <div class="att-summary-badge">
+            <span class="att-summary-label">Fecha:</span>
+            <strong class="att-summary-val">{{ selectedSession()?.session_date | date:'dd/MM/yyyy' }}</strong>
+          </div>
+          <div class="att-summary-count">
+            <span class="att-present">{{ presentCount() }}</span> de {{ totalCount() }} presentes
+          </div>
         </div>
         <div class="att-summary-actions">
-          <button class="att-btn-secondary ui-btn ui-btn--secondary" (click)="markAll(true)">✅ Todos presentes</button>
-          <button class="att-btn-secondary ui-btn ui-btn--secondary" (click)="markAll(false)">❌ Todos ausentes</button>
-          <button class="att-btn-save ui-btn ui-btn--primary" (click)="saveAttendance()" [disabled]="saving()">
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="markAll(true)">
+            Marcar todos presentes
+          </button>
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="markAll(false)">
+            Marcar todos ausentes
+          </button>
+          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm att-btn-save" (click)="saveAttendance()" [disabled]="saving()">
             @if (saving()) { <span class="att-spinner sm"></span> }
-            Guardar asistencia
+            <span>Guardar asistencia</span>
           </button>
         </div>
       </div>
 
       <!-- Lista de participantes -->
       @if (loading()) {
-        <div class="att-loading"><div class="att-spinner"></div><span>Cargando participantes…</span></div>
+        <div class="att-loading"><div class="att-spinner"></div><span>Cargando participantes del grupo…</span></div>
       } @else if (attendanceRows().length === 0) {
         <div class="att-empty sm">
-          <div class="att-empty-icon">👥</div>
+          <div class="att-empty-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+            </svg>
+          </div>
           <h3>Sin inscritos</h3>
-          <p>No hay participantes inscritos en este grupo</p>
+          <p>No hay participantes inscritos registrados en este grupo.</p>
         </div>
       } @else {
         <div class="att-roster">
@@ -135,7 +199,7 @@
                  (click)="toggle(row.enrollment_id)">
               <div class="att-roster-num">{{ i + 1 }}</div>
               <div class="att-roster-avatar">
-                {{ row.enrollments?.participants?.full_name?.charAt(0)?.toUpperCase() ?? '?' }}
+                {{ row.enrollments?.participants?.full_name?.charAt(0)?.toUpperCase() ?? 'P' }}
               </div>
               <div class="att-roster-info">
                 <div class="att-roster-name">{{ row.enrollments?.participants?.full_name ?? 'Participante' }}</div>
@@ -143,9 +207,20 @@
               </div>
               <div class="att-roster-toggle">
                 @if (draft()[row.enrollment_id]) {
-                  <div class="att-chip present">✅ Presente</div>
+                  <span class="att-chip present">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M20 6L9 17l-5-5" />
+                    </svg>
+                    Presente
+                  </span>
                 } @else {
-                  <div class="att-chip absent">❌ Ausente</div>
+                  <span class="att-chip absent">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                    Ausente
+                  </span>
                 }
               </div>
             </div>

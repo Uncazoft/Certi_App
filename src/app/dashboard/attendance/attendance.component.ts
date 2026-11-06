@@ -32,6 +32,9 @@ export class AttendanceComponent implements OnInit {
   selectedGroup   = signal<Group | null>(null);
   selectedSession = signal<CourseSession | null>(null);
 
+  totalGrupos = computed(() => this.groups().length);
+  gruposActivos = computed(() => this.groups().filter(g => g.status === 'EN_CURSO').length);
+
   // ─── Lifecycle ───────────────────────────────────────────────────────────
   async ngOnInit() {
     this.loading.set(true);

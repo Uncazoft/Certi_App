@@ -1,41 +1,109 @@
 @if (loading()) {
-<p class="ed-muted">Cargando…</p>
+<div class="ed-loading">
+  <div class="ed-spinner"></div>
+  <span>Cargando expediente de evaluador…</span>
+</div>
 } @else {
-<p class="ed-muted">Solo administración puede ver estos documentos. Formatos: {{ ayudaDe('documento') }}.</p>
 
-@if (!pendientes().length) {
-<div class="ed-notice ok">✓ Tu expediente está completo.</div>
-} @else {
-<div class="ed-notice">Faltan por validar {{ pendientes().length }} de {{ types.length }} documentos.</div>
-}
-@if (feedback()) { <div class="ed-notice bad" role="alert">{{ feedback() }}</div> }
-
-<div class="ed-list">
-  @for (t of types; track t.value) {
-  <div class="ed-type">
-    <div class="ed-type-head">
-      <div>
-        <strong>{{ t.label }}</strong>
-        @if (t.hint) { <span class="ed-muted">{{ t.hint }}</span> }
-      </div>
-      <label class="ed-upload" [class.busy]="busyType() === t.value">
-        {{ busyType() === t.value ? 'Subiendo…' : (t.multiple ? 'Agregar archivo' : (docsOf(t.value).length ? 'Reemplazar' : 'Subir')) }}
-        <input type="file" [accept]="acceptDe('documento')" [disabled]="busyType() !== null" (change)="onFile(t.value, $event)">
-      </label>
+<div class="ed-container">
+  <div class="ed-intro">
+    <div class="ed-intro-text">
+      <h3 class="ed-title">Expediente Oficial del Evaluador</h3>
+      <p class="ed-desc">Documentación oficial requerida para tu acreditación ante CONOCER. Estos archivos son validados exclusivamente por el equipo de administración.</p>
+      <span class="ed-format-pill">Formatos permitidos: {{ ayudaDe('documento') }}</span>
     </div>
-    @for (d of docsOf(t.value); track d.id) {
-    <div class="ed-file">
-      <button type="button" class="ed-file-name" (click)="view(d)">{{ d.file_name }}</button>
-      <span class="ed-status" [attr.data-status]="d.status">{{ statusLabel[d.status] }}</span>
-      @if (d.status !== 'validated') {
-      <button type="button" class="ed-delete" (click)="remove(d)">Eliminar</button>
-      }
-      @if (d.status === 'rejected' && d.motivo_rechazo) {
-      <p class="ed-motivo">Por corregir: {{ d.motivo_rechazo }}</p>
+  </div>
+
+  @if (!pendientes().length) {
+  <div class="ed-notice ok">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M20 6L9 17l-5-5" />
+    </svg>
+    <span><strong>¡Expediente Completo!</strong> Todos tus documentos requeridos han sido cargados y validados correctamente.</span>
+  </div>
+  } @else {
+  <div class="ed-notice">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="8" x2="12" y2="12" />
+      <line x1="12" y1="16" x2="12.01" y2="16" />
+    </svg>
+    <span>Faltan por validar <strong>{{ pendientes().length }} de {{ types.length }}</strong> documentos de tu expediente.</span>
+  </div>
+  }
+
+  @if (feedback()) {
+  <div class="ed-notice bad" role="alert">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="15" y1="9" x2="9" y2="15" />
+      <line x1="9" y1="9" x2="15" y2="15" />
+    </svg>
+    <span>{{ feedback() }}</span>
+  </div>
+  }
+
+  <div class="ed-list">
+    @for (t of types; track t.value) {
+    <div class="ed-type-card" [class.has-files]="docsOf(t.value).length > 0">
+      <div class="ed-type-head">
+        <div class="ed-type-info">
+          <strong class="ed-type-title">{{ t.label }}</strong>
+          @if (t.hint) {
+            <span class="ed-type-hint">{{ t.hint }}</span>
+          }
+        </div>
+        <label class="ui-btn ui-btn--secondary ui-btn--sm ed-upload" [class.busy]="busyType() === t.value">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span>{{ busyType() === t.value ? 'Subiendo…' : (t.multiple ? 'Agregar archivo' : (docsOf(t.value).length ? 'Reemplazar' : 'Subir archivo')) }}</span>
+          <input type="file" [accept]="acceptDe('documento')" [disabled]="busyType() !== null" (change)="onFile(t.value, $event)">
+        </label>
+      </div>
+
+      @if (docsOf(t.value).length) {
+      <div class="ed-files-wrap">
+        @for (d of docsOf(t.value); track d.id) {
+        <div class="ed-file-row">
+          <div class="ed-file-main">
+            <svg class="ed-file-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+            <button type="button" class="ed-file-name" (click)="view(d)" title="Ver archivo">
+              {{ d.file_name }}
+            </button>
+          </div>
+
+          <div class="ed-file-actions">
+            <span class="ed-status" [attr.data-status]="d.status">{{ statusLabel[d.status] }}</span>
+            @if (d.status !== 'validated') {
+            <button type="button" class="ed-delete-btn" (click)="remove(d)" title="Eliminar archivo">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+              <span>Eliminar</span>
+            </button>
+            }
+          </div>
+
+          @if (d.status === 'rejected' && d.motivo_rechazo) {
+          <div class="ed-motivo-box">
+            <strong>Motivo de corrección:</strong> {{ d.motivo_rechazo }}
+          </div>
+          }
+        </div>
+        }
+      </div>
       }
     </div>
     }
   </div>
-  }
+
 </div>
+
 }
