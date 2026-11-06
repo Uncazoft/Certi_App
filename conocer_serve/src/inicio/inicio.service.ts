@@ -4,6 +4,7 @@ import { ADMIN_ROLES } from '../common/roles';
 import { tiposPendientes } from '../evaluator-documents/evaluator-documents.rules';
 import { ALWAYS_VISIBLE_STAGES } from '../certification-process/certification-process.service';
 import { calcularTurno, DatosTurno, EtapaTurno, NOMBRE_ETAPA, PasoTurno, pasosDe, ResultadoTurno } from './turno';
+import { leerTodo } from '../common/leer-todo';
 
 type JwtUser = { id: string; role: string; email: string };
 type Fila = Record<string, any>;
@@ -202,10 +203,10 @@ export class InicioService {
   // ════════════════════════════════════════════════════════════════════════
 
   private async procesos(filtro: (q: any) => any): Promise<Fila[]> {
-    const q = this.supabase.admin.from('certification_processes')
-      .select('id, folio, status, estandar_id, participant_id, evaluator_id, created_at, estandares ( codigo, nombre ), groups ( name ), participants ( full_name ), users:evaluator_id ( full_name )');
-    const { data } = await filtro(q).order('created_at', { ascending: false });
-    return data ?? [];
+    const { filas } = await leerTodo(() => filtro(this.supabase.admin.from('certification_processes')
+      .select('id, folio, status, estandar_id, participant_id, evaluator_id, created_at, estandares ( codigo, nombre ), groups ( name ), participants ( full_name ), users:evaluator_id ( full_name )'))
+      .order('created_at', { ascending: false }).order('id'));
+    return filas;
   }
 
   /** Filas de `tabla` cuyo `columna` está en `ids`, en lotes de LOTE. */
@@ -214,10 +215,12 @@ export class InicioService {
     const lotes: string[][] = [];
     for (let i = 0; i < unicos.length; i += LOTE) lotes.push(unicos.slice(i, i + LOTE));
     const partes = await Promise.all(lotes.map(async (lote) => {
-      let q = this.supabase.admin.from(tabla).select(columnas).in(columna, lote);
-      if (extra) q = extra(q);
-      const { data } = await q;
-      return (data ?? []) as Fila[];
+      // Un lote puede traer más de 1000 filas (p. ej. ~10 etapas por expediente): se lee por páginas.
+      const { filas } = await leerTodo<Fila>(() => {
+        const q = this.supabase.admin.from(tabla).select(columnas).in(columna, lote);
+        return extra ? extra(q) : q;
+      });
+      return filas;
     }));
     return partes.flat();
   }

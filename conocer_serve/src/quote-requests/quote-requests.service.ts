@@ -1,38 +1,32 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Limitador } from '../common/limitador';
+import { ConfiguracionService } from '../configuracion/configuracion.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateQuoteRequestDto } from './dto/create-quote-request.dto';
 import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string };
-const MAX_POR_HORA = 5;
-const HORA_MS = 60 * 60 * 1000;
 
 /** Solicitud de cotización del módulo público (App CONOCER, lámina 6). */
 @Injectable()
 export class QuoteRequestsService {
-  /** El endpoint es público: limita envíos por IP para frenar abuso. */
-  private readonly intentos = new Map<string, number[]>();
+  /** El endpoint es público: limita envíos por IP para frenar abuso (5 por hora). */
+  private readonly limite = new Limitador(5, 60 * 60 * 1000, 'Recibimos varias solicitudes desde tu conexión. Intenta más tarde.');
 
   constructor(
     private readonly supabase: SupabaseService,
     private readonly notifications: NotificationsService,
+    // Opcional para que el servicio también se pueda construir sin ella (p. ej. en pruebas).
+    @Optional() private readonly configuracion?: ConfiguracionService,
   ) {}
-
-  private registrarIntento(ip: string) {
-    const ahora = Date.now();
-    const recientes = (this.intentos.get(ip) ?? []).filter((t) => ahora - t < HORA_MS);
-    if (recientes.length >= MAX_POR_HORA) {
-      throw new HttpException('Recibimos varias solicitudes desde tu conexión. Intenta más tarde.', HttpStatus.TOO_MANY_REQUESTS);
-    }
-    this.intentos.set(ip, [...recientes, ahora]);
-  }
 
   async create(dto: CreateQuoteRequestDto, ip: string) {
     // Campo oculto que solo llenan los bots: se responde igual, sin guardar nada.
     if (dto.website) return { ok: true };
     if (!dto.acepta_privacidad) throw new BadRequestException('Debes aceptar el uso de tus datos para responder la solicitud.');
-    this.registrarIntento(ip);
+    await this.configuracion?.exigirModulo('cotizaciones', 'Por el momento no estamos recibiendo solicitudes de cotización.');
+    this.limite.registrar(ip);
 
     const { data, error } = await this.supabase.admin
       .from('quote_requests')

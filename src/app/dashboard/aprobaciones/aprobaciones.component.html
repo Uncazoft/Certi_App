@@ -1,0 +1,106 @@
+<section class="ap" [class.con-pendientes]="paraMi().length > 0" aria-labelledby="ap-h">
+  <div class="ap-head">
+    <div>
+      <h3 id="ap-h">Aprobaciones</h3>
+      <p>Eliminar usuarios, cerrar todas las sesiones y dar el rol de super admin necesitan que otro super admin lo apruebe.</p>
+    </div>
+    @if (paraMi().length) { <span class="ap-count">{{ paraMi().length }}</span> }
+  </div>
+
+  @if (aviso()) { <p class="ap-aviso" role="status">{{ aviso() }}</p> }
+
+  @if (cargando()) {
+    <p class="ap-vacio">Cargando…</p>
+  } @else if (error()) {
+    <p class="ap-error" role="alert">{{ error() }} <button type="button" class="ap-link" (click)="cargar()">Reintentar</button></p>
+  } @else if (!disponible()) {
+    <p class="ap-vacio">Falta ejecutar la migración <code>supabase_aprobaciones.sql</code>. Mientras tanto, estas acciones se ejecutan sin segunda aprobación.</p>
+  } @else {
+    @if (paraMi().length) {
+    <h4>Esperan tu aprobación</h4>
+    <ul class="ap-lista">
+      @for (s of paraMi(); track s.id) {
+      <li>
+        <div class="ap-info">
+          <span class="ap-tipo" [attr.data-accion]="s.action">{{ accion(s.action) }}</span>
+          <strong>{{ s.resumen }}</strong>
+          <span>Pidió {{ s.solicitante?.full_name ?? 'otro super admin' }} el {{ fecha(s.created_at) }} · vence el {{ fecha(s.expires_at) }}</span>
+          <em>«{{ s.motivo }}»</em>
+        </div>
+        @if (activa()?.id === s.id) {
+        <div class="ap-decision">
+          @if (activa()!.modo === 'aprobar') {
+          <label>
+            <span>Tu contraseña para aprobar</span>
+            <input type="password" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)" (keyup.enter)="confirmar()">
+          </label>
+          } @else {
+          <label>
+            <span>¿Por qué la rechazas?</span>
+            <input type="text" maxlength="500" [value]="motivo()" (input)="motivo.set($any($event.target).value)" (keyup.enter)="confirmar()">
+          </label>
+          }
+          @if (errorAccion()) { <p class="ap-error" role="alert">{{ errorAccion() }}</p> }
+          <div class="ap-botones">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="enviando()" (click)="cerrar()">Cancelar</button>
+            <button type="button" class="ui-btn ui-btn--sm" [class.ui-btn--primary]="activa()!.modo === 'aprobar'" [class.ui-btn--danger-soft]="activa()!.modo === 'rechazar'"
+              [disabled]="!puedeConfirmar()" (click)="confirmar()">
+              {{ enviando() ? 'Enviando…' : (activa()!.modo === 'aprobar' ? 'Aprobar y ejecutar' : 'Rechazar') }}
+            </button>
+          </div>
+        </div>
+        } @else {
+        <div class="ap-botones">
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="abrir(s.id, 'rechazar')">Rechazar</button>
+          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="abrir(s.id, 'aprobar')">Aprobar…</button>
+        </div>
+        }
+      </li>
+      }
+    </ul>
+    }
+
+    @if (mias().length) {
+    <h4>Tus solicitudes en espera</h4>
+    <ul class="ap-lista">
+      @for (s of mias(); track s.id) {
+      <li>
+        <div class="ap-info">
+          <span class="ap-tipo" [attr.data-accion]="s.action">{{ accion(s.action) }}</span>
+          <strong>{{ s.resumen }}</strong>
+          <span>Esperando a otro super admin · vence el {{ fecha(s.expires_at) }}</span>
+        </div>
+        <div class="ap-botones">
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="cancelar(s.id)">Cancelar solicitud</button>
+        </div>
+      </li>
+      }
+    </ul>
+    }
+
+    @if (!paraMi().length && !mias().length) { <p class="ap-vacio">No hay solicitudes pendientes.</p> }
+
+    @if (historial().length) {
+    <button type="button" class="ap-link" (click)="verHistorial.set(!verHistorial())" [attr.aria-expanded]="verHistorial()">
+      {{ verHistorial() ? 'Ocultar historial' : 'Ver historial (' + historial().length + ')' }}
+    </button>
+    @if (verHistorial()) {
+    <ul class="ap-historial">
+      @for (s of historial(); track s.id) {
+      <li [attr.data-estado]="s.status">
+        <div>
+          <strong>{{ s.resumen }}</strong>
+          <span>
+            {{ estado(s.status) }}@if (s.aprobador) { por {{ s.aprobador.full_name }} } · pidió {{ s.solicitante?.full_name ?? '—' }}
+            @if (s.result?.motivo_rechazo) { · «{{ s.result?.motivo_rechazo }}» }
+            @if (s.result?.error) { · {{ s.result?.error }} }
+          </span>
+        </div>
+        <em>{{ fecha(s.decided_at ?? s.created_at) }}</em>
+      </li>
+      }
+    </ul>
+    }
+    }
+  }
+</section>

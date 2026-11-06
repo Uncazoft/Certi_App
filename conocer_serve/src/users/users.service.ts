@@ -1,6 +1,7 @@
 import { metadatosArchivo } from '../common/archivos/archivo.interceptor';
 import {
   Injectable,
+  OnModuleInit,
   ForbiddenException,
   NotFoundException,
   UnauthorizedException,
@@ -11,6 +12,8 @@ import * as bcrypt from 'bcrypt';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { SesionesService } from '../sesiones/sesiones.service';
+import { AprobacionesService } from '../aprobaciones/aprobaciones.service';
 import { SafeUser } from '../auth/auth.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ADMIN_ROLES } from '../common/roles';
@@ -26,12 +29,23 @@ const AVATAR_MIME_EXT: Record<string, string> = {
 type JwtUser = { id: string; role: string };
 
 @Injectable()
-export class UsersService {
+export class UsersService implements OnModuleInit {
   constructor(
     private readonly supabaseService: SupabaseService,
     private readonly auditLogs: AuditLogsService,
     private readonly notifications: NotificationsService,
+    private readonly sesiones: SesionesService,
+    private readonly aprobaciones: AprobacionesService,
   ) {}
+
+  /** Acciones críticas que pueden requerir la aprobación de otro super admin. */
+  onModuleInit() {
+    this.aprobaciones.registrar('USER_DELETE', (p, ctx) => this.ejecutarEliminacion(p.userId, ctx.aprobador, ctx.solicitante));
+    this.aprobaciones.registrar('GRANT_SUPER_ADMIN', async (p, ctx) => {
+      const u = await this.ejecutarRol(p.userId, 'SUPER_ADMIN', ctx.aprobador, ctx.solicitante);
+      return `${u.full_name ?? 'El usuario'} ahora es super admin.`;
+    });
+  }
 
   // ─── Listar usuarios ──────────────────────────────────────────────────────
 
@@ -318,6 +332,9 @@ export class UsersService {
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Error al actualizar usuario.');
+    // Desactivar corta sus sesiones al momento (la estrategia JWT ya rechaza cuentas inactivas).
+    if (current.is_active) await this.sesiones.revocarSiDisponible(id);
+    else this.sesiones.invalidar(id);
     await this.auditLogs.log({
       user_id: requester.id,
       action: current.is_active ? 'USER_DEACTIVATED' : 'USER_ACTIVATED',
@@ -333,7 +350,8 @@ export class UsersService {
     id: string,
     role: string,
     requester: JwtUser,
-  ): Promise<SafeUser> {
+    motivo?: string,
+  ): Promise<SafeUser | { message: string; pendiente: boolean }> {
     if (requester.role !== 'SUPER_ADMIN' && requester.role !== 'ADMIN') {
       throw new ForbiddenException('No tienes permisos para cambiar roles.');
     }
@@ -358,6 +376,17 @@ export class UsersService {
     const targetRole = await this.getTargetRole(id);
     this.assertCanActOnTarget(targetRole, requester);
 
+    // Dar el rol más alto es una acción crítica: con dos o más super admins, otro debe aprobarla.
+    if (role === 'SUPER_ADMIN' && targetRole !== 'SUPER_ADMIN') {
+      const { data: target } = await this.supabaseService.admin.from('users').select('full_name, email').eq('id', id).maybeSingle();
+      return this.aprobaciones.solicitarOEjecutar(requester, 'GRANT_SUPER_ADMIN', { userId: id },
+        motivo?.trim() || 'Sin motivo indicado', `Dar rol de super admin a ${target?.full_name ?? id} (${target?.email ?? ''})`);
+    }
+    return this.ejecutarRol(id, role, requester.id);
+  }
+
+  /** Aplica el cambio de rol (directo o ya aprobado). */
+  private async ejecutarRol(id: string, role: string, actorId: string, solicitanteId?: string): Promise<any> {
     const { data, error } = await this.supabaseService.admin
       .from('users')
       .update({ role, updated_at: new Date().toISOString() })
@@ -366,12 +395,14 @@ export class UsersService {
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado.');
+    // Su token trae el rol anterior: al olvidar la caché, la siguiente petición lo rechaza.
+    this.sesiones.invalidar(id);
     await this.auditLogs.log({
-      user_id: requester.id,
+      user_id: actorId,
       action: 'USER_ROLE_CHANGED',
       entity: 'users',
       entityid: id,
-      metadata: { new_role: role },
+      metadata: { new_role: role, ...(solicitanteId && solicitanteId !== actorId ? { solicitado_por: solicitanteId } : {}) },
     });
     return firmarAvatar(this.supabaseService.admin.storage, data);
   }
@@ -408,15 +439,42 @@ export class UsersService {
       .single();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado.');
+    const sesionesCerradas = await this.sesiones.revocarSiDisponible(id);
 
     await this.auditLogs.log({
       user_id: requester.id,
       action: 'PASSWORD_RESET_BY_ADMIN',
       entity: 'users',
       entityid: id,
+      metadata: { sesiones_cerradas: sesionesCerradas },
     });
 
     return { message: 'Contraseña restablecida correctamente.' };
+  }
+
+  // ─── Cerrar sesiones de un usuario ──────────────────────────────────────────
+  //
+  // Corta todos sus tokens vigentes (en todos sus dispositivos); tendrá que
+  // volver a iniciar sesión. Misma jerarquía que el resto de acciones sobre
+  // usuarios. El motivo es obligatorio y queda en la auditoría.
+
+  async revokeSessions(id: string, motivo: string, requester: JwtUser): Promise<{ message: string }> {
+    this.requireSuperAdminOrAdmin(requester);
+    if (id === requester.id) {
+      throw new ForbiddenException('Para cerrar tu propia sesión usa "Cerrar sesión".');
+    }
+    const targetRole = await this.getTargetRole(id);
+    this.assertCanActOnTarget(targetRole, requester);
+
+    await this.sesiones.revocar(id);
+    await this.auditLogs.log({
+      user_id: requester.id,
+      action: 'SESIONES_REVOCADAS',
+      entity: 'users',
+      entityid: id,
+      metadata: { motivo: motivo.trim() },
+    });
+    return { message: 'Se cerraron todas las sesiones del usuario.' };
   }
 
   // ─── Eliminar usuario (solo SUPER_ADMIN, requiere su propia contraseña) ───
@@ -432,7 +490,8 @@ export class UsersService {
     id: string,
     password: string,
     requester: JwtUser,
-  ): Promise<{ message: string }> {
+    motivo?: string,
+  ): Promise<{ message: string; pendiente?: boolean }> {
     if (requester.role !== 'SUPER_ADMIN') {
       throw new ForbiddenException('Solo un SUPER_ADMIN puede eliminar usuarios.');
     }
@@ -461,6 +520,18 @@ export class UsersService {
 
     if (!target) throw new NotFoundException('Usuario no encontrado.');
 
+    // Acción crítica: con dos o más super admins, otro debe aprobarla.
+    return this.aprobaciones.solicitarOEjecutar(requester, 'USER_DELETE', { userId: id },
+      motivo?.trim() || 'Sin motivo indicado', `Eliminar a ${target.full_name} (${target.email}, ${target.role})`);
+  }
+
+  /** Elimina al usuario (directo o ya aprobado). */
+  private async ejecutarEliminacion(id: string, actorId: string, solicitanteId: string): Promise<string> {
+    const { data: target } = await this.supabaseService.admin
+      .from('users').select('id, email, full_name, role').eq('id', id)
+      .maybeSingle<{ id: string; email: string; full_name: string; role: string }>();
+    if (!target) throw new NotFoundException('El usuario ya no existe.');
+
     const { error } = await this.supabaseService.admin
       .from('users')
       .delete()
@@ -474,16 +545,20 @@ export class UsersService {
       }
       throw new InternalServerErrorException('No se pudo eliminar el usuario: ' + error.message);
     }
+    this.sesiones.invalidar(id);
 
     await this.auditLogs.log({
-      user_id: requester.id,
+      user_id: actorId,
       action: 'USER_DELETED',
       entity: 'users',
       entityid: id,
-      metadata: { deleted_email: target.email, deleted_full_name: target.full_name, deleted_role: target.role },
+      metadata: {
+        deleted_email: target.email, deleted_full_name: target.full_name, deleted_role: target.role,
+        ...(solicitanteId !== actorId ? { solicitado_por: solicitanteId } : {}),
+      },
     });
 
-    return { message: `Usuario "${target.full_name}" eliminado correctamente.` };
+    return `Usuario "${target.full_name}" eliminado correctamente.`;
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────

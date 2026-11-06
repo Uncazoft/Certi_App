@@ -47,6 +47,11 @@
           </div>
         }
 
+        @if (config.publica().mantenimiento.activo || !config.publica().modulos.registroPublico) {
+          <div class="reg-pending" role="status">
+            {{ config.publica().mantenimiento.activo ? config.publica().mantenimiento.mensaje : 'El registro de cuentas nuevas está cerrado por el momento. Intenta más tarde.' }}
+          </div>
+        } @else {
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="reg-form" novalidate>
 
           <!-- Nombre completo -->
@@ -151,6 +156,7 @@
           </div>
 
         </form>
+        }
       </div>
 
       <p class="reg-footer-note">

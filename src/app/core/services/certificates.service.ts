@@ -28,6 +28,8 @@ export interface Certificate {
 
 export interface CertificateVerification {
   valid: boolean;
+  /** La consulta falló (sin conexión, demasiadas consultas, servicio apagado): NO significa que el certificado no exista. */
+  error?: string;
   folio?: string;
   status?: 'vigente' | 'vencido' | 'revocado';
   participant_name?: string | null;
@@ -145,7 +147,7 @@ export class CertificatesService {
   /** Pública, no requiere sesión. */
   async verify(ref: string): Promise<CertificateVerification> {
     try { return await firstValueFrom(this.api.get<CertificateVerification>(`/certificates/verify/${encodeURIComponent(ref)}`)); }
-    catch { return { valid: false }; }
+    catch (err) { return { valid: false, error: apiErrorMessage(err) }; }
   }
 
   async listValidationLogs(): Promise<ValidationLogEntry[]> {

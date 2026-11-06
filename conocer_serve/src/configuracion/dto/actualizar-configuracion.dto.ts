@@ -1,0 +1,35 @@
+import { Type } from 'class-transformer';
+import { IsBoolean, IsISO8601, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
+
+class MantenimientoDto {
+  @IsBoolean({ message: 'Indica si el mantenimiento está activo.' })
+  activo: boolean;
+
+  @IsString({ message: 'Escribe el mensaje de mantenimiento.' })
+  @MaxLength(300, { message: 'El mensaje puede tener hasta 300 caracteres.' })
+  mensaje: string;
+
+  @IsOptional()
+  @IsISO8601({}, { message: 'La hora estimada de regreso no es una fecha válida.' })
+  hasta?: string | null;
+}
+
+class ModulosDto {
+  @IsBoolean({ message: 'Indica si el registro público está encendido.' }) registroPublico: boolean;
+  @IsBoolean({ message: 'Indica si las cotizaciones están encendidas.' }) cotizaciones: boolean;
+  @IsBoolean({ message: 'Indica si la verificación pública está encendida.' }) verificacionPublica: boolean;
+}
+
+/** Cambio de la configuración global: siempre con motivo (queda en la auditoría). */
+export class ActualizarConfiguracionDto {
+  @ValidateNested() @Type(() => MantenimientoDto)
+  mantenimiento: MantenimientoDto;
+
+  @ValidateNested() @Type(() => ModulosDto)
+  modulos: ModulosDto;
+
+  @IsString({ message: 'Escribe el motivo del cambio.' })
+  @MinLength(5, { message: 'Escribe el motivo del cambio (al menos 5 caracteres).' })
+  @MaxLength(500, { message: 'El motivo puede tener hasta 500 caracteres.' })
+  motivo: string;
+}

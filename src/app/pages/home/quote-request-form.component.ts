@@ -8,7 +8,8 @@ import { EstandaresService, Estandar } from '../../core/services/estandares.serv
 /** Opción para quien todavía no define el estándar. */
 const SIN_ESTANDAR = 'Aún no lo sé';
 
-/** Solicitud de cotización del módulo público: no requiere cuenta. */
+/** Solicitud de cotización del módulo público: no requiere cuenta. */
+import { ConfiguracionService } from '../../core/services/configuracion.service';
 @Component({
   selector: 'app-quote-request-form',
   standalone: true,
@@ -20,6 +21,9 @@ export class QuoteRequestFormComponent {
   private readonly api = inject(ApiService);
   private readonly fb = inject(FormBuilder);
   private readonly estandaresSvc = inject(EstandaresService);
+  /** Si la administración apagó las cotizaciones, el formulario no se muestra. */
+  readonly config = inject(ConfiguracionService);
+  constructor() { void this.config.cargarPublica(); }
 
   readonly sinEstandar = SIN_ESTANDAR;
   estandares = signal<Estandar[]>([]);

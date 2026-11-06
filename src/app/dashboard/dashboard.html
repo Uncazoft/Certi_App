@@ -172,6 +172,17 @@
             <line x1="3" y1="9" x2="21" y2="9" />
           </svg>
           }
+          @case ('configuracion') {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+          </svg>
+          }
+          @case ('centro-control') {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M3 12h4l3-8 4 16 3-8h4" />
+          </svg>
+          }
           @case ('auditoria') {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <circle cx="10.5" cy="10.5" r="6.5" />
@@ -196,6 +207,13 @@
 
   <!-- Main content -->
   <main class="dash-main">
+
+    @if ((role === 'ADMIN' || role === 'SUPER_ADMIN') && config.publica().mantenimiento.activo) {
+    <div class="dash-mantenimiento" role="status">
+      <strong>Modo mantenimiento activo.</strong> Candidatos y evaluadores no pueden usar el sistema.
+      @if (role === 'SUPER_ADMIN') { <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="setTab('configuracion')">Ir a Configuración</button> }
+    </div>
+    }
 
     <!-- Toast de éxito -->
     @if (actionSuccess()) {
@@ -859,6 +877,10 @@
                     Certificaciones
                   </button>
                   }
+                  <button class="btn-small ui-btn ui-btn--secondary ui-btn--sm" (click)="cerrarSesionesDe.set(u)"
+                    title="Obliga a volver a iniciar sesión en todos sus dispositivos">
+                    Cerrar sesiones
+                  </button>
                   @if (auth.isSuperAdmin()) {
                   <button class="btn-small ui-btn ui-btn--secondary ui-btn--sm" (click)="resetPassword(u.id, u.full_name)"
                     title="Genera una contraseña temporal y cierra su sesión">
@@ -916,6 +938,18 @@
     }
 
     <!-- ====== AUDITORÍA (SuperAdmin only) ====== -->
+    @if (activeTab() === 'configuracion') {
+    <div class="dash-section">
+      <app-configuracion />
+    </div>
+    }
+
+    @if (activeTab() === 'centro-control') {
+    <div class="dash-section">
+      <app-centro-control />
+    </div>
+    }
+
     @if (activeTab() === 'auditoria') {
     <div class="dash-section">
       <app-auditoria></app-auditoria>
@@ -1062,6 +1096,12 @@
       </div>
 
       <div class="delete-user-field">
+        <label>Motivo <span style="font-weight:500;color:var(--color-text-muted)">(queda en la auditoría; si hay otro super admin, debe aprobarlo)</span></label>
+        <input type="text" name="deleteUserMotivo" maxlength="500" placeholder="Ej. Cuenta duplicada" [value]="deleteUserMotivo()"
+          (input)="deleteUserMotivo.set($any($event.target).value)">
+      </div>
+
+      <div class="delete-user-field">
         <label>Confirma tu contraseña de Super Admin</label>
         <input type="password" name="deleteUserConfirmPassword" autocomplete="off" data-lpignore="true" data-1p-ignore
           placeholder="Tu contraseña" [value]="deleteUserPassword()"
@@ -1079,6 +1119,10 @@
     </div>
   </div>
 </div>
+}
+<!-- Modal: cerrar las sesiones de un usuario -->
+@if (cerrarSesionesDe(); as u) {
+<app-cerrar-sesiones [usuario]="u" (cerrar)="cerrarSesionesDe.set(null)" />
 }
 <!-- Modal: Tomar foto de perfil con la cámara -->
 @if (showCameraModal()) {

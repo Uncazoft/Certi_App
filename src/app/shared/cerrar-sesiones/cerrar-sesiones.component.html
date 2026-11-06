@@ -1,0 +1,49 @@
+<div class="cs-fondo" (click)="cerrar.emit()">
+  <div class="cs-caja" role="dialog" aria-modal="true" aria-labelledby="cs-titulo" (click)="$event.stopPropagation()">
+    <div class="cs-head">
+      <h3 id="cs-titulo">{{ global() ? 'Cerrar todas las sesiones' : 'Cerrar sesiones' }}</h3>
+      <button type="button" class="cs-x" (click)="cerrar.emit()" aria-label="Cerrar">×</button>
+    </div>
+
+    @if (listo()) {
+    <div class="cs-ok" role="status">{{ listo() }}</div>
+    <div class="cs-acciones">
+      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="cerrar.emit()">Listo</button>
+    </div>
+    } @else {
+    <div class="cs-aviso" [class.grave]="global()">
+      @if (global()) {
+        <strong>Acción de emergencia.</strong> Todas las personas, menos tú, tendrán que volver a iniciar sesión.
+        Úsala si sospechas que una cuenta o un dispositivo fue comprometido.
+      } @else {
+        <strong>{{ usuario()!.full_name }}</strong> tendrá que volver a iniciar sesión en todos sus dispositivos.
+        Su cuenta sigue activa.
+      }
+    </div>
+
+    <label class="cs-campo">
+      <span>Motivo <em>(queda en la auditoría)</em></span>
+      <textarea rows="3" [value]="motivo()" (input)="motivo.set($any($event.target).value)" maxlength="500"
+        [placeholder]="global() ? 'Ej. Posible acceso no autorizado detectado el 5 de noviembre' : 'Ej. Perdió su teléfono'"></textarea>
+      <small>Mínimo {{ minimo() }} caracteres.</small>
+    </label>
+
+    @if (global()) {
+    <label class="cs-campo">
+      <span>Confirma tu contraseña</span>
+      <input type="password" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)"
+        (keyup.enter)="confirmar()">
+    </label>
+    }
+
+    @if (error()) { <p class="cs-error" role="alert">{{ error() }}</p> }
+
+    <div class="cs-acciones">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="enviando()" (click)="cerrar.emit()">Cancelar</button>
+      <button type="button" class="ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="!puedeEnviar()" (click)="confirmar()">
+        {{ enviando() ? 'Cerrando…' : (global() ? 'Cerrar todas las sesiones' : 'Cerrar sus sesiones') }}
+      </button>
+    </div>
+    }
+  </div>
+</div>

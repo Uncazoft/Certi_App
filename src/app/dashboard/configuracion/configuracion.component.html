@@ -1,0 +1,108 @@
+<header class="adm-hero">
+  <div class="adm-hero-text">
+    <span class="adm-eyebrow">Super Administración · Configuración global</span>
+    <h2 class="adm-title">Configuración del sistema</h2>
+    <p class="adm-subtitle">Modo mantenimiento y módulos públicos. Cada cambio pide un motivo y queda en la auditoría.</p>
+  </div>
+</header>
+
+@if (cargando()) {
+  <app-estado tipo="cargando" titulo="Cargando configuración…" />
+} @else if (error()) {
+  <app-estado tipo="error" titulo="No se pudo cargar la configuración" [mensaje]="error()" (reintentar)="cargar()" />
+} @else if (borrador(); as b) {
+<div class="cf">
+  @if (!disponible()) {
+  <div class="cf-aviso" role="status">
+    Falta ejecutar la migración <code>supabase_configuracion_global.sql</code>. Mientras tanto rige la configuración por defecto
+    (todo encendido y sin mantenimiento) y no se puede guardar.
+  </div>
+  }
+
+  <!-- ═══ Modo mantenimiento ═══ -->
+  <section class="cf-card" [class.activo]="b.mantenimiento.activo" aria-labelledby="cf-mant-h">
+    <div class="cf-card-head">
+      <div>
+        <h3 id="cf-mant-h">Modo mantenimiento</h3>
+        <p>Candidatos y evaluadores no pueden usar el sistema; la administración sí, para poder desactivarlo. La página pública y la verificación de certificados siguen disponibles.</p>
+      </div>
+      <label class="cf-switch">
+        <input type="checkbox" role="switch" [checked]="b.mantenimiento.activo" (change)="fijarMantenimiento('activo', $any($event.target).checked)">
+        <span aria-hidden="true"></span>
+        <strong>{{ b.mantenimiento.activo ? 'Activo' : 'Inactivo' }}</strong>
+      </label>
+    </div>
+    <div class="cf-campos">
+      <label class="cf-campo cf-ancho">
+        <span>Mensaje que verán</span>
+        <textarea rows="2" maxlength="300" [value]="b.mantenimiento.mensaje" (input)="fijarMantenimiento('mensaje', $any($event.target).value)"></textarea>
+      </label>
+      <label class="cf-campo">
+        <span>Regreso estimado <em>(opcional)</em></span>
+        <input type="datetime-local" [value]="local(b.mantenimiento.hasta)" (change)="fijarMantenimiento('hasta', $any($event.target).value)">
+      </label>
+    </div>
+  </section>
+
+  <!-- ═══ Módulos públicos ═══ -->
+  <section class="cf-card" aria-labelledby="cf-mod-h">
+    <div class="cf-card-head"><div><h3 id="cf-mod-h">Módulos públicos</h3><p>Apágalos sin tocar código. Ninguno borra información.</p></div></div>
+    <ul class="cf-modulos">
+      @for (m of modulos; track m.clave) {
+      <li [class.apagado]="!b.modulos[m.clave]">
+        <div>
+          <strong>{{ m.nombre }}</strong>
+          <span>{{ m.que }}</span>
+          @if (!b.modulos[m.clave]) { <em class="cf-consecuencia">{{ m.siSeApaga }}</em> }
+        </div>
+        <label class="cf-switch">
+          <input type="checkbox" role="switch" [checked]="b.modulos[m.clave]" (change)="fijarModulo(m.clave, $any($event.target).checked)"
+            [attr.aria-label]="m.nombre">
+          <span aria-hidden="true"></span>
+          <strong>{{ b.modulos[m.clave] ? 'Encendido' : 'Apagado' }}</strong>
+        </label>
+      </li>
+      }
+    </ul>
+  </section>
+
+  <!-- ═══ Guardar ═══ -->
+  @if (hayCambios()) {
+  <section class="cf-card cf-guardar" aria-label="Guardar cambios">
+    <label class="cf-campo cf-ancho">
+      <span>Motivo del cambio <em>(queda en la auditoría)</em></span>
+      <input type="text" maxlength="500" placeholder="Ej. Actualización del servidor programada" [value]="motivo()" (input)="motivo.set($any($event.target).value)">
+    </label>
+    @if (errorGuardar()) { <p class="cf-error" role="alert">{{ errorGuardar() }}</p> }
+    <div class="cf-acciones">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="guardando()" (click)="descartar()">Descartar</button>
+      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="!puedeGuardar()" (click)="guardar()">
+        {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+      </button>
+    </div>
+  </section>
+  } @else if (listo()) {
+  <p class="cf-ok" role="status">{{ listo() }}</p>
+  }
+
+  <!-- ═══ Historial ═══ -->
+  <section class="cf-card" aria-labelledby="cf-hist-h">
+    <div class="cf-card-head"><div><h3 id="cf-hist-h">Historial de cambios</h3></div></div>
+    @if (historial().length) {
+    <ul class="cf-historial">
+      @for (h of historial(); track h.id) {
+      <li>
+        <div>
+          <strong>{{ (h.new_data?.cambios ?? []).join(' · ') || 'Sin cambios visibles' }}</strong>
+          <span>{{ h.users?.full_name ?? 'Super admin' }}@if (h.new_data?.motivo) { — «{{ h.new_data?.motivo }}» }</span>
+        </div>
+        <em>{{ fecha(h.created_at) }}</em>
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="cf-vacio">Todavía no hay cambios registrados.</p>
+    }
+  </section>
+</div>
+}

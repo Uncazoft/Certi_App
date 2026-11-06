@@ -7,3 +7,8 @@ export const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 export function requireAdmin(user: { role: string }, mensaje = 'No tienes permisos para esta acción.'): void {
   if (!ADMIN_ROLES.includes(user.role)) throw new ForbiddenException(mensaje);
 }
+
+/** Corta la acción si quien la pide no es super admin. */
+export function requireSuperAdmin(user: { role: string }, mensaje = 'Solo el Super Admin puede realizar esta acción.'): void {
+  if (user.role !== 'SUPER_ADMIN') throw new ForbiddenException(mensaje);
+}

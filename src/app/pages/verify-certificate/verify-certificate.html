@@ -40,6 +40,13 @@
             }
           </div>
         </div>
+      } @else if (result()?.error) {
+        <div class="verify-result invalid" role="alert">
+          <div class="verify-result-icon">⏳</div>
+          <h2>No se pudo verificar en este momento</h2>
+          <p>{{ result()?.error }}</p>
+          <p>Esto no significa que el certificado sea inválido. Intenta de nuevo más tarde.</p>
+        </div>
       } @else if (result() && result()!.folio) {
         <div class="verify-result invalid">
           <div class="verify-result-icon">⚠️</div>

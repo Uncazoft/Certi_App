@@ -33,12 +33,19 @@ import { PendingEstandarService } from '../core/services/pending-estandar.servic
 import { acceptDe, ayudaDe, validarArchivo } from '../core/utils/politica-archivos';
 import { PanelLayoutService } from '../core/services/panel-layout.service';
 import { InicioComponent } from './inicio/inicio.component';
+import { CentroControlComponent } from './centro-control/centro-control.component';
+import { CerrarSesionesComponent } from '../shared/cerrar-sesiones/cerrar-sesiones.component';
+import { ConfiguracionComponent } from './configuracion/configuracion.component';
+import { ConfiguracionService } from '../core/services/configuracion.service';
 import { DestinoInicio } from './inicio/inicio-candidato.component';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   imports: [
     InicioComponent,
+    CentroControlComponent,
+    CerrarSesionesComponent,
+    ConfiguracionComponent,
     CertificadosAdminComponent,
     AuditoriaComponent,
     RouterLink,
@@ -75,6 +82,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   auth = inject(AuthService);
   /** Con un expediente abierto el menú se oculta (ver PanelLayoutService). */
   readonly panel = inject(PanelLayoutService);
+  /** Modo mantenimiento: la administración ve un aviso mientras esté activo. */
+  readonly config = inject(ConfiguracionService);
   private readonly partSvc = inject(ParticipantsService);
   private readonly certSvc = inject(CertificationsService);
   private readonly coursesSvc = inject(CoursesService);
@@ -148,6 +157,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   showDeleteUserModal = signal(false);
   deletingUser = signal<User | null>(null);
   deleteUserPassword = signal('');
+  /** Motivo de la eliminación (acompaña la solicitud de doble aprobación y la auditoría). */
+  deleteUserMotivo = signal('');
+  /** Usuario al que se le van a cerrar las sesiones (abre el diálogo). */
+  cerrarSesionesDe = signal<User | null>(null);
   deleteUserLoading = signal(false);
   deleteUserError = signal('');
 
@@ -334,7 +347,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // Refrescar perfil al iniciar para tener ficha_registro_submitted_at actualizado
     this.auth.refreshProfile();
     // La lista de usuarios solo la usa la administración (pestaña Usuarios).
-    if (this.role === 'ADMIN' || this.role === 'SUPER_ADMIN') this.loadUsers();
+    if (this.role === 'ADMIN' || this.role === 'SUPER_ADMIN') {
+      this.loadUsers();
+      void this.config.cargarPublica();
+    }
     this.loadMyEnrollments();
     if (this.role === 'CANDIDATO') {
       this.loadAvailableGroups();
@@ -637,11 +653,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // ─── Gestión de roles ────────────────────────────────────────────────────
 
   async changeRole(userId: string, role: UserRole) {
-    const ok = await this.auth.changeUserRole(userId, role);
-    if (ok) {
-      await this.loadUsers();
-      this.actionSuccess.set(`Rol cambiado a ${this.getRoleLabel(role)} exitosamente.`);
-      setTimeout(() => this.actionSuccess.set(''), 3000);
+    // Dar el rol de super admin es una acción crítica: se pide un motivo (queda en la auditoría).
+    let motivo: string | undefined;
+    if (role === 'SUPER_ADMIN') {
+      motivo = window.prompt('¿Por qué necesita esta persona el rol de super admin? (queda en la auditoría)')?.trim();
+      if (!motivo) { await this.loadUsers(); return; }
+    }
+    const r = await this.auth.changeUserRole(userId, role, motivo);
+    // Si quedó pendiente o falló, la tabla vuelve a mostrar el rol real.
+    await this.loadUsers();
+    if (r.ok) {
+      this.actionSuccess.set(r.pendiente ? r.message : `Rol cambiado a ${this.getRoleLabel(role)} exitosamente.`);
+      setTimeout(() => this.actionSuccess.set(''), r.pendiente ? 6000 : 3000);
+    } else if (r.message) {
+      this.actionSuccess.set(r.message);
+      setTimeout(() => this.actionSuccess.set(''), 5000);
     }
   }
 
@@ -660,6 +686,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   openDeleteUserModal(u: User) {
     this.deletingUser.set(u);
     this.deleteUserPassword.set('');
+    this.deleteUserMotivo.set('');
     this.deleteUserError.set('');
     this.showDeleteUserModal.set(true);
   }
@@ -669,6 +696,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.showDeleteUserModal.set(false);
     this.deletingUser.set(null);
     this.deleteUserPassword.set('');
+    this.deleteUserMotivo.set('');
     this.deleteUserError.set('');
   }
 
@@ -684,13 +712,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     this.deleteUserLoading.set(true);
     this.deleteUserError.set('');
-    const result = await this.auth.deleteUser(target.id, password);
+    const result = await this.auth.deleteUser(target.id, password, this.deleteUserMotivo().trim() || undefined);
     this.deleteUserLoading.set(false);
 
     if (result.success) {
       this.showDeleteUserModal.set(false);
       this.deletingUser.set(null);
       this.deleteUserPassword.set('');
+    this.deleteUserMotivo.set('');
       this.actionSuccess.set(result.message);
       setTimeout(() => this.actionSuccess.set(''), 4000);
       await this.loadUsers();
@@ -930,6 +959,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'reportes', label: 'Reportes' },
     ];
     if (role === 'SUPER_ADMIN') return [...base,
+    { id: 'centro-control', label: 'Centro de control' },
+    { id: 'configuracion', label: 'Configuración' },
     { id: 'usuarios', label: 'Todos los usuarios' },
     { id: 'estandares', label: 'Estándares' },
     { id: 'solicitudes', label: 'Solicitudes de Ficha' },

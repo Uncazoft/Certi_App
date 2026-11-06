@@ -1,0 +1,227 @@
+<header class="adm-hero">
+  <div class="adm-hero-text">
+    <span class="adm-eyebrow">Super Administración · Centro de control</span>
+    <h2 class="adm-title">Estado del sistema</h2>
+    <p class="adm-subtitle">Salud del backend, seguridad de accesos y actividad, con datos reales de este servidor.</p>
+  </div>
+  <div class="adm-hero-actions">
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="cargando()" (click)="cargar()">
+      Actualizar
+    </button>
+  </div>
+</header>
+
+@if (cargando() && !estado()) {
+  <app-estado tipo="cargando" titulo="Revisando el sistema…" />
+} @else if (error()) {
+  <app-estado tipo="error" titulo="No se pudo revisar el sistema" [mensaje]="error()" (reintentar)="cargar()" />
+} @else if (estado(); as e) {
+<div class="cc">
+
+  <!-- ═══ Estado general ═══ -->
+  <section class="cc-general" [attr.data-estado]="e.estadoGeneral" role="status">
+    <span class="cc-general-punto" aria-hidden="true"></span>
+    <div class="cc-general-texto">
+      <strong>
+        @switch (e.estadoGeneral) {
+          @case ('ok') { Todo en orden }
+          @case ('atencion') { Requiere atención }
+          @default { Problema crítico }
+        }
+      </strong>
+      <span>Revisado el {{ fecha(e.generadoEn) }}</span>
+    </div>
+    @if (e.alertas.length) {
+    <ul class="cc-alertas">
+      @for (a of e.alertas; track a.mensaje) { <li [attr.data-nivel]="a.nivel">{{ a.mensaje }}</li> }
+    </ul>
+    }
+  </section>
+
+  <!-- ═══ Doble aprobación de acciones críticas ═══ -->
+  <app-aprobaciones (cambio)="cargar()" />
+
+  <div class="cc-grid">
+    <!-- ═══ Servicios ═══ -->
+    <section class="cc-card" aria-labelledby="cc-servicios-h">
+      <h3 id="cc-servicios-h">Servicios</h3>
+      <dl class="cc-kv">
+        <div>
+          <dt>Base de datos</dt>
+          <dd>
+            <span class="cc-chip" [attr.data-ok]="e.baseDatos.ok">{{ e.baseDatos.ok ? 'Responde' : 'Sin respuesta' }}</span>
+            <span class="cc-muted">{{ e.baseDatos.latenciaMs }} ms</span>
+          </dd>
+        </div>
+        <div><dt>API activa desde hace</dt><dd>{{ activoHace(e.api.uptimeSegundos) }}</dd></div>
+        <div><dt>Memoria del proceso</dt><dd>{{ e.api.memoriaMb.rss }} MB <span class="cc-muted">· heap {{ e.api.memoriaMb.heapUsado }} de {{ e.api.memoriaMb.heapTotal }} MB</span></dd></div>
+        <div><dt>Entorno</dt><dd>{{ e.api.entorno }} <span class="cc-muted">· Node {{ e.api.node }}@if (e.api.version) { · v{{ e.api.version }} }</span></dd></div>
+      </dl>
+    </section>
+
+    <!-- ═══ Accesos ═══ -->
+    <section class="cc-card" aria-labelledby="cc-accesos-h">
+      <h3 id="cc-accesos-h">Accesos</h3>
+      <div class="cc-cifras">
+        <div><strong>{{ e.seguridad.loginsExitosos.h24 }}</strong><span>inicios de sesión hoy</span><em>{{ e.seguridad.loginsExitosos.d7 }} en 7 días</em></div>
+        <div [class.alerta]="e.seguridad.loginsFallidos.h24 > 0"><strong>{{ e.seguridad.loginsFallidos.h24 }}</strong><span>intentos fallidos hoy</span><em>{{ e.seguridad.loginsFallidos.d7 }} en 7 días</em></div>
+        <div [class.alerta]="e.seguridad.bloqueos.h24 > 0"><strong>{{ e.seguridad.bloqueos.h24 }}</strong><span>bloqueos hoy</span><em>{{ e.seguridad.bloqueos.d7 }} en 7 días</em></div>
+      </div>
+      <p class="cc-nota">Tras 5 intentos fallidos, la cuenta espera 15 minutos antes de poder intentar de nuevo.</p>
+      <div class="cc-emergencia">
+        <div><strong>Cerrar todas las sesiones</strong><span>Todos, menos tú, tendrán que volver a iniciar sesión.</span></div>
+        <button type="button" class="ui-btn ui-btn--danger-soft ui-btn--sm" (click)="cierreGlobal.set(true)">Cerrar sesiones…</button>
+      </div>
+      @if (e.seguridad.cuentasConMasFallos.length || e.seguridad.ipsConMasFallos.length) {
+      <div class="cc-tops">
+        @if (e.seguridad.cuentasConMasFallos.length) {
+        <div>
+          <h4>Cuentas con más fallos (7 días)</h4>
+          <ul>@for (c of e.seguridad.cuentasConMasFallos; track c.valor) { <li><span>{{ c.valor }}</span><strong>{{ c.veces }}</strong></li> }</ul>
+        </div>
+        }
+        @if (e.seguridad.ipsConMasFallos.length) {
+        <div>
+          <h4>IPs con más fallos (7 días)</h4>
+          <ul>@for (c of e.seguridad.ipsConMasFallos; track c.valor) { <li><span>{{ c.valor }}</span><strong>{{ c.veces }}</strong></li> }</ul>
+        </div>
+        }
+      </div>
+      }
+    </section>
+
+    <!-- ═══ Actividad ═══ -->
+    <section class="cc-card cc-ancha" aria-labelledby="cc-actividad-h">
+      <div class="cc-card-head">
+        <h3 id="cc-actividad-h">Actividad de los últimos 14 días</h3>
+        <span class="cc-leyenda"><i class="acc"></i> Inicios de sesión <i class="ope"></i> Operaciones</span>
+      </div>
+      <div class="cc-barras" role="img" aria-label="Actividad diaria de los últimos 14 días">
+        @for (d of e.actividad.porDia; track d.dia) {
+        <div class="cc-barra" [title]="dia(d.dia) + ': ' + d.accesos + ' inicios de sesión, ' + d.acciones + ' operaciones'">
+          <div class="cc-barra-pila">
+            <span class="ope" [style.height.%]="alto(d.acciones)"></span>
+            <span class="acc" [style.height.%]="alto(d.accesos)"></span>
+          </div>
+          <span class="cc-barra-dia">{{ dia(d.dia) }}</span>
+        </div>
+        }
+      </div>
+      @if (e.actividad.principales.length) {
+      <h4>Operaciones más frecuentes</h4>
+      <ul class="cc-lista">
+        @for (p of e.actividad.principales; track p.accion) { <li><span>{{ accion(p.accion) }}</span><strong>{{ p.veces }}</strong></li> }
+      </ul>
+      }
+      @if (e.auditoriaParcial) { <p class="cc-nota">Hay mucha actividad: estas cifras se calculan con los registros más recientes de la auditoría.</p> }
+    </section>
+
+    <!-- ═══ Cambios sensibles ═══ -->
+    <section class="cc-card" aria-labelledby="cc-sensibles-h">
+      <h3 id="cc-sensibles-h">Cambios sensibles (7 días)</h3>
+      @if (e.seguridad.cambiosSensibles.length) {
+      <ul class="cc-eventos">
+        @for (c of e.seguridad.cambiosSensibles; track $index) {
+        <li><div><strong>{{ accion(c.accion) }}</strong><span>{{ c.quien ?? 'Sistema' }}</span></div><em>{{ fecha(c.fecha) }}</em></li>
+        }
+      </ul>
+      } @else {
+      <p class="cc-vacio">Sin cambios de roles, cuentas, contraseñas ni exportaciones esta semana.</p>
+      }
+    </section>
+
+    <!-- ═══ Usuarios ═══ -->
+    <section class="cc-card" aria-labelledby="cc-usuarios-h">
+      <h3 id="cc-usuarios-h">Usuarios</h3>
+      <div class="cc-cifras">
+        <div><strong>{{ e.usuarios.total }}</strong><span>registrados</span></div>
+        <div><strong>{{ e.usuarios.activos }}</strong><span>activos</span></div>
+        <div><strong>{{ e.usuarios.inactivos }}</strong><span>inactivos</span></div>
+      </div>
+      <ul class="cc-lista">
+        @for (r of roles(); track r[0]) { <li><span>{{ rol(r[0]) }}</span><strong>{{ r[1] }}</strong></li> }
+      </ul>
+      <p class="cc-nota">{{ e.usuarios.nuevos7d }} {{ e.usuarios.nuevos7d === 1 ? 'cuenta nueva' : 'cuentas nuevas' }} en los últimos 7 días.</p>
+    </section>
+
+    <!-- ═══ Procesos ═══ -->
+    <section class="cc-card" aria-labelledby="cc-procesos-h">
+      <h3 id="cc-procesos-h">Expedientes por estado</h3>
+      @if (procesos().length) {
+      <ul class="cc-lista">
+        @for (p of procesos(); track p[0]) { <li><span>{{ estadoProceso(p[0]) }}</span><strong>{{ p[1] }}</strong></li> }
+      </ul>
+      } @else {
+      <p class="cc-vacio">Todavía no hay expedientes.</p>
+      }
+    </section>
+
+    <!-- ═══ Archivos ═══ -->
+    <section class="cc-card" aria-labelledby="cc-archivos-h">
+      <h3 id="cc-archivos-h">Archivos</h3>
+      <div class="cc-cifras">
+        <div><strong>{{ totalArchivos() }}</strong><span>archivos</span></div>
+        <div><strong>{{ tamano(totalBytes()) }}</strong><span>en total</span></div>
+      </div>
+      <ul class="cc-lista">
+        @for (t of e.almacenamiento.porTipo; track t.nombre) { <li><span>{{ t.nombre }}</span><strong>{{ t.archivos }} · {{ tamano(t.bytes) }}</strong></li> }
+      </ul>
+      <p class="cc-nota">{{ e.almacenamiento.nota }}</p>
+    </section>
+
+    <!-- ═══ Integridad de datos ═══ -->
+    <section class="cc-card cc-ancha" aria-labelledby="cc-integridad-h">
+      <div class="cc-card-head">
+        <div>
+          <h3 id="cc-integridad-h">Integridad de datos</h3>
+          <p class="cc-nota">Busca inconsistencias en expedientes, usuarios, fichas, certificados y archivos. Solo lee: no corrige ni borra nada.</p>
+        </div>
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="revisando()" (click)="revisarIntegridad()">
+          {{ revisando() ? 'Revisando…' : (integridad() ? 'Revisar de nuevo' : 'Revisar ahora') }}
+        </button>
+      </div>
+      @if (errorIntegridad()) { <p class="cc-error" role="alert">{{ errorIntegridad() }}</p> }
+      @if (integridad(); as r) {
+        <p class="cc-nota">Revisados {{ totalRevisados() }} registros el {{ fecha(r.generadoEn) }}.@if (r.parcial) { Algunas tablas son muy grandes y se revisó solo una parte. }</p>
+        @for (e of r.errores; track e) { <p class="cc-error">No se pudo leer {{ e }}</p> }
+        @if (problemas().length) {
+        <ul class="cc-hallazgos">
+          @for (h of problemas(); track h.clave) {
+          <li [attr.data-severidad]="h.severidad">
+            <details>
+              <summary>
+                <span class="cc-sev">{{ h.severidad === 'alta' ? 'Alta' : h.severidad === 'media' ? 'Media' : 'Aviso' }}</span>
+                <strong>{{ h.titulo }}</strong>
+                <em>{{ h.total }}</em>
+              </summary>
+              <ul class="cc-ejemplos">
+                @for (x of h.ejemplos; track x.id + x.texto) { <li>{{ x.texto }}</li> }
+                @if (h.total > h.ejemplos.length) { <li class="cc-muted">y {{ h.total - h.ejemplos.length }} más</li> }
+              </ul>
+              <p class="cc-resolver"><strong>Qué hacer:</strong> {{ h.comoResolver }}</p>
+            </details>
+          </li>
+          }
+        </ul>
+        } @else {
+        <p class="cc-ok">No se encontraron inconsistencias.</p>
+        }
+        @if (sinProblemas().length) { <p class="cc-nota">Sin problemas: {{ sinProblemasTexto() }}.</p> }
+        @for (l of r.limitaciones; track l) { <p class="cc-nota">{{ l }}</p> }
+      }
+    </section>
+
+    <!-- ═══ Lo que no se mide aquí ═══ -->
+    <section class="cc-card cc-limites" aria-labelledby="cc-limites-h">
+      <h3 id="cc-limites-h">Lo que este panel no mide</h3>
+      <ul>
+        @for (l of e.limitaciones; track l.area) { <li><strong>{{ l.area }}</strong><span>{{ l.motivo }}</span></li> }
+      </ul>
+    </section>
+  </div>
+</div>
+}
+
+@if (cierreGlobal()) {
+<app-cerrar-sesiones (cerrar)="cierreGlobal.set(false); cargar()" />
+}

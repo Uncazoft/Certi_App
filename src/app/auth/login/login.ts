@@ -21,6 +21,8 @@ export class LoginComponent {
 
   showPassword = signal(false);
   error = signal('');
+  /** Por qué se cerró la sesión, si la cerró el sistema (cuenta desactivada, sesiones revocadas…). */
+  aviso = signal(this.auth.tomarAvisoSesion());
   loading = signal(false);
 
   form = this.fb.group({
@@ -37,6 +39,7 @@ export class LoginComponent {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.loading.set(true);
     this.error.set('');
+    this.aviso.set('');
 
     const result = await this.auth.login(
       this.form.value.email!,

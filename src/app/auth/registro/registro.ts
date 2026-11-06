@@ -9,7 +9,8 @@ function passwordMatch(control: AbstractControl) {
   const c = control.get('confirmarPassword')?.value;
   return p === c ? null : { passwordMismatch: true };
 }
-
+
+import { ConfiguracionService } from '../../core/services/configuracion.service';
 @Component({
   selector: 'app-registro',
   standalone: true,
@@ -21,6 +22,9 @@ export class RegistroComponent {
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private auth = inject(AuthService);
+  /** Registro cerrado o sistema en mantenimiento: se avisa en lugar de mostrar el formulario. */
+  readonly config = inject(ConfiguracionService);
+  constructor() { void this.config.cargarPublica(); }
 
   /** Certificación elegida en el catálogo público — tras entrar se abre su Ficha de Registro. */
   pendingEstandar = inject(PendingEstandarService).get();

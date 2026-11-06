@@ -1,4 +1,10 @@
-@if (!open()) {
+@if (!config.publica().modulos.cotizaciones) {
+<div class="qr-promo-card" role="status">
+  <div class="qr-promo-badge">Atención a Empresas e Instituciones</div>
+  <h3 class="qr-promo-title">Cotizaciones en pausa</h3>
+  <p class="qr-promo-desc">Por el momento no estamos recibiendo solicitudes de cotización en línea. Escríbenos a los datos de contacto de esta página.</p>
+</div>
+} @else if (!open()) {
 <div class="qr-promo-card">
   <div class="qr-promo-badge">Atención a Empresas e Instituciones</div>
   <h3 class="qr-promo-title">¿Buscas certificar a un grupo o equipo de trabajo?</h3>

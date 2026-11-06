@@ -18,6 +18,7 @@ import { ArchivoInterceptor } from '../common/archivos/archivo.interceptor';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { RevokeSessionsDto } from './dto/revoke-sessions.dto';
 import { DeleteUserDto } from './dto/delete-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
@@ -136,8 +137,9 @@ export class UsersController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body('role') role: string,
     @Request() req: AuthenticatedRequest,
+    @Body('motivo') motivo?: string,
   ) {
-    return this.usersService.changeRole(id, role, req.user);
+    return this.usersService.changeRole(id, role, req.user, motivo);
   }
 
   /**
@@ -159,6 +161,21 @@ export class UsersController {
   }
 
   /**
+   * POST /api/users/:id/revoke-sessions
+   * Cierra todas las sesiones del usuario. Admin o super admin, con jerarquía.
+   * Body: { motivo: string }
+   */
+  @Post(':id/revoke-sessions')
+  @HttpCode(HttpStatus.OK)
+  revokeSessions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RevokeSessionsDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.usersService.revokeSessions(id, dto.motivo, req.user);
+  }
+
+  /**
    * DELETE /api/users/:id
    * Elimina permanentemente a un usuario. Solo SUPER_ADMIN.
    * Body: { password: string } — la propia contraseña del SUPER_ADMIN, para confirmar.
@@ -173,6 +190,6 @@ export class UsersController {
     @Body() dto: DeleteUserDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.usersService.deleteUser(id, dto.password, req.user);
+    return this.usersService.deleteUser(id, dto.password, req.user, dto.motivo);
   }
 }

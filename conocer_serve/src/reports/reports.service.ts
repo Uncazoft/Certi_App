@@ -4,6 +4,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { tiposPendientes } from '../evaluator-documents/evaluator-documents.rules';
 import { estaConcluido, estaPendiente, faltantesExpediente, satisfaccionPromedio, SurveyQuestion, toCsv } from './reports.rules';
 import { requireAdmin } from '../common/roles';
+import { leerTodo } from '../common/leer-todo';
 
 type JwtUser = { id: string; role: string; email: string };
 const JUICIO_LABEL: Record<string, string> = { competente: 'Competente', aun_no_competente: 'Todavía no competente' };
@@ -16,19 +17,20 @@ export class ReportsService {
     private readonly auditLogs: AuditLogsService,
   ) {}
 
+  /** Toda la tabla, por páginas (Supabase corta cada consulta en `max_rows`, 1000 por defecto). */
   private async rows<T = any>(table: string, columns = '*'): Promise<T[]> {
-    const { data, error } = await this.supabase.admin.from(table).select(columns);
-    if (error) throw new ConflictException(error.message);
-    return (data ?? []) as T[];
+    const { filas, error } = await leerTodo<T>(() => this.supabase.admin.from(table).select(columns));
+    if (error) throw new ConflictException(error);
+    return filas;
   }
 
   private async procesosConDetalle() {
-    const { data, error } = await this.supabase.admin
+    const { filas, error } = await leerTodo(() => this.supabase.admin
       .from('certification_processes')
       .select('*, estandares ( codigo, nombre ), participants ( full_name, email ), users:evaluator_id ( full_name )')
-      .order('created_at', { ascending: false });
-    if (error) throw new ConflictException(error.message);
-    return (data ?? []) as any[];
+      .order('created_at', { ascending: false }).order('id'));
+    if (error) throw new ConflictException(error);
+    return filas as any[];
   }
 
   async summary(user: JwtUser) {

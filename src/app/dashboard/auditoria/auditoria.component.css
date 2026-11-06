@@ -2,3 +2,36 @@
 .au-sub { font-size: var(--fs-body-sm); color: var(--color-text-muted); margin-bottom: var(--space-6); }
 .au-detalle { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-caption); color: var(--color-text-muted); }
 @media (max-width: 640px) { .au-detalle { max-width: none; white-space: normal; } }
+
+/* Filtros */
+.au-filtros {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-3); align-items: end;
+  margin: var(--space-4) 0 var(--space-3); padding: var(--space-4); border-radius: var(--radius-card);
+  background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm);
+}
+.au-filtros label { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.au-filtros label span { font-size: var(--fs-caption); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--teal-700); }
+.au-filtros select, .au-filtros input {
+  width: 100%; min-width: 0; font: inherit; font-size: var(--fs-body-sm); padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text);
+}
+.au-filtros-acciones { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.au-conteo { margin: 0 0 var(--space-2); font-size: var(--fs-caption); color: var(--color-text-muted); }
+.au-error { margin: var(--space-2) 0; font-size: var(--fs-body-sm); color: var(--red-700); }
+
+/* Filas */
+.au-fila { cursor: pointer; }
+.au-fila.abierta { background: var(--teal-50); }
+.au-ip { display: block; font-size: var(--fs-caption); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.au-ver {
+  max-width: 100%; border: none; background: none; padding: 0; font: inherit; font-size: var(--fs-caption); color: var(--color-text-secondary);
+  text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.au-ver:hover { color: var(--teal-800); text-decoration: underline; }
+.au-extra td { background: var(--slate-50); }
+.au-extra dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
+.au-extra dt { font-size: var(--fs-caption); font-weight: 800; color: var(--color-text-secondary); margin-bottom: 0.2rem; }
+.au-extra dd { margin: 0; font-size: var(--fs-body-sm); color: var(--color-text); overflow-wrap: anywhere; }
+.au-extra pre { margin: 0; white-space: pre-wrap; font-size: var(--fs-caption); max-height: 240px; overflow: auto; }
+.au-mas { display: flex; justify-content: center; margin-top: var(--space-3); }
+@media (max-width: 640px) { .au-ver { white-space: normal; } }

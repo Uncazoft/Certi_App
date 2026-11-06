@@ -9,18 +9,29 @@ import { CreateCertificateRequestDto } from './dto/create-certificate-request.dt
 import { ReviewCertificateRequestDto } from './dto/review-certificate-request.dto';
 import { RevokeCertificateDto } from './dto/revoke-certificate.dto';
 import { PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
+import { Limitador } from '../common/limitador';
+import { ConfiguracionService } from '../configuracion/configuracion.service';
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
 }
 
+/** Verificación pública: hasta 60 consultas por IP cada 5 min. */
+const limiteVerificacion = new Limitador(60, 5 * 60 * 1000, 'Hiciste muchas consultas seguidas. Espera unos minutos e intenta de nuevo.');
+
 @Controller()
 export class CertificatesController {
-  constructor(private readonly svc: CertificatesService) {}
+  constructor(
+    private readonly svc: CertificatesService,
+    private readonly configuracion: ConfiguracionService,
+  ) {}
 
   // ── Pública, sin autenticación: usada por la página /verificar ──
   @Get('certificates/verify/:ref')
-  verify(@Param('ref') ref: string) {
+  async verify(@Param('ref') ref: string, @Request() req: { ip?: string }) {
+    await this.configuracion.exigirModulo('verificacionPublica', 'La verificación pública de certificados no está disponible por el momento.');
+    // Pública: limita consultas por IP para que no se pueda probar folios en masa.
+    limiteVerificacion.registrar(req.ip ?? 'desconocida');
     return this.svc.verifyPublic(ref);
   }
 

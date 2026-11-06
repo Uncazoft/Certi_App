@@ -31,8 +31,8 @@ export class AuthController {
    */
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  login(@Body() dto: LoginDto, @Request() req: { ip?: string }) {
+    return this.authService.login(dto, req.ip ?? null);
   }
 
   /**
@@ -42,8 +42,8 @@ export class AuthController {
    */
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  register(@Body() dto: RegisterDto, @Request() req: { ip?: string }) {
+    return this.authService.register(dto, req.ip ?? null);
   }
 
   /**

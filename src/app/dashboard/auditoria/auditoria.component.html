@@ -3,30 +3,68 @@
     <span class="adm-eyebrow">Super Administración · Seguridad y Trazabilidad</span>
     <h2 class="adm-title">Bitácora de Auditoría</h2>
     <p class="adm-subtitle">
-      Últimas 150 acciones sensibles y eventos administrativos registrados en la plataforma.
+      Cada acción sensible y evento administrativo de la plataforma. Los registros no se pueden editar ni borrar.
     </p>
   </div>
   <div class="adm-hero-actions">
     <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="loading()" (click)="load()">
-      Actualizar bitácora
+      Actualizar
+    </button>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="exportando()" (click)="exportar()">
+      {{ exportando() ? 'Exportando…' : 'Exportar CSV' }}
     </button>
   </div>
 </header>
 
-<div class="adm-subsummary-grid">
-  <div class="adm-subcard adm-subcard--navy">
-    <span class="adm-subcard-lbl">Eventos registrados en vista</span>
-    <strong class="adm-subcard-val">{{ logs().length }}</strong>
+<!-- Filtros -->
+<form class="au-filtros" (submit)="$event.preventDefault(); aplicar()" aria-label="Filtros de la bitácora">
+  <label>
+    <span>Acción</span>
+    <select [value]="filtros().accion ?? ''" (change)="fijar('accion', $any($event.target).value)">
+      <option value="">Todas</option>
+      @for (a of acciones; track a.valor) { <option [value]="a.valor">{{ a.nombre }}</option> }
+    </select>
+  </label>
+  <label>
+    <span>Usuario</span>
+    <select [value]="filtros().usuario ?? ''" (change)="fijar('usuario', $any($event.target).value)">
+      <option value="">Todos</option>
+      @for (u of usuarios(); track u.id) { <option [value]="u.id">{{ u.full_name }} · {{ u.email }}</option> }
+    </select>
+  </label>
+  <label>
+    <span>Entidad</span>
+    <input type="text" placeholder="p. ej. users" [value]="filtros().entidad ?? ''" (input)="fijar('entidad', $any($event.target).value)">
+  </label>
+  <label>
+    <span>IP</span>
+    <input type="text" inputmode="decimal" placeholder="p. ej. 189.203.10.4" [value]="filtros().ip ?? ''" (input)="fijar('ip', $any($event.target).value)">
+  </label>
+  <label>
+    <span>Desde</span>
+    <input type="date" [value]="filtros().desde ?? ''" (change)="fijar('desde', $any($event.target).value)">
+  </label>
+  <label>
+    <span>Hasta</span>
+    <input type="date" [value]="filtros().hasta ?? ''" (change)="fijar('hasta', $any($event.target).value)">
+  </label>
+  <div class="au-filtros-acciones">
+    <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm">Filtrar</button>
+    @if (hayFiltros()) {
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="limpiar()">Quitar filtros</button>
+    }
   </div>
-</div>
+</form>
+@if (exportError()) { <p class="au-error" role="alert">{{ exportError() }}</p> }
 
 @if (loading()) {
   <app-estado tipo="cargando" titulo="Cargando bitácora…" />
-} @else if (loadError()) {
+} @else if (loadError() && !logs().length) {
   <app-estado tipo="error" titulo="No se pudo cargar la bitácora" [mensaje]="loadError()" (reintentar)="load()" />
 } @else if (!logs().length) {
-  <app-estado titulo="Sin actividad registrada todavía" />
+  <app-estado [titulo]="hayFiltros() ? 'Ningún registro coincide con los filtros' : 'Sin actividad registrada todavía'" />
 } @else {
+  <p class="au-conteo">{{ logs().length }} {{ logs().length === 1 ? 'registro' : 'registros' }}@if (hayMas()) { · hay más }</p>
   <div class="ui-table-wrap adm-table-card">
     <table class="ui-table ui-table--stack">
       <thead>
@@ -40,15 +78,43 @@
       </thead>
       <tbody>
         @for (log of logs(); track log.id) {
-          <tr>
+          <tr class="au-fila" [class.abierta]="abierto() === log.id" (click)="alternar(log.id)">
             <td data-label="Fecha" class="ui-nowrap"><span class="adm-folio-chip">{{ log.created_at | date:'dd/MM/yy HH:mm' }}</span></td>
-            <td data-label="Usuario"><strong>{{ log.users?.full_name ?? '—' }}</strong></td>
-            <td data-label="Acción"><span class="ui-badge ui-badge--neutral">{{ log.action }}</span></td>
-            <td data-label="Entidad"><span class="adm-std-chip">{{ log.entity ?? '—' }}</span></td>
-            <td data-label="Detalle" class="au-detalle" [title]="metadataPreview(log)">{{ metadataPreview(log) }}</td>
+            <td data-label="Usuario">
+              <strong>{{ log.users?.full_name ?? 'Sistema' }}</strong>
+              @if (log.ip_address) { <span class="au-ip">{{ log.ip_address }}</span> }
+            </td>
+            <td data-label="Acción"><span class="ui-badge ui-badge--neutral" [title]="log.action">{{ accion(log.action) }}</span></td>
+            <td data-label="Entidad"><span class="adm-std-chip">{{ log.entity_type ?? '—' }}</span></td>
+            <td data-label="Detalle" class="au-detalle">
+              <button type="button" class="au-ver" [attr.aria-expanded]="abierto() === log.id" (click)="$event.stopPropagation(); alternar(log.id)">
+                {{ resumen(log) }}
+              </button>
+            </td>
           </tr>
+          @if (abierto() === log.id) {
+          <tr class="au-extra">
+            <td colspan="5">
+              <dl>
+                <div><dt>Acción (código)</dt><dd><code>{{ log.action }}</code></dd></div>
+                @if (log.entity_id) { <div><dt>ID de entidad</dt><dd><code>{{ log.entity_id }}</code></dd></div> }
+                @if (log.users?.email) { <div><dt>Correo</dt><dd>{{ log.users?.email }}</dd></div> }
+                @if (log.new_data) { <div><dt>Datos</dt><dd><pre>{{ json(log.new_data) }}</pre></dd></div> }
+                @if (log.old_data) { <div><dt>Datos anteriores</dt><dd><pre>{{ json(log.old_data) }}</pre></dd></div> }
+              </dl>
+            </td>
+          </tr>
+          }
         }
       </tbody>
     </table>
   </div>
+  @if (hayMas()) {
+  <div class="au-mas">
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="cargandoMas()" (click)="cargarMas()">
+      {{ cargandoMas() ? 'Cargando…' : 'Cargar más' }}
+    </button>
+  </div>
+  }
+  @if (loadError()) { <p class="au-error" role="alert">{{ loadError() }}</p> }
 }

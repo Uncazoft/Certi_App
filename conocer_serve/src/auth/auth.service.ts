@@ -14,6 +14,14 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { JwtPayload } from './strategies/jwt.strategy';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { ProteccionLogin } from './proteccion-login';
+import { Limitador } from '../common/limitador';
+import { ConfiguracionService } from '../configuracion/configuracion.service';
+import { ADMIN_ROLES } from '../common/roles';
+
+/** Registro público: hasta 30 cuentas por IP cada 10 min (un grupo puede registrarse a la vez desde la misma red). */
+const limiteRegistro = new Limitador(30, 10 * 60 * 1000, 'Se crearon muchas cuentas desde tu conexión. Espera unos minutos e intenta de nuevo.');
 
 // Tipos que coinciden con public.users
 export type UserRole =
@@ -53,34 +61,52 @@ export class AuthService {
     private readonly supabaseService: SupabaseService,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
+    private readonly audit: AuditLogsService,
+    private readonly proteccion: ProteccionLogin,
+    private readonly configuracion: ConfiguracionService,
   ) {}
 
   // ─── Login ────────────────────────────────────────────────────────────────
 
-  async login(dto: LoginDto): Promise<{ accessToken: string; refreshToken: string; user: SafeUser }> {
+  async login(dto: LoginDto, ip: string | null = null): Promise<{ accessToken: string; refreshToken: string; user: SafeUser }> {
+    const email = dto.email.toLowerCase().trim();
+    // 0. Fuerza bruta: una cuenta (o IP) con demasiados fallos espera antes de reintentar.
+    try {
+      this.proteccion.verificar(email, ip);
+    } catch (err) {
+      await this.audit.log({ action: 'LOGIN_RECHAZADO_POR_BLOQUEO', entity: 'auth', metadata: { email }, ip });
+      throw err;
+    }
+
     // 1. Buscar usuario en public.users
     const { data: user, error } = await this.supabaseService.admin
       .from('users')
       .select('*')
-      .eq('email', dto.email.toLowerCase().trim())
+      .eq('email', email)
       .eq('is_active', true)
       .single<DbUser>();
 
     if (error || !user) {
+      await this.registrarFallo(email, ip, 'usuario_inexistente_o_inactivo');
       throw new UnauthorizedException('Credenciales incorrectas.');
     }
 
     // 2. Verificar contraseña con bcrypt
     const passwordValid = await bcrypt.compare(dto.password, user.password_hash);
     if (!passwordValid) {
+      await this.registrarFallo(email, ip, 'contrasena_incorrecta', user.id);
       throw new UnauthorizedException('Credenciales incorrectas.');
     }
+    this.proteccion.limpiar(email);
+    // En mantenimiento solo entra la administración (para poder desactivarlo).
+    if (!ADMIN_ROLES.includes(user.role)) await this.configuracion.exigirSinMantenimiento();
 
     // 3. Generar tokens
     const { accessToken, refreshToken } = await this.generateTokens(user);
 
     // 4. Guardar hash del refresh token en la BD
     await this.saveRefreshToken(user.id, refreshToken);
+    await this.audit.log({ user_id: user.id, action: 'LOGIN_EXITOSO', entity: 'auth', metadata: { role: user.role }, ip });
 
     return {
       accessToken,
@@ -89,9 +115,21 @@ export class AuthService {
     };
   }
 
+  /** Fallo de inicio de sesión: se audita y cuenta para el bloqueo por fuerza bruta. */
+  private async registrarFallo(email: string, ip: string | null, motivo: string, userId: string | null = null) {
+    const bloqueada = this.proteccion.registrarFallo(email, ip);
+    await this.audit.log({ user_id: userId, action: 'LOGIN_FALLIDO', entity: 'auth', metadata: { email, motivo }, ip });
+    if (bloqueada) {
+      await this.audit.log({ user_id: userId, action: 'CUENTA_BLOQUEADA_TEMPORALMENTE', entity: 'auth', metadata: { email }, ip });
+    }
+  }
+
   // ─── Registro ─────────────────────────────────────────────────────────────
 
-  async register(dto: RegisterDto): Promise<{ accessToken: string; refreshToken: string; user: SafeUser }> {
+  async register(dto: RegisterDto, ip: string | null = null): Promise<{ accessToken: string; refreshToken: string; user: SafeUser }> {
+    await this.configuracion.exigirSinMantenimiento();
+    await this.configuracion.exigirModulo('registroPublico', 'El registro de cuentas nuevas está cerrado por el momento.');
+    if (ip) limiteRegistro.registrar(ip);
     // 1. Verificar que el email no exista
     const { data: existing } = await this.supabaseService.admin
       .from('users')
@@ -228,6 +266,7 @@ export class AuthService {
       .from('users')
       .update({ refresh_token_hash: null })
       .eq('id', userId);
+    await this.audit.log({ user_id: userId, action: 'LOGOUT', entity: 'auth', entityid: userId });
 
     return { message: 'Sesión cerrada correctamente.' };
   }
@@ -278,6 +317,7 @@ export class AuthService {
     if (updateError) {
       throw new InternalServerErrorException('No se pudo actualizar la contraseña.');
     }
+    await this.audit.log({ user_id: userId, action: 'PASSWORD_CHANGED', entity: 'users', entityid: userId });
 
     return { message: 'Contraseña actualizada correctamente.' };
   }

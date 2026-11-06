@@ -41,6 +41,7 @@ export class AuthService {
   private readonly TOKEN_KEY = 'app_access_token';
   private readonly REFRESH_KEY = 'app_refresh_token';
   private readonly SESSION_KEY = 'app_session';
+  private readonly AVISO_SESION_KEY = 'app_aviso_sesion';
   private readonly isBrowser: boolean;
 
   private readonly api = inject(ApiService);
@@ -255,14 +256,18 @@ export class AuthService {
     }
   }
 
-  async changeUserRole(userId: string, role: UserRole): Promise<boolean> {
+  /**
+   * Cambia el rol. Dar el rol de super admin puede quedar pendiente de que otro
+   * super admin lo apruebe: entonces `pendiente` es true y `message` lo explica.
+   */
+  async changeUserRole(userId: string, role: UserRole, motivo?: string): Promise<{ ok: boolean; pendiente: boolean; message: string }> {
     const token = this.getToken();
-    if (!token || !this.canManageUsers()) return false;
+    if (!token || !this.canManageUsers()) return { ok: false, pendiente: false, message: 'No tienes permisos para esta acción.' };
     try {
-      await firstValueFrom(this.api.patch(`/users/${userId}/role`, { role }, token));
-      return true;
-    } catch {
-      return false;
+      const r = await firstValueFrom(this.api.patch<{ pendiente?: boolean; message?: string }>(`/users/${userId}/role`, { role, ...(motivo ? { motivo } : {}) }, token));
+      return { ok: true, pendiente: !!r?.pendiente, message: r?.message ?? '' };
+    } catch (err: unknown) {
+      return { ok: false, pendiente: false, message: this.extractError(err) };
     }
   }
 
@@ -364,15 +369,15 @@ export class AuthService {
 
   // ─── Eliminar usuario (solo SUPER_ADMIN, requiere su propia contraseña) ────
 
-  async deleteUser(userId: string, password: string): Promise<{ success: boolean; message: string }> {
+  async deleteUser(userId: string, password: string, motivo?: string): Promise<{ success: boolean; message: string; pendiente?: boolean }> {
     const token = this.getToken();
     if (!token) return { success: false, message: 'No autenticado.' };
     if (!this.isSuperAdmin()) return { success: false, message: 'No tienes permisos para esta acción.' };
     try {
       const res = await firstValueFrom(
-        this.api.delete<{ message: string }>(`/users/${userId}`, token, { password })
+        this.api.delete<{ message: string; pendiente?: boolean }>(`/users/${userId}`, token, { password, ...(motivo ? { motivo } : {}) })
       );
-      return { success: true, message: res.message ?? 'Usuario eliminado correctamente.' };
+      return { success: true, message: res.message ?? 'Usuario eliminado correctamente.', pendiente: !!res.pendiente };
     } catch (err: unknown) {
       return { success: false, message: this.extractError(err) };
     }
@@ -390,6 +395,29 @@ export class AuthService {
       }
     }
     this.router.navigate(['/']);
+  }
+
+  /**
+   * El backend rechazó la sesión (desactivada, rol cambiado o cerrada desde
+   * administración): se borra localmente sin llamar a /auth/logout y el login
+   * muestra el motivo.
+   */
+  sesionCerrada(motivo: string): void {
+    this.currentUser.set(null);
+    if (!this.isBrowser) return;
+    this.clearStorage();
+    try { sessionStorage.setItem(this.AVISO_SESION_KEY, motivo); } catch { /* sin almacenamiento: solo se redirige */ }
+    void this.router.navigate(['/login']);
+  }
+
+  /** Motivo del último cierre de sesión forzado (se lee una sola vez). */
+  tomarAvisoSesion(): string {
+    if (!this.isBrowser) return '';
+    try {
+      const motivo = sessionStorage.getItem(this.AVISO_SESION_KEY) ?? '';
+      sessionStorage.removeItem(this.AVISO_SESION_KEY);
+      return motivo;
+    } catch { return ''; }
   }
 
   // ─── Helper: extraer mensaje de error HTTP ────────────────────────────────

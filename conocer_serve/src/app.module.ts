@@ -16,6 +16,10 @@ import { DocumentsModule } from './documents/documents.module';
 import { EvaluatorDocumentsModule } from './evaluator-documents/evaluator-documents.module';
 import { ReportsModule } from './reports/reports.module';
 import { InicioModule } from './inicio/inicio.module';
+import { SistemaModule } from './sistema/sistema.module';
+import { SesionesModule } from './sesiones/sesiones.module';
+import { ConfiguracionModule } from './configuracion/configuracion.module';
+import { AprobacionesModule } from './aprobaciones/aprobaciones.module';
 import { QuoteRequestsModule } from './quote-requests/quote-requests.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { LandingContentModule } from './landing-content/landing-content.module';
@@ -53,6 +57,10 @@ import { DiagnosticQuestionsModule } from './diagnostic-questions/diagnostic-que
     EvaluatorDocumentsModule,
     ReportsModule,
     InicioModule,
+    SistemaModule,
+    SesionesModule,
+    ConfiguracionModule,
+    AprobacionesModule,
     QuoteRequestsModule,
     CertificatesModule,
     LandingContentModule,
