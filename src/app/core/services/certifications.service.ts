@@ -28,6 +28,8 @@ export interface QualifiedEvaluator {
   phone: string | null;
   standard_expires_at: string | null;
   credential_expires_at: string | null;
+  /** Expedientes abiertos que ya lleva (la lista viene del de menos carga al de más). */
+  activos?: number;
 }
 
 @Injectable({ providedIn: 'root' })

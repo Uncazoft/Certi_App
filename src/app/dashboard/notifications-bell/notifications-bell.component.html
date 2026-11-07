@@ -22,15 +22,18 @@
     } @else {
     <div class="nb-list">
       @for (n of notifications(); track n.id) {
-      <div class="nb-item" [class.unread]="!n.read">
+      <div class="nb-item" [class.unread]="!n.read" [class.recordatorio]="n.type === 'RECORDATORIO'">
         <div class="nb-item-body">
-          <span class="nb-item-title">{{ n.title }}</span>
+          <span class="nb-item-title">{{ n.title }}@if (agrupados(n) > 1) { <span class="nb-item-count">{{ agrupados(n) }}</span> }</span>
           <span class="nb-item-msg">{{ n.message }}</span>
           <span class="nb-item-date">{{ n.created_at | date:'dd/MM/yyyy HH:mm' }}</span>
         </div>
         <div class="nb-item-actions">
           <button class="nb-item-btn ui-btn ui-btn--primary ui-btn--sm" (click)="handleAction(n, $event)">{{
             actionLabel(n) }}</button>
+          @if (actionLabel(n) !== 'Marcar como leída') {
+          <button type="button" class="nb-item-leida" (click)="markRead(n, $event)" aria-label="Marcar como leída">Leída</button>
+          }
 
         </div>
       </div>

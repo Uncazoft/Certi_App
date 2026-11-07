@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { BulkAttendanceDto } from './dto/create-attendance.dto';
+import { ADMIN_ROLES } from '../common/roles';
 
 type JwtUser = { id: string; role: string };
 
@@ -12,9 +13,29 @@ type JwtUser = { id: string; role: string };
 export class AttendanceService {
   constructor(private readonly supabase: SupabaseService) {}
 
+  /**
+   * Asistencia heredada (sesiones/inscripciones del LMS). Antes la usaba
+   * cualquier evaluador sobre cualquier sesión, sin revisar que fuera suya.
+   * El pase de lista del evaluador vive ahora en /evaluacion-presencial, por
+   * expediente; esto queda solo para la administración.
+   */
   private requireEvaluator(user: JwtUser) {
-    if (!['SUPER_ADMIN', 'ADMIN', 'EVALUADOR'].includes(user.role)) {
-      throw new ForbiddenException('No tienes permisos para esta acción.');
+    if (!ADMIN_ROLES.includes(user.role)) {
+      throw new ForbiddenException('El pase de lista se toma en "Evaluación presencial", dentro de cada expediente.');
+    }
+  }
+
+  /** Las inscripciones deben ser del grupo de la sesión (no se marcan ajenas por id). */
+  private async assertInscripcionesDeLaSesion(sessionId: string, enrollmentIds: string[]) {
+    const { data: session } = await this.supabase.admin
+      .from('sessions').select('group_id').eq('id', sessionId).maybeSingle<{ group_id: string }>();
+    if (!session) throw new NotFoundException('Sesión no encontrada.');
+    const unicos = [...new Set(enrollmentIds)];
+    if (!unicos.length) return;
+    const { data: validas } = await this.supabase.admin
+      .from('enrollments').select('id').eq('group_id', session.group_id).in('id', unicos);
+    if ((validas ?? []).length !== unicos.length) {
+      throw new ForbiddenException('Hay inscripciones que no pertenecen al grupo de esta sesión.');
     }
   }
 
@@ -91,6 +112,7 @@ export class AttendanceService {
 
   async bulkUpsert(dto: BulkAttendanceDto, user: JwtUser) {
     this.requireEvaluator(user);
+    await this.assertInscripcionesDeLaSesion(dto.session_id, dto.records.map((r) => r.enrollment_id));
 
     const rows = dto.records.map(r => ({
       session_id:    dto.session_id,
@@ -114,6 +136,7 @@ export class AttendanceService {
 
   async toggle(sessionId: string, enrollmentId: string, user: JwtUser) {
     this.requireEvaluator(user);
+    await this.assertInscripcionesDeLaSesion(sessionId, [enrollmentId]);
 
     const { data: existing } = await this.supabase.admin
       .from('attendance')

@@ -14,6 +14,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SesionesService } from '../sesiones/sesiones.service';
 import { AprobacionesService } from '../aprobaciones/aprobaciones.service';
+import { ProteccionLogin } from '../auth/proteccion-login';
 import { SafeUser } from '../auth/auth.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ADMIN_ROLES } from '../common/roles';
@@ -28,6 +29,16 @@ const AVATAR_MIME_EXT: Record<string, string> = {
 
 type JwtUser = { id: string; role: string };
 
+
+/** Acciones de acceso que hace la propia persona. */
+const ACCIONES_ACCESO = ['LOGIN_EXITOSO', 'LOGIN_FALLIDO', 'LOGOUT', 'PASSWORD_CHANGED'];
+/** Acciones de la administración sobre la cuenta. */
+const ACCIONES_SOBRE_CUENTA = [
+  'USER_ACTIVATED', 'USER_DEACTIVATED', 'USER_ROLE_CHANGED', 'PASSWORD_RESET_BY_ADMIN',
+  'SESIONES_REVOCADAS', 'CUENTA_DESBLOQUEADA',
+];
+/** Eventos que se muestran en el historial de una cuenta. */
+const LIMITE_ACCESOS = 50;
 @Injectable()
 export class UsersService implements OnModuleInit {
   constructor(
@@ -36,6 +47,7 @@ export class UsersService implements OnModuleInit {
     private readonly notifications: NotificationsService,
     private readonly sesiones: SesionesService,
     private readonly aprobaciones: AprobacionesService,
+    private readonly proteccion: ProteccionLogin,
   ) {}
 
   /** Acciones críticas que pueden requerir la aprobación de otro super admin. */
@@ -450,6 +462,76 @@ export class UsersService implements OnModuleInit {
     });
 
     return { message: 'Contraseña restablecida correctamente.' };
+  }
+
+  // ─── Historial de accesos de un usuario ─────────────────────────────────────
+  //
+  // Inicios y cierres de sesión, intentos fallidos con su correo, bloqueos y
+  // cambios de cuenta (rol, estado, contraseña, sesiones cerradas). Misma
+  // jerarquía que el resto de acciones sobre usuarios. Solo lectura.
+
+  async accesos(id: string, requester: JwtUser) {
+    this.requireSuperAdminOrAdmin(requester);
+    const targetRole = await this.getTargetRole(id);
+    this.assertCanActOnTarget(targetRole, requester);
+
+    const { data: target } = await this.supabaseService.admin.from('users').select('id, email, full_name, is_active, tokens_validos_desde').eq('id', id).maybeSingle();
+    if (!target) throw new NotFoundException('Usuario no encontrado.');
+    const email = String(target.email ?? '').toLowerCase();
+
+    const columnas = 'id, action, created_at, ip_address, new_data, user_id, entity_id, users ( full_name )';
+    const [propias, sobreEl, fallidos] = await Promise.all([
+      // Lo que hizo la persona: entrar, salir, cambiar su contraseña.
+      this.supabaseService.admin.from('audit_logs').select(columnas).eq('user_id', id)
+        .in('action', ACCIONES_ACCESO).order('created_at', { ascending: false }).limit(LIMITE_ACCESOS),
+      // Lo que se hizo sobre su cuenta (por la administración).
+      this.supabaseService.admin.from('audit_logs').select(columnas).eq('entity_id', id)
+        .in('action', ACCIONES_SOBRE_CUENTA).order('created_at', { ascending: false }).limit(LIMITE_ACCESOS),
+      // Intentos fallidos con su correo (también los que no traen user_id).
+      this.supabaseService.admin.from('audit_logs').select(columnas).in('action', ['LOGIN_FALLIDO', 'CUENTA_BLOQUEADA_TEMPORALMENTE', 'LOGIN_RECHAZADO_POR_BLOQUEO'])
+        .eq('new_data->>email', email).order('created_at', { ascending: false }).limit(LIMITE_ACCESOS),
+    ]);
+    const vistos = new Set<string>();
+    const eventos = [...(propias.data ?? []), ...(sobreEl.data ?? []), ...(fallidos.data ?? [])]
+      .filter((e: any) => !vistos.has(String(e.id)) && vistos.add(String(e.id)))
+      .sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at)))
+      .slice(0, LIMITE_ACCESOS)
+      .map((e: any) => ({
+        id: e.id, accion: e.action, fecha: e.created_at, ip: e.ip_address ?? null,
+        // Quién lo hizo, si no fue la propia persona (p. ej. la administración).
+        por: e.user_id && e.user_id !== id ? e.users?.full_name ?? 'Administración' : null,
+        detalle: e.new_data?.motivo ?? e.new_data?.new_role ?? null,
+      }));
+
+    const semana = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const enSemana = eventos.filter((e) => new Date(e.fecha).getTime() > semana);
+    return {
+      usuario: { id, email: target.email, full_name: target.full_name, is_active: !!target.is_active },
+      ultimoAcceso: eventos.find((e) => e.accion === 'LOGIN_EXITOSO') ?? null,
+      fallos7d: enSemana.filter((e) => e.accion === 'LOGIN_FALLIDO').length,
+      ips7d: [...new Set(enSemana.filter((e) => e.accion === 'LOGIN_EXITOSO' && e.ip).map((e) => e.ip))],
+      // Bloqueo por intentos fallidos en este servidor (se borra al reiniciarlo).
+      bloqueo: this.proteccion.estado(email),
+      sesionesCerradasDesde: target.tokens_validos_desde ?? null,
+      eventos,
+      errores: [propias.error, sobreEl.error, fallidos.error].filter(Boolean).map((e: any) => e.message),
+    };
+  }
+
+  /** Quita el bloqueo por intentos fallidos (p. ej. la persona recordó su contraseña). */
+  async desbloquear(id: string, requester: JwtUser): Promise<{ message: string }> {
+    this.requireSuperAdminOrAdmin(requester);
+    const targetRole = await this.getTargetRole(id);
+    this.assertCanActOnTarget(targetRole, requester);
+    const { data: target } = await this.supabaseService.admin.from('users').select('email, full_name').eq('id', id).maybeSingle();
+    if (!target) throw new NotFoundException('Usuario no encontrado.');
+    const antes = this.proteccion.estado(target.email);
+    this.proteccion.limpiar(target.email);
+    await this.auditLogs.log({
+      user_id: requester.id, action: 'CUENTA_DESBLOQUEADA', entity: 'users', entityid: id,
+      metadata: { email: target.email, estaba_bloqueada: antes.bloqueada, fallos: antes.fallosRecientes },
+    });
+    return { message: `Se quitó el bloqueo de ${target.full_name}. Ya puede intentar entrar de nuevo.` };
   }
 
   // ─── Cerrar sesiones de un usuario ──────────────────────────────────────────

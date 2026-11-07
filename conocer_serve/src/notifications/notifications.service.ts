@@ -7,6 +7,8 @@ type JwtUser = { id: string; role: string };
 // ADMIN — el SUPER_ADMIN a propósito no las ve (tiene su propia vista de
 // Solicitudes si la necesita, pero no debe ser interrumpido por la campanita).
 const NOTIFIABLE_ROLES = ['ADMIN'];
+/** Avisos con la misma clave dentro de esta ventana se juntan en uno. */
+const VENTANA_AGRUPAR_MIN = 30;
 
 export interface NotifyAdminsInput {
   type: string;
@@ -54,6 +56,36 @@ export class NotificationsService {
       if (error) console.error('[NotificationsService] Error al crear notificación:', error.message);
     } catch (err) {
       console.error('[NotificationsService] Excepción al crear notificación:', err);
+    }
+  }
+
+  /**
+   * Aviso agrupado: si la persona ya tiene un aviso sin leer con la misma
+   * `clave` de los últimos VENTANA_AGRUPAR_MIN minutos, se actualiza ese aviso
+   * (con el nuevo total) en lugar de crear otro. Así 6 evidencias seguidas son
+   * un solo aviso: "subió 6 evidencias".
+   */
+  async notifyUserAgrupado(userId: string, clave: string, construir: (total: number) => NotifyAdminsInput): Promise<void> {
+    try {
+      const { data: previos } = await this.supabase.admin.from('notifications')
+        .select('id, payload, created_at').eq('target_user_id', userId).eq('read', false)
+        .order('created_at', { ascending: false }).limit(30);
+      const desde = Date.now() - VENTANA_AGRUPAR_MIN * 60_000;
+      const previo = (previos ?? []).find((n: any) => n.payload?.clave === clave && new Date(n.created_at).getTime() >= desde);
+      if (previo) {
+        const total = (Number(previo.payload?.agrupados) || 1) + 1;
+        const nuevo = construir(total);
+        const { error } = await this.supabase.admin.from('notifications').update({
+          type: nuevo.type, title: nuevo.title, message: nuevo.message,
+          payload: { ...(nuevo.payload ?? {}), clave, agrupados: total },
+        }).eq('id', previo.id);
+        if (error) console.error('[NotificationsService] Error al agrupar notificación:', error.message);
+        return;
+      }
+      const nuevo = construir(1);
+      await this.notifyUser(userId, { ...nuevo, payload: { ...(nuevo.payload ?? {}), clave, agrupados: 1 } });
+    } catch (err) {
+      console.error('[NotificationsService] Excepción al agrupar notificación:', err);
     }
   }
 

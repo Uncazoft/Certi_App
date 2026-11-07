@@ -1,0 +1,163 @@
+<div class="pr-wrap">
+
+  <header class="pr-hero">
+    <div>
+      <span class="pr-eyebrow">Panel del Evaluador · Día de evaluación</span>
+      <h2>Evaluación presencial</h2>
+      <p>{{ fechaLarga(fecha()) }}@if (datos()?.candidatos?.length) { · {{ datos()!.candidatos.length }} {{ datos()!.candidatos.length === 1 ? 'candidato' : 'candidatos' }} }</p>
+    </div>
+    @if (sinConexion()) {
+    <div class="pr-red" [class.fuera]="!cola.enLinea()" role="status">
+      <span class="pr-red-punto" aria-hidden="true"></span>
+      <span>
+        <strong>{{ cola.enLinea() ? 'En línea' : 'Sin conexión' }}</strong>
+        @if (cola.pendientes().length) {
+          · {{ cola.pendientes().length }} {{ cola.pendientes().length === 1 ? 'pendiente' : 'pendientes' }} por enviar
+        } @else if (!cola.enLinea()) {
+          · lo que captures se guarda en este dispositivo
+        }
+      </span>
+      @if (cola.pendientes().length && cola.enLinea()) {
+      <button type="button" [disabled]="cola.enviando()" (click)="cola.sincronizar()">{{ cola.enviando() ? 'Enviando…' : 'Enviar ahora' }}</button>
+      }
+    </div>
+    }
+  </header>
+
+  <!-- Elegir el día -->
+  <div class="pr-dias" role="group" aria-label="Día de evaluación">
+    <button type="button" class="pr-dia" [class.activo]="fecha() === hoy" (click)="cambiarFecha(hoy)">Hoy</button>
+    @for (p of datos()?.proximas ?? []; track p.fecha) {
+    @if (p.fecha !== hoy) {
+    <button type="button" class="pr-dia" [class.activo]="fecha() === p.fecha" (click)="cambiarFecha(p.fecha)">
+      {{ fechaCorta(p.fecha) }} <span>{{ p.total }}</span>
+    </button>
+    }
+    }
+    <label class="pr-dia-otra">
+      <span class="sr-only">Otra fecha</span>
+      <input type="date" [value]="fecha()" (change)="cambiarFecha($any($event.target).value)" />
+    </label>
+  </div>
+
+  @if (aviso(); as a) {
+  <p class="pr-aviso" [class.error]="!a.ok" role="status"><span>{{ a.texto }}</span><button type="button" (click)="aviso.set(null)" aria-label="Cerrar">✕</button></p>
+  }
+  @if (cola.rechazados().length) {
+  <div class="pr-aviso error" role="alert">
+    <span>No se pudo enviar lo que se guardó sin conexión: {{ cola.rechazados().join(' · ') }}</span>
+    <button type="button" (click)="cola.rechazados.set([])" aria-label="Cerrar">✕</button>
+  </div>
+  }
+  @if (desdeCache()) {
+  <p class="pr-aviso error" role="status"><span>Sin conexión: ves la última lista guardada en este dispositivo. Lo que marques se enviará al volver la señal.</span></p>
+  }
+
+  @if (cargando()) {
+  <app-estado tipo="cargando" titulo="Cargando a tus candidatos del día…" />
+  } @else if (error()) {
+  <app-estado tipo="error" titulo="No se pudo cargar el día" [mensaje]="error()" (reintentar)="cargar()" />
+  } @else if (datos(); as d) {
+
+  @if (!d.candidatos.length) {
+  <div class="pr-vacio">
+    <h3>No hay evaluaciones acordadas para este día</h3>
+    <p>Aquí aparecen los candidatos cuyo plan de evaluación tiene esta fecha.
+      @if (d.proximas.length) { Las próximas fechas con evaluaciones están arriba. }</p>
+  </div>
+  } @else {
+
+  <div class="pr-resumen">
+    <span class="ok"><strong>{{ resumen().presente }}</strong> presentes</span>
+    <span class="tarde"><strong>{{ resumen().tarde }}</strong> tarde</span>
+    <span class="mal"><strong>{{ resumen().ausente }}</strong> no asistieron</span>
+    <span><strong>{{ resumen().sinRegistro }}</strong> sin registrar</span>
+    @if (resumen().sinRegistro > 1) {
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="marcarRestantesPresentes()">Marcar a los {{ resumen().sinRegistro }} como presentes</button>
+    }
+    @if (d.candidatos.length > 8) {
+    <input type="search" class="pr-buscar" placeholder="Buscar candidato o folio" aria-label="Buscar candidato" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
+    }
+  </div>
+
+  <ul class="pr-lista">
+    @for (c of candidatos(); track c.process_id) {
+    <li class="pr-card" [attr.data-estado]="c.asistencia?.estado ?? 'sin'">
+      <div class="pr-card-head">
+        <span class="pr-avatar" aria-hidden="true">{{ (c.candidato?.charAt(0) || 'C').toUpperCase() }}</span>
+        <div class="pr-quien">
+          <strong>{{ c.candidato ?? 'Candidato sin nombre' }}</strong>
+          <span>{{ c.estandar?.codigo }} · {{ c.folio }}</span>
+          <span class="pr-cuando">
+            @if (c.horario) { 🕒 {{ c.horario }} }
+            @if (c.lugar) { · 📍 {{ c.lugar }} }
+            @if (c.plan !== 'aprobado') { · <em>plan aún no aceptado</em> }
+          </span>
+        </div>
+      </div>
+
+      <div class="pr-estados" role="group" [attr.aria-label]="'Asistencia de ' + (c.candidato ?? c.folio)">
+        @for (e of estados; track e.id) {
+        <button type="button" class="pr-estado" [attr.data-e]="e.id" [class.activo]="c.asistencia?.estado === e.id"
+          [attr.aria-pressed]="c.asistencia?.estado === e.id" (click)="marcar(c, e.id)">{{ e.etiqueta }}</button>
+        }
+      </div>
+      @if (c.asistencia; as a) {
+      <p class="pr-registro">
+        {{ etiquetaEstado(a.estado) }}@if (a.hora) { a las {{ a.hora }} }@if (a.nota) { · «{{ a.nota }}» }
+        <button type="button" class="pr-link" (click)="notaAbierta.set(notaAbierta() === c.process_id ? null : c.process_id)">
+          {{ notaAbierta() === c.process_id ? 'Cancelar' : (a.nota ? 'Editar nota' : 'Agregar nota u hora') }}
+        </button>
+      </p>
+      @if (notaAbierta() === c.process_id) {
+      <div class="pr-nota">
+        <label>Hora <input #h type="time" [value]="a.hora ?? ''" /></label>
+        <label class="crece">Nota <input #n type="text" maxlength="500" [value]="a.nota ?? ''" placeholder="Ej. llegó sin identificación" /></label>
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="guardarNota(c, n.value, h.value)">Guardar</button>
+      </div>
+      }
+      }
+
+      <div class="pr-acciones">
+        <label class="ui-btn ui-btn--secondary ui-btn--sm pr-foto" [class.ocupado]="estaSubiendo(c.process_id)">
+          <input type="file" accept="image/*" capture="environment" multiple (change)="subirFoto(c, $event)" [disabled]="estaSubiendo(c.process_id)" />
+          📷 {{ estaSubiendo(c.process_id) ? 'Subiendo…' : 'Tomar foto' }}
+        </label>
+        <span class="pr-fotos">
+          {{ c.fotos }} {{ c.fotos === 1 ? 'foto' : 'fotos' }} hoy
+          @if (pendientesDe().get(c.process_id); as p) {
+            @if (p.fotos || p.asistencia) { · <em>{{ p.fotos + p.asistencia }} por enviar</em> }
+          }
+        </span>
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="abrirExpediente(c)">Abrir expediente</button>
+      </div>
+    </li>
+    }
+  </ul>
+  }
+  }
+
+  <!-- Firma guardada (solo si la administración la habilitó) -->
+  @if (firmaSvc.habilitada()) {
+  <section class="pr-firma" aria-labelledby="pr-firma-h">
+    <h3 id="pr-firma-h">Mi firma guardada</h3>
+    <p>Guárdala una vez y elígela al firmar planes, diagnósticos y juicios, en lugar de dibujarla cada vez. Solo aparece en los recuadros de firma del evaluador.</p>
+    @if (firmaSvc.firma() && !editandoFirma()) {
+    <div class="pr-firma-actual">
+      <img [src]="firmaSvc.firma()" alt="Tu firma guardada" />
+      @if (firmaSvc.guardadaAt()) { <span>Guardada el {{ fechaLarga(firmaSvc.guardadaAt()!.slice(0, 10)) }}</span> }
+      <div>
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="editandoFirma.set(true)">Cambiarla</button>
+        <button type="button" class="pr-link peligro" (click)="borrarFirma()">Borrar</button>
+      </div>
+    </div>
+    } @else {
+    <app-signature-pad label="Tu firma" (changed)="nuevaFirma.set($event)"></app-signature-pad>
+    <div class="pr-firma-acciones">
+      @if (editandoFirma()) { <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="editandoFirma.set(false)">Cancelar</button> }
+      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="!nuevaFirma()" (click)="guardarFirma()">Guardar mi firma</button>
+    </div>
+    }
+  </section>
+  }
+</div>

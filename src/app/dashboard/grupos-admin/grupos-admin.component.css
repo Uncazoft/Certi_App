@@ -146,3 +146,8 @@
   color: var(--teal-800);
   border: 1px solid var(--teal-200);
 }
+
+/* Carga de cada evaluador al formar grupo */
+.fg-carga { margin-left: auto; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--slate-100); color: var(--color-text-secondary); font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
+.fg-carga.libre { background: var(--teal-50); color: var(--teal-800); }
+.fg-carga.vence { margin-left: 0.35rem; background: var(--amber-50); color: var(--amber-800); }

@@ -598,3 +598,15 @@
     padding: 1rem;
   }
 }
+
+/* Recordarle al candidato */
+.ie-espera li.ie-espera-fila { display: flex; align-items: center; gap: 0.5rem; }
+.ie-espera li.ie-espera-fila > button:first-child { flex: 1; min-width: 0; }
+.ie-espera li button.ie-recordar { flex: none; width: auto; padding: 0.3rem 0.6rem; border-radius: 999px; border: 1px solid var(--amber-300, #fcd34d); background: var(--amber-50, #fffbeb); color: var(--amber-800, #92400e); font-size: 0.75rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.ie-espera li button.ie-recordar:hover:not(:disabled) { background: var(--amber-100, #fef3c7); }
+.ie-espera li button.ie-recordar.hecho { border-color: var(--teal-200, #99f6e4); background: var(--teal-50, #f0fdfa); color: var(--teal-700, #0f766e); cursor: default; }
+.ie-espera li button.ie-recordar:disabled { opacity: 0.85; }
+.ie-recordar-todos { display: flex; justify-content: flex-end; padding: 0.4rem 0.2rem 0; }
+.ie-recordar-aviso { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.75rem; padding: 0.55rem 0.75rem; border-radius: var(--radius-md, 10px); background: var(--teal-50, #f0fdfa); border-left: 4px solid var(--teal-600, #0d9488); color: var(--teal-800, #115e59); font-size: var(--fs-body-sm, 0.875rem); }
+.ie-recordar-aviso.error { background: var(--amber-50, #fffbeb); border-left-color: var(--amber-600, #d97706); color: var(--amber-800, #92400e); }
+.ie-recordar-aviso button { border: none; background: none; cursor: pointer; color: inherit; font-weight: 800; }

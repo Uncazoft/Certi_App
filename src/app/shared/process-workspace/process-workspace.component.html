@@ -514,7 +514,7 @@
                   <option value="curso_taller">Atender la recomendación de tomar capacitación o alineación previa</option>
                 </select>
               </label>
-              <app-signature-pad label="Firma del evaluador" (changed)="diagEvaluatorSignature.set($event)"></app-signature-pad>
+              <app-signature-pad label="Firma del evaluador" [guardada]="true" (changed)="diagEvaluatorSignature.set($event)"></app-signature-pad>
               <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSaveDiagnostic()">Guardar diagnóstico</button>
             </div>
           } @else if (diagIsFinalized()) {
@@ -601,7 +601,7 @@
           <label class="pw-field">Horario <input type="text" [ngModel]="presentHorario()" (ngModelChange)="presentHorario.set($event)"></label>
         </div>
 
-        <app-signature-pad label="Firma del evaluador" (changed)="planEvaluatorSignature.set($event)"></app-signature-pad>
+        <app-signature-pad label="Firma del evaluador" [guardada]="true" (changed)="planEvaluatorSignature.set($event)"></app-signature-pad>
         <div class="pw-actions">
           <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doSavePlan(false)">Guardar borrador</button>
           <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || !etapaCompleta('DIAGNOSTICO') || !etapaCompleta('CARTA_COMPROMISO')" (click)="doSavePlan(true)">Enviar plan al candidato</button>

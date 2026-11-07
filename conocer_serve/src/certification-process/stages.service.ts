@@ -228,8 +228,9 @@ export class StagesService {
     }
   }
 
-  private async notifyEvaluator(process: { id: string; evaluator_id: string }, title: string, message: string) {
-    await this.notifications.notifyUser(process.evaluator_id, { type: 'PROCESO', title, message, payload: { process_id: process.id } });
+  /** Aviso al evaluador; con `etapa`, el botón del aviso abre el expediente justo ahí. */
+  private async notifyEvaluator(process: { id: string; evaluator_id: string }, title: string, message: string, etapa?: string) {
+    await this.notifications.notifyUser(process.evaluator_id, { type: 'PROCESO', title, message, payload: { process_id: process.id, ...(etapa ? { etapa } : {}) } });
   }
 
   private async notifyCandidate(process: { id: string; participant_id: string }, title: string, message: string) {
@@ -365,6 +366,10 @@ export class StagesService {
     if (error) throw new ConflictException(error.message);
 
     await this.markStage(processId, 'DERECHOS_OBLIGACIONES', dto.accepted ? 'completed' : 'in_progress', user);
+    if (dto.accepted) {
+      await this.notifyEvaluator(process, 'Derechos aceptados',
+        `El candidato del expediente ${process.folio} aceptó sus derechos y obligaciones. Ya puedes elegir la modalidad del diagnóstico.`, 'DIAGNOSTICO');
+    }
     return data;
   }
 
@@ -524,6 +529,8 @@ export class StagesService {
     if (error) throw new ConflictException(error.message);
 
     await this.markStage(processId, 'DIAGNOSTICO', 'in_progress', user, undefined, { submitted: true });
+    await this.notifyEvaluator(process, 'Diagnóstico enviado',
+      `El candidato del expediente ${process.folio} envió su examen diagnóstico. Ya puedes concluirlo.`, 'DIAGNOSTICO');
     return data;
   }
 
@@ -546,6 +553,8 @@ export class StagesService {
       .select('*')
       .single();
     if (error) throw new ConflictException(error.message);
+    await this.notifyEvaluator(process, 'Diagnóstico firmado',
+      `El candidato del expediente ${process.folio} firmó su examen diagnóstico. Ya puedes concluirlo.`, 'DIAGNOSTICO');
     return data;
   }
 
@@ -661,7 +670,7 @@ export class StagesService {
     if (error) throw new ConflictException(error.message);
 
     await this.markStage(processId, 'CARTA_COMPROMISO', dto.signed ? 'completed' : 'in_progress', user);
-    if (dto.signed) await this.notifyEvaluator(process, 'Carta firmada', `El candidato del expediente ${process.folio} firmó su carta de interés. Ya puedes preparar el plan.`);
+    if (dto.signed) await this.notifyEvaluator(process, 'Carta firmada', `El candidato del expediente ${process.folio} firmó su carta de interés. Ya puedes preparar el plan.`, 'PREPARACION_EVALUACION');
     return data;
   }
 
@@ -746,6 +755,50 @@ export class StagesService {
     return data;
   }
 
+  /**
+   * Modo grupo: el evaluador arma el plan una vez (en un expediente) y lo usa
+   * para otros candidatos del mismo estándar. Cada destino pasa por las mismas
+   * reglas de `savePlan` (diagnóstico concluido, carta firmada, plan no
+   * acordado…); los que no cumplan se reportan uno por uno, sin frenar a los demás.
+   */
+  async copiarPlan(origenId: string, dto: { destinos: string[]; submit?: boolean }, user: JwtUser) {
+    const origen = await this.processes.getProcessForActor(origenId, user);
+    this.requireEvaluatorOrAdmin(origen, user);
+    const { data: plan } = await this.supabase.admin
+      .from('evaluation_plans').select('*').eq('process_id', origenId).maybeSingle();
+    if (!plan) throw new NotFoundException('Ese expediente todavía no tiene un plan que copiar.');
+
+    // Las fechas anteriores y la firma son de cada expediente / evaluador, no del plan.
+    const { reprogramaciones: _r, evaluator_signature: firma, ...criteria } = (plan.criteria ?? {}) as Record<string, unknown>;
+    const resultados: { process_id: string; ok: boolean; error?: string }[] = [];
+    for (const destino of [...new Set(dto.destinos)].filter((d) => d !== origenId)) {
+      try {
+        const p = await this.processes.getOpenProcessForActor(destino, user);
+        if (p.estandar_id !== origen.estandar_id) throw new ConflictException('Es de otro estándar: sus actividades no coinciden.');
+        if (dto.submit && !(firma && p.evaluator_id === origen.evaluator_id)) {
+          throw new ConflictException('El plan de origen no tiene tu firma: fírmalo antes de enviarlo a los demás.');
+        }
+        await this.savePlan(destino, {
+          planned_start: plan.planned_start ?? undefined,
+          planned_end: plan.planned_end ?? undefined,
+          location: plan.location ?? undefined,
+          modality: plan.modality ?? undefined,
+          criteria: { ...criteria, ...(firma && p.evaluator_id === origen.evaluator_id ? { evaluator_signature: firma } : {}) },
+          submit: !!dto.submit,
+        }, user);
+        resultados.push({ process_id: destino, ok: true });
+      } catch (e) {
+        resultados.push({ process_id: destino, ok: false, error: e instanceof Error ? e.message : 'No se pudo copiar.' });
+      }
+    }
+    const ok = resultados.filter((r) => r.ok).length;
+    await this.auditLogs.log({
+      user_id: user.id, action: 'PLAN_COPIADO', entity: 'certification_processes', entityid: origenId,
+      metadata: { destinos: resultados, enviado: !!dto.submit },
+    });
+    return { copiados: ok, fallidos: resultados.length - ok, resultados };
+  }
+
   /** "Estoy de acuerdo": la firma de la carta de interés respalda este plan. */
   async respondPlan(processId: string, dto: RespondPlanDto, user: JwtUser) {
     const process = await this.processes.getOpenProcessForActor(processId, user);
@@ -787,7 +840,8 @@ export class StagesService {
       dto.accepted ? 'Plan aceptado' : 'El candidato pide cambios al plan',
       dto.accepted
         ? `El candidato del expediente ${process.folio} aceptó el plan. Ya puedes aplicar el instrumento.`
-        : `El candidato del expediente ${process.folio} pidió cambios: ${dto.comentarios ?? 'sin comentarios'}.`);
+        : `El candidato del expediente ${process.folio} pidió cambios: ${dto.comentarios ?? 'sin comentarios'}.`,
+      dto.accepted ? 'RECOPILACION_EVIDENCIAS' : 'PREPARACION_EVALUACION');
     return data;
   }
 
@@ -1617,7 +1671,7 @@ export class StagesService {
       await this.markStageIfPresent(processId, 'ENCUESTA_SATISFACCION', 'completed', user);
     }
 
-    await this.notifyEvaluator(process, 'Resultados respondidos', `El candidato del expediente ${process.folio} respondió a sus resultados.`);
+    await this.notifyEvaluator(process, 'Resultados respondidos', `El candidato del expediente ${process.folio} respondió a sus resultados.`, 'PRESENTACION_RESULTADOS');
     if (!dto.accepted) {
       await this.notifications.notifyAdmins({
         type: 'JUICIO_NO_CONFORME',

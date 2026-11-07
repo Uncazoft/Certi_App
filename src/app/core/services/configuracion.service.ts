@@ -7,7 +7,15 @@ import { AuthService } from './auth.service';
 /** Tipos de /api/configuracion (conocer_serve/src/configuracion). */
 export interface ConfiguracionPublica {
   mantenimiento: { activo: boolean; mensaje: string; hasta: string | null };
-  modulos: { registroPublico: boolean; cotizaciones: boolean; verificacionPublica: boolean };
+  modulos: {
+    registroPublico: boolean; cotizaciones: boolean; verificacionPublica: boolean;
+    /** Evaluación presencial sin señal (cola en el dispositivo). */
+    evaluacionSinConexion: boolean;
+    /** El evaluador puede guardar y reutilizar su firma. */
+    firmaGuardada: boolean;
+    /** Avisos automáticos antes de cada evaluación. */
+    recordatoriosCandidato: boolean;
+  };
 }
 export interface CambioConfiguracion {
   id: number;
@@ -25,7 +33,7 @@ export interface ConfiguracionAdmin {
 /** Todo encendido y sin mantenimiento: lo que rige si el servidor no responde. */
 const POR_DEFECTO: ConfiguracionPublica = {
   mantenimiento: { activo: false, mensaje: '', hasta: null },
-  modulos: { registroPublico: true, cotizaciones: true, verificacionPublica: true },
+  modulos: { registroPublico: true, cotizaciones: true, verificacionPublica: true, evaluacionSinConexion: true, firmaGuardada: false, recordatoriosCandidato: true },
 };
 
 @Injectable({ providedIn: 'root' })

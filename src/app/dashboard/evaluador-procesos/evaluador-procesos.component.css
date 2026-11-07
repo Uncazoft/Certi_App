@@ -439,3 +439,46 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Búsqueda y filtros ── */
+.ep-barra { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.ep-buscar { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.75rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: #fff; color: var(--color-text-muted); flex: 1; min-width: 240px; max-width: 420px; }
+.ep-buscar:focus-within { border-color: var(--teal-500); box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15); }
+.ep-buscar input { border: none; outline: none; background: transparent; padding: 0.55rem 0; width: 100%; font-size: var(--fs-body-sm); color: var(--color-text); }
+.ep-filtros { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.ep-filtro { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--slate-200); background: #fff; font-size: var(--fs-caption); font-weight: 700; color: var(--color-text-secondary); cursor: pointer; }
+.ep-filtro.activo { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
+.ep-filtro-n { min-width: 1.2rem; height: 1.2rem; padding: 0 0.3rem; border-radius: 999px; display: inline-grid; place-items: center; background: var(--amber-500); color: #fff; font-size: 0.7rem; }
+.ep-resultado { margin: -0.5rem 0 0; font-size: var(--fs-body-sm); color: var(--color-text-muted); }
+.ep-resultado button { margin-left: 0.5rem; border: none; background: none; color: var(--teal-700); font-weight: 700; cursor: pointer; text-decoration: underline; }
+.ep-revisar-pill { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 999px; background: var(--amber-50); border: 1px solid var(--amber-300); color: var(--amber-800); font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
+.ep-roster-status-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; }
+@media (max-width: 600px) { .ep-buscar { min-width: 0; max-width: none; } .ep-roster-status-wrap { align-items: flex-start; } }
+
+/* ── Modo grupo ── */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ep-grupo-entrar { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.ep-grupo-entrar span { font-size: var(--fs-caption); color: var(--color-text-muted); }
+.ep-lote { margin-bottom: 0.9rem; padding: 0.9rem; border-radius: var(--radius-md); background: var(--slate-50); border: 1px solid var(--slate-200); display: flex; flex-direction: column; gap: 0.75rem; }
+.ep-lote-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.ep-check { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 800; font-size: var(--fs-body-sm); color: var(--navy-900); cursor: pointer; }
+.ep-check input, .ep-roster-check { width: 18px; height: 18px; accent-color: var(--teal-600); cursor: pointer; flex: none; }
+.ep-lote-salir, .ep-link { border: none; background: none; color: var(--teal-700); font-weight: 700; font-size: var(--fs-body-sm); cursor: pointer; text-decoration: underline; padding: 0; }
+.ep-lote-acciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.6rem; }
+.ep-lote-bloque { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; padding: 0.75rem; border-radius: var(--radius-md); background: #fff; border: 1px solid var(--slate-100); }
+.ep-lote-bloque strong { font-size: var(--fs-body-sm); color: var(--navy-900); }
+.ep-lote-bloque > span { font-size: var(--fs-caption); color: var(--color-text-muted); }
+.ep-lote-plan { grid-column: 1 / -1; }
+.ep-lote-fila { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ep-lote-fila select { padding: 0.4rem 0.55rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: #fff; font-size: var(--fs-body-sm); max-width: 100%; }
+.ep-radio { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--fs-body-sm); color: var(--color-text-secondary); cursor: pointer; }
+.ep-radio input { accent-color: var(--teal-600); }
+.ep-lote-estado { margin: 0; font-size: var(--fs-body-sm); color: var(--teal-800); font-weight: 700; }
+.ep-lote-resultado { position: relative; padding: 0.65rem 2rem 0.65rem 0.85rem; border-radius: var(--radius-md); background: var(--teal-50); border-left: 4px solid var(--teal-600); color: var(--teal-800); font-size: var(--fs-body-sm); }
+.ep-lote-resultado.con-fallos { background: var(--amber-50); border-left-color: var(--amber-600); color: var(--amber-800); }
+.ep-lote-resultado ul { margin: 0.35rem 0 0; padding-left: 1.1rem; }
+.ep-lote-resultado button { position: absolute; top: 0.45rem; right: 0.5rem; border: none; background: none; cursor: pointer; color: inherit; font-weight: 800; }
+.ep-roster-row.seleccionado { background: var(--teal-50); }
+.ep-plan-pill { display: inline-flex; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: var(--slate-100); color: var(--color-text-secondary); white-space: nowrap; }
+.ep-plan-pill[data-plan="propuesto"] { background: var(--indigo-50, #eef2ff); color: var(--indigo-700, #4338ca); }
+.ep-plan-pill[data-plan="aprobado"] { background: var(--green-50, #f0fdf4); color: var(--green-700); }

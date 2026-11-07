@@ -49,7 +49,9 @@
         @if (role && role !== 'SUPER_ADMIN') {
         <app-notifications-bell (openSolicitudes)="onOpenSolicitudFromNotification($event)"
           (openUsuario)="onOpenUsuarioFromNotification($event)"
-          (openParticipantDocs)="onOpenParticipantDocsFromNotification($event)"></app-notifications-bell>
+          (openParticipantDocs)="onOpenParticipantDocsFromNotification($event)"
+          (openExpediente)="onOpenExpedienteFromNotification($event)"
+          (openTab)="setTab($event)"></app-notifications-bell>
         }
         <button class="mobile-close-btn" (click)="closeMobileMenu()" aria-label="Cerrar menú">✕</button>
       </div>
@@ -99,6 +101,26 @@
             <circle cx="9" cy="7" r="4" />
             <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          }
+          @case ('calendario') {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="3" y="4" width="18" height="17" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+            <path d="M8 14h2M14 14h2M8 18h2" />
+          </svg>
+          }
+          @case ('presencial') {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="3" y="4" width="18" height="17" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+            <path d="M9 15l2 2 4-4" />
+          </svg>
+          }
+          @case ('evidencias') {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+            <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
           </svg>
           }
           @case ('mis-procesos') {
@@ -268,6 +290,29 @@
     @if (activeTab() === 'mis-procesos') {
     <div class="dash-section">
       <app-evaluador-procesos></app-evaluador-procesos>
+    </div>
+    }
+
+    <!-- ====== CALENDARIO (evaluador y administración) ====== -->
+    @if (activeTab() === 'calendario') {
+    <div class="dash-section">
+      <app-calendario [esAdmin]="role === 'ADMIN' || role === 'SUPER_ADMIN'"
+        [tabExpediente]="role === 'EVALUADOR' ? 'mis-procesos' : 'solicitudes-certificacion'"
+        (ir)="irDesdeInicio($event)"></app-calendario>
+    </div>
+    }
+
+    <!-- ====== EVALUACIÓN PRESENCIAL (evaluador) ====== -->
+    @if (activeTab() === 'presencial') {
+    <div class="dash-section">
+      <app-evaluacion-presencial (ir)="irDesdeInicio($event)"></app-evaluacion-presencial>
+    </div>
+    }
+
+    <!-- ====== EVIDENCIAS POR REVISAR (evaluador) ====== -->
+    @if (activeTab() === 'evidencias') {
+    <div class="dash-section">
+      <app-bandeja-evidencias (ir)="irDesdeInicio($event)"></app-bandeja-evidencias>
     </div>
     }
 

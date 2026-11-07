@@ -18,6 +18,9 @@ class ModulosDto {
   @IsBoolean({ message: 'Indica si el registro público está encendido.' }) registroPublico: boolean;
   @IsBoolean({ message: 'Indica si las cotizaciones están encendidas.' }) cotizaciones: boolean;
   @IsBoolean({ message: 'Indica si la verificación pública está encendida.' }) verificacionPublica: boolean;
+  @IsOptional() @IsBoolean({ message: 'Indica si la evaluación sin conexión está encendida.' }) evaluacionSinConexion?: boolean;
+  @IsOptional() @IsBoolean({ message: 'Indica si la firma guardada está encendida.' }) firmaGuardada?: boolean;
+  @IsOptional() @IsBoolean({ message: 'Indica si los recordatorios automáticos están encendidos.' }) recordatoriosCandidato?: boolean;
 }
 
 /** Cambio de la configuración global: siempre con motivo (queda en la auditoría). */

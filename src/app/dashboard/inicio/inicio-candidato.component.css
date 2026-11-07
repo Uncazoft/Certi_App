@@ -495,3 +495,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Agregar la evaluación al calendario del teléfono */
+.ic-ics { align-self: flex-start; margin-top: 0.35rem; padding: 0.3rem 0.65rem; border-radius: 999px; border: 1px solid var(--teal-200, #99f6e4); background: var(--teal-50, #f0fdfa); color: var(--teal-800, #115e59); font-size: 0.75rem; font-weight: 800; cursor: pointer; }
+.ic-ics:disabled { opacity: 0.6; }
+.ic-ics-aviso { font-size: 0.72rem; color: var(--color-text-muted); }

@@ -118,6 +118,11 @@
       </div>
       }
 
+      <!-- Accesos: misma jerarquía que el resto de la ficha (el backend también la valida). -->
+      @if (!locked()) {
+      <app-historial-accesos [userId]="user().id" />
+      }
+
     </div>
   </div>
 </div>

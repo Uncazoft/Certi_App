@@ -63,6 +63,17 @@ export interface CertificationProcess {
   users?: { id: string; full_name: string; email: string } | null;
 }
 
+/** GET /certification-process/mine/planes: el plan de cada expediente del evaluador. */
+export interface PlanResumen {
+  process_id: string;
+  status: 'borrador' | 'propuesto' | 'aprobado' | string;
+  planned_start: string | null;
+  planned_end: string | null;
+  location: string | null;
+  modality: string | null;
+  evaluacion?: { lugar?: string; fecha?: string; horario?: string } | null;
+}
+
 export interface FormarGrupoRequest {
   estandar_id: string;
   ficha_ids: string[];
@@ -108,6 +119,12 @@ export class CertificationProcessService {
       );
       return { ok: true, data };
     } catch (err: unknown) { return { ok: false, data: null, error: this.extractError(err) }; }
+  }
+
+  /** @throws Error con el mensaje del backend. */
+  async planesMios(): Promise<PlanResumen[]> {
+    try { return await firstValueFrom(this.api.get<PlanResumen[]>('/certification-process/mine/planes', this.token())); }
+    catch (err: unknown) { throw new Error(this.extractError(err)); }
   }
 
   async listMine(status?: string): Promise<CertificationProcess[]> {

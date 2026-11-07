@@ -49,6 +49,17 @@ export class ProteccionLogin {
     return cuenta.length === MAX_FALLOS_CUENTA;
   }
 
+  /** Situación de una cuenta: fallos recientes y, si está bloqueada, hasta cuándo. */
+  estado(email: string, ahora = Date.now()): { fallosRecientes: number; bloqueada: boolean; desbloqueaEn: string | null } {
+    const fallos = this.recientes(this.porCuenta, this.clave(email), ahora);
+    const bloqueada = fallos.length >= MAX_FALLOS_CUENTA;
+    return {
+      fallosRecientes: fallos.length,
+      bloqueada,
+      desbloqueaEn: bloqueada ? new Date(fallos[0] + VENTANA_MS).toISOString() : null,
+    };
+  }
+
   /** Inicio de sesión correcto: la cuenta empieza de cero. */
   limpiar(email: string): void {
     this.porCuenta.delete(this.clave(email));

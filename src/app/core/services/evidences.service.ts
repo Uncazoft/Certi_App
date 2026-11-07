@@ -24,6 +24,29 @@ export interface Evidence {
   guia_id?: string | null;
 }
 
+export type EstadoBandeja = 'pendiente' | 'requiere_correccion' | 'rechazada';
+
+/** Fila de GET /api/evidencias/bandeja (conocer_serve/src/evidences). */
+export interface ItemBandeja {
+  id: string;
+  process_id: string;
+  folio: string;
+  candidato: string | null;
+  correo: string | null;
+  estandar: { codigo: string; nombre: string } | null;
+  evidence_type: string;
+  producto: string | null;
+  file_name: string;
+  mime_type: string | null;
+  size_bytes: number | null;
+  description: string | null;
+  status: EvidenceStatus;
+  notes: string | null;
+  created_at: string;
+  /** La recopilación ya se cerró: el evaluador ya no puede cambiarla. */
+  bloqueada: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EvidencesService {
   private readonly api = inject(ApiService);
@@ -59,6 +82,20 @@ export class EvidencesService {
       await firstValueFrom(this.api.patch(`/certification-process/${processId}/evidences/${id}`, { status, notes }, this.token()));
       return true;
     } catch { return false; }
+  }
+
+  /** Evidencias de todos los expedientes del evaluador. @throws Error con el mensaje del backend. */
+  async bandeja(estado: EstadoBandeja = 'pendiente'): Promise<{ items: ItemBandeja[]; truncado: boolean }> {
+    try { return await firstValueFrom(this.api.get<{ items: ItemBandeja[]; truncado: boolean }>(`/evidencias/bandeja?estado=${estado}`, this.token())); }
+    catch (err: unknown) { throw new Error(this.extractError(err)); }
+  }
+
+  /** Como `review`, pero con el motivo cuando falla. */
+  async revisar(processId: string, id: string, status: Exclude<EvidenceStatus, 'pendiente'>, notes?: string): Promise<{ ok: boolean; error?: string }> {
+    try {
+      await firstValueFrom(this.api.patch(`/certification-process/${processId}/evidences/${id}`, { status, ...(notes ? { notes } : {}) }, this.token()));
+      return { ok: true };
+    } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
   }
 
   async remove(processId: string, id: string): Promise<{ ok: boolean; error?: string }> {

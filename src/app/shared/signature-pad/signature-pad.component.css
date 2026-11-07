@@ -9,3 +9,5 @@
   font-size: var(--fs-caption); font-weight: 700; color: var(--slate-900); cursor: pointer;
 }
 .sp-clear:hover { background: var(--slate-200); }
+
+.sp-guardada { font-weight: 800; color: var(--teal-700, #0f766e); }

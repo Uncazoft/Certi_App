@@ -161,6 +161,25 @@ export class UsersController {
   }
 
   /**
+   * GET /api/users/:id/accesos
+   * Historial de accesos y bloqueo actual de un usuario. Admin o super admin, con jerarquía.
+   */
+  @Get(':id/accesos')
+  accesos(@Param('id', ParseUUIDPipe) id: string, @Request() req: AuthenticatedRequest) {
+    return this.usersService.accesos(id, req.user);
+  }
+
+  /**
+   * POST /api/users/:id/desbloquear
+   * Quita el bloqueo por intentos fallidos de inicio de sesión.
+   */
+  @Post(':id/desbloquear')
+  @HttpCode(HttpStatus.OK)
+  desbloquear(@Param('id', ParseUUIDPipe) id: string, @Request() req: AuthenticatedRequest) {
+    return this.usersService.desbloquear(id, req.user);
+  }
+
+  /**
    * POST /api/users/:id/revoke-sessions
    * Cierra todas las sesiones del usuario. Admin o super admin, con jerarquía.
    * Body: { motivo: string }

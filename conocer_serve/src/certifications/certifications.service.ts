@@ -21,7 +21,12 @@ export interface QualifiedEvaluator {
   phone: string | null;
   standard_expires_at: string | null;
   credential_expires_at: string | null;
+  /** Expedientes abiertos que ya tiene asignados. */
+  activos: number;
 }
+
+/** Estados de expediente sin trabajo pendiente para el evaluador. */
+const CERRADOS_CARGA = ['CANCELADO', 'CIERRE'];
 
 @Injectable()
 export class CertificationsService {
@@ -180,6 +185,13 @@ export class CertificationsService {
     const vigente = (rows: { expires_at: string | null }[] | null, uid: string, list: { user_id: string; expires_at: string | null }[] | null) =>
       (list ?? []).find((c) => c.user_id === uid && (!c.expires_at || c.expires_at >= today));
 
+    const { data: asignados } = await this.supabase.admin
+      .from('certification_processes').select('evaluator_id, status').in('evaluator_id', evaluatorIds);
+    const carga = new Map<string, number>();
+    for (const p of asignados ?? []) {
+      if (!CERRADOS_CARGA.includes(p.status)) carga.set(p.evaluator_id, (carga.get(p.evaluator_id) ?? 0) + 1);
+    }
+
     const result: QualifiedEvaluator[] = [];
     for (const ev of evaluators) {
       const cred = vigente(credentials, ev.id, credentials as any);
@@ -192,10 +204,12 @@ export class CertificationsService {
           phone: ev.phone ?? null,
           credential_expires_at: cred.expires_at,
           standard_expires_at: std.expires_at,
+          activos: carga.get(ev.id) ?? 0,
         });
       }
     }
-    return result;
+    // Primero los que tienen menos trabajo: repartir parejo es la opción por defecto.
+    return result.sort((a, b) => a.activos - b.activos || a.full_name.localeCompare(b.full_name));
   }
 
   /**

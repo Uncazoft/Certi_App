@@ -2,6 +2,7 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import { CasoBandeja, FilaBandeja, InicioAdmin } from '../../core/services/inicio.service';
 import { DestinoInicio } from './inicio-candidato.component';
 import { haceEs } from './inicio-formato';
+import { CargaEvaluadoresComponent } from './carga-evaluadores.component';
 
 /** Pestañas que abren un expediente si reciben ?exp= (las que alojan el reproductor). */
 const PESTANAS_CON_EXPEDIENTE = ['dictamen', 'solicitudes-certificacion', 'reportes'];
@@ -20,6 +21,7 @@ const ACCION_AUDITORIA: Record<string, string> = {
 @Component({
   selector: 'app-inicio-admin',
   standalone: true,
+  imports: [CargaEvaluadoresComponent],
   templateUrl: './inicio-admin.component.html',
   styleUrl: './inicio-admin.component.css',
 })

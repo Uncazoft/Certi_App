@@ -23,6 +23,12 @@ export interface ConfiguracionGlobal {
     cotizaciones: boolean;
     /** Verificación pública de certificados (/verificar y el QR impreso). */
     verificacionPublica: boolean;
+    /** Evaluación presencial: guardar en el dispositivo lo capturado sin señal y enviarlo al volver. */
+    evaluacionSinConexion: boolean;
+    /** El evaluador puede guardar su firma y reutilizarla (apagado: firma cada vez). */
+    firmaGuardada: boolean;
+    /** Avisos automáticos al candidato 7 días y 1 día antes de su evaluación, y al evaluador de su agenda de mañana. */
+    recordatoriosCandidato: boolean;
   };
 }
 
@@ -32,8 +38,11 @@ export const CONFIG_POR_DEFECTO: ConfiguracionGlobal = {
     mensaje: 'Estamos dando mantenimiento al sistema. Vuelve a intentarlo en unos minutos.',
     hasta: null,
   },
-  modulos: { registroPublico: true, cotizaciones: true, verificacionPublica: true },
+  modulos: { registroPublico: true, cotizaciones: true, verificacionPublica: true, evaluacionSinConexion: true, firmaGuardada: false, recordatoriosCandidato: true },
 };
+
+/** Opciones agregadas después: si un cliente no las manda, se conserva lo que había. */
+type OpcionesNuevas = 'evaluacionSinConexion' | 'firmaGuardada' | 'recordatoriosCandidato';
 
 const CLAVE = 'global';
 const CACHE_MS = 15_000;
@@ -86,7 +95,7 @@ export class ConfiguracionService {
     return { config, disponible: this.tablaDisponible !== false, historial: historial ?? [] };
   }
 
-  async actualizar(user: JwtUser, nueva: { mantenimiento: { activo: boolean; mensaje: string; hasta?: string | null }; modulos: ConfiguracionGlobal['modulos'] }, motivo: string) {
+  async actualizar(user: JwtUser, nueva: { mantenimiento: { activo: boolean; mensaje: string; hasta?: string | null }; modulos: Omit<ConfiguracionGlobal['modulos'], OpcionesNuevas> & Partial<Pick<ConfiguracionGlobal['modulos'], OpcionesNuevas>> }, motivo: string) {
     requireSuperAdmin(user);
     const anterior = await this.leer();
     const valor: ConfiguracionGlobal = {
@@ -99,6 +108,10 @@ export class ConfiguracionService {
         registroPublico: !!nueva.modulos.registroPublico,
         cotizaciones: !!nueva.modulos.cotizaciones,
         verificacionPublica: !!nueva.modulos.verificacionPublica,
+        // Opcionales en el DTO: un cliente anterior que no las mande conserva lo que había.
+        evaluacionSinConexion: nueva.modulos.evaluacionSinConexion ?? anterior.modulos.evaluacionSinConexion,
+        firmaGuardada: nueva.modulos.firmaGuardada ?? anterior.modulos.firmaGuardada,
+        recordatoriosCandidato: nueva.modulos.recordatoriosCandidato ?? anterior.modulos.recordatoriosCandidato,
       },
     };
     const { error } = await this.supabase.admin.from('system_settings').upsert(
@@ -168,7 +181,11 @@ function cambios(a: ConfiguracionGlobal, b: ConfiguracionGlobal): string[] {
   if (a.mantenimiento.activo !== b.mantenimiento.activo) r.push(b.mantenimiento.activo ? 'Mantenimiento activado' : 'Mantenimiento desactivado');
   if (a.mantenimiento.mensaje !== b.mantenimiento.mensaje) r.push('Mensaje de mantenimiento');
   if (a.mantenimiento.hasta !== b.mantenimiento.hasta) r.push('Hora estimada de regreso');
-  const nombres: Record<string, string> = { registroPublico: 'Registro público', cotizaciones: 'Cotizaciones', verificacionPublica: 'Verificación pública' };
+  const nombres: Record<string, string> = {
+    registroPublico: 'Registro público', cotizaciones: 'Cotizaciones', verificacionPublica: 'Verificación pública',
+    evaluacionSinConexion: 'Evaluación sin conexión', firmaGuardada: 'Firma guardada del evaluador',
+    recordatoriosCandidato: 'Recordatorios automáticos',
+  };
   for (const k of Object.keys(b.modulos) as (keyof ConfiguracionGlobal['modulos'])[]) {
     if (a.modulos[k] !== b.modulos[k]) r.push(`${nombres[k]}: ${b.modulos[k] ? 'encendido' : 'apagado'}`);
   }

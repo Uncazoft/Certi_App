@@ -2,8 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
-  ConflictException,
-} from '@nestjs/common';
+  ConflictException, Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
@@ -15,6 +14,7 @@ import { FormarGrupoDto } from './dto/formar-grupo.dto';
 import { DeleteGroupDto } from './dto/delete-group.dto';
 import { canTransition } from './process-rules';
 import { ADMIN_ROLES, requireAdmin } from '../common/roles';
+import { NotificationsService } from '../notifications/notifications.service';
 
 export interface FormarGrupoResultItem {
   ficha_id: string;
@@ -44,6 +44,8 @@ export class CertificationProcessService {
     private readonly participants: ParticipantsService,
     private readonly certifications: CertificationsService,
     private readonly solicitudes: SolicitudesService,
+    // Opcional para que el servicio también se construya sin ella (p. ej. en pruebas).
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
 
@@ -179,6 +181,17 @@ export class CertificationProcessService {
           error: err?.message ?? 'No se pudo formar el grupo para esta ficha.',
         });
       }
+    }
+    // Un solo aviso al evaluador por grupo formado, con el total de candidatos nuevos.
+    const nuevos = results.filter((x) => x.ok).length;
+    if (nuevos) {
+      const { data: est } = await this.supabase.admin.from('estandares').select('codigo, nombre').eq('id', dto.estandar_id).maybeSingle();
+      await this.notifications?.notifyUser(dto.evaluator_id, {
+        type: 'PROCESO',
+        title: nuevos === 1 ? 'Tienes un candidato nuevo' : `Tienes ${nuevos} candidatos nuevos`,
+        message: `La administración te asignó ${nuevos === 1 ? 'un candidato' : `${nuevos} candidatos`} de ${est?.codigo ?? 'un estándar'}${est?.nombre ? ' · ' + est.nombre : ''}. Revisa sus expedientes en Mis Procesos.`,
+        payload: { tab: 'mis-procesos', process_ids: results.filter((x) => x.ok).map((x: any) => x.process_id) },
+      });
     }
     return results;
   }
@@ -390,6 +403,29 @@ export class CertificationProcessService {
       .from('process_judgments').select('*').eq('process_id', id).maybeSingle();
 
     return { ...process, stages, participant, estandar, course, group, evaluator, judgment: judgment ?? null };
+  }
+
+  /**
+   * Modo grupo: el estado del plan de cada expediente del evaluador, en una
+   * sola consulta (para saber de quién copiar y a quién le falta).
+   */
+  async planesMios(user: JwtUser) {
+    if (user.role !== 'EVALUADOR' && !ADMIN_ROLES.includes(user.role)) {
+      throw new ForbiddenException('Solo el evaluador o la administración.');
+    }
+    const { data: procesos, error } = await this.supabase.admin
+      .from('certification_processes').select('id').eq('evaluator_id', user.id);
+    if (error) throw new ConflictException(error.message);
+    const ids = (procesos ?? []).map((p) => p.id);
+    const planes: unknown[] = [];
+    for (let i = 0; i < ids.length; i += 150) {
+      const { data, error: e } = await this.supabase.admin.from('evaluation_plans')
+        .select('process_id, status, planned_start, planned_end, location, modality, criteria->evaluacion')
+        .in('process_id', ids.slice(i, i + 150));
+      if (e) throw new ConflictException(e.message);
+      planes.push(...(data ?? []));
+    }
+    return planes;
   }
 
   async listMine(user: JwtUser, status?: string) {

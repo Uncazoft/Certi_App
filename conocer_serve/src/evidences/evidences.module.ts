@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { EvidencesController } from './evidences.controller';
+import { BandejaEvidenciasController, EvidencesController } from './evidences.controller';
 import { EvidencesService } from './evidences.service';
 import { SupabaseModule } from '../supabase/supabase.module';
 import { AuditLogsModule } from '../audit-logs/audit-logs.module';
@@ -7,7 +7,7 @@ import { CertificationProcessModule } from '../certification-process/certificati
 
 @Module({
   imports: [SupabaseModule, AuditLogsModule, CertificationProcessModule],
-  controllers: [EvidencesController],
+  controllers: [EvidencesController, BandejaEvidenciasController],
   providers: [EvidencesService],
   exports: [EvidencesService],
 })

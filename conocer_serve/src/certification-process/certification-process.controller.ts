@@ -23,6 +23,12 @@ export class CertificationProcessController {
     return this.svc.getQualifiedEvaluators(estandarId, req.user);
   }
 
+  // GET /certification-process/mine/planes — estado del plan de cada expediente del evaluador
+  @Get('mine/planes')
+  planesMios(@Request() req: Req) {
+    return this.svc.planesMios(req.user);
+  }
+
   @Get('mine')
   listMine(@Query('status') status: string, @Request() req: Req) {
     return this.svc.listMine(req.user, status);

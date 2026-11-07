@@ -166,6 +166,12 @@ export class StagesService {
     return this.post(`${this.base(id)}/paper-signature`, { documento, evidence_id });
   }
 
+  /** Modo grupo: usa el plan de `id` para otros expedientes del mismo estándar. */
+  copiarPlan(id: string, destinos: string[], submit: boolean) {
+    return this.post<{ copiados: number; fallidos: number; resultados: { process_id: string; ok: boolean; error?: string }[] }>(
+      `${this.base(id)}/plan/copiar`, { destinos, submit });
+  }
+
   /** El evaluador/admin decide si el candidato puede ver esta etapa — reemplaza el badge de estado en su vista. */
   setStageCandidateAccess(id: string, stageCode: string, enabled: boolean) {
     return this.post(`${this.base(id)}/stages/${stageCode}/candidate-access`, { enabled });

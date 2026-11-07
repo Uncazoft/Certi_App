@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Patch, Delete,
-  Body, Param, Request, UseGuards, UseInterceptors,
+  Body, Param, Query, Request, UseGuards, UseInterceptors,
   UploadedFile, HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
 import { ArchivoInterceptor } from '../common/archivos/archivo.interceptor';
@@ -11,6 +11,19 @@ import { ReviewEvidenceDto } from './dto/review-evidence.dto';
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
+}
+
+/** Bandeja de revisión: evidencias de todos los expedientes del evaluador. */
+@Controller('evidencias')
+@UseGuards(JwtAuthGuard)
+export class BandejaEvidenciasController {
+  constructor(private readonly svc: EvidencesService) {}
+
+  // GET /evidencias/bandeja?estado=pendiente|requiere_correccion|rechazada
+  @Get('bandeja')
+  bandeja(@Query('estado') estado: string | undefined, @Request() req: Req) {
+    return this.svc.bandeja(req.user, estado || 'pendiente');
+  }
 }
 
 @Controller('certification-process/:processId/evidences')

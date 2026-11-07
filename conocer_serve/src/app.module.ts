@@ -33,6 +33,8 @@ import { SolicitudesModule } from './solicitudes/solicitudes.module';
 import { CertificationProcessModule } from './certification-process/certification-process.module';
 import { EvidencesModule } from './evidences/evidences.module';
 import { DiagnosticQuestionsModule } from './diagnostic-questions/diagnostic-questions.module';
+import { EvaluacionPresencialModule } from './evaluacion-presencial/evaluacion-presencial.module';
+import { CalendarioModule } from './calendario/calendario.module';
 
 @Module({
   imports: [
@@ -50,6 +52,8 @@ import { DiagnosticQuestionsModule } from './diagnostic-questions/diagnostic-que
     ParticipantsModule,
     EnrollmentsModule,
     AttendanceModule,
+    EvaluacionPresencialModule,
+    CalendarioModule,
     EnrollmentFormsModule,
     CertificationsModule,
     AuditLogsModule,

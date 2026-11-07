@@ -24,6 +24,7 @@ import type { StringValue } from 'ms';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, ProteccionLogin],
-  exports: [AuthService, JwtModule, JwtStrategy],
+  // ProteccionLogin se exporta para que Usuarios consulte y desbloquee cuentas (misma instancia, mismo conteo).
+  exports: [AuthService, JwtModule, JwtStrategy, ProteccionLogin],
 })
 export class AuthModule {}

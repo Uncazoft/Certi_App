@@ -1,4 +1,5 @@
-import { Component, ElementRef, ViewChild, signal, output, input } from '@angular/core';
+import { Component, ElementRef, ViewChild, signal, output, input, inject, OnInit } from '@angular/core';
+import { FirmaGuardadaService } from '../../core/services/evaluacion-presencial.service';
 import { CommonModule } from '@angular/common';
 
 /**
@@ -13,8 +14,50 @@ import { CommonModule } from '@angular/common';
   templateUrl: './signature-pad.component.html',
   styleUrl: './signature-pad.component.css',
 })
-export class SignaturePadComponent {
+export class SignaturePadComponent implements OnInit {
   label = input('Firma');
+  /**
+   * Solo en recuadros donde firma el evaluador: ofrece su firma guardada
+   * (si la administración habilitó la opción). Nunca en los del candidato.
+   */
+  guardada = input(false);
+  readonly firmaGuardada = inject(FirmaGuardadaService);
+  usandoGuardada = signal(false);
+  guardandoComoMia = signal('');
+
+  ngOnInit() {
+    if (this.guardada()) void this.firmaGuardada.cargar();
+  }
+
+  /** Pone la firma guardada en el recuadro (y la emite como si se hubiera dibujado). */
+  usarGuardada() {
+    const f = this.firmaGuardada.firma();
+    if (!f) return;
+    this.initCanvas();
+    const canvas = this.sigCanvas?.nativeElement;
+    if (canvas && this.ctx) {
+      const img = new Image();
+      img.onload = () => {
+        const r = canvas.getBoundingClientRect();
+        this.ctx!.clearRect(0, 0, canvas.width, canvas.height);
+        const escala = Math.min(r.width / img.width, r.height / img.height, 1);
+        const w = img.width * escala, h = img.height * escala;
+        this.ctx!.drawImage(img, (r.width - w) / 2, (r.height - h) / 2, w, h);
+      };
+      img.src = f;
+    }
+    this.signatureData.set(f);
+    this.usandoGuardada.set(true);
+    this.changed.emit(f);
+  }
+
+  /** Guarda lo que se acaba de dibujar como la firma del evaluador. */
+  async guardarComoMia() {
+    const f = this.signatureData();
+    if (!f) return;
+    try { await this.firmaGuardada.guardar(f); this.guardandoComoMia.set('Guardada como tu firma.'); }
+    catch { this.guardandoComoMia.set('No se pudo guardar la firma.'); }
+  }
 
   changed = output<string | null>();
 
@@ -73,6 +116,8 @@ export class SignaturePadComponent {
     const canvas = this.sigCanvas?.nativeElement;
     if (!canvas) return;
     const dataUrl = canvas.toDataURL('image/png');
+    this.usandoGuardada.set(false);
+    this.guardandoComoMia.set('');
     this.signatureData.set(dataUrl);
     this.changed.emit(dataUrl);
   }
@@ -84,6 +129,8 @@ export class SignaturePadComponent {
     const rect = canvas.getBoundingClientRect();
     this.ctx.clearRect(0, 0, rect.width * dpr, rect.height * dpr);
     this.signatureData.set(null);
+    this.usandoGuardada.set(false);
+    this.guardandoComoMia.set('');
     this.changed.emit(null);
   }
 }

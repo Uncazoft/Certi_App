@@ -223,6 +223,12 @@ export class GruposAdminComponent implements OnInit {
   private resolvedCourseId = signal('');
 
   qualifiedEvaluators = signal<QualifiedEvaluator[]>([]);
+  /** La acreditación vence en los próximos 60 días: el proceso podría quedarse a medias. */
+  venceAntes(fecha: string | null): boolean {
+    if (!fecha) return false;
+    const dias = (new Date(fecha).getTime() - Date.now()) / 86_400_000;
+    return dias >= 0 && dias <= 60;
+  }
   chosenEvaluatorId = signal('');
   evaluatorsLoading = signal(false);
 

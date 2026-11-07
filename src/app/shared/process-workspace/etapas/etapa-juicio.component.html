@@ -130,7 +130,7 @@
     </select>
   </label>
   @if (ctx.isAssignedEvaluador()) {
-  <app-signature-pad label="Firma del evaluador" (changed)="judgmentSignature.set($event)"></app-signature-pad>
+  <app-signature-pad label="Firma del evaluador" [guardada]="true" (changed)="judgmentSignature.set($event)"></app-signature-pad>
   <p class="pw-muted small">El juicio definitivo congela la evaluación y ya no se puede corregir.</p>
   <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doEmitJudgment()">Generar cédula y emitir juicio definitivo</button>
   } @else {

@@ -82,6 +82,32 @@
   </div>
   }
 
+  <!-- ── Acreditaciones por vencer o vencidas ── -->
+  @for (c of credenciales(); track c.id) {
+  <div class="ie-aviso" [class.grave]="c.estado !== 'por_vencer'" role="status">
+    <div class="ie-aviso-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+      </svg>
+    </div>
+    <div class="ie-aviso-text">
+      <strong>{{ c.nombre }} {{ cuandoVence(c) }}@if (c.expires_at && c.estado === 'por_vencer') { ({{ fecha(c.expires_at) }})}.</strong>
+      @if (c.estado === 'por_vencer') {
+        @if (c.evaluacionesDespues.length) {
+          {{ c.evaluacionesDespues.length === 1 ? '1 candidato tiene' : c.evaluacionesDespues.length + ' candidatos tienen' }} su evaluación después de esa fecha
+          ({{ nombresDespues(c) }}@if (c.evaluacionesDespues.length > 3) { y más }).
+        } @else if (c.afectados) {
+          De ella {{ c.afectados === 1 ? 'depende 1 expediente' : 'dependen ' + c.afectados + ' expedientes' }} en curso.
+        }
+        Sube tu constancia renovada para que la administración la actualice.
+      } @else {
+        Mientras no se renueve, no se te pueden asignar candidatos nuevos{{ c.tipo === 'STANDARD' ? ' de ese estándar' : '' }}. Sube tu constancia y avisa a la administración.
+      }
+    </div>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="verDocumentos.emit()">Subir constancia</button>
+  </div>
+  }
+
   <!-- ═══ SECCIÓN PRINCIPAL: Te toca ═══ -->
   <section class="ie-card ie-tetoca" aria-labelledby="ie-tetoca-h">
     <div class="ie-card-head">
@@ -207,6 +233,12 @@
         }
       </div>
 
+      @if (avisoRecordar(); as a) {
+      <p class="ie-recordar-aviso" [class.error]="!a.ok" role="status">
+        {{ a.texto }}
+        <button type="button" (click)="avisoRecordar.set(null)" aria-label="Cerrar aviso">✕</button>
+      </p>
+      }
       @if (totalEspera()) {
       <div class="ie-espera-content">
         @if (esperandoCandidato().length) {
@@ -217,12 +249,27 @@
             <span>{{ enTercera(g.accion) }}</span>
             <strong class="ie-espera-badge">{{ g.casos.length }}</strong>
           </summary>
+          @if (g.casos.length > 1) {
+          <div class="ie-recordar-todos">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+              [disabled]="!pendientesDeRecordar(g).length || estaEnviando('grupo:' + g.accion)" (click)="recordarTodos(g)">
+              @if (estaEnviando('grupo:' + g.accion)) { Enviando… }
+              @else if (pendientesDeRecordar(g).length) { Recordar a los {{ pendientesDeRecordar(g).length }} }
+              @else { Ya se les recordó hoy }
+            </button>
+          </div>
+          }
           <ul>
             @for (e of g.casos; track e.id) {
-            <li>
+            <li class="ie-espera-fila">
               <button type="button" (click)="abrir(e)">
                 <strong>{{ e.candidato ?? e.folio }}</strong>
                 <span>· {{ e.folio }}</span>
+              </button>
+              <button type="button" class="ie-recordar" [class.hecho]="recordado(e)"
+                [disabled]="recordado(e) || estaEnviando(e.id)" (click)="recordar(e)"
+                [attr.aria-label]="recordado(e) ? 'Ya se le recordó hoy a ' + (e.candidato ?? e.folio) : 'Recordarle a ' + (e.candidato ?? e.folio)">
+                {{ recordado(e) ? '✓ Recordado' : (estaEnviando(e.id) ? 'Enviando…' : 'Recordarle') }}
               </button>
             </li>
             }

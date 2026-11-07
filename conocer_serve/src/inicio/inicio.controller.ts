@@ -1,4 +1,4 @@
-import { Controller, Get, Request, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { InicioService } from './inicio.service';
 
@@ -16,5 +16,18 @@ export class InicioController {
   @Get()
   inicio(@Request() req: Req) {
     return this.svc.inicio(req.user);
+  }
+
+  // GET /inicio/evaluadores — carga de trabajo y acreditaciones de cada evaluador (administración)
+  @Get('evaluadores')
+  cargaEvaluadores(@Request() req: Req) {
+    return this.svc.cargaEvaluadores(req.user);
+  }
+
+  // POST /inicio/recordar/:processId — recordarle al candidato lo que le falta
+  @Post('recordar/:processId')
+  @HttpCode(HttpStatus.OK)
+  recordar(@Param('processId', ParseUUIDPipe) processId: string, @Request() req: Req) {
+    return this.svc.recordar(req.user, processId);
   }
 }

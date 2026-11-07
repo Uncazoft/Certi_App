@@ -22,6 +22,9 @@ import { Estandar } from '../core/services/estandares.service';
 import { MiCertificacionComponent } from './mi-certificacion/mi-certificacion.component';
 import { GruposAdminComponent } from './grupos-admin/grupos-admin.component';
 import { EvaluadorProcesosComponent } from './evaluador-procesos/evaluador-procesos.component';
+import { BandejaEvidenciasComponent } from './bandeja-evidencias/bandeja-evidencias.component';
+import { EvaluacionPresencialComponent } from './evaluacion-presencial/evaluacion-presencial.component';
+import { CalendarioComponent } from './calendario/calendario.component';
 import { DictamenBandejaComponent } from './dictamen-bandeja/dictamen-bandeja.component';
 import { EvaluadorDocumentosComponent } from './evaluador-documentos/evaluador-documentos.component';
 import { ReportesComponent } from './reportes/reportes.component';
@@ -62,6 +65,9 @@ import { DestinoInicio } from './inicio/inicio-candidato.component';
     MiCertificacionComponent,
     GruposAdminComponent,
     EvaluadorProcesosComponent,
+    BandejaEvidenciasComponent,
+    EvaluacionPresencialComponent,
+    CalendarioComponent,
     DictamenBandejaComponent,
     EvaluadorDocumentosComponent,
     ReportesComponent,
@@ -837,6 +843,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.setTab('solicitudes');
   }
 
+  /** Aviso de un expediente — lo abre en la pestaña que le corresponde al rol, en su etapa. */
+  onOpenExpedienteFromNotification(ev: { process_id: string; etapa: string | null }) {
+    const tab = this.role === 'EVALUADOR' ? 'mis-procesos'
+      : this.role === 'CANDIDATO' ? 'mi-certificacion'
+      : 'solicitudes-certificacion';
+    this.irDesdeInicio({ tab, exp: ev.process_id, ...(ev.etapa ? { etapa: ev.etapa } : {}) });
+  }
+
   /** Notificación de foto de perfil — abre el detalle de ese usuario (foto + documentos). */
   async onOpenUsuarioFromNotification(ev: { user_id: string; full_name: string | null }) {
     this.setTab('usuarios');
@@ -888,7 +902,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (d.usuario) { this.setTab(d.tab); void this.openUserDetailById(d.usuario); return; }
     if (!d.exp) { this.setTab(d.tab); return; }
     this.panel.fijarParams({ tab: d.tab === 'inicio' ? null : d.tab, exp: d.exp, etapa: d.etapa ?? null });
-    this.activeTab.set(d.tab);
+    if (this.activeTab() === d.tab) {
+      // Ya estaba en esa pestaña (p. ej. desde la campana): se vuelve a crear
+      // para que lea el expediente nuevo de la URL.
+      this.activeTab.set('inicio');
+      setTimeout(() => this.activeTab.set(d.tab));
+    } else {
+      this.activeTab.set(d.tab);
+    }
     this.mobileMenuOpen.set(false);
     this.panel.cerrarMenu();
   }
@@ -945,14 +966,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
     ];
     if (role === 'EVALUADOR') return [...base,
     { id: 'mis-procesos', label: 'Mis Procesos' },
+    { id: 'evidencias', label: 'Evidencias por revisar' },
+    { id: 'presencial', label: 'Evaluación presencial' },
+    { id: 'calendario', label: 'Calendario' },
     { id: 'perfil', label: 'Mi perfil' },
-    { id: 'asistencia', label: 'Asistencia' },
     ];
     if (role === 'ADMIN') return [...base,
     { id: 'usuarios', label: 'Usuarios' },
     { id: 'estandares', label: 'Estándares' },
     { id: 'solicitudes', label: 'Solicitudes de Ficha' },
     { id: 'solicitudes-certificacion', label: 'Grupos' },
+    { id: 'calendario', label: 'Calendario' },
     { id: 'dictamen', label: 'Ratificación de juicios' },
     { id: 'certificados', label: 'Certificados' },
     { id: 'formularios', label: 'Formularios' },
@@ -965,6 +989,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'estandares', label: 'Estándares' },
     { id: 'solicitudes', label: 'Solicitudes de Ficha' },
     { id: 'solicitudes-certificacion', label: 'Grupos' },
+    { id: 'calendario', label: 'Calendario' },
     { id: 'dictamen', label: 'Ratificación de juicios' },
     { id: 'certificados', label: 'Certificados' },
     { id: 'formularios', label: 'Formularios' },

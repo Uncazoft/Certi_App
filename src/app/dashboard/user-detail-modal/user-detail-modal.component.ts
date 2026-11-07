@@ -4,6 +4,7 @@ import { AuthService, User } from '../../core/services/auth.service';
 import { ParticipantsService, Participant } from '../../core/services/participants.service';
 import { DocumentsService, CandidateDocument } from '../../core/services/documents.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { HistorialAccesosComponent } from './historial-accesos.component';
 import {
   EVALUATOR_DOC_STATUS_LABEL, EVALUATOR_DOCUMENT_TYPES, EvaluatorDocument, EvaluatorDocumentsService, evaluatorDocsPendientes,
 } from '../../core/services/evaluator-documents.service';
@@ -25,7 +26,7 @@ import {
 @Component({
   selector: 'app-user-detail-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, HistorialAccesosComponent],
   templateUrl: './user-detail-modal.component.html',
   styleUrl: './user-detail-modal.component.css',
 })

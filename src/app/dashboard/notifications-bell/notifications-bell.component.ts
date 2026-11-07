@@ -25,6 +25,10 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
   openUsuario = output<{ user_id: string; full_name: string | null }>();
   /** Notificación de documento subido: navega a Solicitudes de Certificación → Documentos del candidato. */
   openParticipantDocs = output<{ participant_id: string; full_name: string | null; user_id?: string | null }>();
+  /** Aviso de un expediente (evidencia nueva, carta firmada, recordatorio…): lo abre en su etapa. */
+  openExpediente = output<{ process_id: string; etapa: string | null }>();
+  /** Aviso que solo lleva a una pestaña (p. ej. "Tienes 5 candidatos nuevos" → Mis procesos). */
+  openTab = output<string>();
 
   open = signal(false);
   unreadCount = signal(0);
@@ -85,8 +89,19 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Cuántos avisos iguales se juntaron en este (p. ej. varias evidencias seguidas). */
+  agrupados(n: AppNotification): number {
+    const v = Number(n.payload?.['agrupados'] ?? 1);
+    return Number.isFinite(v) ? v : 1;
+  }
+
   /** Texto del botón de acción, según el tipo de notificación. */
   actionLabel(n: AppNotification): string {
+    if (n.payload?.['process_id']) return 'Abrir expediente';
+    if (n.payload?.['tab'] === 'mis-procesos') return 'Ver mis procesos';
+    if (n.payload?.['tab'] === 'perfil') return 'Ir a mi perfil';
+    if (n.payload?.['tab'] === 'presencial') return 'Ver mi día';
+    if (n.type === 'CREDENCIAL' && n.payload?.['user_id']) return 'Ver evaluador';
     if (n.type === 'AVATAR_UPLOADED') return 'Ver usuario';
     if (n.type === 'DOCUMENT_UPLOADED') return 'Ver documentos';
     if (INFO_ONLY_TYPES.includes(n.type)) return 'Marcar como leída';
@@ -103,9 +118,20 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
   async handleAction(n: AppNotification, ev: Event) {
     ev.stopPropagation();
     if (!n.read) await this.markRead(n, ev);
-    if (INFO_ONLY_TYPES.includes(n.type)) return;
+    const processId = n.payload?.['process_id'] as string | undefined;
+    if (processId) {
+      this.close();
+      this.openExpediente.emit({ process_id: processId, etapa: (n.payload?.['etapa'] as string | undefined) ?? null });
+      return;
+    }
+    if (typeof n.payload?.['tab'] === 'string') {
+      this.close();
+      this.openTab.emit(n.payload['tab'] as string);
+      return;
+    }
+    if (INFO_ONLY_TYPES.includes(n.type) || n.type === 'RECORDATORIO') return;
     this.close();
-    if (n.type === 'AVATAR_UPLOADED') {
+    if (n.type === 'AVATAR_UPLOADED' || (n.type === 'CREDENCIAL' && n.payload?.['user_id'])) {
       this.openUsuario.emit({
         user_id: (n.payload?.['user_id'] as string) ?? '',
         full_name: (n.payload?.['full_name'] as string) ?? null,

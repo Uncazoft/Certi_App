@@ -102,6 +102,10 @@
           {{ e.evaluacion.lugar }}
           @if (e.evaluacion.modalidad) { · {{ e.evaluacion.modalidad }} }
         </span>
+        <button type="button" class="ic-ics" [disabled]="descargandoIcs()" (click)="agregarACalendario()">
+          📅 {{ descargandoIcs() ? 'Preparando…' : 'Agregar a mi calendario' }}
+        </button>
+        @if (avisoIcs()) { <span class="ic-ics-aviso">{{ avisoIcs() }}</span> }
       </div>
       }
       @if (e.evaluador) {

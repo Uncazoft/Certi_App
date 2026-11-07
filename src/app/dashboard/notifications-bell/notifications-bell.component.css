@@ -91,3 +91,10 @@
 .nb-item-date { font-size: var(--fs-caption); color: var(--slate-400); margin-top: 0.1rem; }
 .nb-item-actions { display: flex; gap: 0.5rem; }
 
+
+/* Avisos agrupados y recordatorios */
+.nb-item-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.3rem; height: 1.3rem; margin-left: 0.35rem; padding: 0 0.35rem; border-radius: 999px; background: var(--teal-100, #ccfbf1); color: var(--teal-800, #115e59); font-size: 0.72rem; font-weight: 800; vertical-align: middle; }
+.nb-item.recordatorio { border-left: 3px solid var(--amber-500, #f59e0b); }
+.nb-item-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.nb-item-leida { border: none; background: none; padding: 0.2rem 0.3rem; font-size: 0.78rem; font-weight: 700; color: var(--color-text-muted, #64748b); cursor: pointer; text-decoration: underline; }
+.nb-item-leida:hover { color: var(--color-text, #0f172a); }

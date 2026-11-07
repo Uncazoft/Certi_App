@@ -5,12 +5,15 @@ import {
   ForbiddenException,
   ConflictException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { CertificationProcessService, JwtUser } from '../certification-process/certification-process.service';
 import { StagesService } from '../certification-process/stages.service';
 import { ADMIN_ROLES } from '../common/roles';
+import { NotificationsService } from '../notifications/notifications.service';
+import { leerTodo } from '../common/leer-todo';
 
 const BUCKET = 'evidences';
 
@@ -23,6 +26,32 @@ const BUCKET = 'evidences';
  */
 /** diagnostico = foto del examen; producto = lista de cotejo; documento_firmado = formato en papel escaneado. */
 const EVIDENCE_TYPES = ['diagnostico', 'producto', 'historica', 'foto_evaluacion', 'documento_firmado'];
+/** Expedientes que ya no se revisan. */
+const CERRADOS = ['CANCELADO', 'CIERRE', 'AUN_NO_COMPETENTE'];
+/** Estados que se pueden pedir en la bandeja. */
+const ESTADOS_BANDEJA = ['pendiente', 'requiere_correccion', 'rechazada'];
+/** Ids por consulta `in(...)`, para no pasarse del largo de URL. */
+const LOTE_IDS = 150;
+
+export interface ItemBandeja {
+  id: string;
+  process_id: string;
+  folio: string;
+  candidato: string | null;
+  correo: string | null;
+  estandar: { codigo: string; nombre: string } | null;
+  evidence_type: string;
+  producto: string | null;
+  file_name: string;
+  mime_type: string | null;
+  size_bytes: number | null;
+  description: string | null;
+  status: string;
+  notes: string | null;
+  created_at: string;
+  /** La recopilación ya se cerró: el evaluador ya no puede cambiarla (la administración sí). */
+  bloqueada: boolean;
+}
 
 @Injectable()
 export class EvidencesService {
@@ -31,6 +60,8 @@ export class EvidencesService {
     private readonly auditLogs: AuditLogsService,
     private readonly processes: CertificationProcessService,
     private readonly stages: StagesService,
+    // Opcional para que el servicio también se construya sin ella (p. ej. en pruebas).
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async upload(
@@ -126,6 +157,19 @@ export class EvidencesService {
       metadata: { process_id: processId, evidence_type: dto.evidence_type, ...metadatosArchivo(file) },
     });
 
+    // El evaluador se entera sin abrir el expediente; varias subidas seguidas son un solo aviso.
+    if (user.role === 'CANDIDATO' && process.evaluator_id) {
+      const etapa = dto.evidence_type === 'diagnostico' ? 'DIAGNOSTICO' : 'RECOPILACION_EVIDENCIAS';
+      await this.notifications?.notifyUserAgrupado(process.evaluator_id, `evidencias:${processId}:${etapa}`, (n) => ({
+        type: 'PROCESO',
+        title: n === 1 ? 'Evidencia nueva' : `${n} evidencias nuevas`,
+        message: etapa === 'DIAGNOSTICO'
+          ? `El candidato del expediente ${process.folio} subió la foto de su examen diagnóstico.`
+          : `El candidato del expediente ${process.folio} subió ${n === 1 ? 'una evidencia' : `${n} evidencias`} por validar.`,
+        payload: { process_id: processId, etapa },
+      }));
+    }
+
     return data;
   }
 
@@ -184,7 +228,120 @@ export class EvidencesService {
       metadata: { status: dto.status, notes: dto.notes },
     });
 
+    await this.avisarRevision(process, evidence, dto);
     return updated;
+  }
+
+  /**
+   * El candidato se entera de la revisión sin tener que preguntar. Varias
+   * revisiones seguidas del mismo expediente se juntan en un solo aviso.
+   */
+  private async avisarRevision(
+    process: { id: string; folio: string; participant_id: string },
+    evidence: { file_name: string; evidence_type: string; uploaded_by: string | null },
+    dto: { status: string; notes?: string },
+  ) {
+    if (!this.notifications) return;
+    const { data: participante } = await this.supabase.admin
+      .from('participants').select('user_id').eq('id', process.participant_id).maybeSingle();
+    const uid = participante?.user_id;
+    // Solo si la subió el propio candidato (no los formatos que registra el evaluador).
+    if (!uid || evidence.uploaded_by !== uid) return;
+    const etapa = evidence.evidence_type === 'diagnostico' ? 'DIAGNOSTICO' : 'RECOPILACION_EVIDENCIAS';
+    const nota = dto.notes?.trim();
+    if (dto.status === 'validada') {
+      await this.notifications.notifyUserAgrupado(uid, `validadas:${process.id}`, (n) => ({
+        type: 'PROCESO',
+        title: n === 1 ? 'Evidencia validada' : `${n} evidencias validadas`,
+        message: n === 1 ? `Tu evaluador validó «${evidence.file_name}».` : `Tu evaluador validó ${n} de tus evidencias.`,
+        payload: { process_id: process.id, etapa },
+      }));
+      return;
+    }
+    const corregir = dto.status === 'requiere_correccion';
+    await this.notifications.notifyUserAgrupado(uid, `correccion:${process.id}`, (n) => ({
+      type: 'PROCESO',
+      title: n === 1 ? (corregir ? 'Evidencia por corregir' : 'Evidencia rechazada') : `${n} evidencias por atender`,
+      message: n === 1
+        ? `«${evidence.file_name}»${nota ? `: ${nota}` : ''}. Revísala en tu expediente.`
+        : `Tu evaluador te dejó observaciones en ${n} evidencias. Revísalas en tu expediente.`,
+      payload: { process_id: process.id, etapa },
+    }));
+  }
+
+  /**
+   * Bandeja de revisión: las evidencias de todos los expedientes abiertos del
+   * evaluador (o de todos, para la administración) en el estado pedido, más
+   * antiguas primero, para revisarlas sin abrir expediente por expediente.
+   */
+  async bandeja(user: JwtUser, estado = 'pendiente'): Promise<{ items: ItemBandeja[]; truncado: boolean }> {
+    const esAdmin = ADMIN_ROLES.includes(user.role);
+    if (!esAdmin && user.role !== 'EVALUADOR') {
+      throw new ForbiddenException('La bandeja de evidencias es del evaluador o de la administración.');
+    }
+    if (!ESTADOS_BANDEJA.includes(estado)) throw new BadRequestException('Estado no válido.');
+
+    const { filas: procesos, error: errP } = await leerTodo<any>(() => {
+      let q = this.supabase.admin.from('certification_processes')
+        .select('id, folio, status, participant_id, estandares ( codigo, nombre ), participants ( full_name, email )')
+        .order('created_at', { ascending: true });
+      if (!esAdmin) q = q.eq('evaluator_id', user.id);
+      return q;
+    });
+    if (errP) throw new ConflictException(errP);
+    const abiertos = procesos.filter((p) => !CERRADOS.includes(p.status));
+    const porId = new Map(abiertos.map((p) => [p.id as string, p]));
+    if (!abiertos.length) return { items: [], truncado: false };
+
+    const ids = [...porId.keys()];
+    const evidencias: any[] = [];
+    const cerradas = new Set<string>();
+    let truncado = false;
+    for (let i = 0; i < ids.length; i += LOTE_IDS) {
+      const lote = ids.slice(i, i + LOTE_IDS);
+      const ev = await leerTodo<any>(() => this.supabase.admin.from('evidences')
+        .select('id, process_id, evidence_type, description, file_name, mime_type, size_bytes, status, notes, created_at, uploaded_by, guia_id')
+        .in('process_id', lote).eq('status', estado).order('created_at', { ascending: true }), 5000);
+      if (ev.error) throw new ConflictException(ev.error);
+      truncado ||= ev.truncado;
+      evidencias.push(...ev.filas);
+      const { data: etapas } = await this.supabase.admin.from('certification_process_stages')
+        .select('process_id, status').in('process_id', lote).eq('stage_code', 'RECOPILACION_EVIDENCIAS');
+      for (const e of etapas ?? []) if (e.status === 'completed') cerradas.add(e.process_id);
+    }
+
+    // Lo que subió el propio revisor (formatos firmados, fotos de la evaluación) no se revisa a sí mismo.
+    const propias = evidencias.filter((e) => e.uploaded_by !== user.id);
+    const guiaIds = [...new Set(propias.map((e) => e.guia_id).filter(Boolean))] as string[];
+    const productos = new Map<string, string>();
+    for (let i = 0; i < guiaIds.length; i += LOTE_IDS) {
+      const { data } = await this.supabase.admin.from('guias_observacion')
+        .select('id, titulo, producto').in('id', guiaIds.slice(i, i + LOTE_IDS));
+      for (const g of data ?? []) productos.set(g.id, g.producto || g.titulo);
+    }
+
+    const items = propias.map((e): ItemBandeja => {
+      const p = porId.get(e.process_id);
+      return {
+        id: e.id,
+        process_id: e.process_id,
+        folio: p?.folio ?? '',
+        candidato: p?.participants?.full_name ?? null,
+        correo: p?.participants?.email ?? null,
+        estandar: p?.estandares ?? null,
+        evidence_type: e.evidence_type,
+        producto: e.guia_id ? productos.get(e.guia_id) ?? null : null,
+        file_name: e.file_name,
+        mime_type: e.mime_type ?? null,
+        size_bytes: e.size_bytes ?? null,
+        description: e.description ?? null,
+        status: e.status,
+        notes: e.notes ?? null,
+        created_at: e.created_at,
+        bloqueada: !esAdmin && e.evidence_type !== 'documento_firmado' && cerradas.has(e.process_id),
+      };
+    });
+    return { items, truncado };
   }
 
   /**

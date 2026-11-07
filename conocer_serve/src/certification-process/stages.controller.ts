@@ -11,6 +11,7 @@ import { StartDiagnosticDto } from './dto/start-diagnostic.dto';
 import { SubmitDiagnosticAnswersDto } from './dto/submit-diagnostic-answers.dto';
 import { SignCommitmentDto } from './dto/sign-commitment.dto';
 import { SavePlanDto } from './dto/save-plan.dto';
+import { CopiarPlanDto } from './dto/copiar-plan.dto';
 import { ReviewPlanDto } from './dto/review-plan.dto';
 import { CompleteGenericStageDto } from './dto/complete-generic-stage.dto';
 import { BulkReactivosDto } from './dto/bulk-reactivos.dto';
@@ -114,6 +115,11 @@ export class StagesController {
   @Post('plan')
   savePlan(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SavePlanDto, @Request() req: Req) {
     return this.svc.savePlan(id, dto, req.user);
+  }
+  /** Modo grupo: usar este plan para otros expedientes del mismo estándar. */
+  @Post('plan/copiar')
+  copiarPlan(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CopiarPlanDto, @Request() req: Req) {
+    return this.svc.copiarPlan(id, dto, req.user);
   }
   /** El candidato acepta el plan o pide cambios. */
   @Post('plan/respond')

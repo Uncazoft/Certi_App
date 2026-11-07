@@ -1,4 +1,5 @@
-import { Component, computed, input, output } from '@angular/core';
+import { signal, inject, Component, computed, input, output } from '@angular/core';
+import { CalendarioService } from '../../core/services/calendario.service';
 import { fechaCortaEs, fechaLargaEs } from './inicio-formato';
 import { CertificadoInicio, ExpedienteInicio, FichaInicio, InicioCandidato, PasoTurno } from '../../core/services/inicio.service';
 
@@ -49,6 +50,17 @@ export class InicioCandidatoComponent {
   nombre = input('');
   /** El panel abre la pestaña (y el expediente en la etapa, si se indica). */
   ir = output<DestinoInicio>();
+
+  private readonly calendario = inject(CalendarioService);
+  descargandoIcs = signal(false);
+  avisoIcs = signal('');
+  /** Descarga un .ics con su evaluación y presentación de resultados (con alarma un día antes). */
+  async agregarACalendario() {
+    this.descargandoIcs.set(true);
+    const ok = await this.calendario.descargarIcs();
+    this.descargandoIcs.set(false);
+    this.avisoIcs.set(ok ? 'Abre el archivo descargado para agregarlo.' : 'No se pudo descargar. Intenta de nuevo.');
+  }
 
   readonly fases = FASES;
 

@@ -1,0 +1,196 @@
+<div class="be-wrap">
+
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Panel del Evaluador · Revisión de evidencias</span>
+      <h2 class="adm-title">Evidencias por revisar</h2>
+      <p class="adm-subtitle">
+        Todo lo que te subieron tus candidatos, en un solo lugar. Revísalo aquí sin abrir expediente por expediente: el candidato recibe el aviso al momento.
+      </p>
+    </div>
+    <div class="adm-hero-actions">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="cargar()" [disabled]="cargando()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+        </svg>
+        Actualizar
+      </button>
+    </div>
+  </header>
+
+  <div class="adm-subsummary-grid">
+    <div class="adm-subcard" [class.adm-subcard--amber]="items().length" [class.adm-subcard--teal]="!items().length">
+      <span class="adm-subcard-lbl">{{ estado() === 'pendiente' ? 'Por revisar' : 'En esta lista' }}</span>
+      <strong class="adm-subcard-val">{{ items().length }}</strong>
+    </div>
+    <div class="adm-subcard adm-subcard--navy">
+      <span class="adm-subcard-lbl">Expedientes</span>
+      <strong class="adm-subcard-val">{{ grupos().length }}</strong>
+    </div>
+    <div class="adm-subcard adm-subcard--teal">
+      <span class="adm-subcard-lbl">Revisadas ahora</span>
+      <strong class="adm-subcard-val">{{ revisadasHoy() }}</strong>
+    </div>
+    <div class="adm-subcard adm-subcard--green">
+      <span class="adm-subcard-lbl">La más antigua</span>
+      <strong class="adm-subcard-val be-val-sm">{{ masAntigua() ? hace(masAntigua()) : '—' }}</strong>
+    </div>
+  </div>
+
+  <div class="be-barra">
+    <div class="be-estados" role="tablist" aria-label="Estado de las evidencias">
+      @for (e of estados; track e.id) {
+      <button type="button" role="tab" class="be-estado" [class.activo]="estado() === e.id" [attr.aria-selected]="estado() === e.id"
+        (click)="cambiarEstado(e.id)">{{ e.etiqueta }}</button>
+      }
+    </div>
+    <div class="be-filtros">
+      <label class="be-buscar">
+        <span class="sr-only">Buscar</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
+        </svg>
+        <input type="search" placeholder="Candidato, folio, archivo o producto" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
+      </label>
+      @if (estandares().length > 1) {
+      <select [value]="filtroEstandar()" (change)="filtroEstandar.set($any($event.target).value)" aria-label="Estándar">
+        <option value="">Todos los estándares</option>
+        @for (ec of estandares(); track ec.codigo) { <option [value]="ec.codigo">{{ ec.codigo }} · {{ ec.nombre }}</option> }
+      </select>
+      }
+      @if (tipos().length > 1) {
+      <select [value]="filtroTipo()" (change)="filtroTipo.set($any($event.target).value)" aria-label="Tipo de evidencia">
+        <option value="">Todos los tipos</option>
+        @for (t of tipos(); track t.id) { <option [value]="t.id">{{ t.etiqueta }}</option> }
+      </select>
+      }
+      @if (hayFiltros()) {
+      <button type="button" class="be-limpiar" (click)="limpiarFiltros()">Quitar filtros</button>
+      }
+    </div>
+  </div>
+
+  @if (aviso(); as a) {
+  <p class="be-aviso" [class.error]="!a.ok" role="status">
+    <span>{{ a.texto }}</span>
+    <button type="button" (click)="aviso.set(null)" aria-label="Cerrar aviso">✕</button>
+  </p>
+  }
+  @if (truncado()) {
+  <p class="be-aviso error" role="status"><span>Hay más evidencias de las que se muestran. Revisa estas y actualiza para ver el resto.</span></p>
+  }
+
+  @if (cargando()) {
+  <app-estado tipo="cargando" titulo="Buscando evidencias…" />
+  } @else if (error()) {
+  <app-estado tipo="error" titulo="No se pudo cargar la bandeja" [mensaje]="error()" (reintentar)="cargar()" />
+  } @else if (!items().length) {
+  <div class="be-vacio">
+    <div class="be-vacio-icon">✓</div>
+    <h3>{{ estado() === 'pendiente' ? 'Estás al día' : 'No hay evidencias en esta lista' }}</h3>
+    <p>{{ estado() === 'pendiente'
+      ? 'Cuando un candidato suba una evidencia te llegará un aviso y aparecerá aquí.'
+      : 'Las evidencias que regreses al candidato aparecerán aquí hasta que suba la versión corregida.' }}</p>
+  </div>
+  } @else if (!grupos().length) {
+  <div class="be-vacio">
+    <h3>Nada coincide con tu búsqueda</h3>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="limpiarFiltros()">Quitar filtros</button>
+  </div>
+  } @else {
+  <div class="be-grupos">
+    @for (g of grupos(); track g.process_id) {
+    <section class="be-grupo" [attr.aria-label]="'Evidencias de ' + (g.candidato ?? g.folio)">
+      <header class="be-grupo-head">
+        <div class="be-grupo-quien">
+          <span class="be-avatar" aria-hidden="true">{{ (g.candidato?.charAt(0) || 'C').toUpperCase() }}</span>
+          <div>
+            <strong>{{ g.candidato ?? 'Candidato sin nombre' }}</strong>
+            <span>{{ g.estandar?.codigo }} · {{ g.folio }} · {{ g.items.length }} {{ g.items.length === 1 ? 'evidencia' : 'evidencias' }}</span>
+          </div>
+        </div>
+        <div class="be-grupo-acciones">
+          @if (estado() === 'pendiente' && g.items.length > 1) {
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="ocupado('exp:' + g.process_id)" (click)="validarTodas(g)">
+            {{ ocupado('exp:' + g.process_id) ? 'Validando…' : 'Validar las ' + g.items.length }}
+          </button>
+          }
+          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="abrirExpediente(g)">Abrir expediente</button>
+        </div>
+      </header>
+
+      <ul class="be-items">
+        @for (i of g.items; track i.id) {
+        <li class="be-item" [class.atrasada]="estado() === 'pendiente' && atrasada(i.created_at)">
+          <div class="be-item-fila">
+            <span class="be-icono" aria-hidden="true">{{ icono(i) }}</span>
+            <div class="be-item-info">
+              <button type="button" class="be-archivo" (click)="verArchivo(i)" [attr.aria-expanded]="vista()?.id === i.id">
+                {{ i.file_name }}
+              </button>
+              <span class="be-item-meta">
+                <span class="be-tipo">{{ i.producto ?? tipo(i.evidence_type) }}</span>
+                @if (i.producto) { · {{ tipo(i.evidence_type) }} }
+                · {{ hace(i.created_at) }}
+                @if (tamano(i.size_bytes)) { · {{ tamano(i.size_bytes) }} }
+              </span>
+              @if (i.description) { <span class="be-desc">«{{ i.description }}»</span> }
+              @if (i.notes && estado() !== 'pendiente') { <span class="be-nota-previa">Tu observación: {{ i.notes }}</span> }
+            </div>
+            <div class="be-item-acciones">
+              <button type="button" class="be-btn" (click)="verArchivo(i)">{{ vista()?.id === i.id ? 'Ocultar' : 'Ver' }}</button>
+              @if (i.bloqueada) {
+              <span class="be-bloqueada" title="La recopilación de evidencias de este expediente ya se cerró">Etapa cerrada</span>
+              } @else {
+              <button type="button" class="be-btn be-btn--ok" [disabled]="ocupado(i.id)" (click)="validar(i)">
+                {{ ocupado(i.id) ? '…' : 'Validar' }}
+              </button>
+              <button type="button" class="be-btn be-btn--warn" [class.activo]="notaAbierta()?.id === i.id && notaAbierta()?.status === 'requiere_correccion'"
+                [disabled]="ocupado(i.id)" (click)="abrirNota(i, 'requiere_correccion')">Pedir corrección</button>
+              <button type="button" class="be-btn be-btn--mal" [class.activo]="notaAbierta()?.id === i.id && notaAbierta()?.status === 'rechazada'"
+                [disabled]="ocupado(i.id)" (click)="abrirNota(i, 'rechazada')">Rechazar</button>
+              }
+            </div>
+          </div>
+
+          @if (vista(); as v) {
+          @if (v.id === i.id) {
+          <div class="be-vista">
+            @if (!v.url) {
+            <p class="be-vista-cargando">Abriendo archivo…</p>
+            } @else if (v.tipo === 'imagen') {
+            <img [src]="v.url" [alt]="i.file_name" />
+            } @else if (v.tipo === 'pdf' && v.segura) {
+            <iframe [src]="v.segura" [title]="i.file_name"></iframe>
+            }
+            @if (v.url) { <a [href]="v.url" target="_blank" rel="noopener">Abrir en pestaña nueva</a> }
+          </div>
+          }
+          }
+
+          @if (notaAbierta(); as n) {
+          @if (n.id === i.id) {
+          <div class="be-nota" [class.mal]="n.status === 'rechazada'">
+            <label [for]="'nota-' + i.id">{{ n.status === 'rechazada' ? '¿Por qué la rechazas?' : '¿Qué debe corregir?' }} <em>(el candidato lo verá)</em></label>
+            <div class="be-chips">
+              @for (t of notasRapidas; track t) { <button type="button" (click)="agregarNota(t)">{{ t }}</button> }
+            </div>
+            <textarea [id]="'nota-' + i.id" rows="2" [value]="nota()" (input)="nota.set($any($event.target).value)"
+              placeholder="Escribe la observación para el candidato"></textarea>
+            <div class="be-nota-acciones">
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="notaAbierta.set(null)">Cancelar</button>
+              <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="!nota().trim() || ocupado(i.id)" (click)="enviarNota(i)">
+                {{ n.status === 'rechazada' ? 'Rechazar y avisar' : 'Pedir corrección y avisar' }}
+              </button>
+            </div>
+          </div>
+          }
+          }
+        </li>
+        }
+      </ul>
+    </section>
+    }
+  </div>
+  }
+</div>

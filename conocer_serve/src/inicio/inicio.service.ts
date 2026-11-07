@@ -1,10 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { ADMIN_ROLES } from '../common/roles';
 import { tiposPendientes } from '../evaluator-documents/evaluator-documents.rules';
 import { ALWAYS_VISIBLE_STAGES } from '../certification-process/certification-process.service';
 import { calcularTurno, DatosTurno, EtapaTurno, NOMBRE_ETAPA, PasoTurno, pasosDe, ResultadoTurno } from './turno';
 import { leerTodo } from '../common/leer-todo';
+import { NotificationsService } from '../notifications/notifications.service';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { requireAdmin } from '../common/roles';
+import { CredencialInicio, clasificarCredencial, necesitaAviso, vigentesPorClave } from './credenciales';
 
 type JwtUser = { id: string; role: string; email: string };
 type Fila = Record<string, any>;
@@ -27,6 +31,8 @@ const CERRADOS = ['CANCELADO', 'CIERRE'];
 const ABIERTOS = ['PREPARACION', 'DIAGNOSTICO', 'EVALUACION', 'DICTAMEN', 'AUN_NO_COMPETENTE', 'RESULTADOS', 'TRAMITE', 'EMISION'];
 /** Cuántos ids caben en un `.in()` sin pasarse del largo de la URL. */
 const LOTE = 150;
+/** Horas mínimas entre dos recordatorios al mismo candidato del mismo expediente. */
+const HORAS_ENTRE_RECORDATORIOS = 20;
 /** Días que cubre la agenda del evaluador. */
 const DIAS_AGENDA = 7;
 
@@ -45,6 +51,8 @@ export interface ExpedienteInicio {
   avance: { hechas: number; total: number };
   /** Solo con el plan acordado: cuándo y dónde se evalúa. */
   evaluacion: { fecha: string | null; fin: string | null; lugar: string | null; horario: string | null; modalidad: string | null } | null;
+  /** Inicio del evaluador: ya se le envió un recordatorio al candidato en las últimas horas. */
+  recordadoHoy?: boolean;
 }
 
 /**
@@ -54,7 +62,11 @@ export interface ExpedienteInicio {
  */
 @Injectable()
 export class InicioService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly notifications: NotificationsService,
+    private readonly audit: AuditLogsService,
+  ) {}
 
   async inicio(user: JwtUser) {
     if (user.role === 'CANDIDATO') return this.inicioCandidato(user);
@@ -98,6 +110,9 @@ export class InicioService {
       this.supabase.admin.from('evaluator_documents').select('type, status').eq('user_id', user.id),
     ]);
     const expedientes = await this.conTurno(procesos.filter((p) => !CERRADOS.includes(p.status)), user);
+    // Para no ofrecer "Recordarle" a quien ya se le recordó hoy.
+    const recordados = await this.recordadosRecientes(expedientes.map((e) => e.id));
+    for (const e of expedientes) e.recordadoHoy = recordados.has(e.id);
 
     // Evaluaciones acordadas de hoy a DIAS_AGENDA días.
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
@@ -109,10 +124,22 @@ export class InicioService {
       .map((e) => ({ process_id: e.id, folio: e.folio, candidato: e.candidato, estandar: e.estandar?.codigo ?? null, ...e.evaluacion! }));
 
     const docs = documentos ?? [];
+    const credenciales = (await this.credencialesDe([user.id])).get(user.id) ?? [];
+    await this.avisarVencimientos(credenciales, user.id, (user as JwtUser & { full_name?: string }).full_name ?? null);
+    const porId = new Map(procesos.map((p) => [p.id as string, p]));
+    const alertas = credenciales.filter(necesitaAviso).map((c) => {
+      // A quién afecta: la general, a todos; la de un estándar, a los de ese estándar.
+      const afectados = expedientes.filter((e) => c.tipo === 'EVALUATOR_CREDENTIAL' || porId.get(e.id)?.estandar_id === c.estandar_id);
+      const despues = c.expires_at
+        ? afectados.filter((e) => e.evaluacion?.fecha && e.evaluacion.fecha.slice(0, 10) > c.expires_at!.slice(0, 10))
+        : [];
+      return { ...c, afectados: afectados.length, evaluacionesDespues: despues.map((e) => ({ process_id: e.id, candidato: e.candidato ?? e.folio, fecha: e.evaluacion!.fecha })) };
+    });
     return {
       rol: 'EVALUADOR' as const,
       expedientes,
       agenda,
+      credenciales: alertas,
       documentos: {
         // Igual que el resto del sistema: tipos requeridos sin un documento validado.
         pendientes: tiposPendientes(docs as { type: string; status: string }[]).length,
@@ -196,6 +223,174 @@ export class InicioService {
       actividad: actividad ?? [],
       ...(auditoria ? { auditoria } : {}),
     };
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  CARGA DE EVALUADORES (administración)
+  // ════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Para repartir mejor: cuánto trabajo tiene cada evaluador hoy, qué le toca,
+   * qué evidencias tiene sin revisar y si sus acreditaciones siguen vigentes.
+   */
+  async cargaEvaluadores(user: JwtUser) {
+    requireAdmin(user);
+    const [{ filas: evaluadores }, procesos] = await Promise.all([
+      leerTodo<Fila>(() => this.supabase.admin.from('users')
+        .select('id, full_name, email, is_active').eq('role', 'EVALUADOR').order('full_name').order('id')),
+      this.procesos((q) => q.in('status', ABIERTOS)),
+    ]);
+    const ids = evaluadores.map((e) => e.id as string);
+    const conEvaluador = procesos.filter((p) => p.evaluator_id);
+    const [expedientes, evidencias, credenciales] = await Promise.all([
+      this.conTurno(conEvaluador, user),
+      this.enLotes('evidences', 'process_id, uploaded_by', conEvaluador.map((p) => p.id), 'process_id', (q) => q.eq('status', 'pendiente')),
+      this.credencialesDe(ids),
+    ]);
+    const evaluadorDe = new Map(conEvaluador.map((p) => [p.id as string, p.evaluator_id as string]));
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const limite = new Date(hoy); limite.setDate(limite.getDate() + DIAS_AGENDA);
+
+    const filas = evaluadores.map((ev) => {
+      const mios = expedientes.filter((e) => evaluadorDe.get(e.id) === ev.id && e.turno.estado === 'en_curso');
+      const creds = credenciales.get(ev.id) ?? [];
+      const general = creds.find((c) => c.tipo === 'EVALUATOR_CREDENTIAL') ?? null;
+      const estandares = creds.filter((c) => c.tipo === 'STANDARD' && ['vigente', 'por_vencer'].includes(c.estado));
+      const atencion = creds.filter(necesitaAviso).sort((a, b) => (a.dias ?? 0) - (b.dias ?? 0));
+      return {
+        id: ev.id,
+        nombre: ev.full_name ?? ev.email,
+        correo: ev.email,
+        activo: !!ev.is_active,
+        activos: mios.length,
+        leToca: mios.filter((e) => e.turno.pasos.some((p) => p.actor === 'EVALUADOR')).length,
+        esperandoCandidato: mios.filter((e) => e.turno.pasos.length && e.turno.pasos.every((p) => p.actor === 'CANDIDATO')).length,
+        evidenciasPorRevisar: evidencias.filter((x) => evaluadorDe.get(x.process_id) === ev.id && x.uploaded_by !== ev.id).length,
+        evaluacionesSemana: mios.filter((e) => { const f = e.evaluacion?.fecha ? new Date(e.evaluacion.fecha) : null; return f && f >= hoy && f < limite; }).length,
+        porFase: FASES.map((f) => ({ id: f.id, total: mios.filter((e) => e.fase?.id === f.id).length })),
+        estandares: estandares.map((c) => c.codigo ?? c.nombre),
+        credencialGeneral: general ? { estado: general.estado, expires_at: general.expires_at, dias: general.dias } : null,
+        atencion: atencion.map((c) => ({ nombre: c.nombre, estado: c.estado, expires_at: c.expires_at, dias: c.dias })),
+      };
+    });
+
+    // Avisos de vencimiento que nadie ha visto todavía (una sola vez por acreditación y fecha).
+    for (const ev of evaluadores) await this.avisarVencimientos(credenciales.get(ev.id) ?? [], ev.id, ev.full_name ?? null);
+
+    const activas = filas.filter((f) => f.activo);
+    const promedio = activas.length ? activas.reduce((n, f) => n + f.activos, 0) / activas.length : 0;
+    return {
+      evaluadores: filas.sort((a, b) => Number(b.activo) - Number(a.activo) || b.activos - a.activos || a.nombre.localeCompare(b.nombre)),
+      sinEvaluador: procesos.length - conEvaluador.length,
+      promedio: Math.round(promedio * 10) / 10,
+    };
+  }
+
+  /** Acreditaciones de cada usuario: solo la vigente más reciente por tipo/estándar. */
+  private async credencialesDe(userIds: string[]): Promise<Map<string, CredencialInicio[]>> {
+    const filas = await this.enLotes('certifications', 'id, user_id, type, code, name, status, expires_at, estandar_id', userIds, 'user_id');
+    const todas = vigentesPorClave(filas.map(clasificarCredencial));
+    const porUsuario = new Map<string, CredencialInicio[]>();
+    for (const c of todas) porUsuario.set(c.user_id, [...(porUsuario.get(c.user_id) ?? []), c]);
+    return porUsuario;
+  }
+
+  /**
+   * Avisa al evaluador y a la administración que una acreditación está por
+   * vencer o venció. Sin tareas programadas: se revisa cuando alguien abre su
+   * Inicio o la carga de evaluadores, y cada aviso se crea una sola vez.
+   */
+  private async avisarVencimientos(creds: CredencialInicio[], evaluadorId: string, nombre: string | null) {
+    for (const c of creds.filter(necesitaAviso)) {
+      const clave = `credencial:${c.id}:${c.estado}:${c.expires_at ?? ''}`;
+      try {
+        const { data: previos } = await this.supabase.admin.from('notifications')
+          .select('target_role, target_user_id').eq('type', 'CREDENCIAL').eq('payload->>clave', clave);
+        const yaEvaluador = (previos ?? []).some((n) => n.target_user_id === evaluadorId);
+        const yaAdmin = (previos ?? []).some((n) => n.target_role === 'ADMIN');
+        const cuando = c.dias === null ? '' : c.dias < 0 ? `venció hace ${-c.dias} ${-c.dias === 1 ? 'día' : 'días'}` : c.dias === 0 ? 'vence hoy' : `vence en ${c.dias} ${c.dias === 1 ? 'día' : 'días'}`;
+        const vencida = c.estado === 'vencida';
+        if (!yaEvaluador) {
+          await this.notifications.notifyUser(evaluadorId, {
+            type: 'CREDENCIAL',
+            title: vencida ? 'Tu acreditación venció' : 'Tu acreditación está por vencer',
+            message: `${c.nombre} ${cuando || (vencida ? 'está vencida' : '')}. ${vencida ? 'Mientras no se renueve no se te pueden asignar candidatos de ese estándar.' : 'Renuévala a tiempo para no detener a tus candidatos.'}`,
+            payload: { clave, tab: 'perfil' },
+          });
+        }
+        if (!yaAdmin) {
+          if (!nombre) {
+            const { data: u } = await this.supabase.admin.from('users').select('full_name').eq('id', evaluadorId).maybeSingle();
+            nombre = u?.full_name ?? null;
+          }
+          await this.notifications.notifyAdmins({
+            type: 'CREDENCIAL',
+            title: vencida ? 'Acreditación de evaluador vencida' : 'Acreditación de evaluador por vencer',
+            message: `${nombre ?? 'Un evaluador'}: ${c.nombre} ${cuando}.`,
+            payload: { clave, user_id: evaluadorId, full_name: nombre },
+          });
+        }
+      } catch {
+        // Un aviso que no se pudo crear no debe tumbar el Inicio.
+      }
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  RECORDARLE AL CANDIDATO
+  // ════════════════════════════════════════════════════════════════════════
+
+  /**
+   * El evaluador asignado (o la administración) le recuerda al candidato lo
+   * que le toca, con las palabras del motor de turno. Uno cada
+   * HORAS_ENTRE_RECORDATORIOS por expediente, para no saturarlo.
+   */
+  async recordar(user: JwtUser, processId: string) {
+    const [p] = await this.procesos((q) => q.eq('id', processId));
+    if (!p) throw new NotFoundException('Expediente no encontrado.');
+    const puede = ADMIN_ROLES.includes(user.role) || (user.role === 'EVALUADOR' && p.evaluator_id === user.id);
+    if (!puede) throw new ForbiddenException('Solo el evaluador asignado o la administración pueden enviar recordatorios.');
+    if (CERRADOS.includes(p.status)) throw new ConflictException('Este expediente ya está cerrado.');
+
+    // El turno visto desde el candidato: lo que le toca a él.
+    const [exp] = await this.conTurno([p], { ...user, role: 'CANDIDATO' });
+    if (!exp?.misPasos.length) {
+      const otro = exp?.turno.pasos[0]?.actor;
+      throw new ConflictException(otro === 'EVALUADOR'
+        ? 'Ahora no le toca nada al candidato: el siguiente paso es tuyo.'
+        : 'Ahora no le toca nada al candidato: el expediente espera a la administración.');
+    }
+    const { data: participante } = await this.supabase.admin.from('participants').select('user_id').eq('id', p.participant_id).maybeSingle();
+    if (!participante?.user_id) throw new ConflictException('El candidato no tiene una cuenta donde recibir avisos.');
+
+    if ((await this.recordadosRecientes([processId])).has(processId)) {
+      throw new ConflictException(`Ya se le envió un recordatorio en las últimas ${HORAS_ENTRE_RECORDATORIOS} horas. Inténtalo mañana.`);
+    }
+
+    const pendientes = exp.misPasos.map((x) => x.accion);
+    await this.notifications.notifyUser(participante.user_id, {
+      type: 'RECORDATORIO',
+      title: 'Tu evaluador te recuerda un pendiente',
+      message: `${exp.estandar?.codigo ? exp.estandar.codigo + ' · ' : ''}${pendientes.join('; ')}.`,
+      payload: { process_id: processId, etapa: exp.misPasos[0].etapa, enviado_por: user.id },
+    });
+    await this.audit.log({
+      user_id: user.id, action: 'RECORDATORIO_ENVIADO', entity: 'certification_processes', entityid: processId,
+      metadata: { pendientes },
+    });
+    return { message: `Recordatorio enviado a ${exp.candidato ?? 'el candidato'}: «${pendientes[0]}».` };
+  }
+
+  /** Expedientes a cuyo candidato ya se le envió un recordatorio en las últimas horas. */
+  private async recordadosRecientes(processIds: string[]): Promise<Set<string>> {
+    if (!processIds.length) return new Set();
+    const desde = Date.now() - HORAS_ENTRE_RECORDATORIOS * 3_600_000;
+    const { filas } = await leerTodo<Fila>(() => this.supabase.admin.from('notifications')
+      .select('payload, created_at').eq('type', 'RECORDATORIO').order('created_at', { ascending: false }), 2000);
+    const ids = new Set(processIds);
+    return new Set(filas
+      .filter((n) => ids.has(n.payload?.process_id) && new Date(n.created_at).getTime() >= desde)
+      .map((n) => n.payload.process_id as string));
   }
 
   // ════════════════════════════════════════════════════════════════════════

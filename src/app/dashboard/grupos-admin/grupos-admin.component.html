@@ -165,11 +165,19 @@
                   <p class="fg-hint">No hay evaluadores calificados para este estándar.</p>
                 } @else {
                   <div class="fg-evaluadores">
-                    @for (ev of qualifiedEvaluators(); track ev.evaluator_id) {
+                    @for (ev of qualifiedEvaluators(); track ev.evaluator_id; let primero = $first) {
                       <label class="fg-evaluador-row">
                         <input type="radio" name="fg-evaluador" [value]="ev.evaluator_id" [checked]="chosenEvaluatorId() === ev.evaluator_id" (change)="chosenEvaluatorId.set(ev.evaluator_id)">
                         <span>{{ ev.full_name }}</span>
                         <span class="fg-candidato-email">{{ ev.email }}</span>
+                        @if (ev.activos !== undefined) {
+                        <span class="fg-carga" [class.libre]="primero && qualifiedEvaluators().length > 1">
+                          {{ ev.activos === 0 ? 'Sin expedientes' : ev.activos + (ev.activos === 1 ? ' expediente' : ' expedientes') }}@if (primero && qualifiedEvaluators().length > 1) { · menos carga }
+                        </span>
+                        }
+                        @if (venceAntes(ev.credential_expires_at) || venceAntes(ev.standard_expires_at)) {
+                        <span class="fg-carga vence">Acreditación vence pronto</span>
+                        }
                       </label>
                     }
                   </div>

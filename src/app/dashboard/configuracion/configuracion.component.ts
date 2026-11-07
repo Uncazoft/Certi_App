@@ -13,6 +13,15 @@ const MODULOS: { clave: Modulo; nombre: string; que: string; siSeApaga: string }
     siSeApaga: 'El formulario se oculta y no se reciben solicitudes nuevas. Las ya recibidas no cambian.' },
   { clave: 'verificacionPublica', nombre: 'Verificación pública', que: 'Comprobar un certificado por folio o con el QR impreso.',
     siSeApaga: 'Los QR de los certificados ya entregados dejarán de verificarse. Úsalo solo en una emergencia.' },
+  { clave: 'evaluacionSinConexion', nombre: 'Evaluación sin conexión',
+    que: 'En la evaluación presencial, el pase de lista y las fotos se guardan en el dispositivo del evaluador si no hay señal y se envían al volver.',
+    siSeApaga: 'Sin señal no se podrá registrar nada: el evaluador tendrá que esperar a tener conexión.' },
+  { clave: 'firmaGuardada', nombre: 'Firma guardada del evaluador',
+    que: 'El evaluador guarda su firma una vez y la elige al firmar planes, diagnósticos y juicios. Requiere la migración supabase_firma_guardada.sql. Enciéndela solo si sus formatos lo permiten.',
+    siSeApaga: 'Los evaluadores firman a mano cada vez. Las firmas ya guardadas no se usan (cada uno puede borrar la suya).' },
+  { clave: 'recordatoriosCandidato', nombre: 'Recordatorios automáticos',
+    que: 'Avisa al candidato 7 días y 1 día antes de su evaluación o presentación de resultados (con lugar, horario y qué llevar), y al evaluador de su agenda del día siguiente.',
+    siSeApaga: 'Nadie recibe avisos automáticos; el evaluador puede seguir usando "Recordarle" a mano.' },
 ];
 const fechaHora = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 

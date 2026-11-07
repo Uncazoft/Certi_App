@@ -10,6 +10,15 @@
         Firma capturada
       </span>
     }
+    @if (guardada() && firmaGuardada.habilitada()) {
+      @if (firmaGuardada.firma() && !usandoGuardada()) {
+        <button type="button" class="sp-clear sp-guardada" (click)="usarGuardada()">Usar mi firma guardada</button>
+      }
+      @if (signatureData() && !usandoGuardada() && !guardandoComoMia()) {
+        <button type="button" class="sp-clear" (click)="guardarComoMia()">{{ firmaGuardada.firma() ? 'Reemplazar mi firma guardada' : 'Guardar como mi firma' }}</button>
+      }
+      @if (guardandoComoMia()) { <span class="sp-ok">{{ guardandoComoMia() }}</span> }
+    }
     <button type="button" class="sp-clear" (click)="clear()">Limpiar</button>
   </div>
 </div>
