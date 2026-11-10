@@ -3,6 +3,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { ADMIN_ROLES } from '../common/roles';
 import { tiposPendientes } from '../evaluator-documents/evaluator-documents.rules';
 import { ALWAYS_VISIBLE_STAGES } from '../certification-process/certification-process.service';
+import { accesoEtapa } from '../certification-process/process-rules';
 import { calcularTurno, DatosTurno, EtapaRuta, EtapaTurno, NOMBRE_ETAPA, PasoTurno, pasosDe, ResultadoTurno, rutaDelCandidato } from './turno';
 import { leerTodo } from '../common/leer-todo';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -411,8 +412,26 @@ export class InicioService {
     const puede = ADMIN_ROLES.includes(user.role) || (user.role === 'EVALUADOR' && p.evaluator_id === user.id);
     if (!puede) throw new ForbiddenException('Solo el evaluador asignado o la administración pueden enviar recordatorios.');
     if (CERRADOS.includes(p.status)) throw new ConflictException('Este expediente ya está cerrado.');
-    if (suspendido(p)) throw new ConflictException('La inscripción de este candidato está suspendida.');
 
+    // Modo grupo: el recordatorio va a todo el grupo; a cada quien, lo que le toca a él.
+    if (p.group_id) {
+      const integrantes = (await this.procesos((q) => q.eq('group_id', p.group_id)))
+        .filter((x) => !CERRADOS.includes(x.status) && !suspendido(x));
+      let enviados = 0;
+      for (const x of integrantes) {
+        try { await this.recordarUno(user, x); enviados++; } catch { /* sin pendiente, sin cuenta o ya recordado hoy */ }
+      }
+      const resto = integrantes.length - enviados;
+      if (!enviados) throw new ConflictException('A nadie del grupo le toca algo ahora, o ya se les recordó en las últimas horas.');
+      return { message: `Recordatorio enviado a ${enviados} de ${integrantes.length} del grupo ${p.groups?.name ?? ''}`.trim() + (resto ? ` (${resto} sin pendiente o ya recordados hoy).` : '.') };
+    }
+    if (suspendido(p)) throw new ConflictException('La inscripción de este candidato está suspendida.');
+    return this.recordarUno(user, p);
+  }
+
+  /** Recordatorio a un candidato con lo que le toca, según el motor de turno. */
+  private async recordarUno(user: JwtUser, p: Fila) {
+    const processId = p.id as string;
     // El turno visto desde el candidato: lo que le toca a él.
     const [exp] = await this.conTurno([p], { ...user, role: 'CANDIDATO' });
     if (!exp?.misPasos.length) {
@@ -460,7 +479,7 @@ export class InicioService {
 
   private async procesos(filtro: (q: any) => any): Promise<Fila[]> {
     const { filas } = await leerTodo(() => filtro(this.supabase.admin.from('certification_processes')
-      .select('*, estandares ( codigo, nombre ), groups ( name ), participants ( full_name, email, user_id ), users:evaluator_id ( full_name )'))
+      .select('*, estandares ( codigo, nombre ), groups ( * ), participants ( full_name, email, user_id ), users:evaluator_id ( full_name )'))
       .order('created_at', { ascending: false }).order('id'));
     return filas;
   }
@@ -519,7 +538,8 @@ export class InicioService {
           stage_code: s.stage_code,
           stage_order: s.certification_stage_catalog?.stage_order ?? 0,
           status: s.status,
-          candidate_access: ALWAYS_VISIBLE_STAGES.includes(s.stage_code) || s.metadata?.candidate_enabled === true,
+          candidate_access: ALWAYS_VISIBLE_STAGES.includes(s.stage_code)
+            || accesoEtapa(s.stage_code, !!p.group_id, p.groups?.etapas_visibles ?? [], s.metadata?.candidate_enabled === true),
           started_at: s.started_at ?? null,
           completed_at: s.completed_at ?? null,
         }));

@@ -653,15 +653,24 @@ export class GruposAdminComponent implements OnInit {
     this.formarGrupoFeedback.set(''); this.formarGrupoResults.set(null);
   }
 
+  /** Último nombre sugerido: si el admin ya escribió otro, cambiar de estándar no se lo borra. */
+  private nombreSugerido = '';
+
   async onFormarGrupoEstandarChange(estandarId: string) {
+    // El nombre se captura antes que el estándar: se conservan el nombre escrito y el modo elegido.
+    const nombre = this.nuevoGrupo().name;
+    const modo = this.destino();
     this.formarGrupoEstandarId.set(estandarId);
     this.resetFormarGrupoForm();
-    if (!estandarId) return;
+    this.destino.set(modo);
+    if (!estandarId) { this.setNuevo('name', nombre); return; }
 
     // Nombre sugerido: código del estándar + número consecutivo.
     const codigo = this.estandaresDisponibles().find(e => e.id === estandarId)?.codigo ?? 'Grupo';
     const n = this.grupos().filter(g => g.grupo && g.estandarId === estandarId && !g.grupo.historico).length;
-    this.setNuevo('name', `${codigo}-${n + 1}`);
+    const propio = nombre.trim() && nombre !== this.nombreSugerido;
+    this.nombreSugerido = `${codigo}-${n + 1}`;
+    this.setNuevo('name', propio ? nombre : this.nombreSugerido);
     this.divPatron.set(`${codigo}-#`);
 
     this.loadingDisponibles.set(true);

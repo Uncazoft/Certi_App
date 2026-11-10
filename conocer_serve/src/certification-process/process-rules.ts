@@ -139,3 +139,13 @@ export function criterioDe(codigo: string): string {
   const idx = codigo.lastIndexOf('-');
   return (idx >= 0 ? codigo.slice(idx + 1) : codigo).trim();
 }
+
+/**
+ * ¿El candidato ve esta etapa? Derechos y obligaciones siempre. Con grupo
+ * (modo grupo) manda solo lo que el evaluador abrió para todo el grupo; sin
+ * grupo, el permiso de ese expediente.
+ */
+export function accesoEtapa(stageCode: string, enGrupo: boolean, etapasDelGrupo: readonly string[], permisoIndividual: boolean): boolean {
+  if (stageCode === 'DERECHOS_OBLIGACIONES') return true;
+  return enGrupo ? etapasDelGrupo.includes(stageCode) : permisoIndividual;
+}

@@ -1,5 +1,5 @@
 import {
-  aplicarCorreccion, calcularJuicio, canTransition, errorFirmaEncuesta, esSituacionEmergente, isNextTramite,
+  accesoEtapa, aplicarCorreccion, calcularJuicio, canTransition, errorFirmaEncuesta, esSituacionEmergente, isNextTramite,
   nivelPorCalificacion, nivelPorResultado,
 } from './process-rules';
 
@@ -98,5 +98,19 @@ describe('process-rules', () => {
       expect(calcularJuicio([{ ...base[0], respuesta: null }], 90).juicio).toBeNull();
       expect(calcularJuicio(base, null).juicio).toBeNull();
     });
+  });
+});
+
+describe('accesoEtapa (modo grupo)', () => {
+  it('Derechos y obligaciones siempre se ve', () => {
+    expect(accesoEtapa('DERECHOS_OBLIGACIONES', true, [], false)).toBe(true);
+  });
+  it('con grupo manda solo lo del grupo, sin excepciones individuales', () => {
+    expect(accesoEtapa('DIAGNOSTICO', true, ['DIAGNOSTICO'], false)).toBe(true);
+    expect(accesoEtapa('DIAGNOSTICO', true, [], true)).toBe(false);
+  });
+  it('sin grupo cuenta el permiso del expediente', () => {
+    expect(accesoEtapa('DIAGNOSTICO', false, ['DIAGNOSTICO'], false)).toBe(false);
+    expect(accesoEtapa('DIAGNOSTICO', false, [], true)).toBe(true);
   });
 });

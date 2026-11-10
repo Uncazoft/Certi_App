@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
@@ -184,6 +185,12 @@ export class StagesService {
       throw new ConflictException('"Derechos y obligaciones" siempre está visible para el candidato.');
     }
 
+    const { data: grupo } = process.group_id
+      ? await this.supabase.admin.from('groups').select('*').eq('id', process.group_id).maybeSingle()
+      : { data: null };
+    // Modo grupo: la etapa se abre o se cierra para todo el grupo, sin excepciones individuales.
+    if (grupo) return this.setStageVisibleForGroup(grupo, stageCode, enabled, user);
+
     const stage = await this.getStageRow(processId, stageCode);
     const { data, error } = await this.supabase.admin
       .from('certification_process_stages')
@@ -196,8 +203,52 @@ export class StagesService {
     return data;
   }
 
-  /** Uso interno: libera una etapa al candidato cuando le toca actuar en ella (no depende del evaluador). */
+  /**
+   * Muestra u oculta una etapa para todo el grupo de una vez. Se guarda una
+   * sola vez en el grupo y la leen todos sus integrantes, incluidos los que
+   * entren después. Al ocultarla se quitan también los permisos individuales
+   * de esa etapa en el grupo: la decisión del grupo manda.
+   */
+  private async setStageVisibleForGroup(grupo: Record<string, any>, stageCode: string, enabled: boolean, user: JwtUser) {
+    if (!ADMIN_ROLES.includes(user.role) && grupo.evaluator_id !== user.id) {
+      throw new ForbiddenException('Solo el evaluador del grupo o la administración cambian lo que ve todo el grupo.');
+    }
+    const actuales: string[] = grupo.etapas_visibles ?? [];
+    const yaEstaba = actuales.includes(stageCode);
+    const { data: integrantes } = await this.supabase.admin.from('certification_processes')
+      .select('*').eq('group_id', grupo.id).not('status', 'in', '(CANCELADO,CIERRE)');
+    const abiertos = (integrantes ?? []) as Record<string, any>[];
+
+    if (enabled !== yaEstaba) {
+      const nuevas = enabled ? [...actuales, stageCode] : actuales.filter((c) => c !== stageCode);
+      const { error } = await this.supabase.admin.from('groups').update({ etapas_visibles: nuevas }).eq('id', grupo.id);
+      if (error) throw new ConflictException('No se pudo cambiar la visibilidad del grupo: ' + error.message);
+      await this.auditLogs.log({
+        user_id: user.id, action: 'ETAPA_VISIBILIDAD_GRUPO', entity: 'groups', entityid: grupo.id,
+        metadata: { stage_code: stageCode, visible: enabled, integrantes: abiertos.length },
+      });
+      if (enabled) {
+        for (const p of abiertos.filter((x) => x.inscripcion_estado !== 'suspendida')) {
+          await this.notifyCandidate(p as { id: string; participant_id: string }, 'Nueva etapa disponible', 'Tu evaluador liberó una nueva etapa de tu proceso de certificación.');
+        }
+      }
+    }
+    return { alcance: 'grupo', grupo: grupo.name, visible: enabled, integrantes: abiertos.length };
+  }
+
+  /**
+   * Uso interno: libera una etapa al candidato cuando le toca actuar en ella
+   * (no depende del evaluador). En modo grupo se abre para todo el grupo.
+   */
   async enableStageForCandidate(processId: string, stageCode: string) {
+    const { data: proc } = await this.supabase.admin.from('certification_processes').select('group_id, groups ( * )').eq('id', processId).maybeSingle<Record<string, any>>();
+    if (proc?.group_id && proc.groups) {
+      const actuales: string[] = proc.groups.etapas_visibles ?? [];
+      if (!actuales.includes(stageCode)) {
+        await this.supabase.admin.from('groups').update({ etapas_visibles: [...actuales, stageCode] }).eq('id', proc.group_id);
+      }
+      return;
+    }
     const { data: stage } = await this.supabase.admin
       .from('certification_process_stages').select('id, metadata')
       .eq('process_id', processId).eq('stage_code', stageCode).maybeSingle();
@@ -366,6 +417,11 @@ export class StagesService {
     if (error) throw new ConflictException(error.message);
 
     await this.markStage(processId, 'DERECHOS_OBLIGACIONES', dto.accepted ? 'completed' : 'in_progress', user);
+    const grupoDerechos = dto.accepted ? await this.grupoDe(process) : null;
+    const modalidadGrupo = grupoDerechos?.config?.diagnostico_modalidad;
+    if (modalidadGrupo && !(await this.getDiagnosticRaw(processId))?.data?.['modality']) {
+      await this.fijarModalidadDiagnostico(processId, modalidadGrupo, { id: process.evaluator_id, role: 'EVALUADOR', email: '' } as JwtUser);
+    }
     if (dto.accepted) {
       await this.notifyEvaluator(process, 'Derechos aceptados',
         `El candidato del expediente ${process.folio} aceptó sus derechos y obligaciones. Ya puedes elegir la modalidad del diagnóstico.`, 'DIAGNOSTICO');
@@ -398,14 +454,15 @@ export class StagesService {
   async startDiagnostic(processId: string, dto: StartDiagnosticDto, user: JwtUser) {
     const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
+    const grupo = await this.grupoDe(process);
 
     // El tríptico de derechos es información previa a la decisión del candidato.
     const { data: derechos } = await this.supabase.admin
       .from('process_rights_obligations').select('accepted').eq('process_id', processId).maybeSingle();
-    if (!derechos?.accepted) {
+    if (!derechos?.accepted && !grupo) {
       throw new ConflictException('El candidato debe aceptar primero sus derechos y obligaciones.');
     }
-    if ((await this.getDiagnosticRaw(processId))?.result) {
+    if ((await this.getDiagnosticRaw(processId))?.result && !grupo) {
       throw new ConflictException('El diagnóstico ya concluyó.');
     }
 
@@ -423,12 +480,37 @@ export class StagesService {
       }
     }
 
+    if (!grupo) return this.fijarModalidadDiagnostico(processId, dto.modality, user);
+
+    // Modo grupo: una sola modalidad para todos. A quien aún no acepta sus
+    // derechos se le aplica en cuanto los acepte (acceptRights).
+    await this.guardarConfigGrupo(grupo, { diagnostico_modalidad: dto.modality });
+    const pendientes: { nombre: string; motivo: string }[] = [];
+    let aplicados = 0;
+    for (const m of await this.integrantesDe(grupo.id)) {
+      const diag = await this.getDiagnosticRaw(m.id);
+      if (diag?.result) { pendientes.push({ nombre: m.nombre, motivo: 'Su diagnóstico ya concluyó.' }); continue; }
+      const { data: d } = await this.supabase.admin.from('process_rights_obligations').select('accepted').eq('process_id', m.id).maybeSingle();
+      if (!d?.accepted) { pendientes.push({ nombre: m.nombre, motivo: 'Se le aplicará en cuanto acepte sus derechos y obligaciones.' }); continue; }
+      await this.fijarModalidadDiagnostico(m.id, dto.modality, user);
+      aplicados++;
+    }
+    await this.auditLogs.log({
+      user_id: user.id, action: 'DIAGNOSTICO_GRUPO', entity: 'groups', entityid: grupo.id,
+      metadata: { modalidad: dto.modality, aplicados, pendientes: pendientes.length },
+    });
+    const propio = await this.getDiagnosticRaw(processId);
+    return { ...(propio ?? { process_id: processId, data: { modality: dto.modality } }), grupo: { nombre: grupo.name, aplicados, pendientes } };
+  }
+
+  /** Guarda la modalidad del diagnóstico de un expediente y lo pone en curso. */
+  private async fijarModalidadDiagnostico(processId: string, modality: string, user: JwtUser) {
     const existing = await this.getDiagnosticRaw(processId);
     const { data, error } = await this.supabase.admin
       .from('diagnostics')
       .upsert({
         process_id: processId,
-        data: { ...(existing?.data ?? {}), modality: dto.modality },
+        data: { ...(existing?.data ?? {}), modality },
         applied_by: user.id,
       }, { onConflict: 'process_id' })
       .select('*')
@@ -437,6 +519,66 @@ export class StagesService {
 
     await this.markStage(processId, 'DIAGNOSTICO', 'in_progress', user);
     return data;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  MODO GRUPO — lo que el evaluador configura una vez para todo el grupo
+  // ════════════════════════════════════════════════════════════════════════
+
+  /** Grupo del expediente (modo grupo) o null si el expediente es individual. */
+  private async grupoDe(process: { group_id?: string | null }): Promise<Record<string, any> | null> {
+    if (!process.group_id) return null;
+    const { data } = await this.supabase.admin.from('groups').select('*').eq('id', process.group_id).maybeSingle();
+    return data ?? null;
+  }
+
+  /** Expedientes en curso del grupo (sin cancelados, cerrados ni suspendidos). */
+  private async integrantesDe(groupId: string): Promise<{ id: string; participant_id: string; evaluator_id: string; nombre: string; folio: string }[]> {
+    const { data } = await this.supabase.admin.from('certification_processes')
+      .select('*, participants ( full_name )').eq('group_id', groupId).not('status', 'in', '(CANCELADO,CIERRE)');
+    return ((data ?? []) as Record<string, any>[])
+      .filter((p) => p.inscripcion_estado !== 'suspendida')
+      .map((p) => ({ id: p.id, participant_id: p.participant_id, evaluator_id: p.evaluator_id, folio: p.folio, nombre: p.participants?.full_name ?? p.folio }));
+  }
+
+  private async guardarConfigGrupo(grupo: Record<string, any>, cambios: Record<string, unknown>) {
+    const config = { ...(grupo.config ?? {}), ...cambios };
+    const { error } = await this.supabase.admin.from('groups').update({ config }).eq('id', grupo.id);
+    if (error) throw new ConflictException('No se pudo guardar la configuración del grupo: ' + error.message);
+    grupo.config = config;
+  }
+
+  /** Aviso del evaluador (o la administración) a todos los candidatos del grupo. */
+  async avisoAlGrupo(processId: string, mensaje: string, user: JwtUser) {
+    const process = await this.processes.getOpenProcessForActor(processId, user);
+    this.requireEvaluatorOrAdmin(process, user);
+    const grupo = await this.grupoDe(process);
+    if (!grupo) throw new BadRequestException('Este expediente no pertenece a un grupo.');
+    const texto = mensaje.trim();
+    if (texto.length < 3) throw new BadRequestException('Escribe el aviso.');
+    const integrantes = await this.integrantesDe(grupo.id);
+    for (const m of integrantes) {
+      await this.notifyCandidate(m, `Aviso de tu grupo ${grupo.name}`, texto);
+    }
+    await this.auditLogs.log({
+      user_id: user.id, action: 'AVISO_GRUPO', entity: 'groups', entityid: grupo.id,
+      metadata: { enviados: integrantes.length, mensaje: texto.slice(0, 500) },
+    });
+    return { enviados: integrantes.length, grupo: grupo.name };
+  }
+
+  /** Resumen del grupo para el panel del expediente: integrantes y lo configurado. */
+  async resumenGrupo(processId: string, user: JwtUser) {
+    const process = await this.processes.getProcessForActor(processId, user);
+    this.requireEvaluatorOrAdmin(process, user);
+    const grupo = await this.grupoDe(process);
+    if (!grupo) return null;
+    const integrantes = await this.integrantesDe(grupo.id);
+    return {
+      id: grupo.id, nombre: grupo.name, integrantes: integrantes.length,
+      etapas_visibles: grupo.etapas_visibles ?? [], diagnostico_modalidad: grupo.config?.diagnostico_modalidad ?? null,
+      plan_enviado: !!grupo.config?.plan?.enviado,
+    };
   }
 
   /**
@@ -681,6 +823,21 @@ export class StagesService {
 
     await this.markStage(processId, 'CARTA_COMPROMISO', dto.signed ? 'completed' : 'in_progress', user);
     if (dto.signed) await this.notifyEvaluator(process, 'Carta firmada', `El candidato del expediente ${process.folio} firmó su carta de interés. Ya puedes preparar el plan.`, 'PREPARACION_EVALUACION');
+    const planGrupo = dto.signed ? (await this.grupoDe(process))?.config?.plan : null;
+    if (planGrupo?.enviado) {
+      const { data: suPlan } = await this.supabase.admin.from('evaluation_plans').select('status').eq('process_id', processId).maybeSingle();
+      if (!suPlan || suPlan.status === 'borrador') {
+        try {
+          await this.guardarPlan(processId, {
+            planned_start: planGrupo.planned_start ?? undefined, planned_end: planGrupo.planned_end ?? undefined,
+            location: planGrupo.location ?? undefined, modality: planGrupo.modality ?? undefined,
+            criteria: planGrupo.criteria ?? {}, observations: planGrupo.observations ?? undefined, submit: true,
+          }, { id: process.evaluator_id, role: 'EVALUADOR', email: '' } as JwtUser);
+        } catch {
+          // Si aún no puede recibirlo (p. ej. diagnóstico sin concluir), el evaluador lo verá pendiente en el grupo.
+        }
+      }
+    }
     return data;
   }
 
@@ -696,6 +853,54 @@ export class StagesService {
   }
 
   async savePlan(processId: string, dto: SavePlanDto, user: JwtUser) {
+    const process = await this.processes.getOpenProcessForActor(processId, user);
+    this.requireEvaluatorOrAdmin(process, user);
+    const grupo = await this.grupoDe(process);
+    if (!grupo) return this.guardarPlan(processId, dto, user);
+
+    // Modo grupo: un solo plan para todos; cada candidato lo acepta por su cuenta.
+    // A quien todavía no puede recibirlo se le guarda como borrador y se le
+    // envía solo al firmar su carta (signCommitment).
+    const { reprogramaciones: _r, ...criteria } = (dto.criteria ?? {}) as Record<string, unknown>;
+    await this.guardarConfigGrupo(grupo, {
+      plan: {
+        planned_start: dto.planned_start ?? null, planned_end: dto.planned_end ?? null, location: dto.location ?? null,
+        modality: dto.modality ?? null, criteria, observations: dto.observations ?? null, enviado: !!dto.submit,
+      },
+    });
+    const isAdmin = ADMIN_ROLES.includes(user.role);
+    const pendientes: { nombre: string; motivo: string }[] = [];
+    let aplicados = 0;
+    for (const m of await this.integrantesDe(grupo.id)) {
+      const { data: actual } = await this.supabase.admin.from('evaluation_plans').select('status').eq('process_id', m.id).maybeSingle();
+      if (actual?.status === 'aprobado' && !isAdmin) {
+        pendientes.push({ nombre: m.nombre, motivo: 'Ya aceptó el plan anterior; para reprogramarlo pídelo a la administración.' });
+        continue;
+      }
+      try {
+        await this.guardarPlan(m.id, dto, user);
+        aplicados++;
+      } catch (e) {
+        const motivo = e instanceof Error ? e.message : 'No se pudo guardar.';
+        if (!dto.submit) { pendientes.push({ nombre: m.nombre, motivo }); continue; }
+        try {
+          await this.guardarPlan(m.id, { ...dto, submit: false }, user);
+          pendientes.push({ nombre: m.nombre, motivo: `Quedó como borrador y se le enviará solo cuando esté listo (${motivo.replace(/\.$/, '')}).` });
+        } catch (e2) {
+          pendientes.push({ nombre: m.nombre, motivo: e2 instanceof Error ? e2.message : motivo });
+        }
+      }
+    }
+    await this.auditLogs.log({
+      user_id: user.id, action: 'PLAN_GRUPO', entity: 'groups', entityid: grupo.id,
+      metadata: { enviado: !!dto.submit, aplicados, pendientes: pendientes.length },
+    });
+    const { data: propio } = await this.supabase.admin.from('evaluation_plans').select('*').eq('process_id', processId).maybeSingle();
+    return { ...(propio ?? {}), grupo: { nombre: grupo.name, aplicados, pendientes } };
+  }
+
+  /** Guarda el plan de un expediente con todas sus reglas (lo usan el modo individual, el de grupo y "copiar plan"). */
+  private async guardarPlan(processId: string, dto: SavePlanDto, user: JwtUser) {
     const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
 
@@ -788,7 +993,7 @@ export class StagesService {
         if (dto.submit && !(firma && p.evaluator_id === origen.evaluator_id)) {
           throw new ConflictException('El plan de origen no tiene tu firma: fírmalo antes de enviarlo a los demás.');
         }
-        await this.savePlan(destino, {
+        await this.guardarPlan(destino, {
           planned_start: plan.planned_start ?? undefined,
           planned_end: plan.planned_end ?? undefined,
           location: plan.location ?? undefined,

@@ -3,12 +3,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { CertificationProcessService, CertificationProcessDetail, ProcessStage } from '../../core/services/certification-process.service';
-import {
-  StagesService, Readiness, ReactivoRow, DiagnosticQuestion, DiagnosticAnswer,
-  RequiredProduct, CedulaCalculada, InstrumentoTipo, PlanActividad, PlanRequerimiento,
-  ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato,
-  DerechosEstado, Precalificacion, BateriaAplicada, ArchivosCandidato,
-} from '../../core/services/stages.service';
+import { StagesService, Readiness, ReactivoRow, DiagnosticQuestion, DiagnosticAnswer, RequiredProduct, CedulaCalculada, InstrumentoTipo, PlanActividad, PlanRequerimiento, ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato, DerechosEstado, Precalificacion, BateriaAplicada, ArchivosCandidato, ResumenGrupo, ResultadoGrupo } from '../../core/services/stages.service';
 import { EvidencesService, Evidence } from '../../core/services/evidences.service';
 import { EstandaresService, GuiaObservacion } from '../../core/services/estandares.service';
 import { CertificatesService, CertificateRequest } from '../../core/services/certificates.service';
@@ -145,15 +140,18 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   /** Abierto en su propia ventana (/expediente/:id): muestra "Cerrar ventana". */
   enVentana = input(false);
 
-  /** Engranaje de la cabecera: abre o cierra la lista de acceso del candidato y lleva la vista hasta ahí. */
-  irAAcceso() {
-    this.accesoAbierto.update(v => !v);
-    if (!this.accesoAbierto()) return;
-    setTimeout(() => {
-      const el = document.getElementById('pw-acceso');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el?.querySelector<HTMLElement>('.pw-acceso-check:not(:disabled)')?.focus({ preventScroll: true });
-    });
+  /** Engranaje de la cabecera: abre el panel de configuración (del grupo, o del candidato si no tiene grupo). */
+  async irAAcceso() {
+    this.accesoAbierto.set(true);
+    this.avisoGrupoTexto.set('');
+    this.panelFeedback.set('');
+    this.resumenGrupo.set(this.process()?.group ? await this.stagesSvc.resumenGrupo(this.processId()) : null);
+    setTimeout(() => document.querySelector<HTMLElement>('#pw-config .pw-config-cerrar')?.focus());
+  }
+
+  cerrarConfig() {
+    this.accesoAbierto.set(false);
+    setTimeout(() => document.querySelector<HTMLElement>('.pw-iconbtn[aria-controls="pw-config"]')?.focus());
   }
 
   private readonly auth = inject(AuthService);
@@ -573,6 +571,16 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   }
 
   /** El evaluador (o admin) da o quita permiso al candidato para ver una etapa. */
+  /**
+   * Modo grupo: en un expediente con grupo, lo que se configura aquí (etapas
+   * abiertas, diagnóstico, plan y avisos) es para todo el grupo, sin
+   * excepciones. Evidencias, firmas, juicio y resultados son de cada quien.
+   */
+  grupoDelExpediente = computed(() => this.process()?.group ?? null);
+  resumenGrupo = signal<ResumenGrupo | null>(null);
+  avisoGrupoTexto = signal('');
+  panelFeedback = signal('');
+
   async doToggleCandidateAccess(stage: ProcessStage, event?: Event) {
     event?.stopPropagation();
     if (this.isAlwaysVisible(stage)) return;
@@ -580,14 +588,38 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.busy.set(true);
     const res = await this.stagesSvc.setStageCandidateAccess(this.processId(), stage.stage_code, enabled);
     this.busy.set(false);
-    if (res.ok) {
-      this.feedback.set(enabled
-        ? `✅ El candidato ya puede ver "${this.info(stage.stage_code).label}".`
-        : `"${this.info(stage.stage_code).label}" quedó oculta para el candidato.`);
-      await this.load();
-    } else {
-      this.feedback.set(res.error ?? 'No se pudo cambiar el permiso de la etapa.');
+    if (!res.ok) { this.panelFeedback.set(res.error ?? 'No se pudo cambiar la etapa.'); return; }
+    await this.load();
+    const ahora = this.stages().find(s => s.stage_code === stage.stage_code);
+    // Si el servidor no guardó el cambio, decirlo en vez de aparentar que funcionó.
+    if (ahora && !!ahora.candidate_access !== enabled) {
+      this.panelFeedback.set('El servidor no guardó el cambio. Revisa que se haya corrido supabase_visibilidad_grupo.sql y que el backend se haya reiniciado.');
+      return;
     }
+    const etapa = this.info(stage.stage_code).label;
+    const quien = this.grupoDelExpediente() ? `todo el grupo «${this.grupoDelExpediente()!.name}»` : 'el candidato';
+    this.panelFeedback.set(enabled ? `✅ «${etapa}» ya la ve ${quien}.` : `«${etapa}» quedó oculta para ${quien}.`);
+  }
+
+  async enviarAvisoGrupo() {
+    const texto = this.avisoGrupoTexto().trim();
+    if (texto.length < 3) { this.panelFeedback.set('Escribe el aviso.'); return; }
+    this.busy.set(true);
+    const r = await this.stagesSvc.avisoGrupo(this.processId(), texto);
+    this.busy.set(false);
+    if (!r.ok || !r.data) { this.panelFeedback.set(r.error ?? 'No se pudo enviar el aviso.'); return; }
+    this.avisoGrupoTexto.set('');
+    this.panelFeedback.set(`✅ Aviso enviado a ${r.data.enviados} ${r.data.enviados === 1 ? 'candidato' : 'candidatos'} del grupo.`);
+  }
+
+  /** Mensaje tras guardar algo del grupo: a cuántos se aplicó y quién quedó pendiente y por qué. */
+  conGrupo(base: string) {
+    return (data: unknown) => {
+      const g = (data as { grupo?: ResultadoGrupo } | null)?.grupo;
+      if (!g) return base;
+      const pend = g.pendientes.length ? ` Pendientes: ${g.pendientes.map(p => `${p.nombre} — ${p.motivo}`).join(' · ')}` : '';
+      return `${base} Se aplicó a ${g.aplicados} del grupo «${g.nombre}».${pend}`;
+    };
   }
 
   statusLabel(status: string): string { return estadoProceso(status); }
@@ -766,13 +798,13 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     return this.guias().filter(g => (g.tipo ?? 'guia_observacion') === tipo);
   }
 
-  async run(action: () => Promise<{ ok: boolean; error?: string }>, successMsg: string) {
+  async run(action: () => Promise<{ ok: boolean; data?: unknown; error?: string }>, successMsg: string | ((data: unknown) => string)) {
     this.busy.set(true);
     this.feedback.set('');
     const res = await action();
     this.busy.set(false);
     if (res.ok) {
-      this.feedback.set(successMsg);
+      this.feedback.set(typeof successMsg === 'function' ? successMsg(res.data) : successMsg);
       await this.load();
       const code = this.selected();
       if (code) await this.loadPanel(code);
@@ -823,7 +855,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   }
 
   async doStartDiagnostic(modality: 'presencial' | 'en_linea') {
-    await this.run(() => this.stagesSvc.startDiagnostic(this.processId(), modality), modality === 'presencial' ? '✅ Modalidad: presencial.' : '✅ Modalidad: en línea.');
+    await this.run(() => this.stagesSvc.startDiagnostic(this.processId(), modality), this.conGrupo(modality === 'presencial' ? '✅ Modalidad: presencial.' : '✅ Modalidad: en línea.'));
   }
 
   getServerAnswer(questionId: string): DiagnosticAnswer | undefined {
@@ -1039,7 +1071,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
         presentacion: { lugar: this.presentLugar(), fecha: this.presentFecha(), horario: this.presentHorario() },
         evaluator_signature: this.planEvaluatorSignature(),
       },
-    }), submit ? '✅ Plan enviado. Queda acordado cuando el candidato lo acepte.' : '✅ Borrador guardado.');
+    }), this.conGrupo(submit ? '✅ Plan enviado. Queda acordado cuando cada candidato lo acepte.' : '✅ Borrador guardado.'));
     this.planReprogramando.set(false);
   }
 

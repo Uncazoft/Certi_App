@@ -145,6 +145,15 @@ export interface CedulaCalculada {
   incidencias?: string | null;
 }
 
+/** GET certification-process/:id/grupo */
+export interface ResumenGrupo {
+  id: string; nombre: string; integrantes: number; etapas_visibles: string[];
+  diagnostico_modalidad: 'presencial' | 'en_linea' | null; plan_enviado: boolean;
+}
+
+/** Lo que regresan plan y diagnóstico en modo grupo. */
+export interface ResultadoGrupo { nombre: string; aplicados: number; pendientes: { nombre: string; motivo: string }[] }
+
 @Injectable({ providedIn: 'root' })
 export class StagesService {
   private readonly api = inject(ApiService);
@@ -173,8 +182,19 @@ export class StagesService {
   }
 
   /** El evaluador/admin decide si el candidato puede ver esta etapa — reemplaza el badge de estado en su vista. */
+  /** Con grupo se aplica a todo el grupo del expediente (modo grupo); sin grupo, a este expediente. */
   setStageCandidateAccess(id: string, stageCode: string, enabled: boolean) {
     return this.post(`${this.base(id)}/stages/${stageCode}/candidate-access`, { enabled });
+  }
+
+  /** Modo grupo: integrantes y lo configurado para todo el grupo (null si el expediente no tiene grupo). */
+  resumenGrupo(id: string) {
+    return this.get<ResumenGrupo | null>(`${this.base(id)}/grupo`, null);
+  }
+
+  /** Modo grupo: aviso del evaluador a todos los candidatos del grupo. */
+  avisoGrupo(id: string, mensaje: string) {
+    return this.post<{ enviados: number; grupo: string }>(`${this.base(id)}/grupo/aviso`, { mensaje });
   }
 
   // 1) Derechos y obligaciones

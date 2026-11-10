@@ -14,7 +14,7 @@ import { FormarGrupoDto } from './dto/formar-grupo.dto';
 import { DeleteGroupDto } from './dto/delete-group.dto';
 import { MoverGrupoDto, InscripcionDto } from './dto/lote-grupo.dto';
 import { Limitador } from '../common/limitador';
-import { canTransition } from './process-rules';
+import { canTransition, accesoEtapa } from './process-rules';
 import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -198,7 +198,11 @@ export class CertificationProcessService {
     // Un solo aviso al evaluador por grupo formado, con el total de candidatos nuevos.
     const nuevos = results.filter((x) => x.ok).length;
     // Un grupo recién creado sin ningún candidato no se queda vacío.
-    if (creado && groupId && !nuevos) await this.supabase.admin.from('groups').delete().eq('id', groupId);
+    if (creado && groupId && !nuevos) {
+      // Las solicitudes de los intentos fallidos apuntan al grupo: se liberan antes de borrarlo.
+      await this.supabase.admin.from('course_applications').update({ group_id: null }).eq('group_id', groupId);
+      await this.supabase.admin.from('groups').delete().eq('id', groupId);
+    }
     if (nuevos) {
       const { data: est } = await this.supabase.admin.from('estandares').select('codigo, nombre').eq('id', dto.estandar_id).maybeSingle();
       await this.notifications?.notifyUser(dto.evaluator_id, {
@@ -637,7 +641,9 @@ export class CertificationProcessService {
     await this.supabase.admin.from('certification_processes').delete().in('id', dto.process_ids);
     if (dto.group_id) {
       await this.supabase.admin.from('sessions').delete().eq('group_id', dto.group_id);
-      await this.supabase.admin.from('groups').delete().eq('id', dto.group_id);
+      await this.supabase.admin.from('course_applications').update({ group_id: null }).eq('group_id', dto.group_id);
+      const { error: grupoErr } = await this.supabase.admin.from('groups').delete().eq('id', dto.group_id);
+      if (grupoErr) throw new ConflictException('Se borraron los expedientes, pero no el grupo: ' + grupoErr.message);
     }
 
     await this.auditLogs.log({
@@ -659,17 +665,23 @@ export class CertificationProcessService {
    * fusionadas en otras) no se devuelven aunque el proceso las tenga.
    */
   async getActiveStages(processId: string) {
-    const { data: stages } = await this.supabase.admin
-      .from('certification_process_stages')
-      .select('*, certification_stage_catalog ( name, description, stage_order, is_active )')
-      .eq('process_id', processId);
+    const [{ data: stages }, { data: proceso }] = await Promise.all([
+      this.supabase.admin
+        .from('certification_process_stages')
+        .select('*, certification_stage_catalog ( name, description, stage_order, is_active )')
+        .eq('process_id', processId),
+      this.supabase.admin.from('certification_processes').select('group_id, groups ( * )').eq('id', processId).maybeSingle<Record<string, any>>(),
+    ]);
+    // Modo grupo: lo que se ve lo decide el grupo, una sola vez para todos (como una actividad en Moodle).
+    const enGrupo = !!proceso?.group_id;
+    const delGrupo: string[] = proceso?.groups?.etapas_visibles ?? [];
 
     const ordered = (stages ?? [])
       .filter((s: any) => s.certification_stage_catalog?.is_active !== false)
       .sort((a: any, b: any) => (a.certification_stage_catalog?.stage_order ?? 0) - (b.certification_stage_catalog?.stage_order ?? 0));
 
     return ordered.map((s: any) => {
-      const candidate_access = ALWAYS_VISIBLE_STAGES.includes(s.stage_code) || s.metadata?.candidate_enabled === true;
+      const candidate_access = accesoEtapa(s.stage_code, enGrupo, delGrupo, s.metadata?.candidate_enabled === true);
       return { ...s, candidate_access, locked: !candidate_access };
     });
   }

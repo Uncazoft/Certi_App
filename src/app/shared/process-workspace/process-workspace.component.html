@@ -38,7 +38,7 @@
       <button type="button" class="pw-iconbtn" [disabled]="busy()" (click)="doBackup()" aria-label="Descargar respaldo" title="Descargar respaldo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg></button>
       }
       @if (canActEvaluador()) {
-      <button type="button" class="pw-iconbtn" (click)="irAAcceso()" [class.on]="accesoAbierto()" [attr.aria-expanded]="accesoAbierto()" aria-controls="pw-acceso" aria-label="Acceso del candidato: elegir qué etapas ve" [title]="'Acceso del candidato: ve ' + visibleCount() + ' de ' + stages().length + ' etapas'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button type="button" class="pw-iconbtn" (click)="irAAcceso()" [class.on]="accesoAbierto()" [attr.aria-expanded]="accesoAbierto()" aria-controls="pw-config" [attr.aria-label]="grupoDelExpediente() ? 'Configuración del grupo' : 'Etapas que ve el candidato'" [title]="grupoDelExpediente() ? 'Configuración del grupo «' + grupoDelExpediente()!.name + '»' : 'Etapas que ve el candidato'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       }
       @if (enVentana()) {
       <button type="button" class="pw-iconbtn" (click)="close()" aria-label="Cerrar ventana" title="Cerrar ventana">
@@ -289,22 +289,6 @@
           <span>{{ myCertificate()!.status }} — folio <strong>{{ myCertificate()!.folio }}</strong>. El certificado oficial lo emite CONOCER.
             <a href="/verificar/{{ myCertificate()!.folio }}" target="_blank">Ver verificación pública →</a></span>
         </div>
-        }
-        <!-- Acceso del candidato: se abre con el engranaje de la cabecera; es el único lugar
-             donde se da o se quita el permiso de ver etapas. Cada etapa es independiente. -->
-        @if (canActEvaluador() && accesoAbierto()) {
-          <ul class="pw-acceso-lista pw-acceso-suelta" id="pw-acceso" aria-label="Etapas que ve el candidato">
-            @for (s of stages(); track s.id) {
-            <li>
-              <label class="pw-acceso-item" [class.fija]="isAlwaysVisible(s)">
-                <input type="checkbox" class="pw-acceso-check" [checked]="s.candidate_access"
-                  [disabled]="busy() || isAlwaysVisible(s)" (change)="$any($event.target).checked = s.candidate_access; doToggleCandidateAccess(s)">
-                <span class="pw-acceso-nombre">{{ numeroDe(s) }}. {{ info(s.stage_code).label }}</span>
-                <span class="pw-acceso-estado">{{ isAlwaysVisible(s) ? 'Siempre visible' : (s.candidate_access ? 'Visible' : 'Oculta') }}</span>
-              </label>
-            </li>
-            }
-          </ul>
         }
 
 
@@ -964,3 +948,60 @@
   </div>
   }
 </div>
+
+<!-- ====== CONFIGURACIÓN (engranaje): del grupo en modo grupo, o del candidato si no tiene grupo ====== -->
+@if (accesoAbierto() && canActEvaluador()) {
+<div class="pw-config-fondo" (click)="cerrarConfig()"></div>
+<aside class="pw-config" id="pw-config" role="dialog" aria-modal="true" aria-labelledby="pw-config-titulo" (keydown.escape)="cerrarConfig()">
+  <header class="pw-config-head">
+    <div>
+      <span class="pw-config-eyebrow">{{ grupoDelExpediente() ? 'Modo grupo' : 'Expediente individual' }}</span>
+      <h3 id="pw-config-titulo">{{ grupoDelExpediente() ? 'Grupo «' + grupoDelExpediente()!.name + '»' : 'Etapas que ve el candidato' }}</h3>
+      @if (resumenGrupo(); as r) {
+      <p>{{ r.integrantes }} {{ r.integrantes === 1 ? 'candidato' : 'candidatos' }}. Lo que cambies aquí aplica a todos.</p>
+      }
+    </div>
+    <button type="button" class="pw-config-cerrar" (click)="cerrarConfig()" aria-label="Cerrar">✕</button>
+  </header>
+
+  @if (panelFeedback()) { <p class="pw-config-aviso" role="status">{{ panelFeedback() }}</p> }
+
+  <section class="pw-config-sec" aria-labelledby="pw-config-etapas">
+    <h4 id="pw-config-etapas">Etapas abiertas</h4>
+    <ul class="pw-config-etapas">
+      @for (s of stages(); track s.id) {
+      <li>
+        <span class="pw-config-etapa">
+          <strong>{{ numeroDe(s) }}. {{ info(s.stage_code).label }}</strong>
+          <small>{{ isAlwaysVisible(s) ? 'Siempre abierta' : s.candidate_access ? 'Abierta' : 'Cerrada' }}</small>
+        </span>
+        <button type="button" class="pw-switch" role="switch" [attr.aria-checked]="!!s.candidate_access"
+          [attr.aria-label]="info(s.stage_code).label" [disabled]="busy() || isAlwaysVisible(s)" (click)="doToggleCandidateAccess(s)">
+          <span aria-hidden="true"></span>
+        </button>
+      </li>
+      }
+    </ul>
+  </section>
+
+  @if (resumenGrupo(); as r) {
+  <section class="pw-config-sec" aria-labelledby="pw-config-comun">
+    <h4 id="pw-config-comun">Configurado para todo el grupo</h4>
+    <dl class="pw-config-dl">
+      <div><dt>Diagnóstico</dt><dd>{{ r.diagnostico_modalidad === 'en_linea' ? 'En línea' : r.diagnostico_modalidad === 'presencial' ? 'Presencial' : 'Sin elegir' }}</dd></div>
+      <div><dt>Plan de evaluación</dt><dd>{{ r.plan_enviado ? 'Enviado al grupo' : 'Sin enviar' }}</dd></div>
+    </dl>
+    <p class="pw-config-nota">El diagnóstico y el plan se eligen en su etapa y se aplican al grupo. Las evidencias, firmas, juicio y resultados son de cada candidato.</p>
+  </section>
+
+  <section class="pw-config-sec" aria-labelledby="pw-config-aviso">
+    <h4 id="pw-config-aviso">Aviso al grupo</h4>
+    <textarea rows="3" maxlength="1000" placeholder="Ej. Mañana la sesión empieza a las 9:00 en el Aula 3." aria-labelledby="pw-config-aviso"
+      [value]="avisoGrupoTexto()" (input)="avisoGrupoTexto.set($any($event.target).value)"></textarea>
+    <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="busy() || avisoGrupoTexto().trim().length < 3" (click)="enviarAvisoGrupo()">
+      Enviar a {{ r.integrantes }} {{ r.integrantes === 1 ? 'candidato' : 'candidatos' }}
+    </button>
+  </section>
+  }
+</aside>
+}

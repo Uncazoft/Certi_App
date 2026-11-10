@@ -297,192 +297,166 @@
         </div>
 
         <div class="fg-body">
-          <div class="fg-field">
-            <label class="fg-label">Estándar de competencia</label>
+          <div class="fg-destino fg-modo-tabs" role="radiogroup" aria-label="Cómo formar el grupo">
+            <button type="button" role="radio" [attr.aria-checked]="destino() === 'nuevo'" [class.activo]="destino() === 'nuevo'" (click)="elegirDestino('nuevo')">Grupo nuevo</button>
+            <button type="button" role="radio" [attr.aria-checked]="destino() === 'existente'" [class.activo]="destino() === 'existente'" (click)="elegirDestino('existente')">Agregar a uno existente</button>
+            <button type="button" role="radio" [attr.aria-checked]="destino() === 'dividir'" [class.activo]="destino() === 'dividir'" (click)="elegirDestino('dividir')">Dividir en varios</button>
+            <button type="button" role="radio" [attr.aria-checked]="destino() === 'csv'" [class.activo]="destino() === 'csv'" (click)="elegirDestino('csv')">Importar CSV</button>
+          </div>
+
+          <!-- 1. Nombre del grupo (o el grupo existente, el patrón o el archivo) -->
+          <section class="fg-paso">
+            <h4 class="fg-paso-titulo"><span>1</span>
+              {{ destino() === 'existente' ? 'Grupo' : destino() === 'dividir' ? 'Nombre de los grupos' : destino() === 'csv' ? 'Archivo' : 'Nombre del grupo' }}
+            </h4>
+            @switch (destino()) {
+              @case ('nuevo') {
+                <input class="fg-input" [ngModel]="nuevoGrupo().name" (ngModelChange)="setNuevo('name', $event)" maxlength="120"
+                  placeholder="Ej. EC0217-1 Sabatino" aria-label="Nombre del grupo">
+              }
+              @case ('existente') {
+                @if (!formarGrupoEstandarId()) {
+                  <p class="fg-hint">Elige la certificación para ver sus grupos.</p>
+                } @else if (!gruposDelEstandar().length) {
+                  <p class="fg-hint">Esta certificación aún no tiene grupos abiertos. Usa «Grupo nuevo».</p>
+                } @else {
+                <div class="fg-evaluadores">
+                  @for (x of gruposDelEstandar(); track x.key) {
+                  <label class="fg-evaluador-row">
+                    <input type="radio" name="fg-grupo" [checked]="grupoExistenteId() === x.key" (change)="elegirGrupoExistente(x.key)">
+                    <span>{{ x.nombre }}</span>
+                    <span class="fg-candidato-email">{{ x.evaluadorNombre }}@if (x.grupo?.sede) { · {{ x.grupo?.sede }} }</span>
+                    <span class="fg-carga">{{ x.activos }}{{ x.grupo?.capacity ? '/' + x.grupo?.capacity : '' }}</span>
+                  </label>
+                  }
+                </div>
+                @if (lugaresLibres() !== null) {
+                <p class="fg-hint" [class.fg-alerta]="selectedFichaIds().size > (lugaresLibres() ?? 0)">
+                  Lugares libres: {{ lugaresLibres() }} · seleccionados: {{ selectedFichaIds().size }}
+                </p>
+                }
+                }
+              }
+              @case ('dividir') {
+                <div class="gs-grid">
+                  <label class="gs-ancho">
+                    <input class="fg-input" [ngModel]="divPatron()" (ngModelChange)="setDiv(divPatron, $event)" maxlength="100" aria-label="Nombre de los grupos">
+                    <span class="fg-hint"># = 1, 2, 3… · &#64; = A, B, C…@if (plan()[0]) { · Ej.: {{ plan()[0].nombre }} }</span>
+                  </label>
+                  <div class="gs-ancho fg-modo" role="radiogroup" aria-label="Cómo dividir">
+                    <label><input type="radio" name="fg-modo" [checked]="divModo() === 'miembros'" (change)="setDiv(divModo, 'miembros')"> Grupos de</label>
+                    <label><input type="radio" name="fg-modo" [checked]="divModo() === 'grupos'" (change)="setDiv(divModo, 'grupos')"> Número de grupos</label>
+                    <input class="fg-input fg-num" type="number" min="1" [ngModel]="divValor()" (ngModelChange)="setDiv(divValor, +$event || 1)"
+                      [attr.aria-label]="divModo() === 'miembros' ? 'Integrantes por grupo' : 'Número de grupos'">
+                    <span class="fg-hint">{{ divModo() === 'miembros' ? 'integrantes por grupo' : 'grupos' }}</span>
+                  </div>
+                  <label>
+                    <span class="fg-label">Orden</span>
+                    <select class="fg-input" [ngModel]="divOrden()" (ngModelChange)="setDiv(divOrden, $event)">
+                      <option value="alfabetico">Alfabético por nombre</option>
+                      <option value="aleatorio">Al azar</option>
+                    </select>
+                    @if (divOrden() === 'aleatorio') { <button type="button" class="fg-link" (click)="barajar()">↻ Barajar de nuevo</button> }
+                  </label>
+                  @if (divModo() === 'miembros') {
+                  <label class="gs-ancho fg-check">
+                    <input type="checkbox" [checked]="divEvitarPequeno()" (change)="setDiv(divEvitarPequeno, $any($event.target).checked)">
+                    Evitar un último grupo muy pequeño
+                  </label>
+                  }
+                </div>
+              }
+              @case ('csv') {
+                <p class="fg-hint">Columnas <strong>grupo</strong> y <strong>correo</strong>. Si el grupo ya existe en la certificación, los candidatos se agregan a ese.</p>
+                <div class="fg-csv-acciones">
+                  <label class="ui-btn ui-btn--secondary ui-btn--sm fg-archivo">
+                    {{ csvNombre() || 'Elegir archivo CSV' }}
+                    <input type="file" accept=".csv,text/csv" (change)="leerArchivoCsv($event)" [disabled]="!formarGrupoEstandarId()">
+                  </label>
+                  @if (formarGrupoEstandarId()) {
+                  <button type="button" class="fg-link" (click)="descargarPlantilla()">Descargar plantilla con los {{ fichasDisponibles().length }} candidatos</button>
+                  } @else { <span class="fg-hint">Elige primero la certificación.</span> }
+                </div>
+                @if (csvResultado().errores.length) {
+                <ul class="fg-errores" role="alert">
+                  @for (e of csvResultado().errores.slice(0, 8); track $index) { <li>{{ e }}</li> }
+                  @if (csvResultado().errores.length > 8) { <li>… y {{ csvResultado().errores.length - 8 }} más.</li> }
+                </ul>
+                }
+              }
+            }
+          </section>
+
+          <!-- 2. Certificación -->
+          <section class="fg-paso">
+            <h4 class="fg-paso-titulo"><span>2</span> Certificación</h4>
             @if (loadingEstandares()) {
               <p class="fg-hint">Cargando estándares…</p>
             } @else if (!estandaresDisponibles().length) {
               <p class="fg-hint">No hay fichas de registro validadas todavía. Valídalas primero en "Solicitudes de Ficha".</p>
             } @else {
-              <select class="fg-input" [ngModel]="formarGrupoEstandarId()" (ngModelChange)="onFormarGrupoEstandarChange($event)">
+              <select class="fg-input" [ngModel]="formarGrupoEstandarId()" (ngModelChange)="onFormarGrupoEstandarChange($event)" aria-label="Certificación">
                 <option value="" disabled>Selecciona un estándar…</option>
                 @for (e of estandaresDisponibles(); track e.id) {
                   <option [value]="e.id">{{ e.codigo }} — {{ e.nombre }}</option>
                 }
               </select>
             }
-          </div>
+          </section>
 
           @if (formarGrupoEstandarId()) {
-            @if (loadingDisponibles()) {
-              <p class="fg-hint">Cargando candidatos disponibles…</p>
-            } @else if (fichasDisponibles().length === 0) {
-              <p class="fg-hint">No hay candidatos disponibles para este estándar (ya están todos en un grupo, o no hay fichas validadas).</p>
-            } @else {
-              @if (destino() !== 'csv') {
-              <div class="fg-field">
-                <label class="fg-label">Candidatos ({{ selectedFichaIds().size }} de {{ fichasDisponibles().length }} seleccionados)</label>
-                <div class="fg-candidatos">
-                  @for (f of fichasDisponibles(); track f.id) {
-                    <label class="fg-candidato-row">
-                      <input type="checkbox" [checked]="isFichaSelected(f.id)" (change)="toggleFicha(f.id, $any($event.target).checked)">
-                      <span class="fg-candidato-nombre">{{ f.users?.full_name ?? '—' }}</span>
-                      <span class="fg-candidato-email">{{ f.users?.email ?? '' }}</span>
+          @if (loadingDisponibles()) {
+            <p class="fg-hint">Cargando candidatos disponibles…</p>
+          } @else if (fichasDisponibles().length === 0) {
+            <p class="fg-hint">No hay candidatos disponibles para este estándar (ya están todos en un grupo, o no hay fichas validadas).</p>
+          } @else {
+
+          <!-- 3. Participantes -->
+          @if (destino() !== 'csv') {
+          <section class="fg-paso">
+            <h4 class="fg-paso-titulo"><span>3</span> Participantes <small>{{ selectedFichaIds().size }} de {{ fichasDisponibles().length }}</small></h4>
+            <div class="fg-candidatos">
+              @for (f of fichasDisponibles(); track f.id) {
+                <label class="fg-candidato-row">
+                  <input type="checkbox" [checked]="isFichaSelected(f.id)" (change)="toggleFicha(f.id, $any($event.target).checked)">
+                  <span class="fg-candidato-nombre">{{ f.users?.full_name ?? '—' }}</span>
+                  <span class="fg-candidato-email">{{ f.users?.email ?? '' }}</span>
+                </label>
+              }
+            </div>
+          </section>
+          }
+
+          <!-- 4. Evaluador -->
+          <section class="fg-paso">
+            <h4 class="fg-paso-titulo"><span>{{ destino() === 'csv' ? 3 : 4 }}</span> {{ destino() === 'dividir' || destino() === 'csv' ? 'Grupos y evaluadores' : 'Evaluador' }}</h4>
+            @if (destino() === 'nuevo' || destino() === 'existente') {
+              @if (evaluatorsLoading()) {
+                <p class="fg-hint">Cargando evaluadores…</p>
+              } @else if (qualifiedEvaluators().length === 0) {
+                <p class="fg-hint">No hay evaluadores calificados para este estándar.</p>
+              } @else {
+                @if (evaluadorFijo()) { <p class="fg-hint">Los candidatos quedan con el evaluador de este grupo.</p> }
+                <div class="fg-evaluadores">
+                  @for (ev of qualifiedEvaluators(); track ev.evaluator_id; let primero = $first) {
+                    <label class="fg-evaluador-row">
+                      <input type="radio" name="fg-evaluador" [value]="ev.evaluator_id" [checked]="chosenEvaluatorId() === ev.evaluator_id" [disabled]="!!evaluadorFijo() && evaluadorFijo() !== ev.evaluator_id" (change)="chosenEvaluatorId.set(ev.evaluator_id)">
+                      <span>{{ ev.full_name }}</span>
+                      <span class="fg-candidato-email">{{ ev.email }}</span>
+                      @if (ev.activos !== undefined) {
+                      <span class="fg-carga" [class.libre]="primero && qualifiedEvaluators().length > 1">
+                        {{ ev.activos === 0 ? 'Sin expedientes' : ev.activos + (ev.activos === 1 ? ' expediente' : ' expedientes') }}@if (primero && qualifiedEvaluators().length > 1) { · menos carga }
+                      </span>
+                      }
+                      @if (venceAntes(ev.credential_expires_at) || venceAntes(ev.standard_expires_at)) {
+                      <span class="fg-carga vence">Acreditación vence pronto</span>
+                      }
                     </label>
                   }
                 </div>
-              </div>
-
               }
-
-              @if (destino() === 'nuevo' || destino() === 'existente') {
-              <div class="fg-field">
-                <label class="fg-label">Evaluador calificado</label>
-                @if (evaluatorsLoading()) {
-                  <p class="fg-hint">Cargando evaluadores…</p>
-                } @else if (qualifiedEvaluators().length === 0) {
-                  <p class="fg-hint">No hay evaluadores calificados para este estándar.</p>
-                } @else {
-                  <div class="fg-evaluadores">
-                    @for (ev of qualifiedEvaluators(); track ev.evaluator_id; let primero = $first) {
-                      <label class="fg-evaluador-row">
-                        <input type="radio" name="fg-evaluador" [value]="ev.evaluator_id" [checked]="chosenEvaluatorId() === ev.evaluator_id" [disabled]="!!evaluadorFijo() && evaluadorFijo() !== ev.evaluator_id" (change)="chosenEvaluatorId.set(ev.evaluator_id)">
-                        <span>{{ ev.full_name }}</span>
-                        <span class="fg-candidato-email">{{ ev.email }}</span>
-                        @if (ev.activos !== undefined) {
-                        <span class="fg-carga" [class.libre]="primero && qualifiedEvaluators().length > 1">
-                          {{ ev.activos === 0 ? 'Sin expedientes' : ev.activos + (ev.activos === 1 ? ' expediente' : ' expedientes') }}@if (primero && qualifiedEvaluators().length > 1) { · menos carga }
-                        </span>
-                        }
-                        @if (venceAntes(ev.credential_expires_at) || venceAntes(ev.standard_expires_at)) {
-                        <span class="fg-carga vence">Acreditación vence pronto</span>
-                        }
-                      </label>
-                    }
-                  </div>
-                }
-              </div>
-              }
-            }
-          }
-
-          @if (formarGrupoEstandarId() && !loadingDisponibles() && fichasDisponibles().length) {
-          <fieldset class="fg-field fg-grupo">
-            <legend class="fg-label">Grupo</legend>
-            <div class="fg-destino" role="radiogroup" aria-label="Destino de los candidatos">
-              <button type="button" role="radio" [attr.aria-checked]="destino() === 'nuevo'" [class.activo]="destino() === 'nuevo'" (click)="elegirDestino('nuevo')">Grupo nuevo</button>
-              <button type="button" role="radio" [attr.aria-checked]="destino() === 'existente'" [class.activo]="destino() === 'existente'" [disabled]="!gruposDelEstandar().length" (click)="elegirDestino('existente')">
-                Agregar a uno existente @if (gruposDelEstandar().length) { ({{ gruposDelEstandar().length }}) }
-              </button>
-              <button type="button" role="radio" [attr.aria-checked]="destino() === 'dividir'" [class.activo]="destino() === 'dividir'" [disabled]="fichasDisponibles().length < 2" (click)="elegirDestino('dividir')">Dividir en varios</button>
-              <button type="button" role="radio" [attr.aria-checked]="destino() === 'csv'" [class.activo]="destino() === 'csv'" (click)="elegirDestino('csv')">Importar CSV</button>
-            </div>
-
-            @if (destino() === 'dividir') {
-            <div class="gs-grid fg-dividir">
-              <div class="gs-ancho fg-modo" role="radiogroup" aria-label="Cómo dividir">
-                <label><input type="radio" name="fg-modo" [checked]="divModo() === 'miembros'" (change)="setDiv(divModo, 'miembros')"> Grupos de</label>
-                <label><input type="radio" name="fg-modo" [checked]="divModo() === 'grupos'" (change)="setDiv(divModo, 'grupos')"> Número de grupos</label>
-                <input class="fg-input fg-num" type="number" min="1" [ngModel]="divValor()" (ngModelChange)="setDiv(divValor, +$event || 1)"
-                  [attr.aria-label]="divModo() === 'miembros' ? 'Integrantes por grupo' : 'Número de grupos'">
-                <span class="fg-hint">{{ divModo() === 'miembros' ? 'integrantes por grupo' : 'grupos' }}</span>
-              </div>
-              <label>
-                <span class="fg-label">Nombre de los grupos</span>
-                <input class="fg-input" [ngModel]="divPatron()" (ngModelChange)="setDiv(divPatron, $event)" maxlength="100">
-                <span class="fg-hint"># = 1, 2, 3… · &#64; = A, B, C… · Ej.: {{ plan()[0]?.nombre ?? '' }}</span>
-              </label>
-              <label>
-                <span class="fg-label">Orden</span>
-                <select class="fg-input" [ngModel]="divOrden()" (ngModelChange)="setDiv(divOrden, $event)">
-                  <option value="alfabetico">Alfabético por nombre</option>
-                  <option value="aleatorio">Al azar</option>
-                </select>
-                @if (divOrden() === 'aleatorio') { <button type="button" class="fg-link" (click)="barajar()">↻ Barajar de nuevo</button> }
-              </label>
-              @if (divModo() === 'miembros') {
-              <label class="gs-ancho fg-check">
-                <input type="checkbox" [checked]="divEvitarPequeno()" (change)="setDiv(divEvitarPequeno, $any($event.target).checked)">
-                Evitar un último grupo muy pequeño (sus integrantes se reparten entre los demás)
-              </label>
-              }
-            </div>
-            }
-
-            @if (destino() === 'csv') {
-            <div class="fg-csv">
-              <p class="fg-hint">Sube un CSV con las columnas <strong>grupo</strong> y <strong>correo</strong>. Si el grupo ya existe en este estándar, los candidatos se agregan a ese; si no, se crea.</p>
-              <div class="fg-csv-acciones">
-                <label class="ui-btn ui-btn--secondary ui-btn--sm fg-archivo">
-                  {{ csvNombre() || 'Elegir archivo CSV' }}
-                  <input type="file" accept=".csv,text/csv" (change)="leerArchivoCsv($event)">
-                </label>
-                <button type="button" class="fg-link" (click)="descargarPlantilla()">Descargar plantilla con los {{ fichasDisponibles().length }} candidatos</button>
-              </div>
-              @if (csvResultado().errores.length) {
-              <ul class="fg-errores" role="alert">
-                @for (e of csvResultado().errores.slice(0, 8); track $index) { <li>{{ e }}</li> }
-                @if (csvResultado().errores.length > 8) { <li>… y {{ csvResultado().errores.length - 8 }} más.</li> }
-              </ul>
-              }
-            </div>
-            }
-
-            @if (destino() === 'nuevo' || destino() === 'dividir' || destino() === 'csv') {
-            @if (destino() !== 'nuevo') { <p class="fg-hint">Datos para los grupos nuevos (puedes cambiarlos después en Ajustes):</p> }
-            <div class="gs-grid">
-              @if (destino() === 'nuevo') {
-              <label class="gs-ancho">
-                <span class="fg-label">Nombre</span>
-                <input class="fg-input" [ngModel]="nuevoGrupo().name" (ngModelChange)="setNuevo('name', $event)" maxlength="120">
-              </label>
-              }
-              <label>
-                <span class="fg-label">Sede <span class="fg-opt">(opcional)</span></span>
-                <input class="fg-input" [ngModel]="nuevoGrupo().sede" (ngModelChange)="setNuevo('sede', $event)" maxlength="200" placeholder="Ej. Aula 3, Monterrey">
-              </label>
-              <label>
-                <span class="fg-label">Modalidad</span>
-                <select class="fg-input" [ngModel]="nuevoGrupo().modalidad" (ngModelChange)="setNuevo('modalidad', $event)">
-                  <option value="">Sin definir</option>
-                  @for (m of modalidades; track m.id) { <option [value]="m.id">{{ m.etiqueta }}</option> }
-                </select>
-              </label>
-              <label>
-                <span class="fg-label">Horario <span class="fg-opt">(opcional)</span></span>
-                <input class="fg-input" [ngModel]="nuevoGrupo().horario" (ngModelChange)="setNuevo('horario', $event)" maxlength="200" placeholder="Ej. Sábados 9:00–14:00">
-              </label>
-              <label>
-                <span class="fg-label">Cupo <span class="fg-opt">(opcional)</span></span>
-                <input class="fg-input" type="number" min="1" [ngModel]="nuevoGrupo().capacity" (ngModelChange)="setNuevo('capacity', $event)">
-              </label>
-              <label>
-                <span class="fg-label">Inicio <span class="fg-opt">(opcional)</span></span>
-                <input class="fg-input" type="date" [ngModel]="nuevoGrupo().start_date" (ngModelChange)="setNuevo('start_date', $event)">
-              </label>
-              <label>
-                <span class="fg-label">Fin <span class="fg-opt">(opcional)</span></span>
-                <input class="fg-input" type="date" [ngModel]="nuevoGrupo().end_date" (ngModelChange)="setNuevo('end_date', $event)">
-              </label>
-              <div class="gs-ancho">
-                <span class="fg-label">Convocatoria <span class="fg-opt">(opcional)</span></span>
-                <div class="fg-conv">
-                  <select class="fg-input" [ngModel]="nuevoGrupo().convocatoria_id" (ngModelChange)="setNuevo('convocatoria_id', $event)" aria-label="Convocatoria">
-                    <option value="">Sin convocatoria</option>
-                    @for (c of convocatorias(); track c.id) { @if (!c.archivada) { <option [value]="c.id">{{ c.nombre }}</option> } }
-                  </select>
-                  <input class="fg-input" [value]="nuevaConvocatoria()" (input)="nuevaConvocatoria.set($any($event.target).value)" placeholder="o crea una: Enero 2027 · Monterrey" maxlength="120" aria-label="Nueva convocatoria">
-                  <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="creandoConvocatoria() || !nuevaConvocatoria().trim()" (click)="crearConvocatoria('asistente')">Crear</button>
-                </div>
-                @if (convocatoriaFeedback()) { <p class="fg-feedback">{{ convocatoriaFeedback() }}</p> }
-              </div>
-            </div>
-            }
-
-            @if (destino() === 'dividir' || destino() === 'csv') {
-            @if (plan().length) {
+            } @else if (plan().length) {
             <div class="fg-preview" aria-live="polite">
-              <p class="fg-label">Vista previa: {{ plan().length }} {{ plan().length === 1 ? 'grupo' : 'grupos' }}</p>
               <div class="fg-preview-grid">
                 @for (g of plan(); track $index; let i = $index) {
                 <div class="fg-preview-col" [class.repetido]="nombreRepetido(g.nombre)">
@@ -506,26 +480,55 @@
               </div>
               @if (errorDelPlan(); as e) { <p class="fg-hint fg-alerta">{{ e }}</p> }
             </div>
+            } @else {
+              <p class="fg-hint">{{ destino() === 'csv' ? 'Sube el archivo para ver los grupos.' : 'Selecciona participantes para ver los grupos.' }}</p>
             }
-            } @else if (destino() === 'existente') {
-            <div class="fg-evaluadores">
-              @for (x of gruposDelEstandar(); track x.key) {
-              <label class="fg-evaluador-row">
-                <input type="radio" name="fg-grupo" [checked]="grupoExistenteId() === x.key" (change)="elegirGrupoExistente(x.key)">
-                <span>{{ x.nombre }}</span>
-                <span class="fg-candidato-email">{{ x.evaluadorNombre }}@if (x.grupo?.sede) { · {{ x.grupo?.sede }} }</span>
-                <span class="fg-carga">{{ x.activos }}{{ x.grupo?.capacity ? '/' + x.grupo?.capacity : '' }}</span>
+          </section>
+
+          <!-- 5. Configuración del grupo -->
+          @if (destino() !== 'existente') {
+          <section class="fg-paso">
+            <h4 class="fg-paso-titulo"><span>{{ destino() === 'csv' ? 4 : 5 }}</span> Configuración {{ destino() === 'nuevo' ? 'del grupo' : 'de los grupos' }} <small>(opcional)</small></h4>
+            <div class="gs-grid">
+              <label>
+                <span class="fg-label">Sede</span>
+                <input class="fg-input" [ngModel]="nuevoGrupo().sede" (ngModelChange)="setNuevo('sede', $event)" maxlength="200" placeholder="Ej. Aula 3, Monterrey">
               </label>
-              }
+              <label>
+                <span class="fg-label">Modalidad</span>
+                <select class="fg-input" [ngModel]="nuevoGrupo().modalidad" (ngModelChange)="setNuevo('modalidad', $event)">
+                  <option value="">Sin definir</option>
+                  @for (m of modalidades; track m.id) { <option [value]="m.id">{{ m.etiqueta }}</option> }
+                </select>
+              </label>
+              <label>
+                <span class="fg-label">Horario</span>
+                <input class="fg-input" [ngModel]="nuevoGrupo().horario" (ngModelChange)="setNuevo('horario', $event)" maxlength="200" placeholder="Ej. Sábados 9:00–14:00">
+              </label>
+              <label>
+                <span class="fg-label">Cupo</span>
+                <input class="fg-input" type="number" min="1" [ngModel]="nuevoGrupo().capacity" (ngModelChange)="setNuevo('capacity', $event)">
+              </label>
+              <label>
+                <span class="fg-label">Fin</span>
+                <input class="fg-input" type="date" [ngModel]="nuevoGrupo().end_date" (ngModelChange)="setNuevo('end_date', $event)">
+              </label>
+              <div class="gs-ancho">
+                <span class="fg-label">Convocatoria</span>
+                <div class="fg-conv">
+                  <select class="fg-input" [ngModel]="nuevoGrupo().convocatoria_id" (ngModelChange)="setNuevo('convocatoria_id', $event)" aria-label="Convocatoria">
+                    <option value="">Sin convocatoria</option>
+                    @for (c of convocatorias(); track c.id) { @if (!c.archivada) { <option [value]="c.id">{{ c.nombre }}</option> } }
+                  </select>
+                  <input class="fg-input" [value]="nuevaConvocatoria()" (input)="nuevaConvocatoria.set($any($event.target).value)" placeholder="o crea una: Enero 2027 · Monterrey" maxlength="120" aria-label="Nueva convocatoria">
+                  <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="creandoConvocatoria() || !nuevaConvocatoria().trim()" (click)="crearConvocatoria('asistente')">Crear</button>
+                </div>
+                @if (convocatoriaFeedback()) { <p class="fg-feedback">{{ convocatoriaFeedback() }}</p> }
+              </div>
             </div>
-            @if (lugaresLibres() !== null) {
-            <p class="fg-hint" [class.fg-alerta]="selectedFichaIds().size > (lugaresLibres() ?? 0)">
-              Lugares libres: {{ lugaresLibres() }} · seleccionados: {{ selectedFichaIds().size }}
-            </p>
-            }
-            @if (evaluadorFijo()) { <p class="fg-hint">Los candidatos quedan con el evaluador de este grupo.</p> }
-            }
-          </fieldset>
+          </section>
+          }
+          }
           }
 
           @if (formarGrupoFeedback()) {

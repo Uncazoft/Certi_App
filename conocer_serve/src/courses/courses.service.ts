@@ -376,9 +376,18 @@ export class CoursesService {
     if (count) {
       throw new ConflictException('Este grupo tiene expedientes: archívalo en lugar de eliminarlo.');
     }
+    const { count: inscritos } = await this.supabase.admin
+      .from('enrollments').select('id', { count: 'exact', head: true }).eq('group_id', id);
+    if (inscritos) {
+      throw new ConflictException('Este grupo tiene inscripciones de capacitación: archívalo en lugar de eliminarlo.');
+    }
+    // Las solicitudes que quedaron apuntando al grupo (intentos fallidos o
+    // candidatos cancelados) se conservan, solo dejan de apuntar a él.
+    const { error: solErr } = await this.supabase.admin.from('course_applications').update({ group_id: null }).eq('group_id', id);
+    if (solErr) throw new ConflictException('No se pudieron liberar las solicitudes del grupo: ' + solErr.message);
     await this.supabase.admin.from('sessions').delete().eq('group_id', id);
     const { error } = await this.supabase.admin.from('groups').delete().eq('id', id);
-    if (error) throw new NotFoundException(error.message);
+    if (error) throw new ConflictException('No se pudo eliminar el grupo: ' + error.message);
     await this.auditLogs.log({
       user_id: user.id,
       action: 'GROUP_DELETED', entity: 'groups', entityid: id,

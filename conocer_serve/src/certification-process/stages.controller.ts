@@ -20,6 +20,7 @@ import { EmitJudgmentDto } from './dto/emit-judgment.dto';
 import { PresentResultsDto } from './dto/present-results.dto';
 import { SubmitSurveyDto } from './dto/submit-survey.dto';
 import { StageCandidateAccessDto } from './dto/stage-candidate-access.dto';
+import { AvisoGrupoDto } from './dto/aviso-grupo.dto';
 import { RespondResultsDto } from './dto/respond-results.dto';
 import { RespondPlanDto } from './dto/respond-plan.dto';
 import { CorrectSurveyDto } from './dto/correct-survey.dto';
@@ -45,6 +46,17 @@ export class StagesController {
     @Request() req: Req,
   ) {
     return this.svc.setStageCandidateAccess(id, code, dto.enabled, req.user);
+  }
+
+  // ── Modo grupo: resumen del grupo y aviso a todos sus candidatos ──
+  @Get('grupo')
+  resumenGrupo(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.resumenGrupo(id, req.user);
+  }
+
+  @Post('grupo/aviso')
+  avisoAlGrupo(@Param('id', ParseUUIDPipe) id: string, @Body() dto: AvisoGrupoDto, @Request() req: Req) {
+    return this.svc.avisoAlGrupo(id, dto.mensaje, req.user);
   }
 
   /** El formato se firmó en papel y el evaluador registra el escaneo. */
