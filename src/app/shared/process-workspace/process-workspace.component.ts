@@ -142,12 +142,18 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   closed = output<void>();
   /** Modo enfoque del panel: menú oculto mientras el expediente está abierto. */
   protected readonly panel = inject(PanelLayoutService);
-  /** Abierto en su propia ventana (/expediente/:id): oculta "Abrir en ventana nueva". */
+  /** Abierto en su propia ventana (/expediente/:id): muestra "Cerrar ventana". */
   enVentana = input(false);
 
-  /** Abre este expediente a pantalla completa en otra pestaña. */
-  abrirEnVentana() {
-    window.open(`/expediente/${encodeURIComponent(this.processId())}`, '_blank', 'noopener');
+  /** Engranaje de la cabecera: abre o cierra la lista de acceso del candidato y lleva la vista hasta ahí. */
+  irAAcceso() {
+    this.accesoAbierto.update(v => !v);
+    if (!this.accesoAbierto()) return;
+    setTimeout(() => {
+      const el = document.getElementById('pw-acceso');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.querySelector<HTMLElement>('.pw-acceso-check:not(:disabled)')?.focus({ preventScroll: true });
+    });
   }
 
   private readonly auth = inject(AuthService);

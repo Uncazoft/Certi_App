@@ -37,9 +37,10 @@
       @if (isAdmin()) {
       <button type="button" class="pw-iconbtn" [disabled]="busy()" (click)="doBackup()" aria-label="Descargar respaldo" title="Descargar respaldo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg></button>
       }
-      @if (!enVentana()) {
-      <button type="button" class="pw-iconbtn" (click)="abrirEnVentana()" aria-label="Abrir en ventana nueva" title="Abrir en ventana nueva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3M21 14v7H3V3h7"/></svg></button>
-      } @else {
+      @if (canActEvaluador()) {
+      <button type="button" class="pw-iconbtn" (click)="irAAcceso()" [class.on]="accesoAbierto()" [attr.aria-expanded]="accesoAbierto()" aria-controls="pw-acceso" aria-label="Acceso del candidato: elegir qué etapas ve" [title]="'Acceso del candidato: ve ' + visibleCount() + ' de ' + stages().length + ' etapas'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      }
+      @if (enVentana()) {
       <button type="button" class="pw-iconbtn" (click)="close()" aria-label="Cerrar ventana" title="Cerrar ventana">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
@@ -289,20 +290,10 @@
             <a href="/verificar/{{ myCertificate()!.folio }}" target="_blank">Ver verificación pública →</a></span>
         </div>
         }
-        <!-- Acceso del candidato: el único lugar donde se da o se quita el permiso de ver etapas.
-             Cada etapa es independiente; la leyenda de la cabecera de la etapa solo informa. -->
-        @if (canActEvaluador()) {
-        <div class="pw-alert pw-acceso" [class.warn]="visibleCount() < stages().length">
-          <span class="pw-alert-label">Acceso del candidato</span>
-          <span>Ve <strong>{{ visibleCount() }}</strong> de {{ stages().length }} etapas.</span>
-          <span class="pw-alert-action">
-            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="accesoAbierto.set(!accesoAbierto())"
-              [attr.aria-expanded]="accesoAbierto()" aria-controls="pw-acceso-lista">
-              {{ accesoAbierto() ? 'Cerrar' : 'Administrar acceso' }}
-            </button>
-          </span>
-          @if (accesoAbierto()) {
-          <ul class="pw-acceso-lista" id="pw-acceso-lista">
+        <!-- Acceso del candidato: se abre con el engranaje de la cabecera; es el único lugar
+             donde se da o se quita el permiso de ver etapas. Cada etapa es independiente. -->
+        @if (canActEvaluador() && accesoAbierto()) {
+          <ul class="pw-acceso-lista pw-acceso-suelta" id="pw-acceso" aria-label="Etapas que ve el candidato">
             @for (s of stages(); track s.id) {
             <li>
               <label class="pw-acceso-item" [class.fija]="isAlwaysVisible(s)">
@@ -314,8 +305,6 @@
             </li>
             }
           </ul>
-          }
-        </div>
         }
 
 
