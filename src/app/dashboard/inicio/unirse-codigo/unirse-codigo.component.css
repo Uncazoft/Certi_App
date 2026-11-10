@@ -1,0 +1,13 @@
+.uc { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.15rem; background: #fff; border: 1px dashed var(--slate-300); border-radius: var(--radius-card); }
+.uc h3 { margin: 0; font-size: var(--fs-body); font-weight: 800; color: var(--navy-900); }
+.uc-ayuda { margin: 0; font-size: var(--fs-body-sm); color: var(--slate-500); }
+.uc-form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.uc-input { flex: 1 1 180px; padding: 0.55rem 0.75rem; min-height: 44px; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: 1.05rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.uc-input:focus { outline: none; border-color: var(--color-focus); box-shadow: var(--focus-ring); }
+.uc-error { margin: 0; font-size: var(--fs-body-sm); color: var(--amber-800); font-weight: 600; }
+.uc-grupo { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.8rem 0.9rem; border-radius: var(--radius-md); background: var(--teal-50); border-left: 4px solid var(--teal-600); }
+.uc-grupo strong { color: var(--navy-900); font-size: var(--fs-body); }
+.uc-grupo > span { font-size: var(--fs-body-sm); color: var(--teal-800); }
+.uc-grupo ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; font-size: var(--fs-body-sm); color: var(--slate-700); }
+.uc-grupo button { align-self: flex-start; margin-top: 0.25rem; }
+.uc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

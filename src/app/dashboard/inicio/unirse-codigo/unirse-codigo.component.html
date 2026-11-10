@@ -1,0 +1,37 @@
+<section class="uc" aria-labelledby="uc-titulo">
+  <h3 id="uc-titulo">¿Te dieron un código de grupo?</h3>
+  <p class="uc-ayuda">Escríbelo para unirte a tu grupo. Necesitas tener validada tu ficha de registro del estándar del grupo.</p>
+
+  <form class="uc-form" (submit)="$event.preventDefault(); buscar()">
+    <label class="uc-sr" for="uc-codigo">Código de grupo</label>
+    <input id="uc-codigo" class="uc-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+      maxlength="12" placeholder="Ej. K7PM4QXA" [value]="codigo()" (input)="escribir($any($event.target).value)"
+      [attr.aria-invalid]="!!error()" [attr.aria-describedby]="error() ? 'uc-error' : null">
+    <button type="submit" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="buscando() || !codigo().trim()">
+      {{ buscando() ? 'Buscando…' : 'Buscar grupo' }}
+    </button>
+  </form>
+
+  @if (error()) { <p id="uc-error" class="uc-error" role="alert">{{ error() }}</p> }
+
+  @if (vista(); as v) {
+  <div class="uc-grupo" aria-live="polite">
+    <strong>{{ v.grupo.nombre }}</strong>
+    @if (v.grupo.estandar) { <span>{{ v.grupo.estandar }}</span> }
+    <ul>
+      @if (v.grupo.sede) { <li>📍 {{ v.grupo.sede }}</li> }
+      @if (v.grupo.modalidad) { <li>{{ modalidad(v.grupo.modalidad) }}</li> }
+      @if (v.grupo.horario) { <li>🕒 {{ v.grupo.horario }}</li> }
+      @if (v.grupo.inicio || v.grupo.fin) { <li>📅 {{ fecha(v.grupo.inicio) || '…' }} – {{ fecha(v.grupo.fin) || '…' }}</li> }
+      @if (v.grupo.evaluador) { <li>👤 Evaluador: {{ v.grupo.evaluador }}</li> }
+    </ul>
+    @if (v.motivo) {
+      <p class="uc-error">{{ v.motivo }}</p>
+    } @else {
+      <button type="button" class="ui-btn ui-btn--primary" [disabled]="uniendo()" (click)="unirse()">
+        {{ uniendo() ? 'Uniéndote…' : 'Unirme a este grupo' }}
+      </button>
+    }
+  </div>
+  }
+</section>

@@ -24,6 +24,7 @@ import { QuoteRequestsModule } from './quote-requests/quote-requests.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { LandingContentModule } from './landing-content/landing-content.module';
 import { PdfModule } from './pdf/pdf.module';
+import { CapacitacionModule } from './capacitacion/capacitacion.module';
 import { EstandaresModule } from './estandares/estandares.module';
 import { EvaluacionesModule } from './evaluaciones/evaluaciones.module';
 import { FichaRegistroModule } from './ficha-registro/ficha-registro.module';
@@ -69,6 +70,7 @@ import { CalendarioModule } from './calendario/calendario.module';
     CertificatesModule,
     LandingContentModule,
     PdfModule,
+    CapacitacionModule,
     EstandaresModule,
     EvaluacionesModule,
     NotificationsModule,

@@ -92,7 +92,13 @@
                 <span class="pw-step-dot" aria-hidden="true">
                   @if (stageState(stage) === 'done') { ✓ } @else if (stageState(stage) === 'locked') { 🔒 }
                 </span>
-                <span class="pw-step-name">{{ numeroDe(stage) }}. {{ info(stage.stage_code).label }}</span>
+                <span class="pw-step-name">
+                  {{ numeroDe(stage) }}. {{ info(stage.stage_code).label }}
+                  @if (isCandidato() && rutaDe(stage); as r) {
+                    @if (r.estado === 'te_toca') { <em class="pw-step-tetoca">Te toca</em> }
+                    @if (r.motivo && r.estado !== 'hecha' && r.estado !== 'te_toca') { <small class="pw-step-motivo">{{ r.motivo }}</small> }
+                  }
+                </span>
                 @if (canActEvaluador()) {
                 <span class="pw-step-eye" [class.on]="stage.candidate_access"
                   [title]="stage.candidate_access ? 'Visible para el candidato' : 'Oculta para el candidato'">
@@ -342,7 +348,7 @@
       }
 
       @if (isCandidato() && !stage.candidate_access) {
-      <div class="pw-locked">🔒 Tu evaluador te habilitará esta etapa cuando corresponda.</div>
+      <div class="pw-locked">🔒 {{ rutaDe(stage)?.motivo ?? 'Tu evaluador te habilitará esta etapa cuando corresponda.' }}</div>
       } @else {
       @if (canActEvaluador() && !stage.candidate_access) {
       <div class="pw-locked soft">El candidato todavía no ve esta etapa. Dale permiso cuando deba realizar su parte.</div>

@@ -6,7 +6,7 @@ import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 
 /** Tipos de GET /api/calendario (conocer_serve/src/calendario). */
-export type TipoEvento = 'evaluacion' | 'presentacion' | 'actividad';
+export type TipoEvento = 'evaluacion' | 'presentacion' | 'actividad' | 'sesion';
 export interface EventoCalendario {
   id: string;
   tipo: TipoEvento;

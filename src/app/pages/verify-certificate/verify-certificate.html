@@ -22,7 +22,20 @@
     </div>
 
     @if (searched() && !loading()) {
-      @if (result()?.valid) {
+      @if (result()?.valid && result()?.tipo === 'constancia') {
+        <div class="verify-result valid">
+          <div class="verify-result-icon">🏅</div>
+          <h2>Constancia de participación vigente</h2>
+          <p>{{ result()?.aviso }}</p>
+          <div class="verify-detail-grid">
+            <div><span class="verify-label">Folio</span><span class="verify-value">{{ result()?.folio }}</span></div>
+            <div><span class="verify-label">Participante</span><span class="verify-value">{{ result()?.participant_name }}</span></div>
+            <div><span class="verify-label">Capacitación</span><span class="verify-value">{{ result()?.course_name }} ({{ result()?.course_code }})</span></div>
+            <div><span class="verify-label">Modalidad</span><span class="verify-value">{{ result()?.modalidad === 'en_linea' ? 'En línea' : 'Presencial' }}</span></div>
+            <div><span class="verify-label">Emitida</span><span class="verify-value">{{ result()?.issued_at | date:'dd/MM/yyyy' }}</span></div>
+          </div>
+        </div>
+      } @else if (result()?.valid) {
         <div class="verify-result valid">
           <div class="verify-result-icon">✅</div>
           <h2>Constancia vigente</h2>

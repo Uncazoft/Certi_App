@@ -16,6 +16,10 @@ export interface TurnoExpediente {
   desde: string | null;
 }
 
+/** GET /inicio/ruta/:id — cada etapa con su estado y motivo, vistas por el candidato. */
+export type EstadoRuta = 'hecha' | 'te_toca' | 'en_espera' | 'bloqueada' | 'pendiente';
+export interface EtapaRuta { codigo: string; nombre: string; estado: EstadoRuta; motivo: string | null }
+
 export interface ExpedienteInicio {
   id: string;
   folio: string;
@@ -24,7 +28,14 @@ export interface ExpedienteInicio {
   candidato: string | null;
   evaluador: string | null;
   grupo: string | null;
+  email?: string | null;
+  /** activa | suspendida */
+  inscripcion?: string;
+  suspendidoMotivo?: string | null;
   turno: TurnoExpediente;
+  etapaNombre?: string | null;
+  /** En participantes de un grupo y en la ruta: estado de cada etapa. */
+  ruta?: EtapaRuta[];
   misPasos: PasoTurno[];
   fase: { id: string; titulo: string } | null;
   avance: { hechas: number; total: number };
@@ -112,6 +123,16 @@ export class InicioService {
   /** Le recuerda al candidato lo que le toca. @throws Error con el mensaje del backend (p. ej. "ya se le recordó hoy"). */
   async recordar(processId: string): Promise<{ message: string }> {
     return firstValueFrom(this.api.post<{ message: string }>(`/inicio/recordar/${processId}`, {}, this.auth.getToken() ?? ''));
+  }
+
+  /** Ruta del candidato: estado y motivo de cada etapa. @throws Error con el mensaje del backend. */
+  async ruta(processId: string): Promise<{ turno: TurnoExpediente; ruta: EtapaRuta[] }> {
+    return firstValueFrom(this.api.get<{ turno: TurnoExpediente; ruta: EtapaRuta[] }>(`/inicio/ruta/${processId}`, this.auth.getToken() ?? ''));
+  }
+
+  /** Expedientes de un grupo con su turno (pestaña Participantes). @throws Error con el mensaje del backend. */
+  async participantesDeGrupo(groupId: string): Promise<ExpedienteInicio[]> {
+    return firstValueFrom(this.api.get<ExpedienteInicio[]>(`/inicio/grupos/${groupId}/participantes`, this.auth.getToken() ?? ''));
   }
 
   /** @throws Error para que la vista distinga un fallo de carga de "no hay nada". */

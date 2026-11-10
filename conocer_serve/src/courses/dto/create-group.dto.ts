@@ -1,7 +1,10 @@
 import {
-  IsString, IsOptional, IsUUID, IsInt, IsDateString, Min, MinLength,
+  IsString, IsOptional, IsUUID, IsInt, IsDateString, Min, MinLength, MaxLength, IsIn,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+
+export const MODALIDADES_GRUPO = ['presencial', 'en_linea', 'mixta'];
+export const VISIBILIDADES_GRUPO = ['propia', 'integrantes'];
 
 export class CreateGroupDto {
   @IsUUID()
@@ -32,4 +35,20 @@ export class CreateGroupDto {
   // inválido con un error claro.
   @IsOptional() @IsString()
   status?: string;
+
+  @IsOptional() @IsString() @MaxLength(200)
+  sede?: string;
+
+  @IsOptional() @IsIn(MODALIDADES_GRUPO)
+  modalidad?: string;
+
+  @IsOptional() @IsString() @MaxLength(200)
+  horario?: string;
+
+  @IsOptional() @IsIn(VISIBILIDADES_GRUPO)
+  visibilidad?: string;
+
+  /** Convocatoria a la que pertenece el grupo; null la quita. */
+  @IsOptional() @IsUUID()
+  convocatoria_id?: string | null;
 }

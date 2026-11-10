@@ -101,6 +101,8 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
     if (n.payload?.['tab'] === 'mis-procesos') return 'Ver mis procesos';
     if (n.payload?.['tab'] === 'perfil') return 'Ir a mi perfil';
     if (n.payload?.['tab'] === 'presencial') return 'Ver mi día';
+    if (n.payload?.['tab'] === 'mis-cursos') return 'Ver mis cursos';
+    if (n.payload?.['tab'] === 'capacitacion') return 'Ir a Capacitación';
     if (n.type === 'CREDENCIAL' && n.payload?.['user_id']) return 'Ver evaluador';
     if (n.type === 'AVATAR_UPLOADED') return 'Ver usuario';
     if (n.type === 'DOCUMENT_UPLOADED') return 'Ver documentos';

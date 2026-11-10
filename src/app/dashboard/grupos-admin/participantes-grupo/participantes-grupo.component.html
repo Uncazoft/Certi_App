@@ -1,0 +1,114 @@
+<div class="pg-filtros" role="search" aria-label="Filtrar participantes">
+  <input class="pg-input pg-texto" type="search" placeholder="Nombre, correo o folio…" aria-label="Buscar participante"
+    [value]="texto()" (input)="texto.set($any($event.target).value)">
+  <select class="pg-input" aria-label="Etapa" [value]="etapa()" (change)="etapa.set($any($event.target).value)">
+    <option value="">Todas las etapas</option>
+    @for (e of etapas(); track e.code) { <option [value]="e.code">{{ e.nombre }}</option> }
+  </select>
+  <select class="pg-input" aria-label="Le toca a" [value]="toca()" (change)="toca.set($any($event.target).value)">
+    <option value="">Le toca a cualquiera</option>
+    @for (a of actores; track a.id) { <option [value]="a.id">Le toca al {{ a.etiqueta.toLowerCase() }}</option> }
+  </select>
+  <select class="pg-input" aria-label="Estado" [value]="estado()" (change)="estado.set($any($event.target).value)">
+    <option value="abiertos">En curso</option>
+    <option value="suspendidos">Suspendidos</option>
+    <option value="cerrados">Cerrados o cancelados</option>
+    <option value="todos">Todos</option>
+  </select>
+  <select class="pg-input" aria-label="Días sin movimiento" [value]="dias()" (change)="dias.set(+$any($event.target).value)">
+    <option value="0">Cualquier antigüedad</option>
+    <option value="7">7+ días en la etapa</option>
+    <option value="15">15+ días en la etapa</option>
+    <option value="30">30+ días en la etapa</option>
+  </select>
+  @if (hayFiltro()) { <button type="button" class="pg-limpiar" (click)="limpiarFiltros()">Quitar filtros</button> }
+</div>
+
+@if (cargando()) {
+  <app-estado tipo="cargando" titulo="Cargando participantes…" />
+} @else if (error()) {
+  <app-estado tipo="error" titulo="No se pudieron cargar los participantes" [mensaje]="error()" (reintentar)="cargar()" />
+} @else if (!filas().length) {
+  <p class="pg-vacio">Este grupo aún no tiene candidatos.</p>
+} @else {
+  <div class="pg-tabla" role="table" [attr.aria-label]="'Participantes de ' + nombreGrupo()">
+    <div class="pg-fila pg-cabecera" role="row">
+      <span role="columnheader">
+        <input type="checkbox" [checked]="todasElegidas()" [disabled]="!filtradas().length" (change)="alternarTodas()"
+          [attr.aria-label]="'Seleccionar a los ' + filtradas().length">
+      </span>
+      <span role="columnheader">Candidato</span>
+      <span role="columnheader">Etapa</span>
+      <span role="columnheader">Le toca a</span>
+      <span role="columnheader">Días</span>
+      <span role="columnheader"><span class="sr-only">Acciones</span></span>
+    </div>
+    @for (f of filtradas(); track f.id) {
+    <div class="pg-fila" role="row" [class.elegida]="seleccion().has(f.id)" [class.suspendida]="f.inscripcion === 'suspendida'">
+      <span role="cell"><input type="checkbox" [checked]="seleccion().has(f.id)" (change)="alternar(f.id)" [attr.aria-label]="'Seleccionar a ' + (f.candidato ?? f.folio)"></span>
+      <span role="cell" class="pg-quien">
+        <strong>{{ f.candidato ?? '—' }}</strong>
+        <small>{{ f.email ?? '' }} · {{ f.folio }}</small>
+        @if (f.inscripcion === 'suspendida') { <em class="pg-tag" [title]="f.suspendidoMotivo ?? ''">Suspendida</em> }
+        @if (f.recordadoHoy) { <em class="pg-tag pg-tag--suave">Recordado hoy</em> }
+      </span>
+      <span role="cell" data-label="Etapa">{{ f.etapaNombre ?? estadoLabel(f.status) }}</span>
+      <span role="cell" data-label="Le toca a">{{ leToca(f) }}</span>
+      <span role="cell" data-label="Días" [class.pg-viejo]="dias_(f) >= 15">{{ f.turno.desde ? dias_(f) : '—' }}</span>
+      <span role="cell"><button type="button" class="pg-ver" (click)="abrir.emit(f.id)">Ver expediente</button></span>
+    </div>
+    } @empty {
+    <p class="pg-vacio">Nadie coincide con los filtros. <button type="button" class="pg-limpiar" (click)="limpiarFiltros()">Quitar filtros</button></p>
+    }
+  </div>
+
+  @if (resultado(); as r) {
+  <div class="pg-resultado" role="status" [class.con-fallos]="r.fallos.length">
+    <strong>{{ r.titulo }}: {{ r.ok }} {{ r.ok === 1 ? 'listo' : 'listos' }}@if (r.fallos.length) {, {{ r.fallos.length }} sin aplicar}</strong>
+    @if (r.fallos.length) { <ul>@for (x of r.fallos; track $index) { <li>{{ x }}</li> }</ul> }
+    <button type="button" (click)="resultado.set(null)" aria-label="Cerrar resultado">✕</button>
+  </div>
+  }
+
+  <div class="pg-lote">
+    <span class="pg-cuenta">{{ elegidas().length }} de {{ filtradas().length }} seleccionados</span>
+    <select class="pg-input" aria-label="Con los seleccionados" [value]="accion()" (change)="elegirAccion($any($event.target).value)" [disabled]="!elegidas().length">
+      <option value="">Con los seleccionados…</option>
+      <option value="recordar">Recordarles su pendiente</option>
+      <option value="etapa">Abrirles una etapa</option>
+      <option value="mover" [disabled]="!destinos().length">Mover a otro grupo</option>
+      <option value="suspender">Suspender inscripción</option>
+      <option value="reactivar">Reactivar inscripción</option>
+      <option value="baja">Dar de baja</option>
+    </select>
+
+    @if (accion() === 'etapa') {
+    <select class="pg-input" aria-label="Etapa a abrir" [value]="etapaAbrir()" (change)="etapaAbrir.set($any($event.target).value)">
+      @for (e of etapasAbrir; track e.code) { <option [value]="e.code">{{ e.titulo }}</option> }
+    </select>
+    }
+    @if (accion() === 'mover') {
+    <select class="pg-input" aria-label="Grupo destino" [value]="destinoId()" (change)="destinoId.set($any($event.target).value)">
+      <option value="">Elige el grupo…</option>
+      @for (d of destinos(); track d.id) {
+      <option [value]="d.id">{{ d.nombre }} · {{ d.evaluador }}{{ d.libres !== null ? ' · ' + d.libres + ' libres' : '' }}</option>
+      }
+    </select>
+    @if (rebasaCupo()) {
+    <label class="pg-forzar"><input type="checkbox" [checked]="forzar()" (change)="forzar.set($any($event.target).checked)"> Rebasar el cupo</label>
+    }
+    }
+    @if (accion() === 'suspender' || (accion() === 'mover' && forzar())) {
+    <input class="pg-input pg-motivo" type="text" maxlength="300" placeholder="Motivo (queda en la auditoría)" aria-label="Motivo"
+      [value]="motivo()" (input)="motivo.set($any($event.target).value)">
+    }
+    @if (accion()) {
+    <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="trabajando() || (accion() === 'mover' && rebasaCupo() && !forzar())" (click)="ejecutar()">
+      {{ trabajando() ? 'Aplicando…' : 'Aplicar a ' + elegidas().length }}
+    </button>
+    }
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm pg-csv" (click)="exportarCsv()" [disabled]="!filtradas().length">
+      Descargar CSV ({{ elegidas().length || filtradas().length }})
+    </button>
+  </div>
+}

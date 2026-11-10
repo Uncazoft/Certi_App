@@ -229,3 +229,48 @@ export function pasosDe(rol: string, turno: ResultadoTurno): PasoTurno[] {
     : rol === 'EVALUADOR' ? 'EVALUADOR' : rol === 'CANDIDATO' ? 'CANDIDATO' : null;
   return actor ? turno.pasos.filter((p) => p.actor === actor) : [];
 }
+
+// ════════════════════════════════════════════════════════════════════════
+//  RUTA DEL CANDIDATO
+//  Cada etapa con su estado y, si no puede entrar o no le toca, el motivo en
+//  palabras (como las restricciones de acceso de Moodle). Sale del mismo
+//  motor de turno: no se configura a mano.
+// ════════════════════════════════════════════════════════════════════════
+
+export type EstadoRuta = 'hecha' | 'te_toca' | 'en_espera' | 'bloqueada' | 'pendiente';
+
+export interface EtapaRuta {
+  codigo: string;
+  nombre: string;
+  estado: EstadoRuta;
+  /** Por qué está cerrada o qué falta, dicho al candidato; null si no hace falta. */
+  motivo: string | null;
+}
+
+const QUIEN: Record<ActorTurno, string> = { CANDIDATO: 'ti', EVALUADOR: 'tu evaluador', ADMIN: 'la administración' };
+const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+export function rutaDelCandidato(etapas: EtapaTurno[], turno: ResultadoTurno): EtapaRuta[] {
+  const ordenadas = [...etapas].sort((a, b) => a.stage_order - b.stage_order);
+  const actual = ordenadas.find((e) => e.stage_code === turno.etapaActual);
+
+  return ordenadas.map((e): EtapaRuta => {
+    const nombre = NOMBRE_ETAPA[e.stage_code] ?? e.stage_code;
+    const r = (estado: EstadoRuta, motivo: string | null = null): EtapaRuta => ({ codigo: e.stage_code, nombre, estado, motivo });
+
+    if (e.status === 'completed') return r('hecha');
+    if (turno.estado === 'cancelado') return r('bloqueada', 'Tu proceso fue cancelado.');
+    if (turno.estado === 'terminado' || !actual) return r('pendiente', 'No aplica en tu proceso.');
+
+    if (e.stage_code === actual.stage_code) {
+      const mios = turno.pasos.filter((p) => p.actor === 'CANDIDATO');
+      if (mios.length) return r('te_toca', mios.map((p) => p.accion).join('; ') + '.');
+      if (!e.candidate_access) return r('bloqueada', 'Se abre cuando tu evaluador te la habilite.');
+      const otro = turno.pasos[0];
+      return r('en_espera', otro ? `Ahora le toca a ${QUIEN[otro.actor]}: ${minuscula(otro.accion)}.` : null);
+    }
+
+    const despues = `Se abre cuando se complete «${NOMBRE_ETAPA[actual.stage_code] ?? actual.stage_code}».`;
+    return e.candidate_access ? r('pendiente', despues) : r('bloqueada', despues);
+  });
+}

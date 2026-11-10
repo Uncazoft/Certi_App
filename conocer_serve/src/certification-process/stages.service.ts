@@ -610,6 +610,16 @@ export class StagesService {
       .single();
     if (error) throw new ConflictException(error.message);
 
+    // Curso-taller: la administración lo inscribe en una capacitación del estándar.
+    if (evaluatorData['decision'] === 'curso_taller' && existing.data['decision'] !== 'curso_taller') {
+      await this.notifications.notifyAdmins({
+        type: 'PROCESO',
+        title: 'Candidato para curso-taller',
+        message: `El candidato del expediente ${process.folio} eligió tomar un curso-taller. Inscríbelo en una capacitación de su estándar.`,
+        payload: { tab: 'capacitacion', process_id: processId },
+      });
+    }
+
     if (!concluido) await this.markStage(processId, 'DIAGNOSTICO', 'completed', user, dto.observations);
     if (process.status === 'PREPARACION') {
       await this.processes.advanceStatus(processId, 'DIAGNOSTICO', user);

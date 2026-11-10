@@ -1,0 +1,120 @@
+@if (aviso()) { <p class="sg-aviso" role="status"><span>{{ aviso() }}</span><button type="button" (click)="aviso.set('')" aria-label="Cerrar aviso">✕</button></p> }
+@if (cola.pendientes().length) {
+<p class="sg-aviso sg-aviso--cola" role="status">
+  <span>{{ cola.pendientes().length }} {{ cola.pendientes().length === 1 ? 'registro' : 'registros' }} sin enviar en este dispositivo{{ cola.enLinea() ? '' : ' (sin conexión)' }}.</span>
+  @if (cola.enLinea()) { <button type="button" (click)="cola.sincronizar()">Enviar ahora</button> }
+</p>
+}
+
+@if (lista(); as l) {
+  <!-- ====== PASE DE LISTA ====== -->
+  <section class="sg-lista" aria-labelledby="sg-lista-titulo">
+    <header class="sg-lista-head">
+      <div>
+        <h4 id="sg-lista-titulo">Pase de lista · {{ fechaLarga(l.sesion.session_date) }}</h4>
+        <p>{{ tipoLabel(l.sesion.tipo) }}@if (l.sesion.start_time) { · {{ hora(l.sesion.start_time) }}@if (l.sesion.end_time) {–{{ hora(l.sesion.end_time) }}} }@if (l.sesion.lugar) { · {{ l.sesion.lugar }} }</p>
+      </div>
+      <button type="button" class="sg-link" (click)="todosPresentes()">Marcar a los demás presentes</button>
+    </header>
+    @if (!l.integrantes.length) {
+      <p class="sg-vacio">No hay integrantes activos para pasar lista.</p>
+    } @else {
+    <ul class="sg-personas">
+      @for (i of l.integrantes; track i.integrante_id) {
+      <li>
+        <span class="sg-quien"><strong>{{ i.nombre }}</strong><small>{{ i.folio }}</small></span>
+        <span class="sg-estados" role="radiogroup" [attr.aria-label]="'Asistencia de ' + i.nombre">
+          @for (e of estados; track e.id) {
+          <button type="button" role="radio" [attr.aria-checked]="estadoDe(i.integrante_id) === e.id" [attr.data-estado]="e.id"
+            [class.activo]="estadoDe(i.integrante_id) === e.id" (click)="marcar(i.integrante_id, e.id)" [title]="e.etiqueta">
+            <span aria-hidden="true">{{ e.corto }}</span><span class="sg-sr">{{ e.etiqueta }}</span>
+          </button>
+          }
+        </span>
+        <input class="sg-nota" type="text" maxlength="300" placeholder="Nota (opcional)" [attr.aria-label]="'Nota de ' + i.nombre"
+          [value]="notaDe(i.integrante_id)" (input)="anotar(i.integrante_id, $any($event.target).value)">
+      </li>
+      }
+    </ul>
+    }
+    <div class="sg-acciones">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="cerrarLista()">Volver</button>
+      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="guardandoLista() || !cambios()" (click)="guardarLista()">
+        {{ guardandoLista() ? 'Guardando…' : 'Guardar asistencia (' + cambios() + ')' }}
+      </button>
+    </div>
+  </section>
+} @else if (cargando()) {
+  <app-estado tipo="cargando" titulo="Cargando sesiones…" />
+} @else if (error()) {
+  <app-estado tipo="error" titulo="No se pudieron cargar las sesiones" [mensaje]="error()" (reintentar)="cargar()" />
+} @else {
+  <div class="sg-barra">
+    <span class="sg-total">{{ sesiones().length }} {{ sesiones().length === 1 ? 'sesión' : 'sesiones' }}</span>
+    <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="mostrarAlta.set(!mostrarAlta())" [attr.aria-expanded]="mostrarAlta()">
+      {{ mostrarAlta() ? 'Cerrar' : '+ Nueva sesión' }}
+    </button>
+  </div>
+
+  @if (mostrarAlta()) {
+  <form class="sg-alta" (submit)="$event.preventDefault(); crearSesion()">
+    <label><span>Fecha</span><input type="date" required [value]="alta().session_date" (input)="setAlta('session_date', $any($event.target).value)"></label>
+    <label><span>Inicio</span><input type="time" [value]="alta().start_time" (input)="setAlta('start_time', $any($event.target).value)"></label>
+    <label><span>Fin</span><input type="time" [value]="alta().end_time" (input)="setAlta('end_time', $any($event.target).value)"></label>
+    <label><span>Tipo</span>
+      <select [value]="alta().tipo" (change)="setAlta('tipo', $any($event.target).value)">
+        @for (t of tipos; track t.id) { <option [value]="t.id">{{ t.etiqueta }}</option> }
+      </select>
+    </label>
+    <label class="sg-ancho"><span>Lugar <small>(opcional)</small></span><input type="text" maxlength="200" [value]="alta().lugar" (input)="setAlta('lugar', $any($event.target).value)" placeholder="Si se deja vacío, se usa la sede del grupo"></label>
+    <label class="sg-ancho"><span>Tema <small>(opcional)</small></span><input type="text" maxlength="200" [value]="alta().topic" (input)="setAlta('topic', $any($event.target).value)"></label>
+    <div class="sg-ancho sg-acciones"><button type="submit" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="guardandoAlta()">{{ guardandoAlta() ? 'Guardando…' : 'Agregar sesión' }}</button></div>
+  </form>
+  }
+
+  @if (!sesiones().length) {
+    <p class="sg-vacio">Aún no hay sesiones. Agrega la primera para agendarla y pasar lista.</p>
+  } @else {
+    @for (bloque of [{ titulo: 'Próximas', lista: proximas() }, { titulo: 'Pasadas', lista: pasadas() }]; track bloque.titulo) {
+    @if (bloque.lista.length) {
+    <h4 class="sg-h">{{ bloque.titulo }}</h4>
+    <ul class="sg-sesiones">
+      @for (s of bloque.lista; track s.id) {
+      <li [class.cancelada]="s.cancelada">
+        <div class="sg-info">
+          <strong>{{ fechaLarga(s.session_date) }}@if (s.start_time) { · {{ hora(s.start_time) }}@if (s.end_time) {–{{ hora(s.end_time) }}} }</strong>
+          <span>{{ tipoLabel(s.tipo) }}@if (s.lugar) { · 📍 {{ s.lugar }} }@if (s.topic) { · {{ s.topic }} }@if (s.cancelada) { · <em>Cancelada</em> }</span>
+          <span class="sg-conteo">
+            <i data-estado="presente">{{ s.conteo.presente }} P</i>
+            <i data-estado="tarde">{{ s.conteo.tarde }} T</i>
+            <i data-estado="justificado">{{ s.conteo.justificado }} J</i>
+            <i data-estado="ausente">{{ s.conteo.ausente }} A</i>
+            @if (s.conteo.sin_registro) { <i>{{ s.conteo.sin_registro }} sin registro</i> }
+          </span>
+        </div>
+        <div class="sg-botones">
+          @if (!s.cancelada) { <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="pasarLista(s)">Pasar lista</button> }
+          <button type="button" class="sg-link" (click)="alternarCancelada(s)">{{ s.cancelada ? 'Reactivar' : 'Cancelar' }}</button>
+          <button type="button" class="sg-link sg-link--peligro" (click)="borrar(s)">Borrar</button>
+        </div>
+      </li>
+      }
+    </ul>
+    }
+    }
+  }
+
+  @if (resumen().length) {
+  <h4 class="sg-h">Asistencia por persona</h4>
+  <p class="sg-nota-tabla">Sobre las sesiones ya pasadas y no canceladas. "Tarde" cuenta como asistencia; "Justificado" no cuenta en contra.</p>
+  <div class="sg-tabla" role="table" aria-label="Asistencia por persona">
+    @for (r of resumen(); track r.integrante_id) {
+    <div class="sg-fila" role="row" [class.bajo]="r.pct !== null && r.pct < minimo">
+      <span role="cell" class="sg-quien"><strong>{{ r.nombre }}</strong><small>{{ r.folio }}</small></span>
+      <span role="cell">{{ r.asistio }}/{{ r.total }}@if (r.justificadas) { · {{ r.justificadas }} justificada(s) }</span>
+      <span role="cell" class="sg-pct">{{ r.pct === null ? '—' : r.pct + '%' }}</span>
+    </div>
+    }
+  </div>
+  }
+}

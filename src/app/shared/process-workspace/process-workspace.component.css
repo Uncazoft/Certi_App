@@ -1290,3 +1290,7 @@
   width: 100%;
   justify-content: center;
 }
+
+/* Ruta del candidato: qué le toca y por qué una etapa sigue cerrada */
+.pw-step-tetoca { display: inline-block; margin-left: 0.3rem; padding: 0 0.4rem; border-radius: 999px; background: var(--amber-50); color: var(--amber-800); font-size: 0.68rem; font-weight: 800; font-style: normal; }
+.pw-step-motivo { display: block; margin-top: 0.1rem; font-size: 0.72rem; color: var(--color-text-muted); font-weight: 500; }

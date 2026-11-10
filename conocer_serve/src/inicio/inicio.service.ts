@@ -3,7 +3,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { ADMIN_ROLES } from '../common/roles';
 import { tiposPendientes } from '../evaluator-documents/evaluator-documents.rules';
 import { ALWAYS_VISIBLE_STAGES } from '../certification-process/certification-process.service';
-import { calcularTurno, DatosTurno, EtapaTurno, NOMBRE_ETAPA, PasoTurno, pasosDe, ResultadoTurno } from './turno';
+import { calcularTurno, DatosTurno, EtapaRuta, EtapaTurno, NOMBRE_ETAPA, PasoTurno, pasosDe, ResultadoTurno, rutaDelCandidato } from './turno';
 import { leerTodo } from '../common/leer-todo';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
@@ -29,6 +29,8 @@ const faseDe = (codigo: string | null) => {
 const CERRADOS = ['CANCELADO', 'CIERRE'];
 /** Estados con trabajo por hacer (los de PROCESS_TRANSITIONS menos CERRADOS). */
 const ABIERTOS = ['PREPARACION', 'DIAGNOSTICO', 'EVALUACION', 'DICTAMEN', 'AUN_NO_COMPETENTE', 'RESULTADOS', 'TRAMITE', 'EMISION'];
+/** Inscripción suspendida: conserva todo, pero no aparece en "Te toca" ni recibe recordatorios. */
+const suspendido = (p: { inscripcion_estado?: string | null }) => p.inscripcion_estado === 'suspendida';
 /** Cuántos ids caben en un `.in()` sin pasarse del largo de la URL. */
 const LOTE = 150;
 /** Horas mínimas entre dos recordatorios al mismo candidato del mismo expediente. */
@@ -44,7 +46,14 @@ export interface ExpedienteInicio {
   candidato: string | null;
   evaluador: string | null;
   grupo: string | null;
+  /** Correo del candidato (para la lista de participantes y el CSV). */
+  email: string | null;
+  /** activa | suspendida */
+  inscripcion: string;
+  suspendidoMotivo: string | null;
   turno: ResultadoTurno;
+  /** Nombre de turno.etapaActual, como en el expediente. */
+  etapaNombre: string | null;
   /** Los pasos del turno que le tocan a quien consulta. */
   misPasos: PasoTurno[];
   fase: { id: string; titulo: string } | null;
@@ -53,6 +62,8 @@ export interface ExpedienteInicio {
   evaluacion: { fecha: string | null; fin: string | null; lugar: string | null; horario: string | null; modalidad: string | null } | null;
   /** Inicio del evaluador: ya se le envió un recordatorio al candidato en las últimas horas. */
   recordadoHoy?: boolean;
+  /** Solo en GET /inicio/ruta: cada etapa con su estado y motivo para el candidato. */
+  ruta?: EtapaRuta[];
 }
 
 /**
@@ -109,7 +120,7 @@ export class InicioService {
       this.procesos((q) => q.eq('evaluator_id', user.id)),
       this.supabase.admin.from('evaluator_documents').select('type, status').eq('user_id', user.id),
     ]);
-    const expedientes = await this.conTurno(procesos.filter((p) => !CERRADOS.includes(p.status)), user);
+    const expedientes = await this.conTurno(procesos.filter((p) => !CERRADOS.includes(p.status) && !suspendido(p)), user);
     // Para no ofrecer "Recordarle" a quien ya se le recordó hoy.
     const recordados = await this.recordadosRecientes(expedientes.map((e) => e.id));
     for (const e of expedientes) e.recordadoHoy = recordados.has(e.id);
@@ -150,7 +161,7 @@ export class InicioService {
 
   private async inicioAdmin(user: JwtUser) {
     const [procesos, { data: fichas }, { data: docsEvaluador }, { data: cotizaciones }, { data: actividad }, auditoria] = await Promise.all([
-      this.procesos((q) => q.in('status', ABIERTOS)),
+      this.procesos((q) => q.in('status', ABIERTOS)).then((ps) => ps.filter((p) => !suspendido(p))),
       this.supabase.admin.from('fichas_registro')
         .select('id, estandar_codigo, submitted_at, created_at, users!user_id ( full_name )')
         .eq('status', 'enviada').order('created_at', { ascending: true }),
@@ -337,6 +348,55 @@ export class InicioService {
   }
 
   // ════════════════════════════════════════════════════════════════════════
+  //  PARTICIPANTES DE UN GRUPO
+  // ════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Expedientes de un grupo con su turno (etapa, a quién le toca, desde
+   * cuándo), para la pestaña Participantes. La administración ve todos; el
+   * evaluador, solo los suyos.
+   */
+  async participantesDeGrupo(user: JwtUser, groupId: string) {
+    const esAdmin = ADMIN_ROLES.includes(user.role);
+    if (!esAdmin && user.role !== 'EVALUADOR') throw new ForbiddenException('No tienes acceso a este grupo.');
+    const { data: grupo } = await this.supabase.admin.from('groups').select('id, evaluator_id').eq('id', groupId).maybeSingle();
+    if (!grupo) throw new NotFoundException('Grupo no encontrado.');
+
+    const procesos = await this.procesos((q) => {
+      const enGrupo = q.eq('group_id', groupId);
+      return esAdmin ? enGrupo : enGrupo.eq('evaluator_id', user.id);
+    });
+    if (!esAdmin && !procesos.length && grupo.evaluator_id !== user.id) {
+      throw new ForbiddenException('Solo ves los grupos donde eres evaluador.');
+    }
+    // Con la ruta: la pestaña Avance pinta el estado de cada etapa.
+    const expedientes = await this.conTurno(procesos, user, true);
+    const recordados = await this.recordadosRecientes(expedientes.map((e) => e.id));
+    for (const e of expedientes) e.recordadoHoy = recordados.has(e.id);
+    return expedientes;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  RUTA DE UN EXPEDIENTE (vista del candidato)
+  // ════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Etapas del expediente con su estado para el candidato y, si están
+   * cerradas o no le tocan, el motivo. Lo ven el candidato dueño, su
+   * evaluador y la administración.
+   */
+  async ruta(user: JwtUser, processId: string) {
+    const [p] = await this.procesos((q) => q.eq('id', processId));
+    if (!p) throw new NotFoundException('Expediente no encontrado.');
+    const puede = ADMIN_ROLES.includes(user.role)
+      || (user.role === 'EVALUADOR' && p.evaluator_id === user.id)
+      || (user.role === 'CANDIDATO' && p.participants?.user_id === user.id);
+    if (!puede) throw new ForbiddenException('No tienes acceso a este expediente.');
+    const [exp] = await this.conTurno([p], { ...user, role: 'CANDIDATO' }, true);
+    return { turno: exp.turno, ruta: exp.ruta ?? [] };
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
   //  RECORDARLE AL CANDIDATO
   // ════════════════════════════════════════════════════════════════════════
 
@@ -351,6 +411,7 @@ export class InicioService {
     const puede = ADMIN_ROLES.includes(user.role) || (user.role === 'EVALUADOR' && p.evaluator_id === user.id);
     if (!puede) throw new ForbiddenException('Solo el evaluador asignado o la administración pueden enviar recordatorios.');
     if (CERRADOS.includes(p.status)) throw new ConflictException('Este expediente ya está cerrado.');
+    if (suspendido(p)) throw new ConflictException('La inscripción de este candidato está suspendida.');
 
     // El turno visto desde el candidato: lo que le toca a él.
     const [exp] = await this.conTurno([p], { ...user, role: 'CANDIDATO' });
@@ -399,7 +460,7 @@ export class InicioService {
 
   private async procesos(filtro: (q: any) => any): Promise<Fila[]> {
     const { filas } = await leerTodo(() => filtro(this.supabase.admin.from('certification_processes')
-      .select('id, folio, status, estandar_id, participant_id, evaluator_id, created_at, estandares ( codigo, nombre ), groups ( name ), participants ( full_name ), users:evaluator_id ( full_name )'))
+      .select('*, estandares ( codigo, nombre ), groups ( name ), participants ( full_name, email, user_id ), users:evaluator_id ( full_name )'))
       .order('created_at', { ascending: false }).order('id'));
     return filas;
   }
@@ -420,7 +481,7 @@ export class InicioService {
     return partes.flat();
   }
 
-  private async conTurno(procesos: Fila[], user: JwtUser): Promise<ExpedienteInicio[]> {
+  private async conTurno(procesos: Fila[], user: JwtUser, conRuta = false): Promise<ExpedienteInicio[]> {
     if (!procesos.length) return [];
     const ids = procesos.map((p) => p.id);
     const estandares = procesos.map((p) => p.estandar_id);
@@ -524,7 +585,12 @@ export class InicioService {
         candidato: p.participants?.full_name ?? null,
         evaluador: p.users?.full_name ?? null,
         grupo: p.groups?.name ?? null,
+        email: p.participants?.email ?? null,
+        inscripcion: p.inscripcion_estado ?? 'activa',
+        suspendidoMotivo: p.suspendido_motivo ?? null,
         turno,
+        etapaNombre: turno.etapaActual ? NOMBRE_ETAPA[turno.etapaActual] ?? turno.etapaActual : null,
+        ...(conRuta ? { ruta: rutaDelCandidato(propias, turno) } : {}),
         misPasos: pasosDe(user.role, turno),
         fase: faseDe(turno.etapaActual),
         avance: { hechas: propias.filter((s) => s.status === 'completed').length, total: propias.length },

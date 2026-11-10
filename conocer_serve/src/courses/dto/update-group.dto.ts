@@ -1,7 +1,8 @@
 import {
-  IsString, IsOptional, IsUUID, IsInt, IsDateString, Min, MinLength,
+  IsString, IsOptional, IsUUID, IsInt, IsDateString, Min, MinLength, MaxLength, IsIn, IsBoolean,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { MODALIDADES_GRUPO, VISIBILIDADES_GRUPO } from './create-group.dto';
 
 /**
  * Mismos campos que CreateGroupDto, todos opcionales (PATCH /groups/:id).
@@ -32,4 +33,30 @@ export class UpdateGroupDto {
 
   @IsOptional() @IsString()
   status?: string;
+
+  @IsOptional() @IsString() @MaxLength(200)
+  sede?: string;
+
+  @IsOptional() @IsIn(MODALIDADES_GRUPO)
+  modalidad?: string;
+
+  @IsOptional() @IsString() @MaxLength(200)
+  horario?: string;
+
+  @IsOptional() @IsIn(VISIBILIDADES_GRUPO)
+  visibilidad?: string;
+
+  /** Convocatoria a la que pertenece el grupo; null la quita. */
+  @IsOptional() @IsUUID()
+  convocatoria_id?: string | null;
+
+  /** Inscripción con código (solo la administración). */
+  @IsOptional() @IsBoolean()
+  inscripcion_abierta?: boolean;
+
+  @IsOptional() @IsDateString()
+  inscripcion_desde?: string | null;
+
+  @IsOptional() @IsDateString()
+  inscripcion_hasta?: string | null;
 }

@@ -482,3 +482,8 @@
 .ep-plan-pill { display: inline-flex; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: var(--slate-100); color: var(--color-text-secondary); white-space: nowrap; }
 .ep-plan-pill[data-plan="propuesto"] { background: var(--indigo-50, #eef2ff); color: var(--indigo-700, #4338ca); }
 .ep-plan-pill[data-plan="aprobado"] { background: var(--green-50, #f0fdf4); color: var(--green-700); }
+
+/* Sesiones y asistencia del grupo */
+.ep-sesiones { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1.25rem 0; }
+.ep-sesiones > button { align-self: flex-start; }
+.ep-sesiones app-sesiones-grupo { border: 1px solid var(--slate-200); border-radius: var(--radius-md); }

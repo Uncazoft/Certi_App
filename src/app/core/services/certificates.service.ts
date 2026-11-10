@@ -41,6 +41,10 @@ export interface CertificateVerification {
   attendance_percentage?: number | null;
   folio_oficial?: string | null;
   fecha_expedicion?: string | null;
+  /** 'constancia': constancia de participación de capacitación (no es un certificado CONOCER). */
+  tipo?: 'constancia';
+  modalidad?: 'presencial' | 'en_linea' | null;
+  aviso?: string;
 }
 
 export type TramiteEstado = 'pendiente' | 'enviado_ece' | 'solicitado_conocer' | 'expedido' | 'entregado';

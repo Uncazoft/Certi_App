@@ -117,6 +117,16 @@
           <p class="ep-feedback">{{ actionFeedback() }}</p>
         }
 
+        @if (g.groupId) {
+        <div class="ep-sesiones">
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [attr.aria-expanded]="sesionesDe() === g.groupId"
+            (click)="sesionesDe.set(sesionesDe() === g.groupId ? null : g.groupId)">
+            {{ sesionesDe() === g.groupId ? 'Ocultar sesiones' : 'Sesiones y asistencia' }}
+          </button>
+          @if (sesionesDe() === g.groupId) { <app-sesiones-grupo [groupId]="g.groupId" [nombreGrupo]="g.cursoNombre" /> }
+        </div>
+        }
+
         <!-- ── Modo grupo ── -->
         @if (!enModoGrupo(g)) {
         @if (g.procesos.length > 1) {

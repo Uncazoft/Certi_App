@@ -79,14 +79,33 @@ export interface FormarGrupoRequest {
   ficha_ids: string[];
   course_id: string;
   group_id?: string;
+  /** Crear un grupo nuevo con estos datos (en lugar de group_id). */
+  nuevo_grupo?: {
+    name: string; sede?: string; modalidad?: string; horario?: string;
+    start_date?: string; end_date?: string; capacity?: number; convocatoria_id?: string;
+  };
   evaluator_id: string;
 }
+
+export interface VistaPreviaCodigo {
+  grupo: {
+    nombre: string; estandar: string | null; sede: string | null; modalidad: string | null; horario: string | null;
+    inicio: string | null; fin: string | null; evaluador: string | null;
+  };
+  lleno: boolean;
+  /** Por qué no puede unirse (ficha sin validar, ya tiene proceso, grupo lleno…); null si sí puede. */
+  motivo: string | null;
+}
+
+/** Resultado por expediente de una acción en lote. */
+export interface ResultadoLote { process_id: string; folio?: string; ok: boolean; error?: string }
 
 export interface FormarGrupoResultItem {
   ficha_id: string;
   ok: boolean;
   process_id?: string;
   folio?: string;
+  group_id?: string | null;
   error?: string;
 }
 
@@ -176,6 +195,34 @@ export class CertificationProcessService {
       await firstValueFrom(this.api.post('/certification-process/delete-group', { process_ids: processIds, group_id: groupId }, this.token()));
       return { ok: true };
     } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
+  }
+
+  /** Mueve expedientes a otro grupo; forzarCupo exige motivo. */
+  async moverDeGrupo(processIds: string[], groupId: string, forzarCupo = false, motivo?: string): Promise<{ ok: boolean; data?: ResultadoLote[]; error?: string }> {
+    try {
+      const data = await firstValueFrom(this.api.post<ResultadoLote[]>('/certification-process/mover-grupo',
+        { process_ids: processIds, group_id: groupId, forzar_cupo: forzarCupo, motivo }, this.token()));
+      return { ok: true, data };
+    } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
+  }
+
+  /** Suspende (con motivo) o reactiva la inscripción de expedientes. */
+  async cambiarInscripcion(processIds: string[], estado: 'activa' | 'suspendida', motivo?: string): Promise<{ ok: boolean; data?: ResultadoLote[]; error?: string }> {
+    try {
+      const data = await firstValueFrom(this.api.post<ResultadoLote[]>('/certification-process/inscripcion',
+        { process_ids: processIds, estado, motivo }, this.token()));
+      return { ok: true, data };
+    } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
+  }
+
+  /** Candidato: datos del grupo de un código y si puede unirse. @throws Error con el mensaje del backend. */
+  vistaPreviaCodigo(codigo: string): Promise<VistaPreviaCodigo> {
+    return firstValueFrom(this.api.post<VistaPreviaCodigo>('/certification-process/unirse/vista-previa', { codigo }, this.token()));
+  }
+
+  /** Candidato: se une al grupo y empieza su expediente. @throws Error con el mensaje del backend. */
+  unirseConCodigo(codigo: string): Promise<{ process_id: string; folio: string; grupo: string }> {
+    return firstValueFrom(this.api.post<{ process_id: string; folio: string; grupo: string }>('/certification-process/unirse', { codigo }, this.token()));
   }
 
   extractError(err: unknown): string {

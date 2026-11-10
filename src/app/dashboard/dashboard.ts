@@ -25,6 +25,8 @@ import { EvaluadorProcesosComponent } from './evaluador-procesos/evaluador-proce
 import { BandejaEvidenciasComponent } from './bandeja-evidencias/bandeja-evidencias.component';
 import { EvaluacionPresencialComponent } from './evaluacion-presencial/evaluacion-presencial.component';
 import { CalendarioComponent } from './calendario/calendario.component';
+import { CapacitacionAdminComponent } from './capacitacion-admin/capacitacion-admin.component';
+import { MisCursosComponent } from './mis-cursos/mis-cursos.component';
 import { DictamenBandejaComponent } from './dictamen-bandeja/dictamen-bandeja.component';
 import { EvaluadorDocumentosComponent } from './evaluador-documentos/evaluador-documentos.component';
 import { ReportesComponent } from './reportes/reportes.component';
@@ -68,6 +70,8 @@ import { DestinoInicio } from './inicio/inicio-candidato.component';
     BandejaEvidenciasComponent,
     EvaluacionPresencialComponent,
     CalendarioComponent,
+    CapacitacionAdminComponent,
+    MisCursosComponent,
     DictamenBandejaComponent,
     EvaluadorDocumentosComponent,
     ReportesComponent,
@@ -962,6 +966,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (role === 'CANDIDATO') return [...base,
     { id: 'ficha-registro', label: 'Ficha de Registro' },
     { id: 'mi-certificacion', label: 'Mis Grupos' },
+    { id: 'mis-cursos', label: 'Mis cursos' },
     { id: 'perfil', label: 'Mi perfil' },
     ];
     if (role === 'EVALUADOR') return [...base,
@@ -976,6 +981,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'estandares', label: 'Estándares' },
     { id: 'solicitudes', label: 'Solicitudes de Ficha' },
     { id: 'solicitudes-certificacion', label: 'Grupos' },
+    { id: 'capacitacion', label: 'Capacitación' },
     { id: 'calendario', label: 'Calendario' },
     { id: 'dictamen', label: 'Ratificación de juicios' },
     { id: 'certificados', label: 'Certificados' },
@@ -989,6 +995,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'estandares', label: 'Estándares' },
     { id: 'solicitudes', label: 'Solicitudes de Ficha' },
     { id: 'solicitudes-certificacion', label: 'Grupos' },
+    { id: 'capacitacion', label: 'Capacitación' },
     { id: 'calendario', label: 'Calendario' },
     { id: 'dictamen', label: 'Ratificación de juicios' },
     { id: 'certificados', label: 'Certificados' },

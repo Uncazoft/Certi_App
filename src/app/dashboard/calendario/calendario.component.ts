@@ -9,6 +9,7 @@ const TIPOS: { id: TipoEvento; etiqueta: string }[] = [
   { id: 'evaluacion', etiqueta: 'Evaluación' },
   { id: 'presentacion', etiqueta: 'Presentación de resultados' },
   { id: 'actividad', etiqueta: 'Otras actividades del plan' },
+  { id: 'sesion', etiqueta: 'Sesiones de grupo' },
 ];
 const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
@@ -43,7 +44,7 @@ export class CalendarioComponent implements OnInit {
   cargando = signal(true);
   error = signal('');
   seleccionado = signal(iso(new Date()));
-  visibles = signal<ReadonlySet<TipoEvento>>(new Set(['evaluacion', 'presentacion', 'actividad']));
+  visibles = signal<ReadonlySet<TipoEvento>>(new Set(['evaluacion', 'presentacion', 'actividad', 'sesion']));
   evaluador = signal('');
   descargando = signal(false);
   aviso = signal('');
@@ -116,6 +117,7 @@ export class CalendarioComponent implements OnInit {
   }
 
   abrir(e: EventoCalendario) {
+    if (!e.process_id) return; // Sesión de grupo: no es de un expediente.
     const etapa = e.tipo === 'presentacion' ? 'PRESENTACION_RESULTADOS' : 'PREPARACION_EVALUACION';
     this.ir.emit({ tab: this.tabExpediente(), exp: e.process_id, etapa });
   }

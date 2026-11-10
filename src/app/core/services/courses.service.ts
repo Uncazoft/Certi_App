@@ -23,6 +23,9 @@ export interface Course {
   modality: string | null;
   is_active: boolean;
   created_at: string;
+  /** certificacion (por defecto) o capacitacion (Fase 8). */
+  tipo?: 'certificacion' | 'capacitacion';
+  modalidad_curso?: 'presencial' | 'en_linea' | null;
   programs?: { id: string; name: string } | null;
   groups?: Group[];
 }
@@ -40,9 +43,41 @@ export interface Group {
    * valores válidos depende del CHECK constraint real de la tabla `groups`. */
   status: string;
   created_at: string;
-  courses?: { id: string; name: string; code: string } | null;
+  sede?: string | null;
+  modalidad?: ModalidadGrupo | null;
+  horario?: string | null;
+  /** propia: el candidato no ve a los demás integrantes. */
+  visibilidad?: 'propia' | 'integrantes';
+  /** Creado al migrar para expedientes que no tenían grupo. */
+  historico?: boolean;
+  archivado_at?: string | null;
+  convocatoria_id?: string | null;
+  /** Solo llega a la administración. */
+  clave_inscripcion?: string | null;
+  inscripcion_abierta?: boolean;
+  inscripcion_desde?: string | null;
+  inscripcion_hasta?: string | null;
+  courses?: { id: string; name: string; code: string; estandar_id?: string; tipo?: string } | null;
   users?: { id: string; full_name: string } | null;
 }
+
+/** Junta los grupos de una misma campaña (Moodle: agrupamientos). */
+export interface Convocatoria {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  inicio: string | null;
+  fin: string | null;
+  archivada: boolean;
+  created_at: string;
+}
+
+export type ModalidadGrupo = 'presencial' | 'en_linea' | 'mixta';
+export const MODALIDADES_GRUPO: { id: ModalidadGrupo; etiqueta: string }[] = [
+  { id: 'presencial', etiqueta: 'Presencial' },
+  { id: 'en_linea', etiqueta: 'En línea' },
+  { id: 'mixta', etiqueta: 'Mixta' },
+];
 
 export interface EligibleEvaluator {
   id: string;
@@ -59,6 +94,34 @@ export interface CourseSession {
   end_time: string | null;
   topic: string | null;
   created_at: string;
+  tipo?: TipoSesion | null;
+  lugar?: string | null;
+  cancelada?: boolean;
+}
+
+export type TipoSesion = 'alineacion' | 'diagnostico' | 'evaluacion' | 'resultados' | 'otra';
+export const TIPOS_SESION: { id: TipoSesion; etiqueta: string }[] = [
+  { id: 'alineacion', etiqueta: 'Alineación' },
+  { id: 'diagnostico', etiqueta: 'Diagnóstico' },
+  { id: 'evaluacion', etiqueta: 'Evaluación' },
+  { id: 'resultados', etiqueta: 'Presentación de resultados' },
+  { id: 'otra', etiqueta: 'Otra' },
+];
+export type EstadoAsistenciaSesion = 'presente' | 'tarde' | 'justificado' | 'ausente';
+
+/** GET /groups/:id/sesiones */
+export interface SesionConConteo extends CourseSession {
+  conteo: Record<EstadoAsistenciaSesion | 'sin_registro', number>;
+}
+export interface IntegranteAsistencia {
+  integrante_id: string; folio: string; nombre: string; email: string | null;
+  asistio: number; justificadas: number; total: number; pct: number | null;
+}
+export interface RegistroSesion { integrante_id: string; estado: EstadoAsistenciaSesion; hora?: string; nota?: string; capturado_at?: string }
+export interface ListaSesion {
+  sesion: CourseSession;
+  integrantes: { integrante_id: string; folio: string; nombre: string; email: string | null;
+    registro: { estado: EstadoAsistenciaSesion; hora: string | null; nota: string | null; capturado_at: string } | null }[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -151,6 +214,46 @@ export class CoursesService {
     catch { return null; }
   }
 
+  /** Como updateGroup, pero devuelve el mensaje del backend si falla (cupo, permisos…). */
+  async updateGroupChecked(id: string, data: Partial<Group>): Promise<{ ok: boolean; data?: Group; error?: string }> {
+    try { return { ok: true, data: await firstValueFrom(this.api.patch<Group>(`/groups/${id}`, data, this.token())) }; }
+    catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+  }
+
+  /** Vacío si la migración de convocatorias aún no se corre. */
+  async getConvocatorias(): Promise<Convocatoria[]> {
+    try { return await firstValueFrom(this.api.get<Convocatoria[]>('/convocatorias', this.token())); }
+    catch { return []; }
+  }
+
+  async createConvocatoria(data: { nombre: string; inicio?: string; fin?: string }): Promise<{ ok: boolean; data?: Convocatoria; error?: string }> {
+    try { return { ok: true, data: await firstValueFrom(this.api.post<Convocatoria>('/convocatorias', data, this.token())) }; }
+    catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+  }
+
+  async updateConvocatoria(id: string, data: Partial<Convocatoria>): Promise<{ ok: boolean; error?: string }> {
+    try { await firstValueFrom(this.api.patch(`/convocatorias/${id}`, data, this.token())); return { ok: true }; }
+    catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+  }
+
+  /** Genera o regenera el código para unirse al grupo (el anterior deja de servir). */
+  async generarCodigo(id: string): Promise<{ ok: boolean; codigo?: string; error?: string }> {
+    try {
+      const r = await firstValueFrom(this.api.post<{ clave_inscripcion: string }>(`/groups/${id}/codigo`, {}, this.token()));
+      return { ok: true, codigo: r.clave_inscripcion };
+    } catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+  }
+
+  async archiveGroup(id: string, archivar: boolean): Promise<{ ok: boolean; error?: string }> {
+    try { await firstValueFrom(this.api.post(`/groups/${id}/archivar`, { archivar }, this.token())); return { ok: true }; }
+    catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+  }
+
+  async deleteGroupChecked(id: string): Promise<{ ok: boolean; error?: string }> {
+    try { await firstValueFrom(this.api.delete(`/groups/${id}`, this.token())); return { ok: true }; }
+    catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+  }
+
   async deleteGroup(id: string): Promise<boolean> {
     try { await firstValueFrom(this.api.delete(`/groups/${id}`, this.token())); return true; }
     catch { return false; }
@@ -171,6 +274,36 @@ export class CoursesService {
   async createSession(data: { group_id: string; session_date: string; start_time?: string; end_time?: string; topic?: string }): Promise<CourseSession | null> {
     try { return await firstValueFrom(this.api.post<CourseSession>('/sessions', data, this.token())); }
     catch { return null; }
+  }
+
+  /** @throws Error (HttpErrorResponse) con el mensaje del backend. */
+  sesionesDeGrupo(groupId: string): Promise<{ sesiones: SesionConConteo[]; resumen: IntegranteAsistencia[] }> {
+    return firstValueFrom(this.api.get<{ sesiones: SesionConConteo[]; resumen: IntegranteAsistencia[] }>(`/groups/${groupId}/sesiones`, this.token()));
+  }
+
+  async crearSesion(data: Partial<CourseSession> & { group_id: string; session_date: string }): Promise<{ ok: boolean; error?: string }> {
+    try { await firstValueFrom(this.api.post('/sessions', data, this.token())); return { ok: true }; }
+    catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+  }
+
+  async actualizarSesion(id: string, data: Partial<CourseSession>): Promise<{ ok: boolean; error?: string }> {
+    try { await firstValueFrom(this.api.patch(`/sessions/${id}`, data, this.token())); return { ok: true }; }
+    catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+  }
+
+  async borrarSesion(id: string): Promise<{ ok: boolean; error?: string }> {
+    try { await firstValueFrom(this.api.delete(`/sessions/${id}`, this.token())); return { ok: true }; }
+    catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
+  }
+
+  /** @throws Error (HttpErrorResponse) con el mensaje del backend. */
+  listaDeSesion(id: string): Promise<ListaSesion> {
+    return firstValueFrom(this.api.get<ListaSesion>(`/sessions/${id}/asistencia`, this.token()));
+  }
+
+  /** @throws Error (HttpErrorResponse): la cola sin conexión distingue "sin red" (status 0) de un rechazo. */
+  guardarAsistenciaSesion(id: string, registros: RegistroSesion[]): Promise<{ integrante_id: string; ok: boolean; error?: string }[]> {
+    return firstValueFrom(this.api.post<{ integrante_id: string; ok: boolean; error?: string }[]>(`/sessions/${id}/asistencia`, { registros }, this.token()));
   }
 
   async deleteSession(id: string): Promise<boolean> {

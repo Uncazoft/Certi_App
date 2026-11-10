@@ -18,9 +18,190 @@
     </div>
   </header>
 
+  @if (abierto(); as g) {
+  <!-- ====== ESPACIO DEL GRUPO ====== -->
+  <section class="gs-wrap" aria-labelledby="gs-titulo">
+    <button type="button" class="gs-volver" (click)="cerrarGrupo()">‹ Todos los grupos</button>
+    <header class="gs-head">
+      <div class="gs-head-info">
+        <span class="ga-group-estandar">{{ g.estandarCodigo }} — {{ g.estandarNombre }}</span>
+        <h3 id="gs-titulo" class="gs-titulo">
+          {{ g.nombre }}
+          @if (g.grupo?.historico) { <span class="ga-badge">Histórico</span> }
+          @if (g.grupo?.archivado_at) { <span class="ga-badge ga-badge--gris">Archivado</span> }
+        </h3>
+        <p class="gs-datos">
+          <span>👤 {{ g.evaluadorNombre }}</span>
+          @if (convocatoriaDe(g.grupo?.convocatoria_id); as conv) { <span>🗂 {{ conv }}</span> }
+          @if (g.grupo?.sede) { <span>📍 {{ g.grupo?.sede }}</span> }
+          @if (g.grupo?.modalidad) { <span>{{ modalidadLabel(g.grupo?.modalidad) }}</span> }
+          @if (g.grupo?.horario) { <span>🕒 {{ g.grupo?.horario }}</span> }
+          @if (g.grupo?.start_date || g.grupo?.end_date) { <span>📅 {{ fecha(g.grupo?.start_date) || '…' }} – {{ fecha(g.grupo?.end_date) || '…' }}</span> }
+        </p>
+      </div>
+      <div class="gs-cifras">
+        <div><strong>{{ g.activos }}</strong><span>{{ g.grupo?.capacity ? 'de ' + g.grupo?.capacity + ' lugares' : 'activos' }}</span></div>
+        <div><strong>{{ g.cerrados }}</strong><span>certificados</span></div>
+      </div>
+    </header>
+
+    <div class="gs-tabs" role="tablist" aria-label="Secciones del grupo">
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'participantes'" [class.activo]="tab() === 'participantes'" (click)="tab.set('participantes')">
+        Participantes ({{ g.procesos.length }})
+      </button>
+      @if (g.grupo) {
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'avance'" [class.activo]="tab() === 'avance'" (click)="tab.set('avance')">Avance</button>
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'sesiones'" [class.activo]="tab() === 'sesiones'" (click)="tab.set('sesiones')">Sesiones</button>
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'ajustes'" [class.activo]="tab() === 'ajustes'" (click)="tab.set('ajustes')">Ajustes</button>
+      }
+    </div>
+
+    @if (tab() === 'participantes') {
+    <div class="gs-panel" role="tabpanel">
+      <div class="gs-barra">
+        @if (actionFeedback()) { <p class="ga-feedback">{{ actionFeedback() }}</p> }
+        @if (g.grupo && !g.grupo.archivado_at) {
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="agregarCandidatos(g)">+ Agregar candidatos</button>
+        }
+      </div>
+      @if (g.grupo) {
+        <app-participantes-grupo [groupId]="g.grupo.id" [nombreGrupo]="g.nombre" [destinos]="destinosMover()"
+          (abrir)="openProcessId.set($event)" (cambio)="load()" />
+      } @else if (!g.procesos.length) {
+        <p class="ga-muted gs-vacio">Este grupo aún no tiene candidatos.</p>
+      } @else {
+      <div class="ga-candidatos">
+        @for (p of g.procesos; track p.id) {
+          <div class="ga-candidato-row">
+            <div class="ga-candidato-info">
+              <span class="ga-candidato-nombre">{{ p.participants?.full_name ?? '—' }}</span>
+              <span class="ga-candidato-email">{{ p.participants?.email ?? '' }}@if (p.folio) { · {{ p.folio }} }</span>
+            </div>
+            <span class="ga-status" [attr.data-status]="p.status">{{ statusLabel(p.status) }}</span>
+            <div class="ga-candidato-actions">
+              <button type="button" class="ga-btn ui-btn ui-btn--secondary" (click)="openProceso(p)">Ver expediente</button>
+              @if (canCancel(p)) {
+                <button type="button" class="ga-btn ga-btn-danger ui-btn ui-btn--secondary" [disabled]="cancellingId() === p.id" (click)="cancelCandidato(p)">
+                  {{ cancellingId() === p.id ? 'Cancelando…' : 'Cancelar' }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+      }
+      <div class="ga-group-footer">
+        @if (isFullyCancelled(g)) {
+          <button type="button" class="ga-btn ga-btn-danger ui-btn ui-btn--secondary" [disabled]="deletingKey() === g.key" (click)="deleteGrupo(g)">
+            {{ deletingKey() === g.key ? 'Eliminando…' : 'Eliminar grupo' }}
+          </button>
+        } @else {
+          <button type="button" class="ga-btn ga-btn-danger ui-btn ui-btn--secondary" (click)="cancelGrupo(g)">Cancelar grupo completo</button>
+        }
+      </div>
+    </div>
+    }
+
+    @if (tab() === 'avance' && g.grupo) {
+    <div class="gs-panel" role="tabpanel">
+      <app-avance-grupo [groupId]="g.grupo.id" [nombreGrupo]="g.nombre" (abrir)="abrirEnEtapa($event)" />
+    </div>
+    }
+
+    @if (tab() === 'sesiones' && g.grupo) {
+    <div class="gs-panel" role="tabpanel">
+      <app-sesiones-grupo [groupId]="g.grupo.id" [nombreGrupo]="g.nombre" />
+    </div>
+    }
+
+    @if (tab() === 'ajustes' && g.grupo) {
+    <form class="gs-panel gs-ajustes" role="tabpanel" (submit)="$event.preventDefault(); guardarAjustes()">
+      <div class="gs-grid">
+        <label class="fg-field gs-ancho">
+          <span class="fg-label">Nombre del grupo</span>
+          <input class="fg-input" [ngModel]="form().name" (ngModelChange)="setForm('name', $event)" name="name" maxlength="120" required>
+        </label>
+        <label class="fg-field">
+          <span class="fg-label">Sede <span class="fg-opt">(opcional)</span></span>
+          <input class="fg-input" [ngModel]="form().sede" (ngModelChange)="setForm('sede', $event)" name="sede" maxlength="200" placeholder="Ej. Aula 3, Monterrey">
+        </label>
+        <label class="fg-field">
+          <span class="fg-label">Modalidad</span>
+          <select class="fg-input" [ngModel]="form().modalidad" (ngModelChange)="setForm('modalidad', $event)" name="modalidad">
+            <option value="">Sin definir</option>
+            @for (m of modalidades; track m.id) { <option [value]="m.id">{{ m.etiqueta }}</option> }
+          </select>
+        </label>
+        <label class="fg-field">
+          <span class="fg-label">Horario <span class="fg-opt">(opcional)</span></span>
+          <input class="fg-input" [ngModel]="form().horario" (ngModelChange)="setForm('horario', $event)" name="horario" maxlength="200" placeholder="Ej. Sábados 9:00–14:00">
+        </label>
+        <label class="fg-field">
+          <span class="fg-label">Cupo <span class="fg-opt">(vacío = sin límite)</span></span>
+          <input class="fg-input" type="number" min="1" [ngModel]="form().capacity" (ngModelChange)="setForm('capacity', $event)" name="capacity">
+        </label>
+        <label class="fg-field">
+          <span class="fg-label">Inicio</span>
+          <input class="fg-input" type="date" [ngModel]="form().start_date" (ngModelChange)="setForm('start_date', $event)" name="start_date">
+        </label>
+        <label class="fg-field">
+          <span class="fg-label">Fin</span>
+          <input class="fg-input" type="date" [ngModel]="form().end_date" (ngModelChange)="setForm('end_date', $event)" name="end_date">
+        </label>
+        <div class="fg-field gs-ancho">
+          <span class="fg-label">Convocatoria <span class="fg-opt">(opcional)</span></span>
+          <div class="fg-conv">
+            <select class="fg-input" [ngModel]="form().convocatoria_id" (ngModelChange)="setForm('convocatoria_id', $event)" name="convocatoria_id" aria-label="Convocatoria">
+              <option value="">Sin convocatoria</option>
+              @for (c of convocatorias(); track c.id) { <option [value]="c.id">{{ c.nombre }}{{ c.archivada ? ' (archivada)' : '' }}</option> }
+            </select>
+            <input class="fg-input" [value]="nuevaConvocatoria()" (input)="nuevaConvocatoria.set($any($event.target).value)" name="nueva_convocatoria" placeholder="o crea una nueva" maxlength="120" aria-label="Nueva convocatoria">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="creandoConvocatoria() || !nuevaConvocatoria().trim()" (click)="crearConvocatoria('ajustes')">Crear</button>
+          </div>
+          @if (convocatoriaFeedback()) { <p class="fg-feedback">{{ convocatoriaFeedback() }}</p> }
+        </div>
+        <fieldset class="fg-field gs-ancho gs-codigo">
+          <legend class="fg-label">Inscripción con código</legend>
+          <p class="fg-hint">Comparte el código y cada candidato con su ficha validada se une solo desde su Inicio.</p>
+          <div class="gs-codigo-fila">
+            @if (codigoGrupo()) {
+              <code class="gs-codigo-val" aria-label="Código del grupo">{{ codigoGrupo() }}</code>
+              <button type="button" class="fg-link" (click)="copiarCodigo()">Copiar</button>
+            }
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="generandoCodigo()" (click)="generarCodigo()">
+              {{ generandoCodigo() ? 'Generando…' : (codigoGrupo() ? 'Cambiar código' : 'Generar código') }}
+            </button>
+          </div>
+          <label class="fg-check"><input type="checkbox" name="inscripcion_abierta" [checked]="form().inscripcion_abierta" (change)="setForm('inscripcion_abierta', $any($event.target).checked)"> Recibir inscripciones con código</label>
+          <div class="gs-grid">
+            <label><span class="fg-label">Abre <span class="fg-opt">(opcional)</span></span>
+              <input class="fg-input" type="date" name="inscripcion_desde" [ngModel]="form().inscripcion_desde" (ngModelChange)="setForm('inscripcion_desde', $event)"></label>
+            <label><span class="fg-label">Cierra <span class="fg-opt">(opcional)</span></span>
+              <input class="fg-input" type="date" name="inscripcion_hasta" [ngModel]="form().inscripcion_hasta" (ngModelChange)="setForm('inscripcion_hasta', $event)"></label>
+          </div>
+        </fieldset>
+        <fieldset class="fg-field gs-ancho gs-visibilidad">
+          <legend class="fg-label">¿Los candidatos ven a sus compañeros de grupo?</legend>
+          <label><input type="radio" name="visibilidad" [checked]="form().visibilidad === 'propia'" (change)="setForm('visibilidad', 'propia')"> No, cada quien ve solo lo suyo (recomendado)</label>
+          <label><input type="radio" name="visibilidad" [checked]="form().visibilidad === 'integrantes'" (change)="setForm('visibilidad', 'integrantes')"> Sí, ven los nombres de sus compañeros</label>
+        </fieldset>
+      </div>
+      <p class="fg-hint">El evaluador del grupo es <strong>{{ g.evaluadorNombre }}</strong>. Para cambiarlo usa la reposición de evaluador en cada expediente.</p>
+      @if (ajustesFeedback()) { <p class="fg-feedback" role="status">{{ ajustesFeedback() }}</p> }
+      <div class="gs-acciones">
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="alternarArchivo(g)">
+          {{ g.grupo.archivado_at ? 'Desarchivar grupo' : 'Archivar grupo' }}
+        </button>
+        <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar cambios' }}</button>
+      </div>
+    </form>
+    }
+  </section>
+  } @else {
+
   <div class="adm-subsummary-grid">
     <div class="adm-subcard adm-subcard--navy">
-      <span class="adm-subcard-lbl">Grupos activos / formados</span>
+      <span class="adm-subcard-lbl">{{ verArchivados() ? 'Grupos archivados' : 'Grupos activos' }}</span>
       <strong class="adm-subcard-val">{{ filteredGrupos().length }}</strong>
     </div>
     <div class="adm-subcard adm-subcard--teal">
@@ -29,21 +210,28 @@
     </div>
   </div>
 
-  <div class="ga-header" style="display:none">
-    <div>
-      <h2 class="ga-title">Grupos</h2>
-      <p class="ga-sub">Control de los grupos de certificación ya formados, con sus candidatos y evaluador.</p>
-    </div>
-    <button type="button" class="ga-btn-primary ui-btn ui-btn--primary" (click)="openFormarGrupo()">+ Formar Grupo</button>
+  <div class="ga-filtros">
+    <input
+      class="ga-search"
+      type="text"
+      placeholder="Buscar por grupo, estándar, evaluador, sede o candidato…"
+      aria-label="Buscar grupos"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    >
+    @if (convocatorias().length) {
+    <select class="ga-conv-filtro" aria-label="Convocatoria" [value]="filtroConvocatoria()" (change)="filtroConvocatoria.set($any($event.target).value)">
+      <option value="">Todas las convocatorias</option>
+      @for (c of convocatorias(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }
+    </select>
+    }
+    @if (totalArchivados()) {
+    <label class="ga-archivados">
+      <input type="checkbox" [checked]="verArchivados()" (change)="verArchivados.set($any($event.target).checked)">
+      Ver archivados ({{ totalArchivados() }})
+    </label>
+    }
   </div>
-
-  <input
-    class="ga-search"
-    type="text"
-    placeholder="Buscar por estándar, evaluador o candidato…"
-    [value]="search()"
-    (input)="search.set($any($event.target).value)"
-  >
 
   @if (loading()) {
     <app-estado tipo="cargando" titulo="Cargando grupos…" />
@@ -51,8 +239,10 @@
     <app-estado tipo="error" titulo="No se pudieron cargar los grupos" [mensaje]="loadError()" (reintentar)="load()" />
   } @else if (!filteredGrupos().length) {
     <div class="ga-empty">
-      @if (procesos().length === 0) {
+      @if (!grupos().length) {
         <p>Aún no se ha formado ningún grupo. Usa "+ Formar Grupo" para crear el primero a partir de fichas de registro ya validadas.</p>
+      } @else if (verArchivados()) {
+        <p>No hay grupos archivados que coincidan.</p>
       } @else {
         <p>No hay grupos que coincidan con la búsqueda.</p>
       }
@@ -60,62 +250,47 @@
   } @else {
     <div class="ga-list">
       @for (g of filteredGrupos(); track g.key) {
-        <div class="ga-group-card">
-          <button type="button" class="ga-group-header" (click)="toggleExpand(g)">
-            <div class="ga-group-info">
-              <span class="ga-group-estandar">{{ g.estandarCodigo }} — {{ g.estandarNombre }}</span>
-              <span class="ga-group-curso">{{ g.cursoCodigo }} · {{ g.cursoNombre }}</span>
-              <span class="ga-group-evaluador">Evaluador: {{ g.evaluadorNombre }} ({{ g.evaluadorEmail }})</span>
-            </div>
-            <div class="ga-group-meta">
-              <span class="ga-group-count">{{ g.procesos.length }} candidato{{ g.procesos.length === 1 ? '' : 's' }}</span>
-              <svg class="ga-chevron" [class.rotated]="expandedKey() === g.key" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </div>
-          </button>
-
-          @if (expandedKey() === g.key) {
-            @if (actionFeedback()) { <p class="ga-feedback">{{ actionFeedback() }}</p> }
-            <div class="ga-candidatos">
-              @for (p of g.procesos; track p.id) {
-                <div class="ga-candidato-row">
-                  <div class="ga-candidato-info">
-                    <span class="ga-candidato-nombre">{{ p.participants?.full_name ?? '—' }}</span>
-                    <span class="ga-candidato-email">{{ p.participants?.email ?? '' }}</span>
-                  </div>
-                  <span class="ga-status" [attr.data-status]="p.status">{{ statusLabel(p.status) }}</span>
-                  <div class="ga-candidato-actions">
-                    <button type="button" class="ga-btn ui-btn ui-btn--secondary" (click)="openProceso(p)">Ver expediente</button>
-                    @if (canCancel(p)) {
-                      <button type="button" class="ga-btn ga-btn-danger ui-btn ui-btn--secondary" [disabled]="cancellingId() === p.id" (click)="cancelCandidato(p)">
-                        {{ cancellingId() === p.id ? 'Cancelando…' : 'Cancelar' }}
-                      </button>
-                    }
-                  </div>
-                </div>
-              }
-            </div>
-            <div class="ga-group-footer">
-              @if (isFullyCancelled(g)) {
-                <button type="button" class="ga-btn ga-btn-danger ui-btn ui-btn--secondary" [disabled]="deletingKey() === g.key" (click)="deleteGrupo(g)">
-                  {{ deletingKey() === g.key ? 'Eliminando…' : 'Eliminar grupo' }}
-                </button>
-              } @else {
-                <button type="button" class="ga-btn ga-btn-danger ui-btn ui-btn--secondary" (click)="cancelGrupo(g)">Cancelar grupo completo</button>
-              }
-            </div>
-          }
-        </div>
+        <button type="button" class="ga-group-card ga-group-header" [class.archivado]="!!g.grupo?.archivado_at" (click)="abrirGrupo(g)">
+          <div class="ga-group-info">
+            <span class="ga-group-estandar">{{ g.estandarCodigo }} — {{ g.estandarNombre }}</span>
+            <span class="ga-group-curso">
+              {{ g.nombre }}
+              @if (g.grupo?.historico) { <span class="ga-badge">Histórico</span> }
+              @if (!g.grupo) { <span class="ga-badge ga-badge--gris">Sin grupo</span> }
+              @if (convocatoriaDe(g.grupo?.convocatoria_id); as conv) { <span class="ga-badge ga-badge--conv">{{ conv }}</span> }
+            </span>
+            <span class="ga-group-evaluador">
+              Evaluador: {{ g.evaluadorNombre }}
+              @if (g.grupo?.sede) { · 📍 {{ g.grupo?.sede }} }
+              @if (g.grupo?.modalidad) { · {{ modalidadLabel(g.grupo?.modalidad) }} }
+              @if (g.grupo?.start_date) { · desde {{ fecha(g.grupo?.start_date) }} }
+            </span>
+          </div>
+          <div class="ga-group-meta">
+            @if (g.grupo?.capacity) {
+            <span class="ga-cupo" [attr.aria-label]="g.activos + ' de ' + g.grupo?.capacity + ' lugares ocupados'">
+              <span class="ga-cupo-barra"><i [style.width.%]="ocupacion(g)" [class.lleno]="ocupacion(g) >= 100"></i></span>
+              {{ g.activos }}/{{ g.grupo?.capacity }}
+            </span>
+            } @else {
+            <span class="ga-group-count">{{ g.activos }} candidato{{ g.activos === 1 ? '' : 's' }}</span>
+            }
+            <svg class="ga-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <polyline points="9 6 15 12 9 18"/>
+            </svg>
+          </div>
+        </button>
       }
     </div>
   }
 
   }
 
+  }
+
   @if (showFormarGrupo()) {
     <div class="fg-backdrop" (click)="closeFormarGrupo()">
-      <div class="fg-box" (click)="$event.stopPropagation()">
+      <div class="fg-box" [class.fg-box--ancho]="destino() === 'dividir' || destino() === 'csv'" (click)="$event.stopPropagation()">
         <div class="fg-header">
           <h3 class="fg-title">Formar Grupo</h3>
           <button type="button" class="fg-close" (click)="closeFormarGrupo()" aria-label="Cerrar">✕</button>
@@ -144,6 +319,7 @@
             } @else if (fichasDisponibles().length === 0) {
               <p class="fg-hint">No hay candidatos disponibles para este estándar (ya están todos en un grupo, o no hay fichas validadas).</p>
             } @else {
+              @if (destino() !== 'csv') {
               <div class="fg-field">
                 <label class="fg-label">Candidatos ({{ selectedFichaIds().size }} de {{ fichasDisponibles().length }} seleccionados)</label>
                 <div class="fg-candidatos">
@@ -157,6 +333,9 @@
                 </div>
               </div>
 
+              }
+
+              @if (destino() === 'nuevo' || destino() === 'existente') {
               <div class="fg-field">
                 <label class="fg-label">Evaluador calificado</label>
                 @if (evaluatorsLoading()) {
@@ -167,7 +346,7 @@
                   <div class="fg-evaluadores">
                     @for (ev of qualifiedEvaluators(); track ev.evaluator_id; let primero = $first) {
                       <label class="fg-evaluador-row">
-                        <input type="radio" name="fg-evaluador" [value]="ev.evaluator_id" [checked]="chosenEvaluatorId() === ev.evaluator_id" (change)="chosenEvaluatorId.set(ev.evaluator_id)">
+                        <input type="radio" name="fg-evaluador" [value]="ev.evaluator_id" [checked]="chosenEvaluatorId() === ev.evaluator_id" [disabled]="!!evaluadorFijo() && evaluadorFijo() !== ev.evaluator_id" (change)="chosenEvaluatorId.set(ev.evaluator_id)">
                         <span>{{ ev.full_name }}</span>
                         <span class="fg-candidato-email">{{ ev.email }}</span>
                         @if (ev.activos !== undefined) {
@@ -183,7 +362,170 @@
                   </div>
                 }
               </div>
+              }
             }
+          }
+
+          @if (formarGrupoEstandarId() && !loadingDisponibles() && fichasDisponibles().length) {
+          <fieldset class="fg-field fg-grupo">
+            <legend class="fg-label">Grupo</legend>
+            <div class="fg-destino" role="radiogroup" aria-label="Destino de los candidatos">
+              <button type="button" role="radio" [attr.aria-checked]="destino() === 'nuevo'" [class.activo]="destino() === 'nuevo'" (click)="elegirDestino('nuevo')">Grupo nuevo</button>
+              <button type="button" role="radio" [attr.aria-checked]="destino() === 'existente'" [class.activo]="destino() === 'existente'" [disabled]="!gruposDelEstandar().length" (click)="elegirDestino('existente')">
+                Agregar a uno existente @if (gruposDelEstandar().length) { ({{ gruposDelEstandar().length }}) }
+              </button>
+              <button type="button" role="radio" [attr.aria-checked]="destino() === 'dividir'" [class.activo]="destino() === 'dividir'" [disabled]="fichasDisponibles().length < 2" (click)="elegirDestino('dividir')">Dividir en varios</button>
+              <button type="button" role="radio" [attr.aria-checked]="destino() === 'csv'" [class.activo]="destino() === 'csv'" (click)="elegirDestino('csv')">Importar CSV</button>
+            </div>
+
+            @if (destino() === 'dividir') {
+            <div class="gs-grid fg-dividir">
+              <div class="gs-ancho fg-modo" role="radiogroup" aria-label="Cómo dividir">
+                <label><input type="radio" name="fg-modo" [checked]="divModo() === 'miembros'" (change)="setDiv(divModo, 'miembros')"> Grupos de</label>
+                <label><input type="radio" name="fg-modo" [checked]="divModo() === 'grupos'" (change)="setDiv(divModo, 'grupos')"> Número de grupos</label>
+                <input class="fg-input fg-num" type="number" min="1" [ngModel]="divValor()" (ngModelChange)="setDiv(divValor, +$event || 1)"
+                  [attr.aria-label]="divModo() === 'miembros' ? 'Integrantes por grupo' : 'Número de grupos'">
+                <span class="fg-hint">{{ divModo() === 'miembros' ? 'integrantes por grupo' : 'grupos' }}</span>
+              </div>
+              <label>
+                <span class="fg-label">Nombre de los grupos</span>
+                <input class="fg-input" [ngModel]="divPatron()" (ngModelChange)="setDiv(divPatron, $event)" maxlength="100">
+                <span class="fg-hint"># = 1, 2, 3… · &#64; = A, B, C… · Ej.: {{ plan()[0]?.nombre ?? '' }}</span>
+              </label>
+              <label>
+                <span class="fg-label">Orden</span>
+                <select class="fg-input" [ngModel]="divOrden()" (ngModelChange)="setDiv(divOrden, $event)">
+                  <option value="alfabetico">Alfabético por nombre</option>
+                  <option value="aleatorio">Al azar</option>
+                </select>
+                @if (divOrden() === 'aleatorio') { <button type="button" class="fg-link" (click)="barajar()">↻ Barajar de nuevo</button> }
+              </label>
+              @if (divModo() === 'miembros') {
+              <label class="gs-ancho fg-check">
+                <input type="checkbox" [checked]="divEvitarPequeno()" (change)="setDiv(divEvitarPequeno, $any($event.target).checked)">
+                Evitar un último grupo muy pequeño (sus integrantes se reparten entre los demás)
+              </label>
+              }
+            </div>
+            }
+
+            @if (destino() === 'csv') {
+            <div class="fg-csv">
+              <p class="fg-hint">Sube un CSV con las columnas <strong>grupo</strong> y <strong>correo</strong>. Si el grupo ya existe en este estándar, los candidatos se agregan a ese; si no, se crea.</p>
+              <div class="fg-csv-acciones">
+                <label class="ui-btn ui-btn--secondary ui-btn--sm fg-archivo">
+                  {{ csvNombre() || 'Elegir archivo CSV' }}
+                  <input type="file" accept=".csv,text/csv" (change)="leerArchivoCsv($event)">
+                </label>
+                <button type="button" class="fg-link" (click)="descargarPlantilla()">Descargar plantilla con los {{ fichasDisponibles().length }} candidatos</button>
+              </div>
+              @if (csvResultado().errores.length) {
+              <ul class="fg-errores" role="alert">
+                @for (e of csvResultado().errores.slice(0, 8); track $index) { <li>{{ e }}</li> }
+                @if (csvResultado().errores.length > 8) { <li>… y {{ csvResultado().errores.length - 8 }} más.</li> }
+              </ul>
+              }
+            </div>
+            }
+
+            @if (destino() === 'nuevo' || destino() === 'dividir' || destino() === 'csv') {
+            @if (destino() !== 'nuevo') { <p class="fg-hint">Datos para los grupos nuevos (puedes cambiarlos después en Ajustes):</p> }
+            <div class="gs-grid">
+              @if (destino() === 'nuevo') {
+              <label class="gs-ancho">
+                <span class="fg-label">Nombre</span>
+                <input class="fg-input" [ngModel]="nuevoGrupo().name" (ngModelChange)="setNuevo('name', $event)" maxlength="120">
+              </label>
+              }
+              <label>
+                <span class="fg-label">Sede <span class="fg-opt">(opcional)</span></span>
+                <input class="fg-input" [ngModel]="nuevoGrupo().sede" (ngModelChange)="setNuevo('sede', $event)" maxlength="200" placeholder="Ej. Aula 3, Monterrey">
+              </label>
+              <label>
+                <span class="fg-label">Modalidad</span>
+                <select class="fg-input" [ngModel]="nuevoGrupo().modalidad" (ngModelChange)="setNuevo('modalidad', $event)">
+                  <option value="">Sin definir</option>
+                  @for (m of modalidades; track m.id) { <option [value]="m.id">{{ m.etiqueta }}</option> }
+                </select>
+              </label>
+              <label>
+                <span class="fg-label">Horario <span class="fg-opt">(opcional)</span></span>
+                <input class="fg-input" [ngModel]="nuevoGrupo().horario" (ngModelChange)="setNuevo('horario', $event)" maxlength="200" placeholder="Ej. Sábados 9:00–14:00">
+              </label>
+              <label>
+                <span class="fg-label">Cupo <span class="fg-opt">(opcional)</span></span>
+                <input class="fg-input" type="number" min="1" [ngModel]="nuevoGrupo().capacity" (ngModelChange)="setNuevo('capacity', $event)">
+              </label>
+              <label>
+                <span class="fg-label">Inicio <span class="fg-opt">(opcional)</span></span>
+                <input class="fg-input" type="date" [ngModel]="nuevoGrupo().start_date" (ngModelChange)="setNuevo('start_date', $event)">
+              </label>
+              <label>
+                <span class="fg-label">Fin <span class="fg-opt">(opcional)</span></span>
+                <input class="fg-input" type="date" [ngModel]="nuevoGrupo().end_date" (ngModelChange)="setNuevo('end_date', $event)">
+              </label>
+              <div class="gs-ancho">
+                <span class="fg-label">Convocatoria <span class="fg-opt">(opcional)</span></span>
+                <div class="fg-conv">
+                  <select class="fg-input" [ngModel]="nuevoGrupo().convocatoria_id" (ngModelChange)="setNuevo('convocatoria_id', $event)" aria-label="Convocatoria">
+                    <option value="">Sin convocatoria</option>
+                    @for (c of convocatorias(); track c.id) { @if (!c.archivada) { <option [value]="c.id">{{ c.nombre }}</option> } }
+                  </select>
+                  <input class="fg-input" [value]="nuevaConvocatoria()" (input)="nuevaConvocatoria.set($any($event.target).value)" placeholder="o crea una: Enero 2027 · Monterrey" maxlength="120" aria-label="Nueva convocatoria">
+                  <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="creandoConvocatoria() || !nuevaConvocatoria().trim()" (click)="crearConvocatoria('asistente')">Crear</button>
+                </div>
+                @if (convocatoriaFeedback()) { <p class="fg-feedback">{{ convocatoriaFeedback() }}</p> }
+              </div>
+            </div>
+            }
+
+            @if (destino() === 'dividir' || destino() === 'csv') {
+            @if (plan().length) {
+            <div class="fg-preview" aria-live="polite">
+              <p class="fg-label">Vista previa: {{ plan().length }} {{ plan().length === 1 ? 'grupo' : 'grupos' }}</p>
+              <div class="fg-preview-grid">
+                @for (g of plan(); track $index; let i = $index) {
+                <div class="fg-preview-col" [class.repetido]="nombreRepetido(g.nombre)">
+                  <strong>{{ g.nombre }}</strong>
+                  <small>
+                    {{ g.fichas.length }} {{ g.fichas.length === 1 ? 'candidato' : 'candidatos' }}
+                    @if (g.existenteId) { · se agregan al grupo existente }
+                    @if (nombreRepetido(g.nombre)) { · ese nombre ya existe }
+                  </small>
+                  @if (g.evaluadorFijo) {
+                  <span class="fg-hint">Evaluador: {{ nombreEvaluador(g.evaluadorFijo) }}</span>
+                  } @else {
+                  <select class="fg-input" [value]="evaluadorDelPlan(i)" (change)="elegirEvaluadorDelPlan(i, $any($event.target).value)" [attr.aria-label]="'Evaluador de ' + g.nombre">
+                    <option value="" disabled>Evaluador…</option>
+                    @for (ev of qualifiedEvaluators(); track ev.evaluator_id) { <option [value]="ev.evaluator_id">{{ ev.full_name }}</option> }
+                  </select>
+                  }
+                  <ol>@for (f of g.fichas; track f.id) { <li>{{ f.users?.full_name ?? f.users?.email }}</li> }</ol>
+                </div>
+                }
+              </div>
+              @if (errorDelPlan(); as e) { <p class="fg-hint fg-alerta">{{ e }}</p> }
+            </div>
+            }
+            } @else if (destino() === 'existente') {
+            <div class="fg-evaluadores">
+              @for (x of gruposDelEstandar(); track x.key) {
+              <label class="fg-evaluador-row">
+                <input type="radio" name="fg-grupo" [checked]="grupoExistenteId() === x.key" (change)="elegirGrupoExistente(x.key)">
+                <span>{{ x.nombre }}</span>
+                <span class="fg-candidato-email">{{ x.evaluadorNombre }}@if (x.grupo?.sede) { · {{ x.grupo?.sede }} }</span>
+                <span class="fg-carga">{{ x.activos }}{{ x.grupo?.capacity ? '/' + x.grupo?.capacity : '' }}</span>
+              </label>
+              }
+            </div>
+            @if (lugaresLibres() !== null) {
+            <p class="fg-hint" [class.fg-alerta]="selectedFichaIds().size > (lugaresLibres() ?? 0)">
+              Lugares libres: {{ lugaresLibres() }} · seleccionados: {{ selectedFichaIds().size }}
+            </p>
+            }
+            @if (evaluadorFijo()) { <p class="fg-hint">Los candidatos quedan con el evaluador de este grupo.</p> }
+            }
+          </fieldset>
           }
 
           @if (formarGrupoFeedback()) {
@@ -206,10 +548,12 @@
           <button
             type="button"
             class="fg-btn-primary ui-btn ui-btn--primary"
-            [disabled]="formingGroup() || !formarGrupoEstandarId() || selectedFichaIds().size === 0"
+            [disabled]="formingGroup() || !formarGrupoEstandarId() || (destino() === 'dividir' || destino() === 'csv' ? !!errorDelPlan() : selectedFichaIds().size === 0)"
             (click)="submitFormarGrupo()"
           >
-            {{ formingGroup() ? 'Formando grupo…' : 'Formar grupo (' + selectedFichaIds().size + ')' }}
+            @if (formingGroup()) { Guardando… }
+            @else if (destino() === 'dividir' || destino() === 'csv') { Formar {{ plan().length }} {{ plan().length === 1 ? 'grupo' : 'grupos' }} }
+            @else { {{ (destino() === 'existente' ? 'Agregar al grupo (' : 'Formar grupo (') + selectedFichaIds().size + ')' }} }
           </button>
         </div>
       </div>

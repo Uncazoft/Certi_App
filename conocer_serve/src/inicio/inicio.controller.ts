@@ -24,6 +24,18 @@ export class InicioController {
     return this.svc.cargaEvaluadores(req.user);
   }
 
+  // GET /inicio/grupos/:groupId/participantes — expedientes del grupo con su turno
+  @Get('grupos/:groupId/participantes')
+  participantes(@Param('groupId', ParseUUIDPipe) groupId: string, @Request() req: Req) {
+    return this.svc.participantesDeGrupo(req.user, groupId);
+  }
+
+  // GET /inicio/ruta/:processId — etapas con estado y motivo, vistas por el candidato
+  @Get('ruta/:processId')
+  ruta(@Param('processId', ParseUUIDPipe) processId: string, @Request() req: Req) {
+    return this.svc.ruta(req.user, processId);
+  }
+
   // POST /inicio/recordar/:processId — recordarle al candidato lo que le falta
   @Post('recordar/:processId')
   @HttpCode(HttpStatus.OK)

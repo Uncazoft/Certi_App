@@ -26,6 +26,7 @@
 [data-tipo="evaluacion"] { --ca-c: var(--navy-700, #1e3a8a); --ca-f: var(--indigo-50, #eef2ff); }
 [data-tipo="presentacion"] { --ca-c: var(--teal-700, #0f766e); --ca-f: var(--teal-50, #f0fdfa); }
 [data-tipo="actividad"] { --ca-c: var(--amber-700, #b45309); --ca-f: var(--amber-50, #fffbeb); }
+[data-tipo="sesion"] { --ca-c: var(--violet-700, #6d28d9); --ca-f: var(--violet-50, #f5f3ff); }
 .ca-tipo i, .ca-puntos i { background: var(--ca-c); }
 
 .ca-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1rem; align-items: start; }

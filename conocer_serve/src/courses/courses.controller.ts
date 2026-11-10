@@ -11,7 +11,9 @@ import { UpdateCourseDto } from './dto/update-course.dto';
 import { UpdateProgramDto } from './dto/update-program.dto';
 import { CreateGroupDto } from './dto/create-group.dto';
 import { UpdateGroupDto } from './dto/update-group.dto';
-import { CreateSessionDto } from './dto/create-session.dto';
+import { ArchiveGroupDto } from './dto/archive-group.dto';
+import { CreateConvocatoriaDto, UpdateConvocatoriaDto } from './dto/convocatoria.dto';
+import { CreateSessionDto, UpdateSessionDto, AsistenciaSesionDto } from './dto/create-session.dto';
 
 interface Req extends Request {
   user: { id: string; role: string };
@@ -49,7 +51,7 @@ export class CoursesController {
   listCourses(@Request() req: Req) { return this.svc.listCourses(req.user); }
 
   @Get('courses/:id')
-  getCourse(@Param('id', ParseUUIDPipe) id: string) { return this.svc.getCourse(id); }
+  getCourse(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) { return this.svc.getCourse(id, req.user); }
 
   @Get('courses/:id/eligible-evaluators')
   getEligibleEvaluators(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
@@ -98,15 +100,67 @@ export class CoursesController {
     @Request() req: Req,
   ) { return this.svc.updateGroup(id, { ...dto }, req.user); }
 
+  @Post('groups/:id/codigo')
+  @HttpCode(HttpStatus.OK)
+  generarCodigo(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.generarCodigo(id, req.user);
+  }
+
+  @Post('groups/:id/archivar')
+  archiveGroup(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ArchiveGroupDto,
+    @Request() req: Req,
+  ) { return this.svc.archiveGroup(id, dto.archivar, req.user); }
+
   @Delete('groups/:id')
   deleteGroup(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
     return this.svc.deleteGroup(id, req.user);
   }
 
+  // ────────────────── CONVOCATORIAS ───────────────────────────────────────────
+  @Get('convocatorias')
+  listConvocatorias(@Request() req: Req) { return this.svc.listConvocatorias(req.user); }
+
+  @Post('convocatorias')
+  @HttpCode(HttpStatus.CREATED)
+  createConvocatoria(@Body() dto: CreateConvocatoriaDto, @Request() req: Req) {
+    return this.svc.createConvocatoria(dto, req.user);
+  }
+
+  @Patch('convocatorias/:id')
+  updateConvocatoria(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateConvocatoriaDto,
+    @Request() req: Req,
+  ) { return this.svc.updateConvocatoria(id, dto, req.user); }
+
   // ────────────────── SESSIONS ─────────────────────────────────────────────────
   @Get('sessions')
-  listSessions(@Query('group_id') groupId: string) {
-    return this.svc.listSessions(groupId);
+  listSessions(@Query('group_id', ParseUUIDPipe) groupId: string, @Request() req: Req) {
+    return this.svc.listSessions(groupId, req.user);
+  }
+
+  // GET /groups/:id/sesiones — sesiones con conteo y % de asistencia por integrante
+  @Get('groups/:id/sesiones')
+  sesionesDeGrupo(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.sesionesDeGrupo(id, req.user);
+  }
+
+  @Patch('sessions/:id')
+  updateSession(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateSessionDto, @Request() req: Req) {
+    return this.svc.updateSession(id, dto, req.user);
+  }
+
+  @Get('sessions/:id/asistencia')
+  listaDeSesion(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.listaDeSesion(id, req.user);
+  }
+
+  @Post('sessions/:id/asistencia')
+  @HttpCode(HttpStatus.OK)
+  registrarAsistencia(@Param('id', ParseUUIDPipe) id: string, @Body() dto: AsistenciaSesionDto, @Request() req: Req) {
+    return this.svc.registrarAsistenciaSesion(id, dto, req.user);
   }
 
   @Post('sessions')

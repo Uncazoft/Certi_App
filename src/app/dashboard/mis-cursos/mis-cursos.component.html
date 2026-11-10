@@ -1,0 +1,110 @@
+<div class="mc-wrap">
+  @if (aviso()) { <p class="mc-aviso" role="status"><span>{{ aviso() }}</span><button type="button" (click)="aviso.set('')" aria-label="Cerrar aviso">✕</button></p> }
+
+  @if (detalle(); as d) {
+  <section class="mc-curso" [attr.data-modalidad]="d.modalidad">
+    <button type="button" class="mc-volver" (click)="cerrar()">‹ Mis cursos</button>
+    <header class="mc-head">
+      <span class="mc-badge">{{ modalidad(d.modalidad) }}</span>
+      <h2>{{ d.curso }}</h2>
+      <p>{{ d.grupo }}@if (d.sede) { · 📍 {{ d.sede }} }@if (d.horario) { · 🕒 {{ d.horario }} }@if (d.instructor) { · Instructor: {{ d.instructor }} }</p>
+      @if (d.descripcion) { <p class="mc-desc">{{ d.descripcion }}</p> }
+      @if (d.avance) {
+      <div class="mc-progreso" [attr.aria-label]="'Avance: ' + d.avance.texto">
+        <span class="mc-barra"><i [style.width.%]="d.avance.pct ?? 0" [class.ok]="d.avance.cumple"></i></span>
+        <small>{{ d.avance.texto }}@if (d.modalidad === 'presencial') { · necesitas {{ d.asistencia_minima }}% de asistencia }</small>
+      </div>
+      }
+      @if (d.constancia) {
+      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="verConstancia(d.enrollment_id, d.constancia.folio)">🏅 Descargar mi constancia ({{ d.constancia.folio }})</button>
+      }
+    </header>
+
+    @if (d.aviso) { <p class="mc-nota">{{ d.aviso }}</p> }
+
+    @if (d.secciones) {
+      @for (s of d.secciones; track s.id) {
+      <section class="mc-seccion">
+        <h3>{{ s.titulo }}</h3>
+        @if (s.resumen) { <p class="mc-desc">{{ s.resumen }}</p> }
+        <ul class="mc-items">
+          @for (i of s.items; track i.id) {
+          <li [attr.data-estado]="i.estado">
+            <span class="mc-ico" aria-hidden="true">{{ i.estado === 'hecho' ? '✓' : i.estado === 'bloqueado' ? '🔒' : '○' }}</span>
+            <div class="mc-item">
+              <strong>{{ i.titulo }}@if (!i.requerido) { <small> · opcional</small> }</strong>
+              @if (i.estado === 'bloqueado') {
+                <small class="mc-motivo">{{ i.motivo }}</small>
+              } @else if (i.contenido) {
+                @if (i.tipo === 'texto') { <p class="mc-texto">{{ i.contenido.texto }}</p> }
+                @else {
+                  @if (i.contenido.descripcion) { <small>{{ i.contenido.descripcion }}</small> }
+                  @if (enlace(i); as url) {
+                  <a class="mc-abrir" [href]="url" target="_blank" rel="noopener noreferrer">
+                    {{ i.tipo === 'video' ? '▶ Ver video' : i.tipo === 'archivo' ? '⬇ Abrir archivo' : '↗ Abrir enlace' }}
+                  </a>
+                  }
+                }
+              }
+            </div>
+            @if (i.estado !== 'bloqueado') {
+            <button type="button" class="mc-marcar" [class.hecho]="i.estado === 'hecho'" [disabled]="marcando() === i.id || (!!d.constancia && i.estado === 'hecho')"
+              [attr.aria-pressed]="i.estado === 'hecho'" (click)="marcar(i)">
+              {{ i.estado === 'hecho' ? 'Terminado' : 'Marcar como terminado' }}
+            </button>
+            }
+          </li>
+          }
+        </ul>
+      </section>
+      } @empty {
+        @if (!d.aviso) { <p class="mc-vacio">Este curso aún no tiene contenido.</p> }
+      }
+    }
+
+    @if (d.sesiones) {
+    <section class="mc-seccion">
+      <h3>Sesiones</h3>
+      @if (!d.sesiones.length) {
+        <p class="mc-vacio">Aún no hay sesiones agendadas. Te avisaremos.</p>
+      } @else {
+      <ul class="mc-sesiones">
+        @for (s of d.sesiones; track s.id) {
+        <li>
+          <span><strong>{{ fecha(s.fecha) }}</strong>@if (s.inicio) { · {{ hora(s.inicio) }}@if (s.fin) {–{{ hora(s.fin) }}} }@if (s.lugar) { · 📍 {{ s.lugar }} }@if (s.tema) { <small>{{ s.tema }}</small> }</span>
+          <em [attr.data-asistencia]="s.asistencia">{{ asistencia(s.asistencia) }}</em>
+        </li>
+        }
+      </ul>
+      }
+    </section>
+    }
+  </section>
+  } @else if (cargando()) {
+    <app-estado tipo="cargando" titulo="Cargando tus cursos…" />
+  } @else if (error()) {
+    <app-estado tipo="error" titulo="No se pudieron cargar tus cursos" [mensaje]="error()" (reintentar)="cargar()" />
+  } @else {
+  <header class="mc-titulo">
+    <h2>Mis cursos</h2>
+    <p>Tus capacitaciones, presenciales o en línea. Al terminar cada una descargas tu constancia de participación.</p>
+  </header>
+  @if (!cursos().length) {
+    <p class="mc-vacio">Aún no estás inscrito en ningún curso. Cuando la administración te inscriba, aparecerá aquí.</p>
+  } @else {
+  <div class="mc-lista">
+    @for (c of cursos(); track c.enrollment_id) {
+    <button type="button" class="mc-card" [attr.data-modalidad]="c.modalidad" (click)="abrir(c)">
+      <span class="mc-badge">{{ modalidad(c.modalidad) }}</span>
+      <strong>{{ c.curso }}</strong>
+      <small>{{ c.grupo }}@if (c.inicio) { · {{ fecha(c.inicio) }} }</small>
+      @if (c.avance) {
+      <span class="mc-barra"><i [style.width.%]="c.avance.pct ?? 0" [class.ok]="c.avance.cumple"></i></span>
+      <small>{{ c.constancia ? '🏅 Terminado' : c.avance.texto }}</small>
+      }
+    </button>
+    }
+  </div>
+  }
+  }
+</div>

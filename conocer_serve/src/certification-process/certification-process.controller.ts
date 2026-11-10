@@ -8,6 +8,8 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateProcessDto } from './dto/create-process.dto';
 import { FormarGrupoDto } from './dto/formar-grupo.dto';
 import { DeleteGroupDto } from './dto/delete-group.dto';
+import { MoverGrupoDto, InscripcionDto } from './dto/lote-grupo.dto';
+import { UnirseGrupoDto } from './dto/unirse-grupo.dto';
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
@@ -54,6 +56,32 @@ export class CertificationProcessController {
   @HttpCode(HttpStatus.CREATED)
   formarGrupo(@Body() dto: FormarGrupoDto, @Request() req: Req) {
     return this.svc.formarGrupo(dto, req.user);
+  }
+
+  // Candidato: ver el grupo de un código y unirse.
+  @Post('unirse/vista-previa')
+  @HttpCode(HttpStatus.OK)
+  vistaPreviaCodigo(@Body() dto: UnirseGrupoDto, @Request() req: Req) {
+    return this.svc.vistaPreviaCodigo(req.user, dto.codigo);
+  }
+
+  @Post('unirse')
+  @HttpCode(HttpStatus.CREATED)
+  unirseConCodigo(@Body() dto: UnirseGrupoDto, @Request() req: Req) {
+    return this.svc.unirseConCodigo(req.user, dto.codigo);
+  }
+
+  // Acciones en lote de la pestaña Participantes del grupo (administración).
+  @Post('mover-grupo')
+  @HttpCode(HttpStatus.OK)
+  moverDeGrupo(@Body() dto: MoverGrupoDto, @Request() req: Req) {
+    return this.svc.moverDeGrupo(dto, req.user);
+  }
+
+  @Post('inscripcion')
+  @HttpCode(HttpStatus.OK)
+  cambiarInscripcion(@Body() dto: InscripcionDto, @Request() req: Req) {
+    return this.svc.cambiarInscripcion(dto, req.user);
   }
 
   @Post(':id/cancel')

@@ -3,11 +3,14 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { EvaluacionPresencialService, AsistenciaBody } from './evaluacion-presencial.service';
 import { EvidencesService } from './evidences.service';
+import { CoursesService, RegistroSesion } from './courses.service';
 
 /** Lo que se capturó sin señal y falta enviar. */
 export type Pendiente =
   | { id: string; tipo: 'asistencia'; processId: string; nombre: string; creado: string; body: AsistenciaBody }
-  | { id: string; tipo: 'foto'; processId: string; nombre: string; creado: string; archivo: Blob; archivoNombre: string; descripcion: string };
+  | { id: string; tipo: 'foto'; processId: string; nombre: string; creado: string; archivo: Blob; archivoNombre: string; descripcion: string }
+  /** Pase de lista de una sesión de grupo (processId = id de la sesión). */
+  | { id: string; tipo: 'sesion'; processId: string; nombre: string; creado: string; registros: RegistroSesion[] };
 
 /** Pendiente sin los campos que pone la cola (distribuye sobre la unión). */
 export type NuevoPendiente = Pendiente extends infer P ? (P extends Pendiente ? Omit<P, 'id' | 'creado'> : never) : never;
@@ -29,6 +32,7 @@ export class ColaSinConexionService {
   private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly presencial = inject(EvaluacionPresencialService);
   private readonly evidencias = inject(EvidencesService);
+  private readonly cursos = inject(CoursesService);
 
   readonly pendientes = signal<Pendiente[]>([]);
   readonly enLinea = signal(true);
@@ -63,6 +67,8 @@ export class ColaSinConexionService {
       try {
         if (p.tipo === 'asistencia') {
           await this.presencial.asistencia(p.processId, p.body);
+        } else if (p.tipo === 'sesion') {
+          await this.cursos.guardarAsistenciaSesion(p.processId, p.registros);
         } else {
           const archivo = new File([p.archivo], p.archivoNombre, { type: p.archivo.type || 'image/jpeg' });
           const r = await this.evidencias.upload(p.processId, archivo, 'foto_evaluacion', p.descripcion);

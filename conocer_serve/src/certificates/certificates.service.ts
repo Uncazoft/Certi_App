@@ -390,6 +390,31 @@ export class CertificatesService {
       }
     }
 
+    // No es un certificado: puede ser una constancia de participación de capacitación.
+    if (!found && cleanRef) {
+      const { data: c } = await this.supabase.admin
+        .from('constancias')
+        .select('folio, emitida_at, revocada_at, enrollments ( participants ( full_name ), groups ( name, courses ( name, code, modalidad_curso ) ) )')
+        .or(`folio.eq.${cleanRef},verification_token.eq.${cleanRef}`)
+        .maybeSingle<Record<string, any>>();
+      if (c) {
+        found = true;
+        const curso = c.enrollments?.groups?.courses;
+        result = {
+          tipo: 'constancia',
+          valid: !c.revocada_at,
+          folio: c.folio,
+          status: c.revocada_at ? 'revocado' : 'vigente',
+          participant_name: c.enrollments?.participants?.full_name ?? null,
+          course_name: curso?.name ?? null,
+          course_code: curso?.code ?? null,
+          modalidad: curso?.modalidad_curso ?? null,
+          issued_at: c.emitida_at,
+          aviso: 'Constancia de participación en una capacitación. No es un certificado de competencia CONOCER.',
+        };
+      }
+    }
+
     await this.logValidation(cleanRef || (ref ?? '').trim().slice(0, 128), found);
 
     return result ?? { valid: false };

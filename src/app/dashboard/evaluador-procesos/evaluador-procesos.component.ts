@@ -7,20 +7,22 @@ import { InicioService } from '../../core/services/inicio.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { EvidencesService } from '../../core/services/evidences.service';
 import { EstadoComponent } from '../../shared/estado/estado.component';
+import { SesionesGrupoComponent } from '../grupos-admin/sesiones-grupo/sesiones-grupo.component';
 import { PanelLayoutService } from '../../core/services/panel-layout.service';
 import { estadoProceso } from '../../core/utils/estados-proceso';
 import { resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
 
 /**
- * Fila agregada: candidatos que comparten estándar del evaluador. No es una
- * entidad persistida — el grupo es momentáneo, dura lo que dura la
- * certificación de esos candidatos.
+ * Un grupo del evaluador: los expedientes de un mismo grupo real (`groups`).
+ * Los que aún no tienen grupo se juntan por estándar.
  */
 interface GrupoAgregado {
   key: string;
   estandarCodigo: string;
   estandarNombre: string;
   cursoNombre: string;
+  /** Grupo real (null si los expedientes aún no tienen grupo). */
+  groupId: string | null;
   procesos: CertificationProcess[];
 }
 
@@ -47,7 +49,7 @@ function normalizar(s: string): string {
 @Component({
   selector: 'app-evaluador-procesos',
   standalone: true,
-  imports: [EstadoComponent, CommonModule, ProcessWorkspaceComponent],
+  imports: [EstadoComponent, CommonModule, ProcessWorkspaceComponent, SesionesGrupoComponent],
   templateUrl: './evaluador-procesos.component.html',
   styleUrl: './evaluador-procesos.component.css',
 })
@@ -259,14 +261,15 @@ export class EvaluadorProcesosComponent implements OnInit {
   grupos = computed<GrupoAgregado[]>(() => {
     const map = new Map<string, GrupoAgregado>();
     for (const p of this.procesos()) {
-      const key = p.estandar_id;
+      const key = p.group_id ?? p.estandar_id;
       let g = map.get(key);
       if (!g) {
         g = {
           key,
           estandarCodigo: p.estandares?.codigo ?? '',
           estandarNombre: p.estandares?.nombre ?? '',
-          cursoNombre: p.courses?.name ?? '',
+          cursoNombre: p.groups?.name ?? p.courses?.name ?? '',
+          groupId: p.group_id ?? null,
           procesos: [],
         };
         map.set(key, g);
@@ -275,6 +278,9 @@ export class EvaluadorProcesosComponent implements OnInit {
     }
     return Array.from(map.values());
   });
+
+  /** Grupo con la sección de sesiones abierta. */
+  sesionesDe = signal<string | null>(null);
 
   toggleExpand(g: GrupoAgregado) {
     this.expandedKey.update(k => (k === g.key ? null : g.key));

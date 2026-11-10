@@ -1,0 +1,292 @@
+<div class="cap-wrap">
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Administración · Capacitación</span>
+      <h2 class="adm-title">Cursos de capacitación</h2>
+      <p class="adm-subtitle">Cada curso es presencial o en línea. Al terminarlo, el participante recibe su constancia de participación con folio y QR.</p>
+    </div>
+    @if (!detalle()) {
+    <div class="adm-hero-actions">
+      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm adm-btn-accent" (click)="mostrarAlta.set(!mostrarAlta())" [attr.aria-expanded]="mostrarAlta()">
+        {{ mostrarAlta() ? 'Cerrar' : '+ Nuevo curso' }}
+      </button>
+    </div>
+    }
+  </header>
+
+  @if (aviso()) { <p class="cap-aviso" role="status"><span>{{ aviso() }}</span><button type="button" (click)="aviso.set('')" aria-label="Cerrar aviso">✕</button></p> }
+
+  @if (!detalle()) {
+    @if (mostrarAlta()) {
+    <form class="cap-form" (submit)="$event.preventDefault(); crearCurso()">
+      <fieldset class="cap-modalidad">
+        <legend>Modalidad <small>(no se cambia después)</small></legend>
+        <label [class.activo]="alta().modalidad === 'presencial'">
+          <input type="radio" name="modalidad" [checked]="alta().modalidad === 'presencial'" (change)="setAlta('modalidad', 'presencial')">
+          <strong>Presencial</strong><span>Sesiones con pase de lista. Termina con la asistencia mínima.</span>
+        </label>
+        <label [class.activo]="alta().modalidad === 'en_linea'">
+          <input type="radio" name="modalidad" [checked]="alta().modalidad === 'en_linea'" (change)="setAlta('modalidad', 'en_linea')">
+          <strong>En línea</strong><span>Secciones y elementos en la app. Termina al completar los requeridos.</span>
+        </label>
+      </fieldset>
+      <label><span>Estándar</span>
+        <select required [value]="alta().estandar_id" (change)="elegirEstandar($any($event.target).value)">
+          <option value="" disabled>Elige el estándar…</option>
+          @for (e of estandares(); track e.id) { <option [value]="e.id">{{ e.codigo }} — {{ e.nombre }}</option> }
+        </select>
+      </label>
+      <label class="cap-ancho"><span>Nombre del curso</span><input required maxlength="160" [value]="alta().name" (input)="setAlta('name', $any($event.target).value)"></label>
+      <label><span>Clave</span><input required maxlength="40" [value]="alta().code" (input)="setAlta('code', $any($event.target).value)"></label>
+      <label><span>Horas</span><input type="number" min="1" max="1000" [value]="alta().duration_hours" (input)="setAlta('duration_hours', +$any($event.target).value)"></label>
+      @if (alta().modalidad === 'presencial') {
+      <label><span>Asistencia mínima (%)</span><input type="number" min="0" max="100" [value]="alta().asistencia_minima" (input)="setAlta('asistencia_minima', +$any($event.target).value)"></label>
+      }
+      <label class="cap-ancho"><span>Descripción <small>(opcional)</small></span><textarea rows="3" maxlength="2000" [value]="alta().description" (input)="setAlta('description', $any($event.target).value)"></textarea></label>
+      <div class="cap-ancho cap-acciones"><button type="submit" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="guardando()">{{ guardando() ? 'Creando…' : 'Crear curso' }}</button></div>
+    </form>
+    }
+
+    @if (cargando()) {
+      <app-estado tipo="cargando" titulo="Cargando cursos…" />
+    } @else if (error()) {
+      <app-estado tipo="error" titulo="No se pudieron cargar los cursos" [mensaje]="error()" (reintentar)="cargar()" />
+    } @else if (!cursos().length) {
+      <p class="cap-vacio">Aún no hay cursos de capacitación. Crea el primero con "+ Nuevo curso".</p>
+    } @else {
+    <div class="cap-lista">
+      @for (c of cursos(); track c.id) {
+      <button type="button" class="cap-card" [attr.data-modalidad]="c.modalidad_curso" (click)="abrir(c.id)">
+        <span class="cap-card-ec">{{ c.estandares?.codigo ?? c.code }}</span>
+        <strong>{{ c.name }}</strong>
+        <span class="cap-card-meta">
+          <em class="cap-badge" [attr.data-modalidad]="c.modalidad_curso">{{ modalidadLabel(c.modalidad_curso) }}</em>
+          <em class="cap-badge" [class.cap-badge--gris]="!c.publicado">{{ c.publicado ? 'Publicado' : 'Borrador' }}</em>
+          {{ c.grupos ?? 0 }} {{ c.grupos === 1 ? 'grupo' : 'grupos' }}@if (c.duration_hours) { · {{ c.duration_hours }} h }
+        </span>
+      </button>
+      }
+    </div>
+    }
+  } @else {
+  @let d = detalle()!;
+  <section class="cap-curso">
+    <button type="button" class="cap-volver" (click)="cerrar()">‹ Todos los cursos</button>
+    <header class="cap-curso-head" [attr.data-modalidad]="d.curso.modalidad_curso">
+      <div>
+        <span class="cap-card-ec">{{ d.curso.code }}</span>
+        <h3>{{ d.curso.name }}</h3>
+        <p>
+          <em class="cap-badge" [attr.data-modalidad]="d.curso.modalidad_curso">{{ modalidadLabel(d.curso.modalidad_curso) }}</em>
+          <em class="cap-badge" [class.cap-badge--gris]="!d.curso.publicado">{{ d.curso.publicado ? 'Publicado' : 'Borrador' }}</em>
+          @if (esEnLinea()) { Termina al completar los elementos requeridos. } @else { Termina con {{ d.curso.asistencia_minima }}% de asistencia. }
+        </p>
+      </div>
+    </header>
+
+    <div class="gs-tabs" role="tablist" aria-label="Secciones del curso">
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'grupos'" [class.activo]="tab() === 'grupos'" (click)="tab.set('grupos')">Grupos ({{ d.grupos.length }})</button>
+      @if (esEnLinea()) {
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'contenido'" [class.activo]="tab() === 'contenido'" (click)="tab.set('contenido')">Contenido</button>
+      }
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'ajustes'" [class.activo]="tab() === 'ajustes'" (click)="tab.set('ajustes')">Ajustes</button>
+    </div>
+
+    <!-- ====== GRUPOS ====== -->
+    @if (tab() === 'grupos') {
+    <div class="cap-panel" role="tabpanel">
+      @if (!grupo()) {
+      <div class="cap-barra">
+        <span>{{ d.grupos.length }} {{ d.grupos.length === 1 ? 'grupo' : 'grupos' }}</span>
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="mostrarAltaGrupo.set(!mostrarAltaGrupo())">{{ mostrarAltaGrupo() ? 'Cerrar' : '+ Nuevo grupo' }}</button>
+      </div>
+      @if (mostrarAltaGrupo()) {
+      <form class="cap-form" (submit)="$event.preventDefault(); crearGrupo()">
+        <label class="cap-ancho"><span>Nombre</span><input required maxlength="120" [value]="altaGrupo().name" (input)="setAltaGrupo('name', $any($event.target).value)" [placeholder]="d.curso.code + '-1'"></label>
+        @if (!esEnLinea()) {
+        <label><span>Sede</span><input maxlength="200" [value]="altaGrupo().sede" (input)="setAltaGrupo('sede', $any($event.target).value)" placeholder="Ej. Aula 3, Monterrey"></label>
+        }
+        <label><span>Horario <small>(opcional)</small></span><input maxlength="200" [value]="altaGrupo().horario" (input)="setAltaGrupo('horario', $any($event.target).value)" [placeholder]="esEnLinea() ? 'Ej. A tu ritmo' : 'Ej. Sábados 9:00–14:00'"></label>
+        <label><span>Inicio</span><input type="date" [value]="altaGrupo().start_date" (input)="setAltaGrupo('start_date', $any($event.target).value)"></label>
+        <label><span>Fin</span><input type="date" [value]="altaGrupo().end_date" (input)="setAltaGrupo('end_date', $any($event.target).value)"></label>
+        <label><span>Cupo <small>(opcional)</small></span><input type="number" min="1" [value]="altaGrupo().capacity ?? ''" (input)="setAltaGrupo('capacity', +$any($event.target).value || null)"></label>
+        <div class="cap-ancho cap-acciones"><button type="submit" class="ui-btn ui-btn--primary ui-btn--sm">Crear grupo</button></div>
+      </form>
+      }
+      @if (!d.grupos.length) {
+        <p class="cap-vacio">Aún no hay grupos. Crea uno para inscribir participantes.</p>
+      } @else {
+      <ul class="cap-grupos">
+        @for (g of d.grupos; track g.id) {
+        <li><button type="button" (click)="abrirGrupo(g)">
+          <strong>{{ g.name }}</strong>
+          <span>{{ g.inscritos }}{{ g.capacity ? '/' + g.capacity : '' }} inscritos@if (g.sede) { · 📍 {{ g.sede }} }@if (g.start_date) { · {{ fecha(g.start_date) }}@if (g.end_date) { – {{ fecha(g.end_date) }} } }</span>
+        </button></li>
+        }
+      </ul>
+      }
+      } @else {
+      @let g = grupo()!;
+      <div class="cap-barra">
+        <button type="button" class="cap-volver" (click)="grupoId.set(null)">‹ Grupos</button>
+        <strong>{{ g.name }}</strong>
+      </div>
+      @if (!esEnLinea()) {
+      <div class="gs-tabs" role="tablist" aria-label="Secciones del grupo">
+        <button type="button" role="tab" [attr.aria-selected]="grupoTab() === 'participantes'" [class.activo]="grupoTab() === 'participantes'" (click)="grupoTab.set('participantes')">Participantes</button>
+        <button type="button" role="tab" [attr.aria-selected]="grupoTab() === 'sesiones'" [class.activo]="grupoTab() === 'sesiones'" (click)="grupoTab.set('sesiones')">Sesiones y asistencia</button>
+      </div>
+      }
+
+      @if (grupoTab() === 'sesiones' && !esEnLinea()) {
+        <app-sesiones-grupo [groupId]="g.id" [nombreGrupo]="g.name" />
+      } @else {
+      <div class="cap-inscribir">
+        <label class="cap-sr" for="cap-buscar">Buscar candidato</label>
+        <input id="cap-buscar" type="search" placeholder="Inscribir: busca por nombre o correo…" [value]="busqueda()" (input)="buscar($any($event.target).value)">
+        @if (encontrados().length) {
+        <ul class="cap-encontrados" role="listbox" aria-label="Candidatos encontrados">
+          @for (u of encontrados(); track u.id) {
+          <li><span><strong>{{ u.full_name }}</strong><small>{{ u.email }}</small></span>
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="inscribir([u.id])">Inscribir</button></li>
+          }
+        </ul>
+        }
+      </div>
+
+      @if (resultadoLote(); as r) {
+      <div class="cap-resultado" role="status" [class.con-fallos]="r.fallos.length">
+        <strong>{{ r.titulo }}: {{ r.ok }} {{ r.ok === 1 ? 'listo' : 'listos' }}@if (r.fallos.length) {, {{ r.fallos.length }} sin aplicar}</strong>
+        @if (r.fallos.length) { <ul>@for (f of r.fallos; track $index) { <li>{{ f }}</li> }</ul> }
+        <button type="button" (click)="resultadoLote.set(null)" aria-label="Cerrar resultado">✕</button>
+      </div>
+      }
+
+      @if (cargandoParticipantes()) {
+        <app-estado tipo="cargando" titulo="Cargando participantes…" />
+      } @else if (!participantes().length) {
+        <p class="cap-vacio">Aún no hay participantes inscritos.</p>
+      } @else {
+      <div class="cap-barra">
+        <span>{{ participantes().length }} participantes</span>
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="emitirConstancias()">Emitir constancias a quienes cumplen</button>
+      </div>
+      <ul class="cap-participantes">
+        @for (p of participantes(); track p.enrollment_id) {
+        <li [class.baja]="p.status === 'dropped'">
+          <span class="cap-quien"><strong>{{ p.nombre }}</strong><small>{{ p.email }}@if (p.status === 'dropped') { · Baja }</small></span>
+          <span class="cap-avance">
+            @if (p.avance) {
+              <span class="cap-barra-avance" [attr.aria-label]="p.avance.texto"><i [style.width.%]="p.avance.pct ?? 0" [class.ok]="p.avance.cumple"></i></span>
+              <small>{{ p.avance.texto }}@if (p.avance.pct !== null) { · {{ p.avance.pct }}% }</small>
+            }
+          </span>
+          <span class="cap-acc">
+            @if (p.constancia) {
+              <button type="button" class="cap-link" (click)="verConstancia(p)">🏅 {{ p.constancia.folio }}</button>
+            } @else if (p.status !== 'dropped') {
+              <button type="button" class="cap-link cap-link--peligro" (click)="baja(p)">Dar de baja</button>
+            }
+          </span>
+        </li>
+        }
+      </ul>
+      }
+      }
+      }
+    </div>
+    }
+
+    <!-- ====== CONTENIDO (en línea) ====== -->
+    @if (tab() === 'contenido' && esEnLinea()) {
+    <div class="cap-panel" role="tabpanel">
+      @if (!d.curso.publicado) { <p class="cap-nota">El curso está en borrador: los participantes no ven el contenido hasta que lo publiques en Ajustes.</p> }
+      @for (s of d.secciones; track s.id; let i = $index; let ultimo = $last; let primero = $first) {
+      <section class="cap-seccion" [class.oculta]="!s.visible">
+        <header>
+          <input class="cap-seccion-titulo" [value]="s.titulo" maxlength="160" (change)="renombrarSeccion(s, $any($event.target).value)" [attr.aria-label]="'Título de la sección ' + (i + 1)">
+          <span class="cap-mini">
+            <button type="button" (click)="moverSeccion(i, -1)" [disabled]="primero" aria-label="Subir sección">↑</button>
+            <button type="button" (click)="moverSeccion(i, 1)" [disabled]="ultimo" aria-label="Bajar sección">↓</button>
+            <button type="button" (click)="alternarSeccion(s)">{{ s.visible ? 'Ocultar' : 'Mostrar' }}</button>
+            <button type="button" class="peligro" (click)="borrarSeccion(s)">Borrar</button>
+          </span>
+        </header>
+        <ul class="cap-items">
+          @for (it of s.items; track it.id; let j = $index; let ultimoItem = $last; let primerItem = $first) {
+          <li [class.oculta]="!it.visible">
+            <span class="cap-item-ico" aria-hidden="true">{{ iconoItem(it.tipo) }}</span>
+            <span class="cap-item-info">
+              <strong>{{ it.titulo }}</strong>
+              <small>
+                {{ it.requerido ? 'Requerido' : 'Opcional' }}
+                @if (it.disponible_desde) { · desde {{ fecha(it.disponible_desde) }} }
+                @if (it.requiere_anterior) { · tras el anterior }
+                @if (!it.visible) { · oculto }
+              </small>
+            </span>
+            <span class="cap-mini">
+              <button type="button" (click)="moverItem(s, j, -1)" [disabled]="primerItem" aria-label="Subir elemento">↑</button>
+              <button type="button" (click)="moverItem(s, j, 1)" [disabled]="ultimoItem" aria-label="Bajar elemento">↓</button>
+              <button type="button" (click)="editarItem(it)">Editar</button>
+              <button type="button" (click)="alternarItem(it)">{{ it.visible ? 'Ocultar' : 'Mostrar' }}</button>
+              <button type="button" class="peligro" (click)="borrarItem(it)">Borrar</button>
+            </span>
+          </li>
+          }
+        </ul>
+        @if (formItem(); as f) {
+        @if (f.seccionId === s.id) {
+        <form class="cap-form cap-form-item" (submit)="$event.preventDefault(); guardarItem()">
+          <label><span>Tipo</span>
+            <select [value]="f.tipo" (change)="setItem('tipo', $any($event.target).value)">
+              @for (t of tiposItem; track t.id) { <option [value]="t.id">{{ t.icono }} {{ t.etiqueta }}</option> }
+            </select>
+          </label>
+          <label class="cap-ancho2"><span>Título</span><input required maxlength="160" [value]="f.titulo" (input)="setItem('titulo', $any($event.target).value)"></label>
+          @if (f.tipo === 'texto') {
+          <label class="cap-ancho"><span>Texto</span><textarea rows="5" maxlength="20000" [value]="f.texto" (input)="setItem('texto', $any($event.target).value)"></textarea></label>
+          } @else {
+          <label class="cap-ancho"><span>Dirección (https://…)</span><input type="url" required [value]="f.url" (input)="setItem('url', $any($event.target).value)" [placeholder]="f.tipo === 'video' ? 'https://www.youtube.com/watch?v=…' : 'https://…'"></label>
+          <label class="cap-ancho"><span>Descripción <small>(opcional)</small></span><input maxlength="1000" [value]="f.descripcion" (input)="setItem('descripcion', $any($event.target).value)"></label>
+          }
+          <label class="cap-check"><input type="checkbox" [checked]="f.requerido" (change)="setItem('requerido', $any($event.target).checked)"> Requerido para terminar el curso</label>
+          <label class="cap-check"><input type="checkbox" [checked]="f.requiere_anterior" (change)="setItem('requiere_anterior', $any($event.target).checked)"> Se abre al terminar el elemento anterior</label>
+          <label><span>Disponible desde <small>(opcional)</small></span><input type="date" [value]="f.disponible_desde" (input)="setItem('disponible_desde', $any($event.target).value)"></label>
+          <div class="cap-ancho cap-acciones">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="formItem.set(null)">Cancelar</button>
+            <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm">{{ f.id ? 'Guardar elemento' : 'Agregar elemento' }}</button>
+          </div>
+        </form>
+        }
+        }
+        @if (formItem()?.seccionId !== s.id) { <button type="button" class="cap-link" (click)="nuevoItem(s)">+ Agregar elemento</button> }
+      </section>
+      } @empty {
+      <p class="cap-vacio">El curso aún no tiene contenido. Empieza con una sección.</p>
+      }
+      <form class="cap-nueva-seccion" (submit)="$event.preventDefault(); crearSeccion()">
+        <input maxlength="160" placeholder="Título de la nueva sección" aria-label="Título de la nueva sección" [value]="nuevaSeccion()" (input)="nuevaSeccion.set($any($event.target).value)">
+        <button type="submit" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="nuevaSeccion().trim().length < 2">+ Agregar sección</button>
+      </form>
+    </div>
+    }
+
+    <!-- ====== AJUSTES ====== -->
+    @if (tab() === 'ajustes') {
+    <form class="cap-panel cap-form" role="tabpanel" (submit)="$event.preventDefault(); guardarAjustes()">
+      <label class="cap-ancho"><span>Nombre</span><input required maxlength="160" [value]="ajustes().name" (input)="setAjuste('name', $any($event.target).value)"></label>
+      <label><span>Horas</span><input type="number" min="1" max="1000" [value]="ajustes().duration_hours" (input)="setAjuste('duration_hours', +$any($event.target).value)"></label>
+      @if (!esEnLinea()) {
+      <label><span>Asistencia mínima (%)</span><input type="number" min="0" max="100" [value]="ajustes().asistencia_minima" (input)="setAjuste('asistencia_minima', +$any($event.target).value)"></label>
+      }
+      <label class="cap-ancho"><span>Descripción</span><textarea rows="3" maxlength="2000" [value]="ajustes().description" (input)="setAjuste('description', $any($event.target).value)"></textarea></label>
+      <label class="cap-check cap-ancho"><input type="checkbox" [checked]="ajustes().publicado" (change)="setAjuste('publicado', $any($event.target).checked)">
+        Publicado {{ esEnLinea() ? '(los participantes ven el contenido)' : '' }}</label>
+      <p class="cap-nota cap-ancho">La modalidad ({{ modalidadLabel(d.curso.modalidad_curso) }}) no se cambia: para la otra modalidad crea otro curso.</p>
+      <div class="cap-ancho cap-acciones"><button type="submit" class="ui-btn ui-btn--primary ui-btn--sm">Guardar cambios</button></div>
+    </form>
+    }
+  </section>
+  }
+</div>

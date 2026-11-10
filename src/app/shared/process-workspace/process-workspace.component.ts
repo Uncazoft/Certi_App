@@ -31,17 +31,18 @@ import { FirmaPapelComponent } from './etapas/firma-papel.component';
 import { EtapaResultadosComponent } from './etapas/etapa-resultados.component';
 import { EtapaEncuestaComponent } from './etapas/etapa-encuesta.component';
 import { EtapaJuicioComponent } from './etapas/etapa-juicio.component';
+import { InicioService, EtapaRuta } from '../../core/services/inicio.service';
 
 interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 interface DiagAnswerDraft { selected_option_id?: string; text?: string; matchByRight?: Record<string, string> }
 
 /** Quién tiene la acción en cada etapa — se muestra como etiqueta en el stepper. */
-type StageActor = 'candidato' | 'evaluador' | 'ambos' | 'admin';
+export type StageActor = 'candidato' | 'evaluador' | 'ambos' | 'admin';
 
-interface StageInfo { label: string; short: string; actor: StageActor; description: string }
+export interface StageInfo { label: string; short: string; actor: StageActor; description: string }
 
 /** Etapas del Proceso General de certificación (alineación CONOCER). */
-const STAGE_INFO: Record<string, StageInfo> = {
+export const STAGE_INFO: Record<string, StageInfo> = {
   DERECHOS_OBLIGACIONES: { label: 'Derechos y obligaciones', short: 'Derechos', actor: 'candidato',
     description: 'Conoce y acepta tus derechos y obligaciones como candidato.' },
   DIAGNOSTICO: { label: 'Diagnóstico', short: 'Diagnóstico', actor: 'ambos',
@@ -151,6 +152,9 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   private readonly auth = inject(AuthService);
   private readonly processSvc = inject(CertificationProcessService);
+  private readonly inicioSvc = inject(InicioService);
+  /** Candidato: estado y motivo de cada etapa según el motor de turno (null si no cargó). */
+  ruta = signal<EtapaRuta[] | null>(null);
   private readonly stagesSvc = inject(StagesService);
   private readonly evidencesSvc = inject(EvidencesService);
   private readonly estandaresSvc = inject(EstandaresService);
@@ -527,6 +531,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.loading.set(false);
 
     if (this.isCandidato()) {
+      // Sin la ruta, el stepper sigue funcionando con el permiso de cada etapa.
+      this.inicioSvc.ruta(this.processId()).then(r => this.ruta.set(r.ruta), () => this.ruta.set(null));
       const mine = await this.certificatesSvc.listMine();
       const match = mine.find(c => c.process_id === this.processId());
       this.myCertificate.set(match ? { folio: match.folio, status: match.status } : null);
@@ -544,9 +550,14 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     return this.isCandidato() ? 'Tú y tu evaluador' : 'Candidato y evaluador';
   }
 
+  /** Estado y motivo de la etapa para el candidato. */
+  rutaDe(stage: ProcessStage): EtapaRuta | null {
+    return this.ruta()?.find(r => r.codigo === stage.stage_code) ?? null;
+  }
+
   stageState(stage: ProcessStage): 'done' | 'current' | 'locked' | 'open' {
     if (stage.status === 'completed' || stage.status === 'skipped') return 'done';
-    if (this.isCandidato() && !stage.candidate_access) return 'locked';
+    if (this.isCandidato() && (!stage.candidate_access || this.rutaDe(stage)?.estado === 'bloqueada')) return 'locked';
     if (this.currentStage()?.id === stage.id) return 'current';
     return 'open';
   }

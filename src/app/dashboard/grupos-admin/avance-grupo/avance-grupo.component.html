@@ -1,0 +1,62 @@
+@if (cargando()) {
+  <app-estado tipo="cargando" titulo="Cargando el avance del grupo…" />
+} @else if (error()) {
+  <app-estado tipo="error" titulo="No se pudo cargar el avance" [mensaje]="error()" (reintentar)="cargar()" />
+} @else if (!visibles().length) {
+  <p class="av-vacio">Este grupo aún no tiene candidatos en curso.</p>
+} @else {
+  @if (alertas().length) {
+  <section class="av-alertas" aria-label="Pendientes del evaluador y la administración">
+    @for (a of alertas(); track a.actor + a.accion) {
+    <span class="av-alerta" [attr.data-actor]="a.actor"><strong>{{ a.n }}</strong> {{ a.accion }} <small>· {{ quien(a) }}</small></span>
+    }
+  </section>
+  }
+
+  <div class="av-barra">
+    <span class="av-leyenda" aria-hidden="true">
+      <span><i class="av-dot" data-celda="hecha"></i> Hecha</span>
+      <span><i class="av-dot" data-celda="en_curso"></i> En curso</span>
+      <span><i class="av-dot" data-celda="pendiente"></i> Pendiente</span>
+    </span>
+    <label class="av-check"><input type="checkbox" [checked]="verCancelados()" (change)="verCancelados.set($any($event.target).checked)"> Incluir cancelados</label>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="exportarCsv()">Descargar CSV</button>
+  </div>
+
+  <div class="av-scroll" role="region" tabindex="0" [attr.aria-label]="'Matriz de avance de ' + nombreGrupo()">
+    <table class="av-tabla">
+      <thead>
+        <tr>
+          <th scope="col" class="av-nombre">Candidato</th>
+          @for (e of etapas(); track e.codigo) { <th scope="col" [title]="e.nombre"><span>{{ e.corto }}</span></th> }
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of visibles(); track f.id) {
+        <tr [class.av-suspendido]="f.inscripcion === 'suspendida'">
+          <th scope="row" class="av-nombre">
+            {{ f.candidato ?? f.folio }}
+            @if (f.inscripcion === 'suspendida') { <small>Suspendida</small> }
+            @if (f.status === 'CANCELADO') { <small>Cancelado</small> }
+          </th>
+          @for (e of etapas(); track e.codigo) {
+          <td>
+            <button type="button" class="av-celda" [attr.data-celda]="celda(f, e.codigo)"
+              [title]="detalle(f, e)" [attr.aria-label]="detalle(f, e)"
+              (click)="abrir.emit({ processId: f.id, etapa: e.codigo })">
+              <i class="av-dot" [attr.data-celda]="celda(f, e.codigo)"></i>
+            </button>
+          </td>
+          }
+        </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" class="av-nombre">Hechas</th>
+          @for (e of etapas(); track e.codigo) { <td>{{ hechasPor().get(e.codigo) ?? 0 }}/{{ visibles().length }}</td> }
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+}

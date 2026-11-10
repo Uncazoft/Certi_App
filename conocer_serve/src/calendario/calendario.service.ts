@@ -8,7 +8,11 @@ import { leerTodo } from '../common/leer-todo';
 type JwtUser = { id: string; role: string };
 type Fila = Record<string, any>;
 
-export type TipoEvento = 'evaluacion' | 'presentacion' | 'actividad';
+export type TipoEvento = 'evaluacion' | 'presentacion' | 'actividad' | 'sesion';
+
+const TIPO_SESION: Record<string, string> = {
+  alineacion: 'Alineación', diagnostico: 'Diagnóstico', evaluacion: 'Evaluación', resultados: 'Resultados', otra: 'Sesión',
+};
 
 export interface EventoCalendario {
   id: string;
@@ -91,10 +95,14 @@ export class CalendarioService implements OnModuleInit, OnModuleDestroy {
     if (evaluadorId && !/^[0-9a-f-]{36}$/i.test(evaluadorId)) throw new BadRequestException('Evaluador no válido.');
 
     const procesos = await this.procesosDe(user, evaluadorId);
-    const planes = await this.planesDe(procesos.map((p) => p.id));
+    const [planes, sesiones] = await Promise.all([
+      this.planesDe(procesos.map((p) => p.id)),
+      this.sesionesDe(user, procesos, d, h, evaluadorId),
+    ]);
     const porId = new Map(procesos.map((p) => [p.id as string, p]));
     return planes
       .flatMap((pl) => this.eventosDelPlan(pl, porId.get(pl.process_id)!))
+      .concat(sesiones)
       .filter((e) => e.fecha >= d && e.fecha <= h)
       .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.horario ?? '99').localeCompare(b.horario ?? '99'));
   }
@@ -120,7 +128,7 @@ export class CalendarioService implements OnModuleInit, OnModuleDestroy {
       }
       lineas.push(`SUMMARY:${esc(e.titulo)}`);
       if (e.lugar) lineas.push(`LOCATION:${esc(e.lugar)}`);
-      lineas.push(`DESCRIPTION:${esc([e.detalle, `Expediente ${e.folio}`, e.plan === 'propuesto' ? 'Plan aún no aceptado: la fecha puede cambiar.' : null].filter(Boolean).join('\n'))}`);
+      lineas.push(`DESCRIPTION:${esc([e.detalle, e.folio ? `Expediente ${e.folio}` : null, e.plan === 'propuesto' ? 'Plan aún no aceptado: la fecha puede cambiar.' : null].filter(Boolean).join('\n'))}`);
       if (e.plan === 'propuesto') lineas.push('STATUS:TENTATIVE');
       lineas.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P1D', `DESCRIPTION:${esc(e.titulo)}`, 'END:VALARM', 'END:VEVENT');
     }
@@ -144,9 +152,11 @@ export class CalendarioService implements OnModuleInit, OnModuleDestroy {
 
       const objetivos = new Map(AVISOS_DIAS.map((d) => [fechaEnZona(d), d]));
       const { filas: procesos } = await leerTodo<Fila>(() => this.supabase.admin.from('certification_processes')
-        .select('id, folio, status, evaluator_id, participant_id, participants ( full_name, user_id ), estandares ( codigo ), users:evaluator_id ( full_name )')
+        // '*' en vez de columnas: incluye inscripcion_estado si ya se corrió su migración.
+        .select('*, participants ( full_name, user_id ), estandares ( codigo ), users:evaluator_id ( full_name )')
         .order('created_at', { ascending: true }));
-      const abiertos = procesos.filter((p) => !CERRADOS.includes(p.status));
+      // Una inscripción suspendida no recibe recordatorios.
+      const abiertos = procesos.filter((p) => !CERRADOS.includes(p.status) && p.inscripcion_estado !== 'suspendida');
       const porId = new Map(abiertos.map((p) => [p.id as string, p]));
       const planes = await this.planesDe([...porId.keys()]);
       const manana = fechaEnZona(1);
@@ -256,7 +266,7 @@ export class CalendarioService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async procesosDe(user: JwtUser, evaluadorId?: string): Promise<Fila[]> {
-    const columnas = 'id, folio, status, evaluator_id, participants ( full_name, user_id ), estandares ( codigo ), users:evaluator_id ( full_name )';
+    const columnas = 'id, folio, status, evaluator_id, group_id, participants ( full_name, user_id ), estandares ( codigo ), users:evaluator_id ( full_name )';
     let filtro: (q: any) => any;
     if (ADMIN_ROLES.includes(user.role)) {
       filtro = (q) => (evaluadorId ? q.eq('evaluator_id', evaluadorId) : q);
@@ -272,6 +282,44 @@ export class CalendarioService implements OnModuleInit, OnModuleDestroy {
     const { filas, error } = await leerTodo<Fila>(() => filtro(this.supabase.admin.from('certification_processes').select(columnas).order('created_at').order('id')));
     if (error) throw new ConflictException(error);
     return filas.filter((p) => !CERRADOS.includes(p.status));
+  }
+
+  /**
+   * Sesiones de los grupos (Fase 6): las de los grupos de sus expedientes y,
+   * para el evaluador, las de los grupos que lleva. La administración ve
+   * todas (o las del evaluador filtrado). Las canceladas no salen.
+   */
+  private async sesionesDe(user: JwtUser, procesos: Fila[], d: string, h: string, evaluadorId?: string): Promise<EventoCalendario[]> {
+    const esAdmin = ADMIN_ROLES.includes(user.role);
+    let q = this.supabase.admin.from('sessions')
+      .select('*, groups ( name, sede, courses ( code ), users ( full_name ) )')
+      .gte('session_date', d).lte('session_date', h);
+    if (!esAdmin || evaluadorId) {
+      const ids = new Set(procesos.map((p) => p.group_id).filter(Boolean) as string[]);
+      const evaluador = esAdmin ? evaluadorId : user.role === 'EVALUADOR' ? user.id : null;
+      if (evaluador) {
+        const { data } = await this.supabase.admin.from('groups').select('id').eq('evaluator_id', evaluador);
+        for (const g of data ?? []) ids.add(g.id);
+      }
+      if (!ids.size) return [];
+      // shortcut: hasta 300 grupos en el filtro (largo de la URL); si alguien lleva más, leer por lotes.
+      q = q.in('group_id', [...ids].slice(0, 300));
+    }
+    const { data, error } = await q;
+    if (error) throw new ConflictException(error.message);
+    return (data ?? []).filter((s: Fila) => !s.cancelada).map((s: Fila): EventoCalendario => {
+      const g = s.groups ?? {};
+      const hora = (t: string | null) => (t ? String(t).slice(0, 5) : null);
+      return {
+        id: `sesion-${s.id}`, tipo: 'sesion', fecha: String(s.session_date).slice(0, 10),
+        horario: [hora(s.start_time), hora(s.end_time)].filter(Boolean).join(' - ') || null,
+        lugar: s.lugar ?? g.sede ?? null,
+        titulo: `${TIPO_SESION[s.tipo] ?? 'Sesión'} · ${g.name ?? 'Grupo'}`,
+        detalle: s.topic ?? null,
+        process_id: '', folio: '', candidato: null,
+        evaluador: g.users?.full_name ?? null, estandar: g.courses?.code ?? null, plan: 'aprobado',
+      };
+    });
   }
 
   private async planesDe(ids: string[]): Promise<Fila[]> {

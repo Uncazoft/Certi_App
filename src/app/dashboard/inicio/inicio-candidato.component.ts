@@ -1,5 +1,6 @@
 import { signal, inject, Component, computed, input, output } from '@angular/core';
 import { CalendarioService } from '../../core/services/calendario.service';
+import { UnirseCodigoComponent } from './unirse-codigo/unirse-codigo.component';
 import { fechaCortaEs, fechaLargaEs } from './inicio-formato';
 import { CertificadoInicio, ExpedienteInicio, FichaInicio, InicioCandidato, PasoTurno } from '../../core/services/inicio.service';
 
@@ -42,6 +43,7 @@ const ESPERA_POR_ETAPA: Record<string, string> = {
 @Component({
   selector: 'app-inicio-candidato',
   standalone: true,
+  imports: [UnirseCodigoComponent],
   templateUrl: './inicio-candidato.component.html',
   styleUrl: './inicio-candidato.component.css',
 })
