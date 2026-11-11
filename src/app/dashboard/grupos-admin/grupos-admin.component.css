@@ -241,3 +241,7 @@ button.ga-group-card { width: 100%; }
 .fg-paso-titulo { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-body-sm); font-weight: 800; color: var(--slate-900); }
 .fg-paso-titulo > span { width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: 50%; background: var(--teal-600); color: #fff; font-size: 0.75rem; }
 .fg-paso-titulo small { margin-left: auto; font-weight: 600; color: var(--slate-500); }
+
+/* Nombre del grupo generado automáticamente */
+.fg-nombre-auto { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.fg-nombre-chip { font-family: monospace; font-size: 0.95rem; font-weight: 800; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 0.45rem 0.85rem; }

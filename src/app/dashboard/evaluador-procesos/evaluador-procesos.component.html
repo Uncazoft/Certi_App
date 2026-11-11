@@ -2,6 +2,8 @@
 
   @if (selectedId()) {
   <app-process-workspace [processId]="selectedId()!" (closed)="onClosed()"></app-process-workspace>
+  } @else if (grupoAbierto()) {
+  <app-grupo-vista [groupId]="grupoAbierto()!" (cerrar)="cerrarGrupo()"></app-grupo-vista>
   } @else {
 
   <!-- ── Hero Ejecutivo ── -->
@@ -91,7 +93,8 @@
   <div class="ep-groups">
     @for (g of gruposVisibles(); track g.key) {
     <div class="ep-group-card" [style.--cat-accent]="categoryMeta(g.estandarNombre).color">
-      <button type="button" class="ep-group-header" (click)="toggleExpand(g)">
+      <div class="ep-group-header" role="button" tabindex="0" [attr.aria-expanded]="expandido(g)"
+        (click)="toggleExpand(g)" (keydown.enter)="toggleExpand(g)" (keydown.space)="$event.preventDefault(); toggleExpand(g)">
         <div class="ep-group-left">
           <div class="ep-group-badge-row">
             <span class="ep-cat-pill">
@@ -105,11 +108,18 @@
         <div class="ep-group-meta">
           @if (pendientesGrupo(g)) { <span class="ep-revisar-pill">{{ pendientesGrupo(g) }} por revisar</span> }
           <span class="ep-group-count">{{ g.procesos.length }} {{ g.procesos.length === 1 ? 'candidato' : 'candidatos' }}</span>
+          @if (g.groupId) {
+          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm ep-ver-grupo" (click)="$event.stopPropagation(); verGrupo(g)"
+            (keydown.enter)="$event.stopPropagation()" (keydown.space)="$event.stopPropagation()" title="Abrir la vista de todo el grupo">
+            Ver grupo
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+          </button>
+          }
           <svg class="ep-chevron" [class.rotated]="expandido(g)" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="6 9 12 15 18 9"/>
           </svg>
         </div>
-      </button>
+      </div>
 
       @if (expandido(g)) {
       <div class="ep-group-body">
@@ -127,92 +137,9 @@
         </div>
         }
 
-        <!-- ── Modo grupo ── -->
-        @if (!enModoGrupo(g)) {
-        @if (g.procesos.length > 1) {
-        <div class="ep-grupo-entrar">
-          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="entrarModoGrupo(g)">
-            Trabajar con varios a la vez
-          </button>
-          <span>Recordatorios, abrir etapas y un mismo plan para todo el grupo.</span>
-        </div>
-        }
-        } @else {
-        <div class="ep-lote" role="region" aria-label="Acciones para varios candidatos">
-          <div class="ep-lote-head">
-            <label class="ep-check">
-              <input type="checkbox" [checked]="todosSeleccionados(g)" (change)="alternarTodos(g)" />
-              <span>{{ elegidos(g).length ? elegidos(g).length + ' de ' + g.procesos.length + ' seleccionados' : 'Seleccionar a todos (' + g.procesos.length + ')' }}</span>
-            </label>
-            <button type="button" class="ep-lote-salir" (click)="salirModoGrupo()">Terminar</button>
-          </div>
-
-          <div class="ep-lote-acciones">
-            <div class="ep-lote-bloque">
-              <strong>Recordarles su pendiente</strong>
-              <span>A cada uno le llega lo que le toca hacer (máx. uno al día).</span>
-              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="!elegidos(g).length || !!trabajando()" (click)="recordarLote(g)">
-                Recordar a {{ elegidos(g).length || '…' }}
-              </button>
-            </div>
-
-            <div class="ep-lote-bloque">
-              <strong>Abrir una etapa</strong>
-              <span>Para que los seleccionados la vean en su expediente.</span>
-              <div class="ep-lote-fila">
-                <select [value]="etapaLote()" (change)="etapaLote.set($any($event.target).value)" aria-label="Etapa a abrir">
-                  @for (e of etapasLote; track e.code) { <option [value]="e.code">{{ e.titulo }}</option> }
-                </select>
-                <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="!elegidos(g).length || !!trabajando()" (click)="abrirEtapaLote(g)">
-                  Abrir a {{ elegidos(g).length || '…' }}
-                </button>
-              </div>
-            </div>
-
-            <div class="ep-lote-bloque ep-lote-plan">
-              <strong>Un plan para el grupo</strong>
-              @if (conPlan(g).length) {
-              <span>Arma el plan en un expediente y úsalo para los demás: fechas, lugar, actividades y requerimientos.</span>
-              <div class="ep-lote-fila">
-                <label class="sr-only" [for]="'origen-' + g.key">Plan de</label>
-                <select [id]="'origen-' + g.key" [value]="planOrigen()" (change)="planOrigen.set($any($event.target).value)">
-                  @for (p of conPlan(g); track p.id) { <option [value]="p.id">Plan de {{ nombre(p) }} · {{ planEtiqueta(p) }}</option> }
-                </select>
-                <button type="button" class="ep-link" (click)="seleccionarSinPlan(g)">Elegir a quienes les falta</button>
-              </div>
-              <div class="ep-lote-fila">
-                <label class="ep-radio"><input type="radio" [name]="'envio-' + g.key" [checked]="!planEnviar()" (change)="planEnviar.set(false)" /> Como borrador (lo reviso en cada uno)</label>
-                <label class="ep-radio"><input type="radio" [name]="'envio-' + g.key" [checked]="planEnviar()" (change)="planEnviar.set(true)" /> Enviar para que lo acepten</label>
-              </div>
-              <button type="button" class="ui-btn ui-btn--primary ui-btn--sm"
-                [disabled]="!planOrigen() || !elegidos(g).length || !!trabajando()" (click)="copiarPlanLote(g)">
-                {{ planEnviar() ? 'Enviar' : 'Copiar' }} a {{ elegidos(g).length || '…' }}
-              </button>
-              } @else {
-              <span>Ningún candidato de este grupo tiene plan todavía. Ábrelo en un expediente, arma el plan y regresa para usarlo con los demás.</span>
-              }
-            </div>
-          </div>
-
-          @if (trabajando()) { <p class="ep-lote-estado" role="status">{{ trabajando() }}: trabajando…</p> }
-          @if (resultadoLote(); as r) {
-          <div class="ep-lote-resultado" [class.con-fallos]="r.fallos.length" role="status">
-            <strong>{{ r.titulo }}: {{ r.ok }} {{ r.ok === 1 ? 'listo' : 'listos' }}@if (r.fallos.length) {, {{ r.fallos.length }} sin aplicar}</strong>
-            @if (r.fallos.length) {
-            <ul>@for (f of r.fallos; track f) { <li>{{ f }}</li> }</ul>
-            }
-            <button type="button" (click)="resultadoLote.set(null)" aria-label="Cerrar resultado">✕</button>
-          </div>
-          }
-        </div>
-        }
         <div class="ep-roster">
           @for (p of g.procesos; track p.id) {
-          <div class="ep-roster-row" [class.seleccionado]="enModoGrupo(g) && seleccionado(p)">
-            @if (enModoGrupo(g)) {
-            <input type="checkbox" class="ep-roster-check" [checked]="seleccionado(p)" (change)="alternar(p)"
-              [attr.aria-label]="'Seleccionar a ' + nombre(p)" />
-            }
+          <div class="ep-roster-row">
             <div class="ep-roster-avatar">
               {{ (p.participants?.full_name?.charAt(0) || 'C').toUpperCase() }}
             </div>

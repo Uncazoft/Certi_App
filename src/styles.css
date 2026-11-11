@@ -516,4 +516,7 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
    Con un expediente abierto (ver PanelLayoutService), el contenedor de la
    pantalla que lo muestra (mis procesos, grupos, dictamen…) deja de limitar su
    ancho. !important porque cada pantalla define su ancho con estilos encapsulados. */
-.dash-layout.enfoque :has(> app-process-workspace) { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+.dash-layout.enfoque :has(> app-process-workspace),
+.dash-layout.enfoque :has(> app-grupo-vista) { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+/* La vista del grupo envuelve al expediente: su host debe ocupar todo el ancho. */
+app-grupo-vista { display: block; }

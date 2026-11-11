@@ -267,16 +267,18 @@ export class StagesService {
     }
   }
 
-  /** Cerrada la recopilación o emitido el juicio, lo evaluado ya no cambia. */
+  /**
+   * El instrumento se califica en Emisión de juicio, sin depender de las
+   * evidencias. Emitida la pre-calificación (o el juicio) ya no se edita
+   * directo: los cambios van como corrección con motivo.
+   */
   private async assertEvaluacionAbierta(processId: string) {
-    const [{ data: juicio }, { data: etapa }] = await Promise.all([
+    const [{ data: juicio }, { data: precal }] = await Promise.all([
       this.supabase.admin.from('process_judgments').select('id').eq('process_id', processId).maybeSingle(),
-      this.supabase.admin.from('certification_process_stages').select('status')
-        .eq('process_id', processId).eq('stage_code', 'RECOPILACION_EVIDENCIAS').maybeSingle(),
+      this.supabase.admin.from('process_precalificaciones').select('id').eq('process_id', processId).maybeSingle(),
     ]);
-    if (juicio || etapa?.status === 'completed') {
-      throw new ConflictException('La recopilación de evidencias ya se cerró; la evaluación ya no se puede modificar.');
-    }
+    if (juicio) throw new ConflictException('El juicio ya se emitió; la evaluación ya no se puede modificar.');
+    if (precal) throw new ConflictException('La pre-calificación ya se emitió; corrige el reactivo indicando el motivo.');
   }
 
   /** Aviso al evaluador; con `etapa`, el botón del aviso abre el expediente justo ahí. */
@@ -1173,15 +1175,7 @@ export class StagesService {
       throw new ConflictException(`Faltan productos por entregar: ${faltantes.map((p) => p.producto).join(', ')}.`);
     }
 
-    const cedula = await this.computeCedula(processId, process.estandar_id);
-    if (!cedula.reactivos_total) {
-      throw new ConflictException('El estándar no tiene instrumento de evaluación configurado. Pide al administrador que lo capture.');
-    }
-    if (!cedula.completo) {
-      throw new ConflictException(`Faltan ${cedula.reactivos_total - cedula.reactivos_contestados} reactivos por evaluar en el instrumento.`);
-    }
-
-    await this.markStageIfPresent(processId, 'INSTRUMENTO_EVALUACION', 'completed', user);
+    // El instrumento (IEC) se aplica después, en Emisión de juicio; ahí se exige completo.
     return this.markStage(processId, 'RECOPILACION_EVIDENCIAS', 'completed', user);
   }
 
@@ -1610,16 +1604,15 @@ export class StagesService {
     const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluadorAsignado(process, user);
 
-    const { data: etapa } = await this.supabase.admin
-      .from('certification_process_stages').select('status')
-      .eq('process_id', processId).eq('stage_code', 'RECOPILACION_EVIDENCIAS').maybeSingle();
-    if (etapa?.status !== 'completed') throw new ConflictException('Cierra primero la recopilación de evidencias.');
     if (await this.juicioEmitido(processId)) throw new ConflictException('El juicio de este expediente ya se emitió.');
     const { data: previa } = await this.supabase.admin
       .from('process_precalificaciones').select('id').eq('process_id', processId).maybeSingle();
     if (previa) throw new ConflictException('La pre-calificación ya se emitió. Corrige los reactivos que hagan falta.');
 
+    // Solo pide el instrumento completo; las evidencias no condicionan la calificación.
     const cedula = await this.computeCedula(processId, process.estandar_id);
+    if (!cedula.reactivos_total) throw new ConflictException('El estándar no tiene instrumento de evaluación configurado.');
+    if (!cedula.completo) throw new ConflictException('Evalúa todos los reactivos del instrumento antes de pre-calificar.');
     const { data, error } = await this.supabase.admin
       .from('process_precalificaciones')
       .insert({
@@ -1729,12 +1722,6 @@ export class StagesService {
       .from('process_judgments').select('id').eq('process_id', processId).maybeSingle();
     if (juicioPrevio) throw new ConflictException('El juicio de este expediente ya se emitió.');
 
-    const { data: recopilacion } = await this.supabase.admin
-      .from('certification_process_stages').select('status')
-      .eq('process_id', processId).eq('stage_code', 'RECOPILACION_EVIDENCIAS').maybeSingle();
-    if (recopilacion?.status !== 'completed') {
-      throw new ConflictException('Cierra primero la recopilación de evidencias.');
-    }
     const { data: precalificacion } = await this.supabase.admin
       .from('process_precalificaciones').select('id').eq('process_id', processId).maybeSingle();
     if (!precalificacion) throw new ConflictException('Emite primero la pre-calificación.');

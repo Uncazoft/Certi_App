@@ -1,3 +1,9 @@
+@if (embebido()) {
+<!-- Embebido (tarjeta del candidato en la vista del grupo): solo el panel de la etapa. -->
+<div class="pw-embebido">
+  @if (process()) { <ng-container [ngTemplateOutlet]="panelEtapa" /> } @else { <p class="pw-loading">Cargando…</p> }
+</div>
+} @else {
 <div class="pw-wrap">
   @if (loading() && !process()) {
   <p class="pw-loading">Cargando expediente…</p>
@@ -29,15 +35,23 @@
     }
     <div class="pw-appbar-title">
       <h2 class="pw-title">{{ process()!.estandar?.nombre }}</h2>
+      @if (modoGrupo()) {
+      <span class="pw-appbar-meta"><span class="pw-codigo">{{ process()!.estandar?.codigo }}</span> · Grupo {{ process()!.group?.name }} · {{ totalGrupo() }} {{ totalGrupo() === 1 ? 'candidato' : 'candidatos' }}</span>
+      } @else {
       <span class="pw-appbar-meta"><span class="pw-codigo">{{ process()!.estandar?.codigo }}</span> · Folio {{ process()!.folio }}</span>
+      }
     </div>
     <div class="pw-appbar-actions">
+      @if (!modoGrupo()) {
       <div class="pw-appbar-progress" title="Avance general del expediente"><span class="pw-appbar-progress-txt">Avance <strong>{{ progressPct() }}%</strong></span><span class="pw-appbar-progress-track"><span [style.width.%]="progressPct()"></span></span></div>
       <span class="pw-status-badge" [attr.data-status]="process()!.status">{{ statusLabel(process()!.status) }}</span>
-      @if (isAdmin()) {
+      } @else {
+      <span class="pw-status-badge">Vista del grupo</span>
+      }
+      @if (isAdmin() && !modoGrupo()) {
       <button type="button" class="pw-iconbtn" [disabled]="busy()" (click)="doBackup()" aria-label="Descargar respaldo" title="Descargar respaldo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg></button>
       }
-      @if (canActEvaluador()) {
+      @if (canActEvaluador() && !grupoDelExpediente()) {
       <button type="button" class="pw-iconbtn" (click)="irAAcceso()" [class.on]="accesoAbierto()" [attr.aria-expanded]="accesoAbierto()" aria-controls="pw-config" [attr.aria-label]="grupoDelExpediente() ? 'Configuración del grupo' : 'Etapas que ve el candidato'" [title]="grupoDelExpediente() ? 'Configuración del grupo «' + grupoDelExpediente()!.name + '»' : 'Etapas que ve el candidato'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       }
       @if (enVentana()) {
@@ -56,10 +70,12 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
           Etapas
         </button>
+        @if (!modoGrupo()) {
         <button type="button" role="tab" class="pw-sidetab" [class.on]="navTab() === 'recursos'" [attr.aria-selected]="navTab() === 'recursos'" (click)="navTab.set('recursos')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
           Recursos
         </button>
+        }
       </div>
 
       @if (navTab() === 'etapas') {
@@ -67,11 +83,27 @@
         <input type="search" placeholder="Buscar etapa" aria-label="Buscar etapa" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       </div>
+      @if (modoGrupo()) {
+      <div class="pw-overall">
+        <div class="pw-overall-row"><span>Grupo {{ process()!.group?.name }}</span><strong>{{ totalGrupo() }} {{ totalGrupo() === 1 ? 'candidato' : 'candidatos' }}</strong></div>
+        <p class="pw-muted small" style="margin:0.3rem 0 0">Lo que abras o configures aquí aplica a todo el grupo.</p>
+      </div>
+      } @else {
       <div class="pw-overall">
         <div class="pw-overall-row"><span>Avance del proceso</span><strong>{{ completedCount() }} de {{ stages().length }} etapas ({{ progressPct() }}%)</strong></div>
         <div class="pw-overall-bar" aria-hidden="true"><span [style.width.%]="progressPct()"></span></div>
       </div>
+      }
 
+      @if (modoGrupo() && canActEvaluador()) {
+      <button type="button" class="pw-step pw-step-firma" [class.selected]="enFirma()" [attr.data-state]="firmaSvc.firma() ? 'done' : 'current'"
+        [attr.aria-current]="enFirma() ? 'step' : null" (click)="irAFirma()">
+        <span class="pw-step-dot" aria-hidden="true">@if (firmaSvc.firma()) { ✓ }</span>
+        <span class="pw-step-name">0. Tu firma de evaluador
+          @if (!firmaSvc.firma()) { <em class="pw-step-tetoca">Primero</em> }
+        </span>
+      </button>
+      }
       <ol class="pw-fases">
         @for (f of fases(); track f.id; let fi = $index) {
         @if (!busqueda().trim() || etapasVisibles(f.etapas).length) {
@@ -100,7 +132,12 @@
                     @if (r.motivo && r.estado !== 'hecha' && r.estado !== 'te_toca') { <small class="pw-step-motivo">{{ r.motivo }}</small> }
                   }
                 </span>
-                @if (canActEvaluador()) {
+                @if (modoGrupo()) {
+                <small class="pw-step-grupo">{{ grupoCompletados(stage.stage_code) }}/{{ totalGrupo() }}</small>
+                <span class="pw-step-switch" role="switch" [attr.aria-checked]="!!stage.candidate_access" [class.on]="stage.candidate_access" [class.fijo]="isAlwaysVisible(stage)"
+                  [title]="isAlwaysVisible(stage) ? 'Siempre abierta' : (stage.candidate_access ? 'Abierta para el grupo · clic para cerrar' : 'Cerrada · clic para abrirla a todo el grupo')"
+                  (click)="doToggleCandidateAccess(stage, $event)"><i></i></span>
+                } @else if (canActEvaluador()) {
                 <span class="pw-step-eye" [class.on]="stage.candidate_access"
                   [title]="stage.candidate_access ? 'Visible para el candidato' : 'Oculta para el candidato'">
                   {{ stage.candidate_access ? '👁' : '🚫' }}
@@ -269,6 +306,7 @@
       </div>
 
       <div class="pw-column">
+
         <!-- Avisos: una línea cada uno, con el color de su tipo -->
         @if (isCandidato()) {
         <div class="pw-alert info" role="status">
@@ -292,18 +330,119 @@
         }
 
 
+    @if (enFirma()) {
+    <section class="pw-panel">
+      <header class="pw-panel-head">
+        <div>
+          <h3 class="pw-panel-title">0. Tu firma de evaluador</h3>
+          <p class="pw-panel-desc">Se registra una sola vez y se usa en todos los puntos que llevan tu firma, para todos los candidatos del grupo.</p>
+        </div>
+      </header>
+      <app-firma-evaluador (guardada)="irAPrimeraEtapa()" />
+    </section>
+    } @else {
+    <ng-container [ngTemplateOutlet]="panelEtapa" />
+    }
+
+    <!-- Anterior / siguiente, como al final de cada tema de un curso -->
+    <nav class="pw-pager" aria-label="Cambiar de etapa">
+      @if (etapaAnterior(); as a) {
+      <button type="button" class="pw-pager-btn" (click)="irA(a)"><span>← Anterior</span><strong>{{ numeroDe(a) }}. {{ info(a.stage_code).label }}</strong></button>
+      } @else { <span></span> }
+      @if (etapaSiguiente(); as n) {
+      <button type="button" class="pw-pager-btn next" (click)="irA(n)"><span>Siguiente →</span><strong>{{ numeroDe(n) }}. {{ info(n.stage_code).label }}</strong></button>
+      }
+    </nav>
+      </div>
+    </main>
+  </div>
+  </div>
+  }
+</div>
+}
+
+<!-- ====== CONFIGURACIÓN (engranaje): del grupo en modo grupo, o del candidato si no tiene grupo ====== -->
+@if (accesoAbierto() && canActEvaluador()) {
+<div class="pw-config-fondo" (click)="cerrarConfig()"></div>
+<aside class="pw-config" id="pw-config" role="dialog" aria-modal="true" aria-labelledby="pw-config-titulo" (keydown.escape)="cerrarConfig()">
+  <header class="pw-config-head">
+    <div>
+      <span class="pw-config-eyebrow">{{ grupoDelExpediente() ? 'Modo grupo' : 'Expediente individual' }}</span>
+      <h3 id="pw-config-titulo">{{ grupoDelExpediente() ? 'Grupo «' + grupoDelExpediente()!.name + '»' : 'Etapas que ve el candidato' }}</h3>
+      @if (resumenGrupo(); as r) {
+      <p>{{ r.integrantes }} {{ r.integrantes === 1 ? 'candidato' : 'candidatos' }}. Lo que cambies aquí aplica a todos.</p>
+      }
+    </div>
+    <button type="button" class="pw-config-cerrar" (click)="cerrarConfig()" aria-label="Cerrar">✕</button>
+  </header>
+
+  @if (panelFeedback()) { <p class="pw-config-aviso" role="status">{{ panelFeedback() }}</p> }
+
+  <section class="pw-config-sec" aria-labelledby="pw-config-etapas">
+    <h4 id="pw-config-etapas">Etapas abiertas</h4>
+    <ul class="pw-config-etapas">
+      @for (s of stages(); track s.id) {
+      <li>
+        <span class="pw-config-etapa">
+          <strong>{{ numeroDe(s) }}. {{ info(s.stage_code).label }}</strong>
+          <small>{{ isAlwaysVisible(s) ? 'Siempre abierta' : s.candidate_access ? 'Abierta' : 'Cerrada' }}</small>
+        </span>
+        <button type="button" class="pw-switch" role="switch" [attr.aria-checked]="!!s.candidate_access"
+          [attr.aria-label]="info(s.stage_code).label" [disabled]="busy() || isAlwaysVisible(s)" (click)="doToggleCandidateAccess(s)">
+          <span aria-hidden="true"></span>
+        </button>
+      </li>
+      }
+    </ul>
+  </section>
+
+  @if (resumenGrupo(); as r) {
+  <section class="pw-config-sec" aria-labelledby="pw-config-comun">
+    <h4 id="pw-config-comun">Configurado para todo el grupo</h4>
+    <dl class="pw-config-dl">
+      <div><dt>Diagnóstico</dt><dd>{{ r.diagnostico_modalidad === 'en_linea' ? 'En línea' : r.diagnostico_modalidad === 'presencial' ? 'Presencial' : 'Sin elegir' }}</dd></div>
+      <div><dt>Plan de evaluación</dt><dd>{{ r.plan_enviado ? 'Enviado al grupo' : 'Sin enviar' }}</dd></div>
+    </dl>
+    <p class="pw-config-nota">El diagnóstico y el plan se eligen en su etapa y se aplican al grupo. Las evidencias, firmas, juicio y resultados son de cada candidato.</p>
+  </section>
+
+  <section class="pw-config-sec" aria-labelledby="pw-config-aviso">
+    <h4 id="pw-config-aviso">Aviso al grupo</h4>
+    <textarea rows="3" maxlength="1000" placeholder="Ej. Mañana la sesión empieza a las 9:00 en el Aula 3." aria-labelledby="pw-config-aviso"
+      [value]="avisoGrupoTexto()" (input)="avisoGrupoTexto.set($any($event.target).value)"></textarea>
+    <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="busy() || avisoGrupoTexto().trim().length < 3" (click)="enviarAvisoGrupo()">
+      Enviar a {{ r.integrantes }} {{ r.integrantes === 1 ? 'candidato' : 'candidatos' }}
+    </button>
+  </section>
+  }
+</aside>
+}
+
+<ng-template #panelEtapa>
     <section class="pw-panel">
       @if (selectedStage(); as stage) {
+      @if (!embebido()) {
       <header class="pw-panel-head">
         <div>
           <h3 class="pw-panel-title">{{ numeroDe(stage) }}. {{ info(stage.stage_code).label }}</h3>
           <p class="pw-panel-desc">{{ info(stage.stage_code).description }}</p>
         </div>
         <div class="pw-panel-side">
+          @if (modoGrupo()) {
+          <span class="pw-chip" [attr.data-state]="stageState(stage)">{{ grupoCompletados(stage.stage_code) }} de {{ totalGrupo() }} completaron</span>
+            @if (isAlwaysVisible(stage)) {
+            <span class="pw-access always">👁 Siempre abierta para el grupo</span>
+            } @else {
+            <button type="button" class="pw-access pw-access-btn" [class.on]="stage.candidate_access" [disabled]="busy()" (click)="doToggleCandidateAccess(stage)">
+              {{ stage.candidate_access ? '👁 Abierta para todo el grupo · Cerrar' : '🚫 Cerrada · Abrir a todo el grupo' }}
+            </button>
+            }
+          } @else {
           <span class="pw-chip" [attr.data-state]="stageState(stage)">
             {{ stageState(stage) === 'done' ? 'Completada' : (stageState(stage) === 'locked' ? 'Bloqueada' : (stage.status === 'in_progress' ? 'En curso' : 'Pendiente')) }}
           </span>
-          @if (canActEvaluador()) {
+          }
+          @if (canActEvaluador() && !modoGrupo()) {
             @if (isAlwaysVisible(stage)) {
             <span class="pw-access always">👁 Siempre visible para el candidato</span>
             } @else {
@@ -315,6 +454,7 @@
           }
         </div>
       </header>
+      }
 
       @if (feedback()) {
       <div class="pw-feedback">{{ feedback() }}</div>
@@ -323,25 +463,33 @@
       @if (isCandidato() && !stage.candidate_access) {
       <div class="pw-locked">🔒 {{ rutaDe(stage)?.motivo ?? 'Tu evaluador te habilitará esta etapa cuando corresponda.' }}</div>
       } @else {
-      @if (canActEvaluador() && !stage.candidate_access) {
-      <div class="pw-locked soft">El candidato todavía no ve esta etapa. Dale permiso cuando deba realizar su parte.</div>
+      @if (modoGrupo() && !stage.candidate_access) {
+      <div class="pw-locked soft">Esta etapa está cerrada para el grupo. Ábrela cuando los candidatos deban realizar su parte.</div>
+      } @else if (canActEvaluador() && !stage.candidate_access && !modoGrupo()) {
+      <div class="pw-locked soft">El candidato todavía no ve esta etapa.@if (configEnGrupo()) { Se abre desde la vista del grupo. } @else { Dale permiso cuando deba realizar su parte. }</div>
       }
 
       <!-- ── 1) Derechos y obligaciones ── -->
-      @if (stage.stage_code === 'DERECHOS_OBLIGACIONES') { <app-etapa-derechos /> }
+      @if (stage.stage_code === 'DERECHOS_OBLIGACIONES' && !modoGrupo()) { <app-etapa-derechos /> }
 
       <!-- ── 2) Diagnóstico ── -->
       @if (stage.stage_code === 'DIAGNOSTICO') {
           <!-- Elegir modalidad -->
-          @if (!diagModality()) {
-            @if (canActEvaluador() && !etapaCompleta('DERECHOS_OBLIGACIONES')) {
+          @if (modoGrupo() && modalidadGrupo()) {
+            <p class="pw-ok">✓ Modalidad del diagnóstico para el grupo: <strong>{{ modalidadGrupo() === 'en_linea' ? 'En línea' : 'Presencial' }}</strong>.</p>
+            <p class="pw-muted small">Cada candidato lo contesta en su expediente y tú lo calificas desde la lista de abajo.</p>
+          }
+          @if (modoGrupo() ? !modalidadGrupo() : !diagModality()) {
+            @if (configEnGrupo() && canActEvaluador()) {
+              <p class="pw-muted">La modalidad del diagnóstico se elige para todo el grupo en <strong>Ver grupo completo</strong>.</p>
+            } @else if (canActEvaluador() && !modoGrupo() && !etapaCompleta('DERECHOS_OBLIGACIONES')) {
               <div class="pw-prereq">
                 <strong>Todavía no se puede aplicar el diagnóstico.</strong>
                 <span>Primero el candidato debe aceptar sus derechos y obligaciones.</span>
                 <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="irAEtapa('DERECHOS_OBLIGACIONES')">Ir a Derechos y obligaciones</button>
               </div>
             } @else if (canActEvaluador()) {
-              <p>Elige la modalidad de este diagnóstico:</p>
+              <p>Elige la modalidad de este diagnóstico{{ modoGrupo() ? ' para todo el grupo' : '' }}:</p>
               <p class="pw-muted">El examen en línea es el oficial del estándar y lo crea el administrador; aquí solo se aplica y se califica.</p>
               <div class="pw-diag-modality-choice">
                 <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doStartDiagnostic('presencial')">Presencial</button>
@@ -352,6 +500,7 @@
             }
           }
 
+          @if (!modoGrupo()) {
           <!-- Presencial -->
           @if (diagModality() === 'presencial') {
             @if (isCandidato() && !diagIsFinalized()) {
@@ -441,16 +590,26 @@
 
             @if (canActEvaluador() && diagIsSubmitted()) {
               <div class="pw-diag-review">
-                <p class="pw-diag-calificacion">Calificación: <strong>{{ diagCalificacion() }} / 10</strong></p>
-                @for (q of diagQuestions(); track q.id) {
-                  <div class="pw-diag-question">
-                    <p class="pw-diag-question-prompt">{{ q.prompt }}</p>
+                <div class="pw-diag-score">
+                  <div class="pw-diag-score-num"><strong>{{ diagCalificacion() }}</strong><span>/ 10</span></div>
+                  <div class="pw-diag-score-info">
+                    <span class="pw-meta-label">Calificación del diagnóstico</span>
+                    <span class="pw-diag-score-bar"><span [style.width.%]="diagCalificacion() * 10"></span></span>
+                    <span class="pw-muted small">{{ diagQuestions().length }} {{ diagQuestions().length === 1 ? 'pregunta' : 'preguntas' }} · las abiertas las calificas tú</span>
+                  </div>
+                </div>
+                @for (q of diagQuestions(); track q.id; let n = $index) {
+                  <div class="pw-diag-question" [attr.data-res]="q.type === 'abierta' ? (diagAbiertaGrades()[q.id] === true ? 'ok' : diagAbiertaGrades()[q.id] === false ? 'bad' : 'none') : (getServerAnswer(q.id)?.correct === true ? 'ok' : getServerAnswer(q.id)?.correct === false ? 'bad' : 'none')">
+                    <div class="pw-diag-q-head">
+                      <span class="pw-diag-q-num">{{ n + 1 }}</span>
+                      <p class="pw-diag-question-prompt">{{ q.prompt }}</p>
+                    </div>
                     @if (q.type === 'abierta') {
                       <p class="pw-diag-answer-text">{{ getServerAnswer(q.id)?.text || '(sin respuesta)' }}</p>
                       @if (!diagIsFinalized()) {
-                        <div class="pw-diag-grade-choice">
-                          <label><input type="radio" [name]="'grade-' + q.id" [checked]="diagAbiertaGrades()[q.id] === true" (change)="setAbiertaGrade(q.id, true)"> Correcta</label>
-                          <label><input type="radio" [name]="'grade-' + q.id" [checked]="diagAbiertaGrades()[q.id] === false" (change)="setAbiertaGrade(q.id, false)"> Incorrecta</label>
+                        <div class="pw-diag-grade-choice" role="group" aria-label="Calificar respuesta">
+                          <button type="button" class="pw-yn yes" [class.on]="diagAbiertaGrades()[q.id] === true" (click)="setAbiertaGrade(q.id, true)">✓ Correcta</button>
+                          <button type="button" class="pw-yn no" [class.on]="diagAbiertaGrades()[q.id] === false" (click)="setAbiertaGrade(q.id, false)">✕ Incorrecta</button>
                         </div>
                       } @else {
                         <p class="pw-diag-answer-result" [class.ok]="diagAbiertaGrades()[q.id] === true" [class.bad]="diagAbiertaGrades()[q.id] === false">
@@ -471,6 +630,8 @@
           <!-- Cierre del evaluador (ambas modalidades) -->
           @if (canActEvaluador() && diagModality() && !diagIsFinalized() && (diagModality() === 'presencial' ? diagFirmado() : diagIsSubmitted())) {
             <div class="pw-diag-finalize">
+              <h4 class="pw-subtitle">Cierre del diagnóstico</h4>
+              <div class="pw-grid2">
               <label class="pw-field">Lugar de aplicación
                 <input type="text" placeholder="Ej. Oficinas CONOCER, CDMX" [ngModel]="diagLugar()" (ngModelChange)="diagLugar.set($event)">
               </label>
@@ -479,6 +640,7 @@
                   @for (n of diagLevels; track n.result) { <option [value]="n.result">{{ n.label }}</option> }
                 </select>
               </label>
+              </div>
               @if (diagModality() === 'en_linea') {
               <p class="pw-muted small">Por la calificación de {{ diagCalificacion() }} corresponde: {{ diagNivelSugerido().label }}. Tú decides el resultado final.</p>
               }
@@ -494,7 +656,9 @@
                 </select>
               </label>
               <app-signature-pad label="Firma del evaluador" [guardada]="true" (changed)="diagEvaluatorSignature.set($event)"></app-signature-pad>
-              <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSaveDiagnostic()">Guardar diagnóstico</button>
+              <div class="pw-actions pw-actions-end">
+                <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSaveDiagnostic()">Guardar diagnóstico</button>
+              </div>
             </div>
           } @else if (diagIsFinalized()) {
             <p class="pw-ok">✓ Resultado: <strong>{{ diagnostic()!['result'] }}</strong></p>
@@ -513,17 +677,18 @@
               <button type="button" class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('carta-diagnostico')">Carta de diagnóstico (PDF)</button>
             </div>
           }
+          }
       }
 
       <!-- ── 3) Carta de solicitud de interés ── -->
-      @if (stage.stage_code === 'CARTA_COMPROMISO') { <app-etapa-carta /> }
+      @if (stage.stage_code === 'CARTA_COMPROMISO' && !modoGrupo()) { <app-etapa-carta /> }
 
       <!-- ── 4) Preparación de la evaluación ── -->
       @if (stage.stage_code === 'PREPARACION_EVALUACION' || stage.stage_code === 'PLAN_EVALUACION') {
-        @if (canActEvaluador() && (stage.status !== 'completed' || planReprogramando())) {
+        @if (canActEvaluador() && !configEnGrupo() && (modoGrupo() || stage.status !== 'completed' || planReprogramando())) {
         @if (planStatus() === 'propuesto') {
-        <div class="pw-locked soft">En espera de que el candidato acepte el plan. Si lo modificas y lo vuelves a enviar, deberá aceptarlo de nuevo.</div>
-        <app-firma-papel documento="plan" />
+        <div class="pw-locked soft">{{ modoGrupo() ? 'El plan ya se envió al grupo; cada candidato lo acepta en su expediente. Si lo modificas y lo vuelves a enviar, deberán aceptarlo de nuevo.' : 'En espera de que el candidato acepte el plan. Si lo modificas y lo vuelves a enviar, deberá aceptarlo de nuevo.' }}</div>
+        @if (!modoGrupo()) { <app-firma-papel documento="plan" /> }
         }
         @if (planReprogramando()) {
         <div class="pw-locked soft">Reprogramación: las fechas anteriores quedan en el historial y el candidato deberá aceptar el plan de nuevo.</div>
@@ -583,12 +748,14 @@
         <app-signature-pad label="Firma del evaluador" [guardada]="true" (changed)="planEvaluatorSignature.set($event)"></app-signature-pad>
         <div class="pw-actions">
           <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doSavePlan(false)">Guardar borrador</button>
-          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || !etapaCompleta('DIAGNOSTICO') || !etapaCompleta('CARTA_COMPROMISO')" (click)="doSavePlan(true)">Enviar plan al candidato</button>
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || (!modoGrupo() && (!etapaCompleta('DIAGNOSTICO') || !etapaCompleta('CARTA_COMPROMISO')))" (click)="doSavePlan(true)">{{ modoGrupo() ? 'Enviar plan a todo el grupo' : 'Enviar plan al candidato' }}</button>
           @if (planStatus() === 'propuesto') {
           <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('plan')">Ver plan (PDF)</button>
           }
         </div>
-          @if (!etapaCompleta('DIAGNOSTICO') || !etapaCompleta('CARTA_COMPROMISO')) {
+          @if (modoGrupo()) {
+          <p class="pw-muted small">Es el mismo plan para todos. A quien todavía no concluye su diagnóstico o no firma su carta de interés, le llega en cuanto lo haga.</p>
+          } @else if (!etapaCompleta('DIAGNOSTICO') || !etapaCompleta('CARTA_COMPROMISO')) {
           <p class="pw-muted small">Puedes guardar el borrador. Se envía cuando el candidato concluya su diagnóstico y firme su carta de interés.</p>
           }
         } @else if (plan() && (planStatus() !== 'borrador' || !isCandidato())) {
@@ -635,7 +802,7 @@
         </div>
         }
         } @else {
-        <p class="pw-muted">Tu evaluador aún no define el plan de evaluación.</p>
+        <p class="pw-muted">@if (isCandidato()) { Tu evaluador aún no define el plan de evaluación. } @else if (configEnGrupo()) { Aún no se envía el plan. Se arma y se envía a todo el grupo desde <strong>Ver grupo</strong>. } @else { Aún no se define el plan de evaluación. }</p>
         }
 
         <!-- Qué se va a evaluar (estructura del IEC) -->
@@ -667,7 +834,7 @@
       }
 
       <!-- ── 5) Recopilación de evidencias ── -->
-      @if (stage.stage_code === 'RECOPILACION_EVIDENCIAS' || stage.stage_code === 'INSTRUMENTO_EVALUACION') {
+      @if (!modoGrupo() && (stage.stage_code === 'RECOPILACION_EVIDENCIAS' || stage.stage_code === 'INSTRUMENTO_EVALUACION')) {
         <h4 class="pw-subtitle">Productos ({{ productsDelivered() }} de {{ products().length }} entregados)</h4>
         @if (!products().length) {
         <p class="pw-muted">Este estándar no pide productos (o el administrador aún no los configura).</p>
@@ -748,15 +915,31 @@
         }
         }
 
-        <!-- Instrumento de evaluación (solo evaluador/admin) -->
+        <!-- Cierre de la recopilación (el instrumento se aplica en Emisión de juicio) -->
+        @if (canActEvaluador()) {
+        @if (stage.status !== 'completed') {
+        <div class="pw-actions pw-actions-end">
+          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || faltasCierreEvidencias().length > 0" (click)="doCompleteEvidenceStage()">Cerrar recopilación de evidencias</button>
+        </div>
+        @if (faltasCierreEvidencias().length) {
+        <div class="pw-prereq">
+          <strong>Para cerrar la recopilación falta:</strong>
+          <ul class="pw-prereq-list">@for (f of faltasCierreEvidencias(); track f) { <li>{{ f }}</li> }</ul>
+        </div>
+        }
+        }
+        } @else if (stage.status !== 'completed') {
+        <p class="pw-muted">Cuando entregues tus productos, tu evaluador aplicará el instrumento de evaluación en la fecha acordada.</p>
+        }
+      }
+
+      <!-- ── 6) Emisión de juicio ── -->
+      @if (!modoGrupo() && (stage.stage_code === 'EMISION_JUICIO' || stage.stage_code === 'CEDULA_EVALUACION')) {
+        <!-- Instrumento de evaluación (IEC): se aplica antes de emitir el juicio -->
         @if (canActEvaluador()) {
         <h4 class="pw-subtitle">Instrumento de evaluación (IEC)</h4>
         @if (!instrument().length) {
-          @if (planStatus() !== 'aprobado') {
-          <p class="pw-muted">El instrumento se aplica cuando el candidato acepta el plan de evaluación.</p>
-          } @else {
-          <p class="pw-muted">El estándar no tiene instrumento configurado. El administrador lo captura en <strong>Estándares</strong>.</p>
-          }
+          <p class="pw-muted">{{ instrumentoAviso() || 'El estándar no tiene instrumento configurado. El administrador lo captura en Estándares.' }}</p>
         } @else {
         <div class="pw-score">
           <div class="pw-score-main">
@@ -778,18 +961,19 @@
         </div>
 
         <!-- Pestañas: una sección del instrumento a la vez -->
-        <div class="pw-sidetabs" role="tablist">
+        <div class="pw-iec-tabs" role="tablist" aria-label="Secciones del instrumento">
           @for (group of instrumentGroups(); track group.key) {
-          <button type="button" role="tab" class="pw-sidetab" [attr.data-tipo]="group.tipo"
-            [class.active]="activeGroup()?.key === group.key"
+          <button type="button" role="tab" class="pw-iec-tab" [attr.data-tipo]="group.tipo"
+            [class.active]="activeGroup()?.key === group.key" [attr.aria-selected]="activeGroup()?.key === group.key"
             [class.complete]="groupStats(group).contestados === groupStats(group).total"
             (click)="selectGroup(group)">
-            <span class="pw-tab-title">{{ tipoIcon(group.tipo) }} {{ group.titulo }}</span>
-            <span class="pw-tab-meta">
+            <span class="pw-iec-tab-tipo">{{ tipoIcon(group.tipo) }} {{ tipoLabel[group.tipo].split(' · ')[0] }}</span>
+            <span class="pw-iec-tab-titulo">{{ group.titulo }}</span>
+            <span class="pw-iec-tab-meta">
               @if (groupStats(group).contestados === groupStats(group).total) { ✓ } {{ groupStats(group).contestados }}/{{ groupStats(group).total }}
               @if (isGroupUnsaved(group)) { <i class="pw-tab-dot" title="Cambios sin guardar"></i> }
             </span>
-            <span class="pw-tab-bar"><span [style.width.%]="groupStats(group).total ? (groupStats(group).contestados / groupStats(group).total) * 100 : 0"></span></span>
+            <span class="pw-iec-tab-bar"><span [style.width.%]="groupStats(group).total ? (groupStats(group).contestados / groupStats(group).total) * 100 : 0"></span></span>
           </button>
           }
         </div>
@@ -900,108 +1084,58 @@
             @else { ✓ Cada reactivo se guarda al calificarlo }
           </span>
           @if (saveFailed() > 0) { <button class="pw-btn ui-btn ui-btn--secondary" (click)="flushInstrument()">Reintentar</button> }
-          <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || faltasCierreEvidencias().length > 0" (click)="doCompleteEvidenceStage()">Cerrar recopilación de evidencias</button>
-        </div>
-        @if (faltasCierreEvidencias().length) {
-        <div class="pw-prereq">
-          <strong>Para cerrar la recopilación falta:</strong>
-          <ul class="pw-prereq-list">@for (f of faltasCierreEvidencias(); track f) { <li>{{ f }}</li> }</ul>
+
         </div>
         }
         }
         }
-        } @else if (stage.status !== 'completed') {
-        <p class="pw-muted">Cuando entregues tus productos, tu evaluador aplicará el instrumento de evaluación en la fecha acordada.</p>
-        }
+        <app-etapa-juicio />
       }
 
-      <!-- ── 6) Emisión de juicio ── -->
-      @if (stage.stage_code === 'EMISION_JUICIO' || stage.stage_code === 'CEDULA_EVALUACION') { <app-etapa-juicio /> }
-
       <!-- ── 7) Presentación de resultados ── -->
-      @if (stage.stage_code === 'PRESENTACION_RESULTADOS' || stage.stage_code === 'ENCUESTA_SATISFACCION') { <app-etapa-resultados /> }
+      @if (!modoGrupo() && (stage.stage_code === 'PRESENTACION_RESULTADOS' || stage.stage_code === 'ENCUESTA_SATISFACCION')) { <app-etapa-resultados /> }
 
       <!-- ── Ratificación del juicio ── -->
-      @if (stage.stage_code === 'RATIFICACION_DICTAMEN') { <app-etapa-ratificacion /> }
+      @if (!modoGrupo() && (stage.stage_code === 'RATIFICACION_DICTAMEN')) { <app-etapa-ratificacion /> }
 
       <!-- ── 8) Trámite de certificado ── -->
-      @if (stage.stage_code === 'TRAMITE_CERTIFICADO') { <app-etapa-tramite /> }
+      @if (!modoGrupo() && (stage.stage_code === 'TRAMITE_CERTIFICADO')) { <app-etapa-tramite /> }
 
       <!-- ── Encuesta del proceso de certificación ── -->
-      @if (stage.stage_code === 'ENCUESTA_PROCESO_CERTIFICACION') { <app-etapa-encuesta [stage]="stage" /> }
+      @if (stage.stage_code === 'ENCUESTA_PROCESO_CERTIFICACION' && !modoGrupo()) { <app-etapa-encuesta [stage]="stage" /> }
+
+      <!-- ── Vista del grupo: avance de cada candidato en esta etapa ── -->
+      @if (modoGrupo()) {
+      <div class="pw-flip" [class.volteada]="!!candidatoFlip()">
+        @if (candidatoFlip(); as c) {
+        <div class="pw-flip-cara pw-flip-atras">
+          <div class="pw-flip-barra">
+            <button type="button" class="pw-btn ui-btn ui-btn--secondary ui-btn--sm pw-flip-volver" (click)="cerrarFlip()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+              Volver a todos
+            </button>
+            <div class="pw-flip-quien">
+              <span class="pw-flip-avatar" aria-hidden="true">{{ (c.nombre.charAt(0) || 'C').toUpperCase() }}</span>
+              <span><strong>{{ c.nombre }}</strong><small>{{ c.email ?? c.folio }}</small></span>
+            </div>
+            <div class="pw-flip-nav">
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="!candidatoVecino(-1)" (click)="moverFlip(-1)" aria-label="Candidato anterior" title="Candidato anterior">‹</button>
+              <span class="pw-muted small">{{ indiceFlip() + 1 }} de {{ totalGrupo() }}</span>
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="!candidatoVecino(1)" (click)="moverFlip(1)" aria-label="Candidato siguiente" title="Candidato siguiente">›</button>
+            </div>
+          </div>
+          @for (pid of [c.process_id]; track pid) {
+          <app-process-workspace [processId]="pid" [etapaInicial]="stage.stage_code" [embebido]="true" />
+          }
+        </div>
+        } @else {
+        <div class="pw-flip-cara">
+          <app-grupo-avance-tabla [data]="avanceGrupo()" [stageCode]="stage.stage_code" (abrir)="voltear($event)" />
+        </div>
+        }
+      </div>
+      }
       }
       }
     </section>
-
-    <!-- Anterior / siguiente, como al final de cada tema de un curso -->
-    <nav class="pw-pager" aria-label="Cambiar de etapa">
-      @if (etapaAnterior(); as a) {
-      <button type="button" class="pw-pager-btn" (click)="irA(a)"><span>← Anterior</span><strong>{{ numeroDe(a) }}. {{ info(a.stage_code).label }}</strong></button>
-      } @else { <span></span> }
-      @if (etapaSiguiente(); as n) {
-      <button type="button" class="pw-pager-btn next" (click)="irA(n)"><span>Siguiente →</span><strong>{{ numeroDe(n) }}. {{ info(n.stage_code).label }}</strong></button>
-      }
-    </nav>
-      </div>
-    </main>
-  </div>
-  </div>
-  }
-</div>
-
-<!-- ====== CONFIGURACIÓN (engranaje): del grupo en modo grupo, o del candidato si no tiene grupo ====== -->
-@if (accesoAbierto() && canActEvaluador()) {
-<div class="pw-config-fondo" (click)="cerrarConfig()"></div>
-<aside class="pw-config" id="pw-config" role="dialog" aria-modal="true" aria-labelledby="pw-config-titulo" (keydown.escape)="cerrarConfig()">
-  <header class="pw-config-head">
-    <div>
-      <span class="pw-config-eyebrow">{{ grupoDelExpediente() ? 'Modo grupo' : 'Expediente individual' }}</span>
-      <h3 id="pw-config-titulo">{{ grupoDelExpediente() ? 'Grupo «' + grupoDelExpediente()!.name + '»' : 'Etapas que ve el candidato' }}</h3>
-      @if (resumenGrupo(); as r) {
-      <p>{{ r.integrantes }} {{ r.integrantes === 1 ? 'candidato' : 'candidatos' }}. Lo que cambies aquí aplica a todos.</p>
-      }
-    </div>
-    <button type="button" class="pw-config-cerrar" (click)="cerrarConfig()" aria-label="Cerrar">✕</button>
-  </header>
-
-  @if (panelFeedback()) { <p class="pw-config-aviso" role="status">{{ panelFeedback() }}</p> }
-
-  <section class="pw-config-sec" aria-labelledby="pw-config-etapas">
-    <h4 id="pw-config-etapas">Etapas abiertas</h4>
-    <ul class="pw-config-etapas">
-      @for (s of stages(); track s.id) {
-      <li>
-        <span class="pw-config-etapa">
-          <strong>{{ numeroDe(s) }}. {{ info(s.stage_code).label }}</strong>
-          <small>{{ isAlwaysVisible(s) ? 'Siempre abierta' : s.candidate_access ? 'Abierta' : 'Cerrada' }}</small>
-        </span>
-        <button type="button" class="pw-switch" role="switch" [attr.aria-checked]="!!s.candidate_access"
-          [attr.aria-label]="info(s.stage_code).label" [disabled]="busy() || isAlwaysVisible(s)" (click)="doToggleCandidateAccess(s)">
-          <span aria-hidden="true"></span>
-        </button>
-      </li>
-      }
-    </ul>
-  </section>
-
-  @if (resumenGrupo(); as r) {
-  <section class="pw-config-sec" aria-labelledby="pw-config-comun">
-    <h4 id="pw-config-comun">Configurado para todo el grupo</h4>
-    <dl class="pw-config-dl">
-      <div><dt>Diagnóstico</dt><dd>{{ r.diagnostico_modalidad === 'en_linea' ? 'En línea' : r.diagnostico_modalidad === 'presencial' ? 'Presencial' : 'Sin elegir' }}</dd></div>
-      <div><dt>Plan de evaluación</dt><dd>{{ r.plan_enviado ? 'Enviado al grupo' : 'Sin enviar' }}</dd></div>
-    </dl>
-    <p class="pw-config-nota">El diagnóstico y el plan se eligen en su etapa y se aplican al grupo. Las evidencias, firmas, juicio y resultados son de cada candidato.</p>
-  </section>
-
-  <section class="pw-config-sec" aria-labelledby="pw-config-aviso">
-    <h4 id="pw-config-aviso">Aviso al grupo</h4>
-    <textarea rows="3" maxlength="1000" placeholder="Ej. Mañana la sesión empieza a las 9:00 en el Aula 3." aria-labelledby="pw-config-aviso"
-      [value]="avisoGrupoTexto()" (input)="avisoGrupoTexto.set($any($event.target).value)"></textarea>
-    <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="busy() || avisoGrupoTexto().trim().length < 3" (click)="enviarAvisoGrupo()">
-      Enviar a {{ r.integrantes }} {{ r.integrantes === 1 ? 'candidato' : 'candidatos' }}
-    </button>
-  </section>
-  }
-</aside>
-}
+</ng-template>

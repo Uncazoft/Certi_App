@@ -487,3 +487,11 @@
 .ep-sesiones { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1.25rem 0; }
 .ep-sesiones > button { align-self: flex-start; }
 .ep-sesiones app-sesiones-grupo { border: 1px solid var(--slate-200); border-radius: var(--radius-md); }
+
+/* Acceso a la vista del grupo completo */
+.ep-grupo-vista { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 12px; }
+.ep-grupo-vista span { font-size: 0.8rem; color: #0f766e; }
+
+.ep-group-header { cursor: pointer; }
+.ep-group-header:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+.ep-ver-grupo { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }

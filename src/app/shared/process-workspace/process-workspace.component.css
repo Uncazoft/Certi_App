@@ -1343,3 +1343,72 @@
 .pw-config-nota { margin: 0; font-size: var(--fs-caption); color: var(--color-text-secondary); }
 .pw-config textarea { width: 100%; padding: 0.55rem 0.65rem; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: var(--fs-body-sm); resize: vertical; }
 .pw-config-sec .ui-btn { align-self: flex-start; }
+
+/* ── Vista del grupo: interruptor por etapa y avance del grupo ── */
+.pw-step-grupo { margin-left: auto; font-size: 0.68rem; font-weight: 700; color: #94a3b8; white-space: nowrap; }
+.pw-step-switch { flex-shrink: 0; width: 32px; height: 18px; border-radius: 999px; background: #cbd5e1; position: relative; cursor: pointer; transition: background 0.2s; margin-left: 0.4rem; }
+.pw-step-switch i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform 0.2s; }
+.pw-step-switch.on { background: #0d9488; }
+.pw-step-switch.on i { transform: translateX(14px); }
+.pw-step-switch.fijo { opacity: 0.6; cursor: default; }
+.pw-access-btn { font: inherit; cursor: pointer; }
+.pw-access-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* ── Vista del grupo: la tarjeta del candidato gira para calificar ahí mismo ── */
+.pw-flip { margin-top: 1.5rem; perspective: 1400px; }
+.pw-flip-cara { animation: pw-girar 0.45s ease both; transform-origin: center; }
+.pw-flip-atras { padding: 0; }
+@keyframes pw-girar { from { transform: rotateY(-90deg); opacity: 0; } to { transform: rotateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pw-flip-cara { animation: none; } }
+.pw-flip-barra { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding-bottom: 0.75rem; margin-bottom: 0.75rem; border-bottom: 1px solid #e2e8f0; }
+.pw-flip-quien { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.pw-flip-quien strong { display: block; font-size: 0.92rem; color: #0f172a; }
+.pw-flip-quien small { display: block; font-size: 0.74rem; color: #94a3b8; }
+.pw-flip-avatar { width: 34px; height: 34px; border-radius: 50%; background: #0d2137; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem; flex-shrink: 0; }
+.pw-flip-nav { display: flex; align-items: center; gap: 0.4rem; }
+.pw-flip-nav .pw-iconbtn { font-size: 1.1rem; font-weight: 800; }
+/* El panel embebido no repite marco: ya está dentro de la tarjeta. */
+.pw-embebido .pw-panel { border: none; box-shadow: none; padding: 0; background: transparent; margin: 0; }
+
+/* ── Paso 0: firma del evaluador en la barra lateral ── */
+.pw-step-firma { width: calc(100% - 1.2rem); margin: 0.5rem 0.6rem 0.25rem; border: 1px dashed #99f6e4; border-radius: 10px; }
+
+/* ── Revisión del diagnóstico ── */
+.pw-diag-review { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.25rem; }
+.pw-diag-score { display: flex; align-items: center; gap: 1rem; background: #0d2137; color: #fff; border-radius: 14px; padding: 0.85rem 1.1rem; }
+.pw-diag-score-num { display: flex; align-items: baseline; gap: 0.2rem; }
+.pw-diag-score-num strong { font-size: 2rem; font-weight: 900; color: #5eead4; line-height: 1; }
+.pw-diag-score-num span { font-size: 0.85rem; color: rgba(255,255,255,0.6); }
+.pw-diag-score-info { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.pw-diag-score-info .pw-meta-label, .pw-diag-score-info .pw-muted { color: rgba(255,255,255,0.7); }
+.pw-diag-score-bar { height: 6px; background: rgba(255,255,255,0.15); border-radius: 999px; overflow: hidden; }
+.pw-diag-score-bar span { display: block; height: 100%; background: #2dd4bf; border-radius: 999px; transition: width 0.3s; }
+.pw-diag-review .pw-diag-question { border: 1px solid #e2e8f0; border-left: 3px solid #cbd5e1; border-radius: 12px; padding: 0.75rem 0.9rem; background: #fff; margin: 0; }
+.pw-diag-review .pw-diag-question[data-res="ok"] { border-left-color: #10b981; }
+.pw-diag-review .pw-diag-question[data-res="bad"] { border-left-color: #ef4444; }
+.pw-diag-q-head { display: flex; align-items: flex-start; gap: 0.6rem; }
+.pw-diag-q-num { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: #f1f5f9; color: #475569; font-size: 0.72rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.pw-diag-review .pw-diag-question-prompt { margin: 0.1rem 0 0; font-weight: 700; color: #0f172a; }
+.pw-diag-review .pw-diag-answer-text { margin: 0.5rem 0 0 2.1rem; padding: 0.55rem 0.75rem; background: #f8fafc; border-radius: 8px; font-size: 0.86rem; color: #334155; }
+.pw-diag-review .pw-diag-answer-result { margin: 0.45rem 0 0 2.1rem; font-size: 0.82rem; font-weight: 700; }
+.pw-diag-review .pw-diag-grade-choice { display: flex; gap: 0.4rem; margin: 0.55rem 0 0 2.1rem; }
+.pw-diag-finalize { margin-top: 1.1rem; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem 1.1rem; background: #fff; display: flex; flex-direction: column; gap: 0.7rem; }
+.pw-diag-finalize .pw-subtitle { margin: 0; }
+.pw-actions-end { justify-content: flex-end; }
+
+.pw-flip-volver { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* ── Secciones del instrumento (guías, listas de cotejo, cuestionarios) ── */
+.pw-iec-tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.6rem; margin: 0.9rem 0; }
+.pw-iec-tab { position: relative; display: flex; flex-direction: column; gap: 0.25rem; text-align: left; font: inherit; padding: 0.65rem 0.8rem 0.7rem; border: 1px solid #e2e8f0; border-top: 3px solid #818cf8; border-radius: 12px; background: #fff; cursor: pointer; transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s; }
+.pw-iec-tab[data-tipo="lista_cotejo"] { border-top-color: #fb923c; }
+.pw-iec-tab[data-tipo="cuestionario"] { border-top-color: #e879f9; }
+.pw-iec-tab:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07); }
+.pw-iec-tab.active { border-color: #0d9488; border-top-color: #0d9488; box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18); }
+.pw-iec-tab-tipo { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #64748b; }
+.pw-iec-tab-titulo { font-size: 0.82rem; font-weight: 700; color: #0f172a; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pw-iec-tab-meta { display: flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; color: #64748b; }
+.pw-iec-tab.complete .pw-iec-tab-meta { color: #047857; font-weight: 700; }
+.pw-iec-tab-bar { height: 4px; background: #f1f5f9; border-radius: 999px; overflow: hidden; margin-top: 0.15rem; }
+.pw-iec-tab-bar span { display: block; height: 100%; background: #2dd4bf; border-radius: 999px; transition: width 0.3s; }
+.pw-iec-tab.complete .pw-iec-tab-bar span { background: #10b981; }

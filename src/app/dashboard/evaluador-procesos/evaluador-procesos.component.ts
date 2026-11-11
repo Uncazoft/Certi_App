@@ -2,12 +2,10 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProcessWorkspaceComponent } from '../../shared/process-workspace/process-workspace.component';
 import { CertificationProcessService, CertificationProcess, PlanResumen } from '../../core/services/certification-process.service';
-import { StagesService } from '../../core/services/stages.service';
-import { InicioService } from '../../core/services/inicio.service';
-import { apiErrorMessage } from '../../core/utils/api-error';
 import { EvidencesService } from '../../core/services/evidences.service';
 import { EstadoComponent } from '../../shared/estado/estado.component';
 import { SesionesGrupoComponent } from '../grupos-admin/sesiones-grupo/sesiones-grupo.component';
+import { GrupoVistaComponent } from './grupo-vista/grupo-vista.component';
 import { PanelLayoutService } from '../../core/services/panel-layout.service';
 import { estadoProceso } from '../../core/utils/estados-proceso';
 import { resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
@@ -26,15 +24,6 @@ interface GrupoAgregado {
   procesos: CertificationProcess[];
 }
 
-/** Etapas que el evaluador suele abrir a todo el grupo a la vez. */
-const ETAPAS_LOTE = [
-  { code: 'DIAGNOSTICO', titulo: 'Diagnóstico' },
-  { code: 'CARTA_COMPROMISO', titulo: 'Carta de interés' },
-  { code: 'PREPARACION_EVALUACION', titulo: 'Plan de evaluación' },
-  { code: 'RECOPILACION_EVIDENCIAS', titulo: 'Recopilación de evidencias' },
-  { code: 'PRESENTACION_RESULTADOS', titulo: 'Presentación de resultados' },
-];
-
 type FiltroProcesos = 'todos' | 'revisar' | 'evaluacion' | 'dictamen' | 'concluidos';
 
 function normalizar(s: string): string {
@@ -49,7 +38,7 @@ function normalizar(s: string): string {
 @Component({
   selector: 'app-evaluador-procesos',
   standalone: true,
-  imports: [EstadoComponent, CommonModule, ProcessWorkspaceComponent, SesionesGrupoComponent],
+  imports: [EstadoComponent, CommonModule, ProcessWorkspaceComponent, SesionesGrupoComponent, GrupoVistaComponent],
   templateUrl: './evaluador-procesos.component.html',
   styleUrl: './evaluador-procesos.component.css',
 })
@@ -58,20 +47,10 @@ export class EvaluadorProcesosComponent implements OnInit {
   private readonly panel = inject(PanelLayoutService);
   private readonly svc = inject(CertificationProcessService);
   private readonly evidencias = inject(EvidencesService);
-  private readonly stages = inject(StagesService);
-  private readonly inicio = inject(InicioService);
 
-  // ── Modo grupo ──────────────────────────────────────────────────────────
-  readonly etapasLote = ETAPAS_LOTE;
-  /** Grupo (estándar) en modo selección; uno a la vez. */
-  modoGrupo = signal<string | null>(null);
-  seleccion = signal<ReadonlySet<string>>(new Set());
+  /** Grupo abierto en la vista de grupo (todo el curso, no una persona). */
+  grupoAbierto = signal<string | null>(null);
   planes = signal<ReadonlyMap<string, PlanResumen>>(new Map());
-  etapaLote = signal(ETAPAS_LOTE[0].code);
-  planOrigen = signal('');
-  planEnviar = signal(false);
-  trabajando = signal('');
-  resultadoLote = signal<{ titulo: string; ok: number; fallos: string[] } | null>(null);
 
   loading = signal(true);
   loadError = signal('');
@@ -138,83 +117,10 @@ export class EvaluadorProcesosComponent implements OnInit {
     return s === 'aprobado' ? 'Plan acordado' : s === 'propuesto' ? 'Plan enviado' : s === 'borrador' ? 'Plan en borrador' : '';
   }
 
-  entrarModoGrupo(g: GrupoAgregado) {
-    this.modoGrupo.set(g.key);
-    this.expandedKey.set(g.key);
-    this.seleccion.set(new Set());
-    this.resultadoLote.set(null);
-    const conPlan = g.procesos.find(p => this.plan(p)?.status === 'aprobado') ?? g.procesos.find(p => this.plan(p));
-    this.planOrigen.set(conPlan?.id ?? '');
-  }
-  salirModoGrupo() { this.modoGrupo.set(null); this.seleccion.set(new Set()); this.resultadoLote.set(null); }
-  enModoGrupo(g: GrupoAgregado) { return this.modoGrupo() === g.key; }
-
-  seleccionado(p: CertificationProcess) { return this.seleccion().has(p.id); }
-  alternar(p: CertificationProcess) {
-    this.seleccion.update(s => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; });
-  }
-  todosSeleccionados(g: GrupoAgregado) { return g.procesos.length > 0 && g.procesos.every(p => this.seleccion().has(p.id)); }
-  alternarTodos(g: GrupoAgregado) {
-    this.seleccion.set(this.todosSeleccionados(g) ? new Set() : new Set(g.procesos.map(p => p.id)));
-  }
-  /** Seleccionar rápido a los que les falta el plan. */
-  seleccionarSinPlan(g: GrupoAgregado) {
-    this.seleccion.set(new Set(g.procesos.filter(p => this.plan(p)?.status !== 'aprobado' && p.id !== this.planOrigen()).map(p => p.id)));
-  }
-  elegidos(g: GrupoAgregado) { return g.procesos.filter(p => this.seleccion().has(p.id)); }
-  conPlan(g: GrupoAgregado) { return g.procesos.filter(p => this.plan(p)); }
   nombre(p: CertificationProcess) { return p.participants?.full_name ?? p.folio; }
 
-  /** Corre una acción por candidato, sin frenar si uno falla, y resume el resultado. */
-  private async enLote(titulo: string, casos: CertificationProcess[], accion: (p: CertificationProcess) => Promise<void>) {
-    if (!casos.length || this.trabajando()) return;
-    this.trabajando.set(titulo);
-    this.resultadoLote.set(null);
-    let ok = 0;
-    const fallos: string[] = [];
-    for (const p of casos) {
-      try { await accion(p); ok++; }
-      catch (e) { fallos.push(`${this.nombre(p)}: ${e instanceof Error ? e.message : apiErrorMessage(e)}`); }
-    }
-    this.trabajando.set('');
-    this.resultadoLote.set({ titulo, ok, fallos });
-  }
-
-  async recordarLote(g: GrupoAgregado) {
-    await this.enLote('Recordatorios', this.elegidos(g), async p => { await this.inicio.recordar(p.id); });
-  }
-
-  async abrirEtapaLote(g: GrupoAgregado) {
-    const etapa = ETAPAS_LOTE.find(e => e.code === this.etapaLote());
-    if (!etapa) return;
-    await this.enLote(`Abrir «${etapa.titulo}»`, this.elegidos(g), async p => {
-      const r = await this.stages.setStageCandidateAccess(p.id, etapa.code, true);
-      if (!r.ok) throw new Error(r.error ?? 'No se pudo abrir la etapa.');
-    });
-  }
-
-  async copiarPlanLote(g: GrupoAgregado) {
-    const origen = g.procesos.find(p => p.id === this.planOrigen());
-    const destinos = this.elegidos(g).filter(p => p.id !== origen?.id);
-    if (!origen || !destinos.length || this.trabajando()) return;
-    const enviar = this.planEnviar();
-    const pregunta = enviar
-      ? `¿Enviar el plan de ${this.nombre(origen)} a ${destinos.length} ${destinos.length === 1 ? 'candidato' : 'candidatos'}? Cada uno recibirá el aviso para aceptarlo.`
-      : `¿Copiar el plan de ${this.nombre(origen)} como borrador a ${destinos.length} ${destinos.length === 1 ? 'candidato' : 'candidatos'}?`;
-    if (!confirm(pregunta)) return;
-    this.trabajando.set('Plan para el grupo');
-    this.resultadoLote.set(null);
-    const r = await this.stages.copiarPlan(origen.id, destinos.map(p => p.id), enviar);
-    this.trabajando.set('');
-    if (!r.ok || !r.data) { this.resultadoLote.set({ titulo: 'Plan para el grupo', ok: 0, fallos: [r.error ?? 'No se pudo copiar el plan.'] }); return; }
-    const porId = new Map(g.procesos.map(p => [p.id, p]));
-    this.resultadoLote.set({
-      titulo: enviar ? 'Plan enviado' : 'Plan copiado como borrador',
-      ok: r.data.copiados,
-      fallos: r.data.resultados.filter(x => !x.ok).map(x => `${porId.get(x.process_id) ? this.nombre(porId.get(x.process_id)!) : x.process_id}: ${x.error}`),
-    });
-    await this.cargarPlanes();
-  }
+  verGrupo(g: GrupoAgregado) { if (g.groupId) this.grupoAbierto.set(g.groupId); }
+  cerrarGrupo() { this.grupoAbierto.set(null); this.load(); }
 
   /** Si la bandeja falla, la lista sigue funcionando sin los contadores. */
   private async cargarPorRevisar() {

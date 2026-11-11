@@ -176,10 +176,10 @@ describe('Simulación del proceso de certificación', () => {
       await expect(c.stages.bulkSaveReactivos(c.id, { records: [{ reactivo_id: c.reactivos[0].id, respuesta: true }] }, evaluador)).rejects.toThrow(/plan/i);
     });
 
-    it('no emite juicio sin cerrar la recopilación', async () => {
+    it('no emite juicio sin pre-calificación', async () => {
       const c = montar();
       await hastaPlanAcordado(c);
-      await expect(c.stages.emitJudgment(c.id, { result: 'aun_no_competente' }, evaluador)).rejects.toThrow(/recopilaci/i);
+      await expect(c.stages.emitJudgment(c.id, { result: 'aun_no_competente' }, evaluador)).rejects.toThrow(/pre-calificación/i);
     });
 
     it('un administrador no aprueba el plan en lugar del candidato', async () => {
@@ -507,7 +507,10 @@ describe('Simulación del proceso de certificación', () => {
 
       const cerrado = montar();
       await hastaEvidenciasCerradas(cerrado);
-      await expect(cerrado.stages.saveReactivo(cerrado.id, { reactivo_id: cerrado.reactivos[0].id, respuesta: false }, evaluador)).rejects.toThrow(/ya se cerró/);
+      // Cerrar la recopilación ya no bloquea el instrumento; la pre-calificación sí.
+      await cerrado.stages.saveReactivo(cerrado.id, { reactivo_id: cerrado.reactivos[0].id, respuesta: true }, evaluador);
+      await cerrado.stages.emitPrecalificacion(cerrado.id, evaluador);
+      await expect(cerrado.stages.saveReactivo(cerrado.id, { reactivo_id: cerrado.reactivos[0].id, respuesta: false }, evaluador)).rejects.toThrow(/pre-calificación/);
     });
 
     it('no se guarda antes de acordar el plan', async () => {
@@ -521,10 +524,10 @@ describe('Simulación del proceso de certificación', () => {
     const corregir = (c: Ctx, respuesta: boolean, motivo = 'Revisé la evidencia otra vez') =>
       c.stages.corregirReactivo(c.id, { reactivo_id: c.reactivos[0].id, respuesta, motivo }, evaluador);
 
-    it('no hay juicio sin pre-calificación ni pre-calificación antes de cerrar', async () => {
+    it('no hay juicio sin pre-calificación ni pre-calificación con el instrumento incompleto', async () => {
       const abierto = montar();
       await hastaPlanAcordado(abierto);
-      await expect(abierto.stages.emitPrecalificacion(abierto.id, evaluador)).rejects.toThrow(/recopilaci/i);
+      await expect(abierto.stages.emitPrecalificacion(abierto.id, evaluador)).rejects.toThrow(/reactivos|instrumento/i);
 
       const c = montar();
       await hastaEvidenciasCerradas(c);

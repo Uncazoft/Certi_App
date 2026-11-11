@@ -1,7 +1,8 @@
 import { Component, HostListener, effect, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
+import { AvanceGrupo, AvanceCandidato } from '../../core/services/certification-process.service';
 import { CertificationProcessService, CertificationProcessDetail, ProcessStage } from '../../core/services/certification-process.service';
 import { StagesService, Readiness, ReactivoRow, DiagnosticQuestion, DiagnosticAnswer, RequiredProduct, CedulaCalculada, InstrumentoTipo, PlanActividad, PlanRequerimiento, ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato, DerechosEstado, Precalificacion, BateriaAplicada, ArchivosCandidato, ResumenGrupo, ResultadoGrupo } from '../../core/services/stages.service';
 import { EvidencesService, Evidence } from '../../core/services/evidences.service';
@@ -20,6 +21,9 @@ import { PanelLayoutService } from '../../core/services/panel-layout.service';
 import { estadoProceso } from '../../core/utils/estados-proceso';
 import { EtapaRatificacionComponent } from './etapas/etapa-ratificacion.component';
 import { EtapaTramiteComponent } from './etapas/etapa-tramite.component';
+import { GrupoAvanceTablaComponent } from './grupo-avance-tabla.component';
+import { FirmaEvaluadorComponent } from './firma-evaluador.component';
+import { FirmaGuardadaService } from '../../core/services/evaluacion-presencial.service';
 import { EtapaDerechosComponent } from './etapas/etapa-derechos.component';
 import { EtapaCartaComponent } from './etapas/etapa-carta.component';
 import { FirmaPapelComponent } from './etapas/firma-papel.component';
@@ -66,6 +70,9 @@ export const STAGE_INFO: Record<string, StageInfo> = {
 };
 
 /** Etapas del flujo anterior que ahora viven dentro de otras (no se muestran). */
+/** Código del paso 0 (firma del evaluador) en la vista del grupo; no es una etapa del proceso. */
+const PASO_FIRMA = '__FIRMA__';
+
 const MERGED_STAGES = ['PLAN_EVALUACION', 'INSTRUMENTO_EVALUACION', 'CEDULA_EVALUACION', 'ENCUESTA_SATISFACCION'];
 
 /**
@@ -124,7 +131,8 @@ import { acceptDe, ayudaDe, validarArchivo } from '../../core/utils/politica-arc
   standalone: true,
   imports: [CommonModule, FormsModule, DatePipe, SignaturePadComponent, EtapaRatificacionComponent, EtapaTramiteComponent,
     EtapaDerechosComponent, EtapaCartaComponent, FirmaPapelComponent,
-    EtapaResultadosComponent, EtapaEncuestaComponent, EtapaJuicioComponent],
+    EtapaResultadosComponent, EtapaEncuestaComponent, EtapaJuicioComponent, GrupoAvanceTablaComponent,
+    NgTemplateOutlet, FirmaEvaluadorComponent, forwardRef(() => ProcessWorkspaceComponent)],
   // Las etapas de etapas/ leen el expediente a través de este contexto.
   providers: [{ provide: WorkspaceContext, useExisting: forwardRef(() => ProcessWorkspaceComponent) }],
   templateUrl: './process-workspace.component.html',
@@ -139,6 +147,68 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   protected readonly panel = inject(PanelLayoutService);
   /** Abierto en su propia ventana (/expediente/:id): muestra "Cerrar ventana". */
   enVentana = input(false);
+  /** Etapa con la que se abre el expediente (p. ej. desde la vista del grupo). */
+  etapaInicial = input<string | null>(null);
+  /**
+   * 'grupo': la misma vista del expediente, pero para todo el grupo — aquí se
+   * configura lo común (etapas abiertas, modalidad del diagnóstico, plan) y
+   * debajo de cada etapa se ve el avance de cada candidato.
+   * 'individual': el expediente de un candidato; si es de un grupo, lo común
+   * ya no se configura aquí sino en la vista del grupo.
+   */
+  modo = input<'individual' | 'grupo'>('individual');
+  /** Vista del grupo: el evaluador abre el expediente de un candidato en una etapa. */
+  abrirCandidato = output<{ processId: string; etapa: string }>();
+  modoGrupo = computed(() => this.modo() === 'grupo');
+  /** Expediente individual de un candidato con grupo: lo común lo decide la vista del grupo. */
+  configEnGrupo = computed(() => !this.modoGrupo() && !!this.process()?.group);
+  /** Avance de cada candidato (solo en la vista del grupo). */
+  avanceGrupo = signal<AvanceGrupo | null>(null);
+  /**
+   * Embebido: solo el panel de la etapa, sin barra ni navegación — es la cara
+   * de atrás de la tarjeta del candidato en la vista del grupo.
+   */
+  embebido = input(false);
+  /** Firma registrada del evaluador (paso 0 de la vista del grupo). */
+  readonly firmaSvc = inject(FirmaGuardadaService);
+  /** Paso 0 de la vista del grupo: la firma del evaluador, antes de las etapas. */
+  enFirma = computed(() => this.modoGrupo() && this.selected() === PASO_FIRMA);
+  irAFirma() {
+    this.candidatoFlip.set(null);
+    this.selected.set(PASO_FIRMA);
+  }
+  /** Después de guardar la firma, a la etapa en la que va el grupo. */
+  async irAPrimeraEtapa() {
+    const etapa = this.currentStage() ?? this.stages()[0];
+    if (etapa) await this.select(etapa);
+  }
+  /** Vista del grupo: candidato cuya tarjeta está volteada (se califica ahí mismo). */
+  candidatoFlip = signal<AvanceCandidato | null>(null);
+  indiceFlip = computed(() => (this.avanceGrupo()?.candidatos ?? []).findIndex(c => c.process_id === this.candidatoFlip()?.process_id));
+
+  voltear(processId: string) {
+    this.candidatoFlip.set(this.avanceGrupo()?.candidatos.find(c => c.process_id === processId) ?? null);
+  }
+  candidatoVecino(paso: number): AvanceCandidato | null {
+    const lista = this.avanceGrupo()?.candidatos ?? [];
+    return lista[this.indiceFlip() + paso] ?? null;
+  }
+  /** Al pasar al siguiente candidato se refresca la lista (lo calificado ya cuenta). */
+  async moverFlip(paso: number) {
+    const sig = this.candidatoVecino(paso);
+    if (!sig) return;
+    this.candidatoFlip.set(sig);
+    await this.refrescarAvance();
+  }
+  async cerrarFlip() {
+    this.candidatoFlip.set(null);
+    await this.refrescarAvance();
+  }
+  private async refrescarAvance() {
+    const g = this.process()?.group;
+    if (!g) return;
+    try { this.avanceGrupo.set(await this.processSvc.avanceGrupo(g.id)); } catch { /* se queda la lista anterior */ }
+  }
 
   /** Engranaje de la cabecera: abre el panel de configuración (del grupo, o del candidato si no tiene grupo). */
   async irAAcceso() {
@@ -241,6 +311,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   otherEvidenceDesc = signal('');
   uploadingProduct = signal<string | null>(null);
   instrument = signal<ReactivoRow[]>([]);
+  /** Por qué no se pudo preparar el instrumento (plan sin acordar, estándar sin reactivos…). */
+  instrumentoAviso = signal('');
   /** Estado de guardado de cada reactivo (por id de fila); sin entrada = sin cambios. */
   rowSave = signal<Record<string, 'saving' | 'saved' | 'error'>>({});
   private readonly saveQueue = new Map<string, Promise<void>>();
@@ -299,8 +371,24 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
    * Primera etapa sin completar — "en dónde va" el proceso. Para el
    * candidato, solo cuenta entre las etapas que su evaluador ya le habilitó.
    */
-  currentStage = computed<ProcessStage | null>(() =>
-    this.stages().find(s => s.status !== 'completed' && s.status !== 'skipped' && (!this.isCandidato() || s.candidate_access)) ?? null);
+  currentStage = computed<ProcessStage | null>(() => {
+    if (this.modoGrupo()) {
+      return this.stages().find(s => s.candidate_access && !this.grupoCompleto(s.stage_code))
+        ?? this.stages().find(s => !this.grupoCompleto(s.stage_code)) ?? null;
+    }
+    return this.stages().find(s => s.status !== 'completed' && s.status !== 'skipped' && (!this.isCandidato() || s.candidate_access)) ?? null;
+  });
+
+  /** Vista del grupo: todos los candidatos completaron la etapa. */
+  grupoCompleto(code: string): boolean {
+    const e = this.avanceGrupo()?.etapas.find(x => x.code === code);
+    const total = this.avanceGrupo()?.candidatos.length ?? 0;
+    return !!e && total > 0 && e.completados === total;
+  }
+  grupoCompletados(code: string): number {
+    return this.avanceGrupo()?.etapas.find(x => x.code === code)?.completados ?? 0;
+  }
+  totalGrupo = computed(() => this.avanceGrupo()?.candidatos.length ?? 0);
   /** Siguiente etapa que el evaluador todavía no le habilita al candidato. */
   nextStageToEnable = computed<ProcessStage | null>(() => this.stages().find(s => !s.candidate_access) ?? null);
   visibleCount = computed(() => this.stages().filter(s => s.candidate_access).length);
@@ -472,9 +560,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
    */
   faltasCierreEvidencias = computed<string[]>(() => {
     const faltas: string[] = [];
-    const s = this.liveScore();
-    if (!s.total) faltas.push('El estándar no tiene instrumento de evaluación configurado. Pide al administrador que lo capture.');
-    else if (s.answered < s.total) faltas.push(`Faltan ${s.total - s.answered} reactivo(s) por evaluar en el instrumento.`);
     const sinEntregar = this.products().filter(p => !p.entregado);
     if (sinEntregar.length) faltas.push(`Faltan productos por entregar: ${sinEntregar.map(p => p.producto).join(', ')}.`);
     const porValidar = this.evidences().filter(e => e.status === 'pendiente').length;
@@ -502,18 +587,23 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   async ngOnInit() {
     // La etapa pedida en la URL solo vale si es de este mismo expediente.
-    const dentroDelPanel = !this.enVentana();
+    const dentroDelPanel = !this.enVentana() && !this.embebido();
     const mismoExp = !dentroDelPanel || this.panel.param('exp') === this.processId();
-    const etapaUrl = mismoExp ? this.panel.param('etapa') : null;
+    const etapaUrl = this.etapaInicial() ?? (mismoExp ? this.panel.param('etapa') : null);
     if (dentroDelPanel) {
       this.panel.abrirExpediente();
-      // En la URL, para que una recarga vuelva a este expediente.
-      this.panel.fijarParams({ exp: this.processId(), ...(mismoExp ? {} : { etapa: null }) });
+      // En la URL, para que una recarga vuelva a este expediente (la vista del grupo no se guarda ahí).
+      if (!this.modoGrupo()) this.panel.fijarParams({ exp: this.processId(), ...(mismoExp ? {} : { etapa: null }) });
     }
     await this.load();
     const accessible = this.stages().filter(s => !this.isCandidato() || s.candidate_access);
     const pedida = etapaUrl ? accessible.find(s => s.stage_code === etapaUrl) : undefined;
     const current = pedida ?? this.currentStage() ?? accessible[accessible.length - 1] ?? this.stages()[0] ?? null;
+    // Vista del grupo: si el evaluador aún no registra su firma, empieza por ahí (paso 0).
+    if (this.modoGrupo() && this.canActEvaluador() && !pedida) {
+      await this.firmaSvc.cargar();
+      if (this.firmaSvc.habilitada() && !this.firmaSvc.firma()) { this.irAFirma(); return; }
+    }
     if (current) await this.select(current);
   }
 
@@ -532,6 +622,14 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
         });
     }
     this.process.set(data);
+    if (this.modoGrupo() && data?.group) {
+      const [avance, resumen] = await Promise.all([
+        this.processSvc.avanceGrupo(data.group.id).catch(() => null),
+        this.stagesSvc.resumenGrupo(this.processId()),
+      ]);
+      this.avanceGrupo.set(avance);
+      this.resumenGrupo.set(resumen);
+    }
     this.loading.set(false);
 
     if (this.isCandidato()) {
@@ -560,6 +658,10 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   }
 
   stageState(stage: ProcessStage): 'done' | 'current' | 'locked' | 'open' {
+    if (this.modoGrupo()) {
+      if (this.grupoCompleto(stage.stage_code)) return 'done';
+      return this.currentStage()?.id === stage.id ? 'current' : 'open';
+    }
     if (stage.status === 'completed' || stage.status === 'skipped') return 'done';
     if (this.isCandidato() && (!stage.candidate_access || this.rutaDe(stage)?.estado === 'bloqueada')) return 'locked';
     if (this.currentStage()?.id === stage.id) return 'current';
@@ -588,7 +690,11 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.busy.set(true);
     const res = await this.stagesSvc.setStageCandidateAccess(this.processId(), stage.stage_code, enabled);
     this.busy.set(false);
-    if (!res.ok) { this.panelFeedback.set(res.error ?? 'No se pudo cambiar la etapa.'); return; }
+    if (!res.ok) {
+      this.panelFeedback.set(res.error ?? 'No se pudo cambiar la etapa.');
+      if (this.modoGrupo()) this.feedback.set(res.error ?? 'No se pudo cambiar la etapa.');
+      return;
+    }
     await this.load();
     const ahora = this.stages().find(s => s.stage_code === stage.stage_code);
     // Si el servidor no guardó el cambio, decirlo en vez de aparentar que funcionó.
@@ -598,7 +704,9 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     }
     const etapa = this.info(stage.stage_code).label;
     const quien = this.grupoDelExpediente() ? `todo el grupo «${this.grupoDelExpediente()!.name}»` : 'el candidato';
-    this.panelFeedback.set(enabled ? `✅ «${etapa}» ya la ve ${quien}.` : `«${etapa}» quedó oculta para ${quien}.`);
+    const msg = enabled ? `✅ «${etapa}» ya la ve ${quien}.` : `«${etapa}» quedó oculta para ${quien}.`;
+    this.panelFeedback.set(msg);
+    if (this.modoGrupo()) this.feedback.set(msg);
   }
 
   async enviarAvisoGrupo() {
@@ -648,9 +756,9 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       case 'RECOPILACION_EVIDENCIAS': {
         const total = this.products().length;
         if (total && this.productsDelivered() < total) return `Sube tus productos: llevas ${this.productsDelivered()} de ${total}.`;
-        return 'Tu evaluador está aplicando el instrumento de evaluación.';
+        return 'Tu evaluador está revisando tus evidencias.';
       }
-      case 'EMISION_JUICIO': return 'Tu evaluador está emitiendo tu juicio de competencia.';
+      case 'EMISION_JUICIO': return 'Tu evaluador está aplicando el instrumento de evaluación y emitirá tu juicio de competencia.';
       case 'PRESENTACION_RESULTADOS':
         return this.resultsPresentation()?.['presented_at']
           ? 'Revisa tu cédula de evaluación y confirma si estás de acuerdo.'
@@ -665,12 +773,19 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   async select(stage: ProcessStage) {
     if (!(await this.confirmarSalida())) return;
     this.selected.set(stage.stage_code);
-    this.panel.fijarParams({ etapa: stage.stage_code });
+    if (!this.modoGrupo() && !this.embebido()) this.panel.fijarParams({ etapa: stage.stage_code });
+    // Vista del grupo: al cambiar de etapa se vuelve a la lista de todos.
+    if (this.modoGrupo()) this.candidatoFlip.set(null);
     this.feedback.set('');
     await this.loadPanel(stage.stage_code);
   }
 
+  /** Vista del grupo: modalidad del diagnóstico elegida para todo el grupo. */
+  modalidadGrupo = computed(() => this.resumenGrupo()?.diagnostico_modalidad ?? null);
+
   private async loadPanel(stageCode: string) {
+    // Vista del grupo: solo se configura el diagnóstico y el plan; lo demás es de cada candidato.
+    if (this.modoGrupo() && !['DIAGNOSTICO', 'PREPARACION_EVALUACION', 'PLAN_EVALUACION'].includes(stageCode)) return;
     const id = this.processId();
     switch (stageCode) {
       case 'DERECHOS_OBLIGACIONES':
@@ -719,11 +834,12 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
         this.products.set(products);
         this.evidences.set(evidences);
         this.plan.set(plan);
-        if (this.canActEvaluador()) await this.loadInstrument();
         break;
       }
       case 'EMISION_JUICIO':
       case 'CEDULA_EVALUACION': {
+        // El instrumento (IEC) se aplica aquí, justo antes de emitir el juicio.
+        if (this.canActEvaluador()) await this.loadInstrument();
         const [judgment, preview, readiness, cedula, precal] = await Promise.all([
           this.stagesSvc.getJudgment(id),
           this.canActEvaluador() ? this.stagesSvc.previewCedula(id) : Promise.resolve(null),
@@ -1177,10 +1293,14 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   // ─── 5) Recopilación de evidencias: instrumento ──────────────────────────
   private async loadInstrument() {
     let rows = await this.stagesSvc.getInstrument(this.processId());
-    // Se prepara solo la primera vez que el evaluador abre la etapa.
-    if (!rows.length && this.planStatus() === 'aprobado') {
+    this.instrumentoAviso.set('');
+    // Se prepara solo la primera vez que el evaluador abre la etapa. No depende
+    // de que el plan esté cargado en pantalla (en la tarjeta del grupo solo se
+    // carga esta etapa): el backend valida que el plan esté acordado.
+    if (!rows.length) {
       const init = await this.stagesSvc.initInstrument(this.processId());
       if (init.ok) rows = await this.stagesSvc.getInstrument(this.processId());
+      else this.instrumentoAviso.set(init.error ?? 'No se pudo preparar el instrumento.');
     }
     this.instrument.set(rows);
     this.rowSave.set({});
@@ -1279,7 +1399,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   }
 
   ngOnDestroy() {
-    if (!this.enVentana()) {
+    if (!this.enVentana() && !this.embebido()) {
       this.panel.cerrarExpediente();
       // Al cerrar se quita de la URL (solo si sigue siendo este expediente).
       if (this.panel.param('exp') === this.processId()) this.panel.fijarParams({ exp: null, etapa: null });

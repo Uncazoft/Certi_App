@@ -38,7 +38,7 @@ export const CONFIG_POR_DEFECTO: ConfiguracionGlobal = {
     mensaje: 'Estamos dando mantenimiento al sistema. Vuelve a intentarlo en unos minutos.',
     hasta: null,
   },
-  modulos: { registroPublico: true, cotizaciones: true, verificacionPublica: true, evaluacionSinConexion: true, firmaGuardada: false, recordatoriosCandidato: true },
+  modulos: { registroPublico: true, cotizaciones: true, verificacionPublica: true, evaluacionSinConexion: true, firmaGuardada: true, recordatoriosCandidato: true },
 };
 
 /** Opciones agregadas después: si un cliente no las manda, se conserva lo que había. */

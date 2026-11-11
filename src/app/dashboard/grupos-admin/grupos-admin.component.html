@@ -311,8 +311,14 @@
             </h4>
             @switch (destino()) {
               @case ('nuevo') {
-                <input class="fg-input" [ngModel]="nuevoGrupo().name" (ngModelChange)="setNuevo('name', $event)" maxlength="120"
-                  placeholder="Ej. EC0217-1 Sabatino" aria-label="Nombre del grupo">
+                @if (formarGrupoEstandarId()) {
+                <div class="fg-nombre-auto">
+                  <span class="fg-nombre-chip">{{ nombreAutomatico() }}</span>
+                  <span class="fg-hint">Se asigna automáticamente con el código de la certificación.</span>
+                </div>
+                } @else {
+                <p class="fg-hint">El nombre se genera automáticamente al elegir la certificación.</p>
+                }
               }
               @case ('existente') {
                 @if (!formarGrupoEstandarId()) {
@@ -339,10 +345,9 @@
               }
               @case ('dividir') {
                 <div class="gs-grid">
-                  <label class="gs-ancho">
-                    <input class="fg-input" [ngModel]="divPatron()" (ngModelChange)="setDiv(divPatron, $event)" maxlength="100" aria-label="Nombre de los grupos">
-                    <span class="fg-hint"># = 1, 2, 3… · &#64; = A, B, C…@if (plan()[0]) { · Ej.: {{ plan()[0].nombre }} }</span>
-                  </label>
+                  <p class="fg-hint gs-ancho">
+                    Los nombres se asignan automáticamente@if (formarGrupoEstandarId()) {: {{ nombreAutomatico(0) }}, {{ nombreAutomatico(1) }}…}.
+                  </p>
                   <div class="gs-ancho fg-modo" role="radiogroup" aria-label="Cómo dividir">
                     <label><input type="radio" name="fg-modo" [checked]="divModo() === 'miembros'" (change)="setDiv(divModo, 'miembros')"> Grupos de</label>
                     <label><input type="radio" name="fg-modo" [checked]="divModo() === 'grupos'" (change)="setDiv(divModo, 'grupos')"> Número de grupos</label>
@@ -485,49 +490,6 @@
             }
           </section>
 
-          <!-- 5. Configuración del grupo -->
-          @if (destino() !== 'existente') {
-          <section class="fg-paso">
-            <h4 class="fg-paso-titulo"><span>{{ destino() === 'csv' ? 4 : 5 }}</span> Configuración {{ destino() === 'nuevo' ? 'del grupo' : 'de los grupos' }} <small>(opcional)</small></h4>
-            <div class="gs-grid">
-              <label>
-                <span class="fg-label">Sede</span>
-                <input class="fg-input" [ngModel]="nuevoGrupo().sede" (ngModelChange)="setNuevo('sede', $event)" maxlength="200" placeholder="Ej. Aula 3, Monterrey">
-              </label>
-              <label>
-                <span class="fg-label">Modalidad</span>
-                <select class="fg-input" [ngModel]="nuevoGrupo().modalidad" (ngModelChange)="setNuevo('modalidad', $event)">
-                  <option value="">Sin definir</option>
-                  @for (m of modalidades; track m.id) { <option [value]="m.id">{{ m.etiqueta }}</option> }
-                </select>
-              </label>
-              <label>
-                <span class="fg-label">Horario</span>
-                <input class="fg-input" [ngModel]="nuevoGrupo().horario" (ngModelChange)="setNuevo('horario', $event)" maxlength="200" placeholder="Ej. Sábados 9:00–14:00">
-              </label>
-              <label>
-                <span class="fg-label">Cupo</span>
-                <input class="fg-input" type="number" min="1" [ngModel]="nuevoGrupo().capacity" (ngModelChange)="setNuevo('capacity', $event)">
-              </label>
-              <label>
-                <span class="fg-label">Fin</span>
-                <input class="fg-input" type="date" [ngModel]="nuevoGrupo().end_date" (ngModelChange)="setNuevo('end_date', $event)">
-              </label>
-              <div class="gs-ancho">
-                <span class="fg-label">Convocatoria</span>
-                <div class="fg-conv">
-                  <select class="fg-input" [ngModel]="nuevoGrupo().convocatoria_id" (ngModelChange)="setNuevo('convocatoria_id', $event)" aria-label="Convocatoria">
-                    <option value="">Sin convocatoria</option>
-                    @for (c of convocatorias(); track c.id) { @if (!c.archivada) { <option [value]="c.id">{{ c.nombre }}</option> } }
-                  </select>
-                  <input class="fg-input" [value]="nuevaConvocatoria()" (input)="nuevaConvocatoria.set($any($event.target).value)" placeholder="o crea una: Enero 2027 · Monterrey" maxlength="120" aria-label="Nueva convocatoria">
-                  <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="creandoConvocatoria() || !nuevaConvocatoria().trim()" (click)="crearConvocatoria('asistente')">Crear</button>
-                </div>
-                @if (convocatoriaFeedback()) { <p class="fg-feedback">{{ convocatoriaFeedback() }}</p> }
-              </div>
-            </div>
-          </section>
-          }
           }
           }
 

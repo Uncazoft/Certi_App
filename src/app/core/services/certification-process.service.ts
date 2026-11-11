@@ -119,6 +119,33 @@ export interface CertificationProcessDetail extends CertificationProcess {
   judgment: { result: 'competente' | 'aun_no_competente'; final_score: number | null; observations: string | null; issued_at: string } | null;
 }
 
+/** Avance de un candidato en la vista del grupo. */
+export interface AvanceCandidato {
+  process_id: string;
+  folio: string;
+  nombre: string;
+  email: string | null;
+  status: string;
+  etapas: Record<string, string>;
+  derechos_aceptados: boolean;
+  diagnostico: { estado: 'pendiente' | 'enviado' | 'calificado'; modalidad: string | null; resultado: string | null };
+  carta_firmada: boolean;
+  plan: string | null;
+  evidencias: { total: number; pendientes: number; validadas: number; rechazadas: number; productos_entregados: number };
+  instrumento: { evaluados: number; total: number };
+  juicio: string | null;
+  resultados: { presentados: boolean; conforme: boolean | null };
+  tramite: string | null;
+}
+
+export interface AvanceGrupo {
+  grupo: { id: string; nombre: string };
+  estandar: { codigo: string; nombre: string } | null;
+  productos_requeridos: number;
+  etapas: { code: string; nombre: string; orden: number; visible: boolean; siempre_visible: boolean; completados: number }[];
+  candidatos: AvanceCandidato[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class CertificationProcessService {
   private readonly api = inject(ApiService);
@@ -138,6 +165,12 @@ export class CertificationProcessService {
       );
       return { ok: true, data };
     } catch (err: unknown) { return { ok: false, data: null, error: this.extractError(err) }; }
+  }
+
+  /** Vista del grupo: etapas abiertas y avance de cada candidato. @throws Error con el mensaje del backend. */
+  async avanceGrupo(groupId: string): Promise<AvanceGrupo> {
+    try { return await firstValueFrom(this.api.get<AvanceGrupo>(`/certification-process/grupos/${groupId}/avance`, this.token())); }
+    catch (err: unknown) { throw new Error(this.extractError(err)); }
   }
 
   /** @throws Error con el mensaje del backend. */

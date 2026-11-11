@@ -1,3 +1,16 @@
+@if (guardada() && firmaGuardada.habilitada() && firmaGuardada.firma()) {
+<!-- Firma del evaluador: ya está registrada (paso 0), no se vuelve a dibujar aquí. -->
+<div class="sp-firmado">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+  <span>{{ label() }}: se firma con tu firma registrada.</span>
+  <img [src]="firmaGuardada.firma()" alt="Tu firma registrada">
+</div>
+} @else if (guardada() && firmaGuardada.habilitada() && !dibujarOtra()) {
+<div class="sp-sinfirma">
+  <span>Aún no registras tu firma de evaluador. Regístrala una vez y se usará en todos los puntos.</span>
+  <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="dibujarOtra.set(true)">Registrar mi firma ahora</button>
+</div>
+} @else {
 <div class="sp-wrap">
   <div class="sp-hint">{{ label() }} — dibuja con el mouse o el dedo</div>
   <div class="sp-canvas-wrap">
@@ -22,3 +35,4 @@
     <button type="button" class="sp-clear" (click)="clear()">Limpiar</button>
   </div>
 </div>
+}

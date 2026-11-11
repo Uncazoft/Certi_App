@@ -25,8 +25,40 @@ export class SignaturePadComponent implements OnInit {
   usandoGuardada = signal(false);
   guardandoComoMia = signal('');
 
+  /** El evaluador eligió dibujar otra firma en lugar de la registrada. */
+  dibujarOtra = signal(false);
+
   ngOnInit() {
-    if (this.guardada()) void this.firmaGuardada.cargar();
+    // Si el evaluador ya registró su firma, se usa sola: no la vuelve a dibujar en cada punto.
+    if (this.guardada()) {
+      void this.firmaGuardada.cargar().then(() => {
+        const f = this.firmaGuardada.firma();
+        if (this.firmaGuardada.habilitada() && f && !this.signatureData()) {
+          this.signatureData.set(f);
+          this.usandoGuardada.set(true);
+          this.changed.emit(f);
+        }
+      });
+    }
+  }
+
+  /** Mostrar el recuadro para firmar distinto a la firma registrada (solo esta vez). */
+  firmarDistinto() {
+    this.dibujarOtra.set(true);
+    this.usandoGuardada.set(false);
+    this.signatureData.set(null);
+    this.canvasReady.set(false);
+    this.changed.emit(null);
+  }
+
+  /** Volver a usar la firma registrada después de "Firmar distinto". */
+  volverAGuardada() {
+    const f = this.firmaGuardada.firma();
+    if (!f) return;
+    this.dibujarOtra.set(false);
+    this.signatureData.set(f);
+    this.usandoGuardada.set(true);
+    this.changed.emit(f);
   }
 
   /** Pone la firma guardada en el recuadro (y la emite como si se hubiera dibujado). */
@@ -55,7 +87,14 @@ export class SignaturePadComponent implements OnInit {
   async guardarComoMia() {
     const f = this.signatureData();
     if (!f) return;
-    try { await this.firmaGuardada.guardar(f); this.guardandoComoMia.set('Guardada como tu firma.'); }
+    try {
+      await this.firmaGuardada.guardar(f);
+      this.guardandoComoMia.set('Guardada como tu firma.');
+      // Ya registrada: este recuadro (y todos los demás) la usan sola.
+      this.dibujarOtra.set(false);
+      this.usandoGuardada.set(true);
+      this.changed.emit(f);
+    }
     catch { this.guardandoComoMia.set('No se pudo guardar la firma.'); }
   }
 

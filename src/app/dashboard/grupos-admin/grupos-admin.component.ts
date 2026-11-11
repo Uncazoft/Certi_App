@@ -474,6 +474,32 @@ export class GruposAdminComponent implements OnInit {
 
   grupoExistente = computed(() => this.gruposDelEstandar().find(g => g.key === this.grupoExistenteId()) ?? null);
 
+  /** Código del estándar elegido (base del nombre automático de los grupos). */
+  private codigoEstandarElegido = computed(() =>
+    this.estandaresDisponibles().find(e => e.id === this.formarGrupoEstandarId())?.codigo ?? 'Grupo');
+
+  /**
+   * Siguiente consecutivo libre para los grupos del estándar: se revisan TODOS
+   * sus grupos (incluso archivados) para no repetir un nombre, p. ej. si ya
+   * existen EC0019-1 y EC0019-2 el siguiente es EC0019-3.
+   */
+  private siguienteNumeroGrupo = computed(() => {
+    const codigo = this.codigoEstandarElegido();
+    const prefijo = `${codigo}-`.toLowerCase();
+    const propios = this.grupos().filter(g => g.grupo && g.estandarId === this.formarGrupoEstandarId());
+    const numeros = propios.map(g => {
+      const nombre = g.nombre.trim().toLowerCase();
+      const resto = nombre.startsWith(prefijo) ? nombre.slice(prefijo.length) : '';
+      return /^\d+$/.test(resto) ? Number(resto) : 0;
+    });
+    return Math.max(propios.length, ...numeros, 0) + 1;
+  });
+
+  /** Nombre que se le asigna automáticamente al i-ésimo grupo nuevo. */
+  nombreAutomatico(i = 0): string {
+    return `${this.codigoEstandarElegido()}-${this.siguienteNumeroGrupo() + i}`;
+  }
+
   /** El grupo existente ya tiene evaluador: los candidatos nuevos van con él. */
   evaluadorFijo = computed(() => this.destino() === 'existente' ? (this.grupoExistente()?.grupo?.evaluator_id ?? '') : '');
 
@@ -503,7 +529,7 @@ export class GruposAdminComponent implements OnInit {
     return dividir(elegidas, f => f.users?.full_name ?? '', {
       modo: this.divModo(), valor: this.divValor(), evitarPequeno: this.divEvitarPequeno(),
       orden: this.divOrden(), semilla: this.divSemilla(),
-    }).map((fichas, i) => ({ nombre: nombreDeGrupo(this.divPatron(), i), existenteId: null, evaluadorFijo: null, fichas }));
+    }).map((fichas, i) => ({ nombre: this.nombreAutomatico(i), existenteId: null, evaluadorFijo: null, fichas }));
   });
 
   /** Encabezado del CSV: columnas de grupo y correo (o el motivo por el que no sirve). */
@@ -665,13 +691,8 @@ export class GruposAdminComponent implements OnInit {
     this.destino.set(modo);
     if (!estandarId) { this.setNuevo('name', nombre); return; }
 
-    // Nombre sugerido: código del estándar + número consecutivo.
-    const codigo = this.estandaresDisponibles().find(e => e.id === estandarId)?.codigo ?? 'Grupo';
-    const n = this.grupos().filter(g => g.grupo && g.estandarId === estandarId && !g.grupo.historico).length;
-    const propio = nombre.trim() && nombre !== this.nombreSugerido;
-    this.nombreSugerido = `${codigo}-${n + 1}`;
-    this.setNuevo('name', propio ? nombre : this.nombreSugerido);
-    this.divPatron.set(`${codigo}-#`);
+    // El nombre del grupo se genera solo: código del estándar + consecutivo libre.
+    this.setNuevo('name', this.nombreAutomatico());
 
     this.loadingDisponibles.set(true);
     const [disponibles, courses] = await Promise.all([
@@ -758,53 +779,27 @@ export class GruposAdminComponent implements OnInit {
       }
       return { ok: true, datos: { group_id: this.grupoExistenteId() } };
     }
-    const f = this.nuevoGrupo();
-    if (f.name.trim().length < 3) return { ok: false, error: 'Ponle un nombre al grupo (al menos 3 caracteres).' };
-    if (f.start_date && f.end_date && f.end_date < f.start_date) return { ok: false, error: 'La fecha de fin es anterior a la de inicio.' };
-    if (f.capacity && f.capacity < n) return { ok: false, error: `El cupo (${f.capacity}) es menor que los ${n} candidatos seleccionados.` };
     return {
       ok: true,
       datos: {
-        nuevo_grupo: {
-          name: f.name.trim(),
-          sede: f.sede.trim() || undefined,
-          modalidad: f.modalidad || undefined,
-          horario: f.horario.trim() || undefined,
-          start_date: f.start_date || undefined,
-          end_date: f.end_date || undefined,
-          capacity: f.capacity || undefined,
-          convocatoria_id: f.convocatoria_id || undefined,
-        },
+        nuevo_grupo: { name: this.nombreAutomatico() },
       },
     };
   }
 
   /** Datos comunes (sede, fechas, cupo…) para los grupos nuevos de "Dividir" o "CSV". */
   private datosComunes(nombre: string): NonNullable<FormarGrupoRequest['nuevo_grupo']> {
-    const f = this.nuevoGrupo();
-    return {
-      name: nombre.trim(),
-      sede: f.sede.trim() || undefined,
-      modalidad: f.modalidad || undefined,
-      horario: f.horario.trim() || undefined,
-      start_date: f.start_date || undefined,
-      end_date: f.end_date || undefined,
-      capacity: f.capacity || undefined,
-      convocatoria_id: f.convocatoria_id || undefined,
-    };
+    return { name: nombre.trim() };
   }
 
   /** Motivo por el que el plan (dividir o CSV) aún no se puede crear; '' si está listo. */
   errorDelPlan = computed(() => {
     const plan = this.plan();
     if (!plan.length) return this.destino() === 'csv' ? 'Sube un CSV con candidatos de este estándar.' : 'Selecciona candidatos para dividir.';
-    const f = this.nuevoGrupo();
-    if (f.start_date && f.end_date && f.end_date < f.start_date) return 'La fecha de fin es anterior a la de inicio.';
     const nuevos = plan.filter(g => !g.existenteId);
     if (nuevos.some(g => g.nombre.trim().length < 3)) return 'Cada grupo necesita un nombre de al menos 3 caracteres.';
     if (new Set(plan.map(g => g.nombre.trim().toLowerCase())).size !== plan.length) return 'Hay dos grupos con el mismo nombre: cambia el patrón.';
     if (plan.some(g => this.nombreRepetido(g.nombre))) return 'Algún nombre ya lo usa otro grupo de este estándar: cambia el patrón.';
-    if (f.capacity && nuevos.some(g => g.fichas.length > f.capacity!)) return `Algún grupo pasa del cupo (${f.capacity}).`;
     if (plan.some((_, i) => !this.evaluadorDelPlan(i))) return 'Cada grupo necesita un evaluador calificado.';
     return '';
   });

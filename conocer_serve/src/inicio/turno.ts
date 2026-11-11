@@ -145,18 +145,21 @@ function pasosDeEtapa(codigo: string, d: DatosTurno): PasoTurno[] {
       if (e.porValidar > 0) {
         pasos.push(p('EVALUADOR', 'Validar evidencias', `${plural(e.porValidar, 'evidencia por validar', 'evidencias por validar')}.`));
       }
-      if (!e.instrumentoConfigurado) {
-        pasos.push(p('ADMIN', 'Capturar el instrumento de evaluación del estándar', 'Sin instrumento no se puede cerrar la recopilación.'));
-      } else if (e.reactivosFaltantes > 0) {
-        pasos.push(p('EVALUADOR', 'Evaluar el instrumento', `${plural(e.reactivosFaltantes, 'reactivo por contestar', 'reactivos por contestar')}.`));
-      }
       // Sin nada pendiente, solo falta cerrar.
       if (!pasos.length) pasos.push(p('EVALUADOR', 'Cerrar la recopilación de evidencias'));
       return pasos;
     }
 
-    case 'EMISION_JUICIO':
+    case 'EMISION_JUICIO': {
+      const e = d.evidencias;
+      if (!d.precalificacion && !e.instrumentoConfigurado) {
+        return [p('ADMIN', 'Capturar el instrumento de evaluación del estándar', 'Sin instrumento no se puede calificar.')];
+      }
+      if (!d.precalificacion && e.reactivosFaltantes > 0) {
+        return [p('EVALUADOR', 'Evaluar el instrumento', `${plural(e.reactivosFaltantes, 'reactivo por contestar', 'reactivos por contestar')}.`)];
+      }
       return [p('EVALUADOR', d.precalificacion ? 'Emitir el juicio de competencia' : 'Emitir la pre-calificación')];
+    }
 
     case 'PRESENTACION_RESULTADOS':
       if (!d.resultados.presentados) return [p('EVALUADOR', 'Presentar los resultados al candidato')];
