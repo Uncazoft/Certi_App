@@ -70,12 +70,10 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
           Etapas
         </button>
-        @if (!modoGrupo()) {
         <button type="button" role="tab" class="pw-sidetab" [class.on]="navTab() === 'recursos'" [attr.aria-selected]="navTab() === 'recursos'" (click)="navTab.set('recursos')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
           Recursos
         </button>
-        }
       </div>
 
       @if (navTab() === 'etapas') {
@@ -159,6 +157,18 @@
       <div class="pw-recursos">
         <h4 class="pw-recursos-h">Participantes</h4>
         <div class="pw-rec-people">
+          @if (modoGrupo()) {
+          <!-- Vista del grupo: todos los candidatos; al elegir uno se voltea su tarjeta. -->
+          @for (c of avanceGrupo()?.candidatos ?? []; track c.process_id) {
+          <button type="button" class="pw-rec-person pw-rec-person-btn" (click)="voltear(c.process_id)" [title]="'Abrir a ' + c.nombre + ' en esta etapa'">
+            <span class="pw-rec-avatar">{{ (c.nombre || 'C').charAt(0) }}</span>
+            <div class="pw-rec-person-info">
+              <span class="pw-rec-lbl">Candidato</span>
+              <strong class="pw-rec-val">{{ c.nombre }}</strong>
+            </div>
+          </button>
+          }
+          } @else {
           <div class="pw-rec-person">
             <span class="pw-rec-avatar">{{ (process()!.participant?.full_name || 'C').charAt(0) }}</span>
             <div class="pw-rec-person-info">
@@ -166,6 +176,7 @@
               <strong class="pw-rec-val">{{ process()!.participant?.full_name || '—' }}</strong>
             </div>
           </div>
+          }
           <div class="pw-rec-person">
             <span class="pw-rec-avatar eval">{{ (process()!.evaluator?.full_name || 'E').charAt(0) }}</span>
             <div class="pw-rec-person-info">
@@ -208,7 +219,7 @@
             <span aria-hidden="true">↗</span>
           </a>
           }
-          @if (diagIsFinalized()) {
+          @if (!modoGrupo() && diagIsFinalized()) {
           <button type="button" class="pw-recurso-link" (click)="doViewDiagnosticoPdf()">
             <span class="pw-rec-doc-icon">📄</span>
             <span class="pw-rec-doc-txt">
@@ -236,10 +247,10 @@
             <span aria-hidden="true">→</span>
           </button>
           }
-          @if (!process()!.estandar?.url_estandar && !diagIsFinalized() && planStatus() !== 'propuesto' && planStatus() !== 'aprobado') {
+          @if (!process()!.estandar?.url_estandar && (modoGrupo() || !diagIsFinalized()) && planStatus() !== 'propuesto' && planStatus() !== 'aprobado') {
           <div class="pw-rec-empty-docs">
             <span>📂</span>
-            <p>Los formatos oficiales en PDF (diagnóstico, plan, cédula) aparecerán aquí conforme completes cada etapa.</p>
+            <p>@if (modoGrupo()) { Los formatos de cada candidato (diagnóstico, cédula) se ven al abrir su tarjeta o su expediente. } @else { Los formatos oficiales en PDF (diagnóstico, plan, cédula) aparecerán aquí conforme completes cada etapa. }</p>
           </div>
           }
         </div>
@@ -254,7 +265,7 @@
         @if (process()!.estandar?.url_estandar) {
         <a class="pw-recurso-link" [href]="process()!.estandar?.url_estandar" target="_blank" rel="noopener">📘 Estándar de competencia (PDF) →</a> }
         }
-        @if (canActEvaluador()) {
+        @if (canActEvaluador() && !modoGrupo()) {
         <div class="pw-files">
           <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleCandidateFiles()">{{ filesOpen() ? 'Ocultar documentos del candidato' : 'Documentos del candidato' }}</button>
           @if (filesOpen() && candidateFiles(); as a) {

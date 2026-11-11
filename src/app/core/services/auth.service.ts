@@ -90,6 +90,25 @@ export class AuthService {
     return this.isBrowser ? localStorage.getItem(this.REFRESH_KEY) : null;
   }
 
+  /** Renovación en curso: varias peticiones que fallan a la vez esperan la misma. */
+  private renovando: Promise<string | null> | null = null;
+
+  /**
+   * El access token dura poco (JWT_EXPIRES_IN, 15 min): con el refresh token se
+   * pide uno nuevo sin volver a iniciar sesión. Devuelve el token nuevo o null
+   * si ya no se puede (refresh vencido, sesiones revocadas, cuenta inactiva).
+   */
+  renovarSesion(): Promise<string | null> {
+    if (this.renovando) return this.renovando;
+    const refresh = this.getRefreshToken();
+    if (!refresh) return Promise.resolve(null);
+    this.renovando = firstValueFrom(this.api.post<{ accessToken: string; refreshToken: string }>('/auth/refresh', { refreshToken: refresh }))
+      .then(r => { this.saveTokens(r.accessToken, r.refreshToken); return r.accessToken; })
+      .catch(() => null)
+      .finally(() => { setTimeout(() => { this.renovando = null; }, 0); });
+    return this.renovando;
+  }
+
   private saveTokens(accessToken: string, refreshToken: string): void {
     localStorage.setItem(this.TOKEN_KEY, accessToken);
     localStorage.setItem(this.REFRESH_KEY, refreshToken);

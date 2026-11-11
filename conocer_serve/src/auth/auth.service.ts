@@ -19,6 +19,7 @@ import { ProteccionLogin } from './proteccion-login';
 import { Limitador } from '../common/limitador';
 import { ConfiguracionService } from '../configuracion/configuracion.service';
 import { ADMIN_ROLES } from '../common/roles';
+import { sesionInvalida } from '../sesiones/sesiones.service';
 
 /** Registro público: hasta 30 cuentas por IP cada 10 min (un grupo puede registrarse a la vez desde la misma red). */
 const limiteRegistro = new Limitador(30, 10 * 60 * 1000, 'Se crearon muchas cuentas desde tu conexión. Espera unos minutos e intenta de nuevo.');
@@ -237,6 +238,23 @@ export class AuthService {
 
   // ─── Refresh token ────────────────────────────────────────────────────────
 
+  /** Valida la firma/vigencia del refresh token y entrega tokens nuevos (rotación). */
+  async refreshFromToken(refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {
+    let payload: JwtPayload;
+    try {
+      payload = await this.jwtService.verifyAsync<JwtPayload>(refreshToken, {
+        secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
+      });
+    } catch {
+      throw sesionInvalida('Tu sesión expiró. Inicia sesión de nuevo.');
+    }
+    try {
+      return await this.refreshTokens(payload.sub, refreshToken);
+    } catch {
+      throw sesionInvalida('Tu sesión se cerró. Inicia sesión de nuevo.');
+    }
+  }
+
   async refreshTokens(userId: string, refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {
     const { data: user, error } = await this.supabaseService.admin
       .from('users')
@@ -244,7 +262,7 @@ export class AuthService {
       .eq('id', userId)
       .single<DbUser>();
 
-    if (error || !user || !user.refresh_token_hash) {
+    if (error || !user || !user.refresh_token_hash || !user.is_active) {
       throw new UnauthorizedException('Acceso denegado.');
     }
 

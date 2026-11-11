@@ -14,6 +14,7 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { SubmitFichaRegistroDto } from './dto/submit-ficha-registro.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { RefreshDto } from './dto/refresh.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 interface AuthenticatedRequest extends Request {
@@ -101,6 +102,19 @@ export class AuthController {
       dto.new_password,
       dto.confirm_password,
     );
+  }
+
+  /**
+   * POST /api/auth/refresh
+   * Body: { refreshToken }
+   * Renueva el access token (dura JWT_EXPIRES_IN) sin volver a pedir contraseña.
+   * Si las sesiones se revocaron, la cuenta se desactivó o el refresh venció,
+   * responde 401 SESION_INVALIDA y el frontend manda al login.
+   */
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  refresh(@Body() dto: RefreshDto) {
+    return this.authService.refreshFromToken(dto.refreshToken);
   }
 
   /**

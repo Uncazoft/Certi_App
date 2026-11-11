@@ -186,7 +186,9 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   candidatoFlip = signal<AvanceCandidato | null>(null);
   indiceFlip = computed(() => (this.avanceGrupo()?.candidatos ?? []).findIndex(c => c.process_id === this.candidatoFlip()?.process_id));
 
-  voltear(processId: string) {
+  async voltear(processId: string) {
+    // Desde Recursos estando en el paso de la firma: primero se abre una etapa.
+    if (this.enFirma()) await this.irAPrimeraEtapa();
     this.candidatoFlip.set(this.avanceGrupo()?.candidatos.find(c => c.process_id === processId) ?? null);
   }
   candidatoVecino(paso: number): AvanceCandidato | null {

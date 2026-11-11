@@ -1412,3 +1412,8 @@
 .pw-iec-tab-bar { height: 4px; background: #f1f5f9; border-radius: 999px; overflow: hidden; margin-top: 0.15rem; }
 .pw-iec-tab-bar span { display: block; height: 100%; background: #2dd4bf; border-radius: 999px; transition: width 0.3s; }
 .pw-iec-tab.complete .pw-iec-tab-bar span { background: #10b981; }
+
+/* Vista del grupo: cada candidato en Recursos abre su tarjeta */
+.pw-rec-person-btn { width: 100%; text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.pw-rec-person-btn:hover { border-color: #5eead4; background: #f0fdfa; }
+.pw-rec-person-btn:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
