@@ -2,7 +2,9 @@
    CONOCER Landing Page — Global Styles
    ========================================================= */
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -21,12 +23,12 @@
   --bg-light: var(--slate-50);
   --bg-white: #ffffff;
   --border-light: var(--slate-200);
-  --border-dark: rgba(255,255,255,0.12);
-  --card-shadow: 0 4px 24px rgba(0,0,0,0.08);
-  --card-shadow-hover: 0 12px 40px rgba(0,0,0,0.14);
+  --border-dark: rgba(255, 255, 255, 0.12);
+  --card-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+  --card-shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.14);
   --radius: 12px;
   --radius-lg: 20px;
-  --transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --max-width: 1200px;
 }
@@ -162,14 +164,26 @@ button {
   --fs-caption: 0.75rem;
 
   /* Espaciado (base 4 px), radios, sombras y movimiento */
-  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
-  --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
-  --radius-xs: 6px; --radius-sm: 8px; --radius-md: 10px; --radius-card: 12px; --radius-panel: 16px; --radius-pill: 999px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --radius-pill: 999px;
   /* Elevación: sm para controles y filas, md para tarjetas, lg para modales y menús. */
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
   --shadow-md: 0 4px 24px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.14);
-  --dur-fast: 120ms; --dur-base: 200ms;
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
   --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
   --touch-target: 44px;
   /* Campos: borde de 3.2:1 sobre blanco (pizarra 300 daba 1.5:1). */
@@ -185,7 +199,10 @@ button {
 
 /* Respeta la preferencia de movimiento reducido del sistema (WCAG 2.3.3). */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -198,92 +215,267 @@ button {
    secondary, ghost, danger, danger-soft y warning. Tamaños: sm y md (por
    defecto). Estados: hover, active, focus-visible, disabled y .is-loading. */
 .ui-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-  min-height: 40px; padding: 0 var(--space-4);
-  border: 1px solid transparent; border-radius: var(--radius-sm);
-  font: inherit; font-size: var(--fs-body-sm); font-weight: 600; line-height: 1.2;
-  text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--fs-body-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
-.ui-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.ui-btn:active:not(:disabled) { transform: translateY(1px); }
-.ui-btn:disabled, .ui-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
-.ui-btn--sm { min-height: 32px; padding: 0 var(--space-3); font-size: var(--fs-label); }
-@media (pointer: coarse) {
-  .ui-btn { min-height: var(--touch-target); }
-  .ui-btn--sm { min-height: 36px; }
+
+.ui-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
-.ui-btn--primary { background: var(--color-primary-strong); color: #ffffff; }
-.ui-btn--primary:hover:not(:disabled) { background: var(--color-primary-strong-hover); }
-.ui-btn--secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-strong); }
-.ui-btn--secondary:hover:not(:disabled) { background: var(--color-bg); border-color: var(--slate-400); }
-.ui-btn--ghost { background: transparent; color: var(--color-text-body); }
-.ui-btn--ghost:hover:not(:disabled) { background: var(--color-surface-muted); }
-.ui-btn--danger { background: var(--red-700); color: #ffffff; }
-.ui-btn--danger:hover:not(:disabled) { background: var(--red-800); }
-.ui-btn--danger-soft { background: var(--color-danger-bg); color: var(--color-danger); border-color: var(--red-200); }
-.ui-btn--danger-soft:hover:not(:disabled) { background: var(--red-100); }
-.ui-btn--warning { background: var(--amber-700); color: #ffffff; }
-.ui-btn--warning:hover:not(:disabled) { background: var(--amber-800); }
+.ui-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
 
-.ui-btn.is-loading { position: relative; color: transparent !important; pointer-events: none; }
+.ui-btn:disabled,
+.ui-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ui-btn--sm {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-label);
+}
+
+@media (pointer: coarse) {
+  .ui-btn {
+    min-height: var(--touch-target);
+  }
+
+  .ui-btn--sm {
+    min-height: 36px;
+  }
+}
+
+.ui-btn--primary {
+  background: var(--color-primary-strong);
+  color: #ffffff;
+}
+
+.ui-btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-strong-hover);
+}
+
+.ui-btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+.ui-btn--secondary:hover:not(:disabled) {
+  background: var(--color-bg);
+  border-color: var(--slate-400);
+}
+
+.ui-btn--ghost {
+  background: transparent;
+  color: var(--color-text-body);
+}
+
+.ui-btn--ghost:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+}
+
+.ui-btn--danger {
+  background: var(--red-700);
+  color: #ffffff;
+}
+
+.ui-btn--danger:hover:not(:disabled) {
+  background: var(--red-800);
+}
+
+.ui-btn--danger-soft {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  border-color: var(--red-200);
+}
+
+.ui-btn--danger-soft:hover:not(:disabled) {
+  background: var(--red-100);
+}
+
+.ui-btn--warning {
+  background: var(--amber-700);
+  color: #ffffff;
+}
+
+.ui-btn--warning:hover:not(:disabled) {
+  background: var(--amber-800);
+}
+
+.ui-btn.is-loading {
+  position: relative;
+  color: transparent !important;
+  pointer-events: none;
+}
+
 .ui-btn.is-loading::after {
-  content: ''; position: absolute; width: 1em; height: 1em; border-radius: 50%;
-  border: 2px solid currentColor; border-color: rgba(255, 255, 255, 0.85) rgba(255, 255, 255, 0.85) transparent transparent;
+  content: '';
+  position: absolute;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-color: rgba(255, 255, 255, 0.85) rgba(255, 255, 255, 0.85) transparent transparent;
   animation: ui-btn-spin 0.7s linear infinite;
 }
-.ui-btn--secondary.is-loading::after, .ui-btn--ghost.is-loading::after, .ui-btn--danger-soft.is-loading::after {
+
+.ui-btn--secondary.is-loading::after,
+.ui-btn--ghost.is-loading::after,
+.ui-btn--danger-soft.is-loading::after {
   border-color: var(--slate-500) var(--slate-500) transparent transparent;
 }
-@keyframes ui-btn-spin { to { transform: rotate(360deg); } }
+
+@keyframes ui-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* ── Design system · campos de formulario ────────────────────────────────────
    Borde de 3:1 sobre blanco (WCAG 1.4.11), foco con anillo, error y estado
    deshabilitado iguales en todas las pantallas. */
-::placeholder { color: var(--slate-500); opacity: 1; }
+::placeholder {
+  color: var(--slate-500);
+  opacity: 1;
+}
+
 /* Foco de respaldo para los campos que no definen el suyo (especificidad cero). */
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):focus {
-  border-color: var(--color-focus); box-shadow: var(--focus-ring); outline: none;
+  border-color: var(--color-focus);
+  box-shadow: var(--focus-ring);
+  outline: none;
 }
+
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):disabled {
-  background-color: var(--color-surface-muted); color: var(--color-text-muted); cursor: not-allowed;
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
 }
+
 /* Error: lo marca Angular al salir del campo, o aria-invalid. El texto del error
    sigue siendo necesario: el color solo no basta. */
 input.ng-invalid.ng-touched:not([type="checkbox"]):not([type="radio"]),
-select.ng-invalid.ng-touched, textarea.ng-invalid.ng-touched,
+select.ng-invalid.ng-touched,
+textarea.ng-invalid.ng-touched,
 [aria-invalid="true"] {
   border-color: var(--color-danger) !important;
 }
+
 input.ng-invalid.ng-touched:focus:not([type="checkbox"]):not([type="radio"]),
-select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
+select.ng-invalid.ng-touched:focus,
+textarea.ng-invalid.ng-touched:focus {
   box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.18) !important;
 }
 
 /* ── Design system · estados de una vista ────────────────────────────────────
    <app-estado>: cargando (esqueleto), vacío y error con reintento. */
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .ui-state {
-  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
-  padding: var(--space-8) var(--space-4); text-align: center;
-  background: var(--color-surface); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-card);
 }
-.ui-state-title { margin: 0; font-size: var(--fs-body-lg); font-weight: 700; color: var(--color-text); }
-.ui-state-text { margin: 0; max-width: 46ch; font-size: var(--fs-body-sm); color: var(--color-text-muted); }
-.ui-state--error { border-style: solid; border-color: var(--red-200); background: var(--color-danger-bg); }
-.ui-state--error .ui-state-title { color: var(--color-danger); }
-.ui-state:has(.ui-skeleton) { align-items: stretch; border-style: solid; border-color: var(--color-border); }
-.ui-skeleton { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.ui-state-title {
+  margin: 0;
+  font-size: var(--fs-body-lg);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.ui-state-text {
+  margin: 0;
+  max-width: 46ch;
+  font-size: var(--fs-body-sm);
+  color: var(--color-text-muted);
+}
+
+.ui-state--error {
+  border-style: solid;
+  border-color: var(--red-200);
+  background: var(--color-danger-bg);
+}
+
+.ui-state--error .ui-state-title {
+  color: var(--color-danger);
+}
+
+.ui-state:has(.ui-skeleton) {
+  align-items: stretch;
+  border-style: solid;
+  border-color: var(--color-border);
+}
+
+.ui-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .ui-skeleton span {
-  display: block; height: 14px; border-radius: var(--radius-xs);
+  display: block;
+  height: 14px;
+  border-radius: var(--radius-xs);
   background: linear-gradient(90deg, var(--slate-100) 25%, var(--slate-200) 37%, var(--slate-100) 63%);
-  background-size: 400% 100%; animation: ui-skeleton 1.4s ease infinite;
+  background-size: 400% 100%;
+  animation: ui-skeleton 1.4s ease infinite;
 }
-.ui-skeleton span:nth-child(2) { width: 85%; }
-.ui-skeleton span:nth-child(3) { width: 60%; }
-@keyframes ui-skeleton { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+.ui-skeleton span:nth-child(2) {
+  width: 85%;
+}
+
+.ui-skeleton span:nth-child(3) {
+  width: 60%;
+}
+
+@keyframes ui-skeleton {
+  0% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0 50%;
+  }
+}
 
 /* ── Design system · tablas ───────────────────────────────────────────────────
    .ui-table-wrap > table.ui-table. Modificadores:
@@ -293,73 +485,278 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
    --clickable  la fila entera abre algo (dejar un botón dentro para el teclado).
    .ui-num alinea cifras a la derecha con dígitos de ancho fijo. */
 .ui-table-wrap {
-  width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
-  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card);
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
 }
-.ui-table { width: 100%; min-width: 36rem; border-collapse: collapse; font-size: var(--fs-body-sm); color: var(--color-text-body); }
+
+.ui-table {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  font-size: var(--fs-body-sm);
+  color: var(--color-text-body);
+}
+
 .ui-table th {
-  padding: var(--space-3) var(--space-4); text-align: left; white-space: nowrap;
-  font-size: var(--fs-caption); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
-  color: var(--color-text-secondary); background: var(--slate-50); border-bottom: 1px solid var(--color-border);
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  white-space: nowrap;
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+  background: var(--slate-50);
+  border-bottom: 1px solid var(--color-border);
 }
-.ui-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--slate-100); vertical-align: middle; }
-.ui-table tbody tr:last-child td { border-bottom: none; }
-.ui-table tbody tr:hover td { background: var(--slate-50); }
-.ui-table .ui-num { text-align: right; font-variant-numeric: tabular-nums; }
-.ui-table .ui-nowrap { white-space: nowrap; }
-.ui-table .ui-mono { font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace; }
-.ui-table-empty { text-align: center; color: var(--color-text-muted); padding: var(--space-8) var(--space-4) !important; }
-.ui-table--compact { min-width: 0; font-size: var(--fs-label); }
-.ui-table--compact th, .ui-table--compact td { padding: var(--space-2) var(--space-3); }
-.ui-table--compact th { background: transparent; }
-.ui-table--clickable tbody tr { cursor: pointer; }
+
+.ui-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--slate-100);
+  vertical-align: middle;
+}
+
+.ui-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ui-table tbody tr:hover td {
+  background: var(--slate-50);
+}
+
+.ui-table .ui-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-table .ui-nowrap {
+  white-space: nowrap;
+}
+
+.ui-table .ui-mono {
+  font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace;
+}
+
+.ui-table-empty {
+  text-align: center;
+  color: var(--color-text-muted);
+  padding: var(--space-8) var(--space-4) !important;
+}
+
+.ui-table--compact {
+  min-width: 0;
+  font-size: var(--fs-label);
+}
+
+.ui-table--compact th,
+.ui-table--compact td {
+  padding: var(--space-2) var(--space-3);
+}
+
+.ui-table--compact th {
+  background: transparent;
+}
+
+.ui-table--clickable tbody tr {
+  cursor: pointer;
+}
+
 .ui-row-link {
-  padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.ui-row-link:hover { color: var(--color-primary-strong); text-decoration: underline; }
+
+.ui-row-link:hover {
+  color: var(--color-primary-strong);
+  text-decoration: underline;
+}
 
 @media (max-width: 640px) {
-  .ui-table-wrap:has(.ui-table--stack) { overflow-x: visible; }
-  .ui-table--stack { min-width: 0; }
-  .ui-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-  .ui-table--stack tbody, .ui-table--stack tr, .ui-table--stack td { display: block; width: 100%; }
-  .ui-table--stack tbody tr { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); }
-  .ui-table--stack tbody tr:last-child { border-bottom: none; }
-  .ui-table--stack tbody tr:hover td { background: transparent; }
+  .ui-table-wrap:has(.ui-table--stack) {
+    overflow-x: visible;
+  }
+
+  .ui-table--stack {
+    min-width: 0;
+  }
+
+  .ui-table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .ui-table--stack tbody,
+  .ui-table--stack tr,
+  .ui-table--stack td {
+    display: block;
+    width: 100%;
+  }
+
+  .ui-table--stack tbody tr {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .ui-table--stack tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .ui-table--stack tbody tr:hover td {
+    background: transparent;
+  }
+
   /* La etiqueta va en una columna fija a la izquierda; el contenido de la celda,
      sea texto o varios elementos, queda junto a la derecha. */
   .ui-table--stack td[data-label] {
-    position: relative; padding: var(--space-1) 0 var(--space-1) calc(35% + var(--space-3));
-    min-height: 1.75rem; border: none; text-align: left; overflow-wrap: anywhere;
+    position: relative;
+    padding: var(--space-1) 0 var(--space-1) calc(35% + var(--space-3));
+    min-height: 1.75rem;
+    border: none;
+    text-align: left;
+    overflow-wrap: anywhere;
   }
+
   .ui-table--stack td[data-label]::before {
-    content: attr(data-label); position: absolute; left: 0; top: var(--space-1); width: 35%;
-    padding-top: 0.15em; font-size: var(--fs-caption); font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-secondary); overflow-wrap: normal;
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: var(--space-1);
+    width: 35%;
+    padding-top: 0.15em;
+    font-size: var(--fs-caption);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-secondary);
+    overflow-wrap: normal;
   }
-  .ui-table--stack td[data-label=""] { padding-left: 0; padding-top: var(--space-2); }
-  .ui-table--stack td[data-label=""]::before { content: none; }
-  .ui-table--stack .ui-num { text-align: left; }
-  .ui-table--stack .ui-nowrap { white-space: normal; }
+
+  .ui-table--stack td[data-label=""] {
+    padding-left: 0;
+    padding-top: var(--space-2);
+  }
+
+  .ui-table--stack td[data-label=""]::before {
+    content: none;
+  }
+
+  .ui-table--stack .ui-num {
+    text-align: left;
+  }
+
+  .ui-table--stack .ui-nowrap {
+    white-space: normal;
+  }
 }
 
 /* ── Design system · insignias ────────────────────────────────────────────────
    .ui-badge + una variante: success, warning, danger o neutral. Texto oscuro sobre
    fondo tenue, siempre 4.5:1 o más. */
 .ui-badge {
-  display: inline-flex; align-items: center; gap: 0.3em; width: fit-content;
-  padding: 0.2rem 0.6rem; border: 1px solid transparent; border-radius: var(--radius-pill);
-  font-size: var(--fs-caption); font-weight: 700; line-height: 1.4; white-space: nowrap;
-  text-transform: uppercase; letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  width: fit-content;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
-.ui-badge--success { color: var(--teal-800); background: var(--teal-50); border-color: var(--teal-200); }
-.ui-badge--warning { color: var(--amber-800); background: var(--amber-50); border-color: var(--amber-100); }
-.ui-badge--danger { color: var(--red-700); background: var(--red-50); border-color: var(--red-200); }
-.ui-badge--neutral { color: var(--slate-700); background: var(--slate-100); border-color: var(--slate-200); }
+
+.ui-badge--success {
+  color: var(--teal-800);
+  background: var(--teal-50);
+  border-color: var(--teal-200);
+}
+
+.ui-badge--warning {
+  color: var(--amber-800);
+  background: var(--amber-50);
+  border-color: var(--amber-100);
+}
+
+.ui-badge--danger {
+  color: var(--red-700);
+  background: var(--red-50);
+  border-color: var(--red-200);
+}
+
+.ui-badge--neutral {
+  color: var(--slate-700);
+  background: var(--slate-100);
+  border-color: var(--slate-200);
+}
 
 /* ── Design system · campos de archivo ────────────────────────────────────────
    Formatos y peso máximo junto a cada carga (ver core/utils/politica-archivos.ts). */
-.ui-file-hint { display: block; flex-basis: 100%; margin-top: var(--space-1); font-size: var(--fs-caption); color: var(--color-text-muted); }
+.ui-file-hint {
+  display: block;
+  flex-basis: 100%;
+  margin-top: var(--space-1);
+  font-size: var(--fs-caption);
+  color: var(--color-text-muted);
+}
+
+:where(input[type="file"]:not(.sr-only):not([hidden])) {
+  max-width: 100%;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: var(--fs-label);
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+:where(input[type="file"]:not(.sr-only):not([hidden])):hover {
+  border-color: var(--teal-600);
+}
+
+:where(input[type="file"]:not(.sr-only):not([hidden])):focus-visible {
+  border-color: var(--color-focus);
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+:where(input[type="file"]:not(.sr-only):not([hidden]))::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.42rem 0.85rem;
+  border: 1px solid var(--teal-200);
+  border-radius: var(--radius-xs);
+  background: var(--teal-50);
+  color: var(--teal-800);
+  font-family: inherit;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+:where(input[type="file"]:not(.sr-only):not([hidden]))::file-selector-button:hover {
+  background: var(--teal-100);
+  border-color: var(--teal-400);
+  color: var(--navy-900);
+}
 
 
 /* ── Design system · Vistas Ejecutivas del Panel Administrativo (.adm-*) ───── */
@@ -379,12 +776,14 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   box-shadow: var(--shadow-sm);
   border: 1px solid rgba(45, 212, 191, 0.2);
 }
+
 .adm-hero-text {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   max-width: 68ch;
 }
+
 .adm-eyebrow {
   font-size: var(--fs-caption);
   font-weight: 700;
@@ -392,6 +791,7 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   letter-spacing: 0.08em;
   color: var(--teal-300);
 }
+
 .adm-title {
   margin: 0;
   font-size: var(--fs-h1);
@@ -400,12 +800,14 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
+
 .adm-subtitle {
   margin: 0.15rem 0 0;
   font-size: var(--fs-body-sm);
   color: var(--slate-300);
   line-height: 1.5;
 }
+
 .adm-hero-actions {
   display: flex;
   align-items: center;
@@ -413,21 +815,25 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   flex-wrap: wrap;
   align-self: center;
 }
+
 .adm-btn-glass {
   background: rgba(255, 255, 255, 0.08) !important;
   color: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.22) !important;
 }
+
 .adm-btn-glass:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.16) !important;
   border-color: rgba(255, 255, 255, 0.35) !important;
 }
+
 .adm-btn-accent {
   background: linear-gradient(135deg, var(--teal-500), var(--teal-700)) !important;
   color: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
   box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
 }
+
 .adm-btn-accent:hover:not(:disabled) {
   background: linear-gradient(135deg, var(--teal-600), var(--teal-800)) !important;
 }
@@ -439,6 +845,7 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   gap: 0.85rem;
   margin-bottom: 1.15rem;
 }
+
 .adm-subcard {
   display: flex;
   flex-direction: column;
@@ -450,6 +857,7 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
 }
+
 .adm-subcard-lbl {
   font-size: var(--fs-caption);
   font-weight: 700;
@@ -457,6 +865,7 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   letter-spacing: 0.04em;
   color: var(--slate-500);
 }
+
 .adm-subcard-val {
   font-size: 1.5rem;
   font-weight: 900;
@@ -464,19 +873,42 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
-.adm-subcard--navy { border-left-color: var(--navy-800); }
-.adm-subcard--teal { border-left-color: var(--teal-600); }
-.adm-subcard--emerald { border-left-color: var(--green-600); }
-.adm-subcard--amber { border-left-color: var(--amber-500); background: #fffdf7; }
-.adm-subcard--amber .adm-subcard-val { color: var(--amber-800); }
-.adm-subcard--indigo { border-left-color: #4f46e5; }
-.adm-subcard--rose { border-left-color: var(--red-500); }
+
+.adm-subcard--navy {
+  border-left-color: var(--navy-800);
+}
+
+.adm-subcard--teal {
+  border-left-color: var(--teal-600);
+}
+
+.adm-subcard--emerald {
+  border-left-color: var(--green-600);
+}
+
+.adm-subcard--amber {
+  border-left-color: var(--amber-500);
+  background: #fffdf7;
+}
+
+.adm-subcard--amber .adm-subcard-val {
+  color: var(--amber-800);
+}
+
+.adm-subcard--indigo {
+  border-left-color: #4f46e5;
+}
+
+.adm-subcard--rose {
+  border-left-color: var(--red-500);
+}
 
 /* Tablas con estilo ejecutivo unificado */
 .adm-table-card {
   box-shadow: var(--shadow-sm);
   border-color: var(--slate-200);
 }
+
 .adm-table-card .ui-table th {
   background: linear-gradient(180deg, var(--slate-50) 0%, var(--slate-100) 100%);
   color: var(--slate-700);
@@ -498,6 +930,7 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
   line-height: 1.25;
   white-space: nowrap;
 }
+
 .adm-folio-chip {
   display: inline-flex;
   align-items: center;
@@ -517,6 +950,13 @@ select.ng-invalid.ng-touched:focus, textarea.ng-invalid.ng-touched:focus {
    pantalla que lo muestra (mis procesos, grupos, dictamen…) deja de limitar su
    ancho. !important porque cada pantalla define su ancho con estilos encapsulados. */
 .dash-layout.enfoque :has(> app-process-workspace),
-.dash-layout.enfoque :has(> app-grupo-vista) { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+.dash-layout.enfoque :has(> app-grupo-vista) {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
 /* La vista del grupo envuelve al expediente: su host debe ocupar todo el ancho. */
-app-grupo-vista { display: block; }
+app-grupo-vista {
+  display: block;
+}

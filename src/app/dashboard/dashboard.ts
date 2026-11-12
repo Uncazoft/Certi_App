@@ -434,7 +434,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.myPendingFile = file;
   }
 
-  async uploadMyDocument() {
+  async uploadMyDocument(fileInput?: HTMLInputElement) {
     if (!this.myPendingFile) return;
     this.uploadingMyDoc.set(true);
     try {
@@ -442,6 +442,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.actionSuccess.set('✅ Documento subido correctamente.');
       setTimeout(() => this.actionSuccess.set(''), 3000);
       this.myPendingFile = null;
+      if (fileInput) fileInput.value = '';
       await this.loadMyDocuments();
     } catch (err: any) {
       this.actionSuccess.set(`❌ No se pudo subir el documento: ${err?.message || 'error desconocido'}`);

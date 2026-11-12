@@ -19,15 +19,25 @@ const FASE_TITULO: Record<string, string> = {
   selector: 'app-carga-evaluadores',
   standalone: true,
   template: `
-    <section class="ce ia-card" aria-labelledby="ce-h">
+    <section class="ce-card" aria-labelledby="ce-h">
       <div class="ce-head">
-        <div>
-          <h2 id="ce-h">Carga de evaluadores</h2>
-          <p>Quién tiene más trabajo, quién espera tu ayuda y qué acreditaciones vencen pronto.</p>
+        <div class="ce-head-title-wrap">
+          <span class="ce-head-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </span>
+          <div>
+            <h2 id="ce-h">Carga de evaluadores</h2>
+            <p>Distribución de expedientes, pendientes operativos y vigencia de acreditaciones.</p>
+          </div>
         </div>
         <div class="ce-controles">
           @if (datos()) {
-          <label>
+          <label class="ce-select-wrap">
             <span class="sr-only">Ordenar</span>
             <select [value]="orden()" (change)="orden.set($any($event.target).value)" aria-label="Ordenar evaluadores">
               <option value="carga">Más expedientes</option>
@@ -47,10 +57,14 @@ const FASE_TITULO: Record<string, string> = {
 
       @if (datos(); as d) {
       <div class="ce-resumen">
-        <span><strong>{{ activos().length }}</strong> evaluadores activos</span>
-        <span><strong>{{ d.promedio }}</strong> expedientes en promedio</span>
-        @if (d.sinEvaluador) { <span class="alerta"><strong>{{ d.sinEvaluador }}</strong> expedientes sin evaluador</span> }
-        @if (conAlerta()) { <span class="alerta"><strong>{{ conAlerta() }}</strong> con acreditación por vencer o vencida</span> }
+        <span class="ce-stat-pill"><strong>{{ activos().length }}</strong> evaluadores activos</span>
+        <span class="ce-stat-pill"><strong>{{ d.promedio }}</strong> expedientes promedio</span>
+        @if (d.sinEvaluador) {
+          <span class="ce-stat-pill alerta"><strong>{{ d.sinEvaluador }}</strong> expedientes sin evaluador</span>
+        }
+        @if (conAlerta()) {
+          <span class="ce-stat-pill alerta"><strong>{{ conAlerta() }}</strong> con acreditación por vencer o vencida</span>
+        }
       </div>
 
       @if (!d.evaluadores.length) {
@@ -104,52 +118,162 @@ const FASE_TITULO: Record<string, string> = {
     </section>
   `,
   styles: [`
-    .ce { display: flex; flex-direction: column; gap: 0.85rem; }
+    .ce-card {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-top: 3px solid var(--navy-800);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+      padding: 1.35rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+      min-width: 0;
+    }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .ce-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
-    .ce-head h2 { margin: 0; font-size: var(--fs-h3, 1.1rem); color: var(--navy-900); }
-    .ce-head p { margin: 0.15rem 0 0; font-size: var(--fs-caption); color: var(--color-text-muted); }
+    .ce-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--slate-100);
+    }
+    .ce-head-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      min-width: 0;
+    }
+    .ce-head-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--navy-900), var(--navy-800));
+      color: var(--teal-400);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.14);
+    }
+    .ce-head h2 { margin: 0; font-size: 1rem; font-weight: 800; color: var(--navy-900); line-height: 1.25; }
+    .ce-head p { margin: 0.15rem 0 0; font-size: 0.78rem; color: var(--slate-500); }
     .ce-controles { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-    .ce-controles select { padding: 0.4rem 0.55rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: #fff; font-size: var(--fs-body-sm); }
-    .ce-error { margin: 0; color: var(--red-700); font-size: var(--fs-body-sm); }
-    .ce-vacio { margin: 0; color: var(--color-text-muted); font-size: var(--fs-body-sm); }
-    .ce-resumen { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: var(--fs-body-sm); color: var(--color-text-secondary); }
-    .ce-resumen strong { color: var(--navy-900); }
-    .ce-resumen .alerta, .ce-resumen .alerta strong { color: var(--amber-800); }
+    .ce-controles select {
+      padding: 0.4rem 0.65rem;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      color: var(--navy-900);
+      font-size: var(--fs-body-sm);
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .ce-controles select:focus { outline: 2px solid var(--teal-500); outline-offset: 1px; }
+    .ce-error {
+      margin: 0;
+      padding: 0.65rem 0.85rem;
+      border-radius: var(--radius-md);
+      background: var(--red-50);
+      border: 1px solid var(--red-200);
+      color: var(--red-700);
+      font-size: var(--fs-body-sm);
+    }
+    .ce-vacio {
+      margin: 0.25rem 0;
+      padding: 1.25rem;
+      border-radius: 12px;
+      background: var(--slate-50);
+      border: 1px dashed var(--slate-200);
+      text-align: center;
+      color: var(--slate-500);
+      font-size: var(--fs-body-sm);
+    }
+    .ce-resumen { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .ce-stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      font-size: 0.78rem;
+      color: var(--slate-600);
+    }
+    .ce-stat-pill strong { color: var(--navy-900); font-weight: 800; }
+    .ce-stat-pill.alerta { background: var(--amber-50); border-color: #fde68a; color: var(--amber-800); }
+    .ce-stat-pill.alerta strong { color: var(--amber-900); }
     .ce-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-    .ce-fila { display: grid; grid-template-columns: minmax(180px, 1.4fr) minmax(140px, 1fr) auto minmax(160px, 1.2fr); gap: 0.75rem; align-items: center; padding: 0.65rem 0; border-top: 1px solid var(--slate-100); }
+    .ce-fila {
+      display: grid;
+      grid-template-columns: minmax(180px, 1.4fr) minmax(140px, 1fr) auto minmax(160px, 1.2fr);
+      gap: 0.85rem;
+      align-items: center;
+      padding: 0.7rem 0.5rem;
+      border-top: 1px solid var(--slate-100);
+      border-radius: 10px;
+      transition: background 0.15s ease;
+    }
+    .ce-fila:hover { background: #f8fafc; }
     .ce-fila:first-child { border-top: none; }
     .ce-fila.inactivo { opacity: 0.55; }
-    .ce-quien { display: flex; align-items: center; gap: 0.6rem; border: none; background: none; padding: 0; text-align: left; cursor: pointer; min-width: 0; }
+    .ce-quien { display: flex; align-items: center; gap: 0.65rem; border: none; background: none; padding: 0; text-align: left; cursor: pointer; min-width: 0; font-family: inherit; }
     .ce-quien:hover strong { color: var(--teal-700); text-decoration: underline; }
-    .ce-avatar { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--navy-800); color: #fff; font-weight: 800; font-size: 0.85rem; }
+    .ce-avatar {
+      width: 34px;
+      height: 34px;
+      flex: none;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--navy-900), var(--navy-700, #1e3a8a));
+      color: var(--teal-300);
+      font-weight: 800;
+      font-size: 0.85rem;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
     .ce-quien-txt { display: flex; flex-direction: column; min-width: 0; }
-    .ce-quien-txt strong { color: var(--navy-900); font-size: var(--fs-body-sm); }
-    .ce-quien-txt span { font-size: var(--fs-caption); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ce-barra { display: flex; align-items: center; gap: 0.5rem; }
+    .ce-quien-txt strong { color: var(--navy-900); font-size: var(--fs-body-sm); font-weight: 700; }
+    .ce-quien-txt span { font-size: var(--fs-caption); color: var(--slate-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ce-barra { display: flex; align-items: center; gap: 0.55rem; }
     .ce-barra-pista { flex: 1; height: 10px; border-radius: 999px; background: var(--slate-100); display: flex; overflow: hidden; }
     .ce-barra-pista span, .ce-leyenda i { display: block; height: 100%; }
     [data-fase="inicio"] { background: var(--teal-400, #2dd4bf); }
-    [data-fase="evaluacion"] { background: var(--navy-700, #1e3a8a); }
-    [data-fase="resultados"] { background: var(--amber-500, #f59e0b); }
-    [data-fase="certificacion"] { background: var(--green-600, #16a34a); }
-    .ce-barra strong { min-width: 1.5rem; text-align: right; color: var(--navy-900); }
+    [data-fase="evaluacion"] { background: var(--teal-600, #0d9488); }
+    [data-fase="resultados"] { background: #0284c7; }
+    [data-fase="certificacion"] { background: var(--navy-900, #0f172a); }
+    .ce-barra strong { min-width: 1.5rem; text-align: right; color: var(--navy-900); font-weight: 800; font-variant-numeric: tabular-nums; }
     .ce-barra strong.sobre { color: var(--red-700); }
-    .ce-datos { display: flex; gap: 0.75rem; font-size: var(--fs-caption); color: var(--color-text-muted); white-space: nowrap; }
-    .ce-datos strong { color: var(--color-text); }
+    .ce-datos { display: flex; gap: 0.75rem; font-size: var(--fs-caption); color: var(--slate-500); white-space: nowrap; }
+    .ce-datos strong { color: var(--navy-900); font-weight: 700; }
+    .ce-datos .dato-alerta { color: var(--amber-700); }
     .ce-datos .dato-alerta strong { color: var(--amber-800); }
-    .ce-cred { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: flex-end; }
-    .ce-chip { padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: var(--amber-50); color: var(--amber-800); border: 1px solid var(--amber-300); white-space: nowrap; }
+    .ce-cred { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: flex-end; }
+    .ce-chip { padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: var(--amber-50); color: var(--amber-800); border: 1px solid #fde68a; white-space: nowrap; }
     .ce-chip.mal { background: var(--red-50); color: var(--red-700); border-color: var(--red-200, #fecaca); }
-    .ce-chip.ok { background: var(--green-50, #f0fdf4); color: var(--green-700); border-color: var(--green-200, #bbf7d0); }
-    .ce-leyenda { margin: 0; display: flex; flex-wrap: wrap; gap: 0.9rem; font-size: var(--fs-caption); color: var(--color-text-muted); }
-    .ce-leyenda span { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .ce-chip.ok { background: #f0fdfa; color: var(--teal-700); border-color: var(--teal-200); }
+    .ce-leyenda {
+      margin: 0.15rem 0 0;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--slate-100);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      font-size: var(--fs-caption);
+      color: var(--slate-500);
+    }
+    .ce-leyenda span { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; }
     .ce-leyenda i { width: 10px; height: 10px; border-radius: 3px; }
     @media (max-width: 900px) {
       .ce-fila { grid-template-columns: 1fr 1fr; }
       .ce-cred { justify-content: flex-start; grid-column: 1 / -1; }
     }
-    @media (max-width: 560px) {
+    @media (max-width: 640px) {
+      .ce-card { padding: 1.1rem; }
       .ce-fila { grid-template-columns: 1fr; }
       .ce-datos { flex-wrap: wrap; white-space: normal; }
     }

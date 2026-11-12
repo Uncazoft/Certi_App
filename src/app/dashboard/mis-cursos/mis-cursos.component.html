@@ -1,22 +1,66 @@
 <div class="mc-wrap">
-  @if (aviso()) { <p class="mc-aviso" role="status"><span>{{ aviso() }}</span><button type="button" (click)="aviso.set('')" aria-label="Cerrar aviso">✕</button></p> }
+  @if (!detalle()) {
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Panel del Candidato · Capacitación</span>
+      <h2 class="adm-title">Mis cursos</h2>
+      <p class="adm-subtitle">
+        Tus capacitaciones presenciales o en línea. Al terminar cada una descargas tu constancia de participación.
+      </p>
+    </div>
+    <div class="adm-hero-actions">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="cargando()" (click)="cargar()">
+        Actualizar
+      </button>
+    </div>
+  </header>
+  }
+
+  @if (aviso()) {
+  <p class="mc-aviso" role="status">
+    <span>{{ aviso() }}</span>
+    <button type="button" (click)="aviso.set('')" aria-label="Cerrar aviso">✕</button>
+  </p>
+  }
 
   @if (detalle(); as d) {
   <section class="mc-curso" [attr.data-modalidad]="d.modalidad">
-    <button type="button" class="mc-volver" (click)="cerrar()">‹ Mis cursos</button>
+    <button type="button" class="mc-volver" (click)="cerrar()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6" />
+      </svg>
+      Volver a Mis cursos
+    </button>
+
     <header class="mc-head">
-      <span class="mc-badge">{{ modalidad(d.modalidad) }}</span>
+      <div class="mc-head-top">
+        <span class="mc-badge">{{ modalidad(d.modalidad) }}</span>
+        @if (d.constancia) {
+        <span class="mc-done-pill">Constancia emitida · {{ d.constancia.folio }}</span>
+        }
+      </div>
       <h2>{{ d.curso }}</h2>
-      <p>{{ d.grupo }}@if (d.sede) { · 📍 {{ d.sede }} }@if (d.horario) { · 🕒 {{ d.horario }} }@if (d.instructor) { · Instructor: {{ d.instructor }} }</p>
+      <div class="mc-meta-row">
+        <span class="mc-meta-chip">{{ d.grupo }}</span>
+        @if (d.sede) { <span class="mc-meta-chip">📍 {{ d.sede }}</span> }
+        @if (d.horario) { <span class="mc-meta-chip">🕒 {{ d.horario }}</span> }
+        @if (d.instructor) { <span class="mc-meta-chip">Instructor: {{ d.instructor }}</span> }
+      </div>
       @if (d.descripcion) { <p class="mc-desc">{{ d.descripcion }}</p> }
       @if (d.avance) {
       <div class="mc-progreso" [attr.aria-label]="'Avance: ' + d.avance.texto">
+        <div class="mc-progreso-top">
+          <span>Progreso</span>
+          <strong>{{ d.avance.pct ?? 0 }}%</strong>
+        </div>
         <span class="mc-barra"><i [style.width.%]="d.avance.pct ?? 0" [class.ok]="d.avance.cumple"></i></span>
         <small>{{ d.avance.texto }}@if (d.modalidad === 'presencial') { · necesitas {{ d.asistencia_minima }}% de asistencia }</small>
       </div>
       }
       @if (d.constancia) {
-      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="verConstancia(d.enrollment_id, d.constancia.folio)">🏅 Descargar mi constancia ({{ d.constancia.folio }})</button>
+      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="verConstancia(d.enrollment_id, d.constancia.folio)">
+        Descargar mi constancia ({{ d.constancia.folio }})
+      </button>
       }
     </header>
 
@@ -25,8 +69,10 @@
     @if (d.secciones) {
       @for (s of d.secciones; track s.id) {
       <section class="mc-seccion">
-        <h3>{{ s.titulo }}</h3>
-        @if (s.resumen) { <p class="mc-desc">{{ s.resumen }}</p> }
+        <div class="mc-seccion-head">
+          <h3>{{ s.titulo }}</h3>
+          @if (s.resumen) { <p class="mc-desc">{{ s.resumen }}</p> }
+        </div>
         <ul class="mc-items">
           @for (i of s.items; track i.id) {
           <li [attr.data-estado]="i.estado">
@@ -58,13 +104,19 @@
         </ul>
       </section>
       } @empty {
-        @if (!d.aviso) { <p class="mc-vacio">Este curso aún no tiene contenido.</p> }
+        @if (!d.aviso) {
+        <div class="mc-empty sm">
+          <p>Este curso aún no tiene contenido.</p>
+        </div>
+        }
       }
     }
 
     @if (d.sesiones) {
     <section class="mc-seccion">
-      <h3>Sesiones</h3>
+      <div class="mc-seccion-head">
+        <h3>Sesiones</h3>
+      </div>
       @if (!d.sesiones.length) {
         <p class="mc-vacio">Aún no hay sesiones agendadas. Te avisaremos.</p>
       } @else {
@@ -85,26 +137,63 @@
   } @else if (error()) {
     <app-estado tipo="error" titulo="No se pudieron cargar tus cursos" [mensaje]="error()" (reintentar)="cargar()" />
   } @else {
-  <header class="mc-titulo">
-    <h2>Mis cursos</h2>
-    <p>Tus capacitaciones, presenciales o en línea. Al terminar cada una descargas tu constancia de participación.</p>
-  </header>
-  @if (!cursos().length) {
-    <p class="mc-vacio">Aún no estás inscrito en ningún curso. Cuando la administración te inscriba, aparecerá aquí.</p>
-  } @else {
-  <div class="mc-lista">
-    @for (c of cursos(); track c.enrollment_id) {
-    <button type="button" class="mc-card" [attr.data-modalidad]="c.modalidad" (click)="abrir(c)">
-      <span class="mc-badge">{{ modalidad(c.modalidad) }}</span>
-      <strong>{{ c.curso }}</strong>
-      <small>{{ c.grupo }}@if (c.inicio) { · {{ fecha(c.inicio) }} }</small>
-      @if (c.avance) {
-      <span class="mc-barra"><i [style.width.%]="c.avance.pct ?? 0" [class.ok]="c.avance.cumple"></i></span>
-      <small>{{ c.constancia ? '🏅 Terminado' : c.avance.texto }}</small>
-      }
-    </button>
+    @if (cursos().length) {
+    <div class="adm-subsummary-grid">
+      <div class="adm-subcard adm-subcard--navy">
+        <span class="adm-subcard-lbl">Cursos inscritos</span>
+        <strong class="adm-subcard-val">{{ cursos().length }}</strong>
+      </div>
+      <div class="adm-subcard adm-subcard--teal">
+        <span class="adm-subcard-lbl">En progreso</span>
+        <strong class="adm-subcard-val">{{ enProgreso() }}</strong>
+      </div>
+      <div class="adm-subcard adm-subcard--emerald">
+        <span class="adm-subcard-lbl">Con constancia</span>
+        <strong class="adm-subcard-val">{{ conConstancia() }}</strong>
+      </div>
+    </div>
     }
-  </div>
-  }
+
+    @if (!cursos().length) {
+    <div class="mc-empty">
+      <div class="mc-empty-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </svg>
+      </div>
+      <h3>Aún no estás inscrito en ningún curso</h3>
+      <p>Cuando la administración te inscriba a una capacitación presencial o en línea, aparecerá aquí.</p>
+    </div>
+    } @else {
+    <div class="mc-lista">
+      @for (c of cursos(); track c.enrollment_id) {
+      <button type="button" class="mc-card" [attr.data-modalidad]="c.modalidad" (click)="abrir(c)">
+        <div class="mc-card-top">
+          <span class="mc-badge">{{ modalidad(c.modalidad) }}</span>
+          @if (c.constancia) {
+          <span class="mc-done-pill">Terminado</span>
+          }
+        </div>
+        <strong class="mc-card-title">{{ c.curso }}</strong>
+        <small class="mc-card-sub">{{ c.grupo }}@if (c.inicio) { · {{ fecha(c.inicio) }} }</small>
+        @if (c.avance) {
+        <div class="mc-card-progress">
+          <span class="mc-barra"><i [style.width.%]="c.avance.pct ?? 0" [class.ok]="c.avance.cumple"></i></span>
+          <div class="mc-card-footer">
+            <small>{{ c.constancia ? 'Constancia disponible' : c.avance.texto }}</small>
+            <span class="mc-card-cta">Abrir <span aria-hidden="true">→</span></span>
+          </div>
+        </div>
+        } @else {
+        <div class="mc-card-footer">
+          <small>Ver detalles del curso</small>
+          <span class="mc-card-cta">Abrir <span aria-hidden="true">→</span></span>
+        </div>
+        }
+      </button>
+      }
+    </div>
+    }
   }
 </div>

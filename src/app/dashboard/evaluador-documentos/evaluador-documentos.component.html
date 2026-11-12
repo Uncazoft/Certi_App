@@ -10,8 +10,8 @@
     <div class="ed-intro-text">
       <h3 class="ed-title">Expediente Oficial del Evaluador</h3>
       <p class="ed-desc">Documentación oficial requerida para tu acreditación ante CONOCER. Estos archivos son validados exclusivamente por el equipo de administración.</p>
-      <span class="ed-format-pill">Formatos permitidos: {{ ayudaDe('documento') }}</span>
     </div>
+    <span class="ed-format-pill">Formatos permitidos: {{ ayudaDe('documento') }}</span>
   </div>
 
   @if (!pendientes().length) {
@@ -48,7 +48,12 @@
     <div class="ed-type-card" [class.has-files]="docsOf(t.value).length > 0">
       <div class="ed-type-head">
         <div class="ed-type-info">
-          <strong class="ed-type-title">{{ t.label }}</strong>
+          <div class="ed-type-title-row">
+            <strong class="ed-type-title">{{ t.label }}</strong>
+            @if (!docsOf(t.value).length) {
+              <span class="ed-empty-chip">Sin subir</span>
+            }
+          </div>
           @if (t.hint) {
             <span class="ed-type-hint">{{ t.hint }}</span>
           }

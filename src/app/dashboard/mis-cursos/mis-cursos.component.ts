@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CapacitacionService, ItemDelCandidato, MiCurso, MiCursoDetalle } from '../../core/services/capacitacion.service';
 import { PdfService } from '../../core/services/pdf.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -33,6 +33,8 @@ export class MisCursosComponent implements OnInit {
   aviso = signal('');
   detalle = signal<MiCursoDetalle | null>(null);
   marcando = signal<string | null>(null);
+  conConstancia = computed(() => this.cursos().filter((c) => !!c.constancia).length);
+  enProgreso = computed(() => this.cursos().filter((c) => !c.constancia).length);
 
   async ngOnInit() { await this.cargar(); }
 

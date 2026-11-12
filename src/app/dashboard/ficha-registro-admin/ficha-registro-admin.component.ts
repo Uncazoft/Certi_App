@@ -10,8 +10,8 @@ import { categoryOf, resolveCategoryMeta, CategoryMeta } from '../../shared/esta
 import { PdfPreviewDialogService } from '../../shared/pdf-preview-dialog/pdf-preview-dialog.service';
 
 const STATUS_FILTERS: { value: FichaRegistroStatus | 'TODAS'; label: string }[] = [
-  { value: 'TODAS',    label: 'Todas' },
-  { value: 'enviada',  label: 'Enviadas' },
+  { value: 'TODAS', label: 'Todas' },
+  { value: 'enviada', label: 'Enviadas' },
   { value: 'validada', label: 'Validadas' },
   { value: 'rechazada', label: 'Rechazadas' },
 ];

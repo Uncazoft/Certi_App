@@ -25,10 +25,77 @@
   background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-card);
 }
 .doc-upload-row select {
-  padding: 0.55rem 0.75rem; border-radius: var(--radius-sm); background: #fff;
+  min-height: 40px; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); background: #fff;
   border: 1px solid var(--color-border-input); color: var(--slate-700); font-size: var(--fs-body-sm); font-family: inherit;
 }
-.doc-upload-row input[type="file"] { flex: 1; min-width: 180px; font-size: var(--fs-label); }
+.doc-upload-row input[type="file"]:not(.sr-only) { flex: 1; min-width: 180px; font-size: var(--fs-label); }
+.doc-file-picker {
+  flex: 1 1 260px;
+  min-width: 0;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  background: #ffffff;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.doc-file-picker:hover {
+  border-color: var(--teal-600);
+}
+.doc-file-picker:focus-within {
+  border-color: var(--color-focus);
+  box-shadow: var(--focus-ring);
+}
+.doc-file-picker.has-file {
+  border-color: var(--teal-500);
+  background: var(--teal-50);
+}
+.doc-file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  padding: 0.38rem 0.8rem;
+  border-radius: var(--radius-xs);
+  background: var(--teal-50);
+  border: 1px solid var(--teal-200);
+  color: var(--teal-800);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.doc-file-picker:hover .doc-file-btn {
+  background: var(--teal-100);
+  border-color: var(--teal-400);
+  color: var(--navy-900);
+}
+.doc-file-picker.has-file .doc-file-btn {
+  background: #ffffff;
+  border-color: var(--teal-300);
+  color: var(--teal-800);
+}
+.doc-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-label);
+  color: var(--slate-500);
+}
+.doc-file-picker.has-file .doc-file-name {
+  color: var(--navy-900);
+  font-weight: 600;
+}
+.doc-upload-row .ui-btn {
+  min-height: 40px;
+}
 
 .doc-list { display: flex; flex-direction: column; gap: 0.6rem; }
 .doc-row {

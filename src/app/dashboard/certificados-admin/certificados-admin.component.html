@@ -7,7 +7,8 @@
     </p>
   </div>
   <div class="adm-hero-actions">
-    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="loading()" (click)="load()">
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" [disabled]="loading()"
+      (click)="load()">
       Actualizar
     </button>
   </div>
@@ -27,7 +28,8 @@
 @if (loading()) {
 <app-estado tipo="cargando" titulo="Cargando certificados…" />
 } @else if (loadError()) {
-  <app-estado tipo="error" titulo="No se pudieron cargar los certificados" [mensaje]="loadError()" (reintentar)="load()" />
+<app-estado tipo="error" titulo="No se pudieron cargar los certificados" [mensaje]="loadError()"
+  (reintentar)="load()" />
 } @else if (!certificados().length) {
 <app-estado titulo="Sin certificados emitidos todavía" />
 } @else {
@@ -56,13 +58,15 @@
         <td data-label="Emitido">{{ c.issued_at | date:'dd/MM/yyyy' }}</td>
         <td data-label="Vence">{{ c.expires_at ? (c.expires_at | date:'dd/MM/yyyy') : 'Sin vencimiento' }}</td>
         <td data-label="Estado">
-              <span class="ui-badge" [class.ui-badge--success]="c.status === 'vigente'" [class.ui-badge--warning]="c.status !== 'vigente'">
+          <span class="ui-badge" [class.ui-badge--success]="c.status === 'vigente'"
+            [class.ui-badge--warning]="c.status !== 'vigente'">
             {{ statusLabel(c.status) }}
           </span>
         </td>
         <td data-label="Acciones">
           @if (c.status === 'vigente') {
-                <button type="button" class="ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="revokingId() === c.id" (click)="revocar(c)">
+          <button type="button" class="ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="revokingId() === c.id"
+            (click)="revocar(c)">
             {{ revokingId() === c.id ? 'Revocando…' : 'Revocar' }}
           </button>
           } @else {

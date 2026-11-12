@@ -25,7 +25,7 @@ import { InicioAdminComponent } from './inicio-admin.component';
       } @else if (d.rol === 'EVALUADOR') {
         <app-inicio-evaluador [datos]="$any(d)" [nombre]="nombre()" (ir)="ir.emit($event)" (verDocumentos)="verDocumentos.emit()" />
       } @else if (d.rol === 'ADMIN' || d.rol === 'SUPER_ADMIN') {
-        <app-inicio-admin [datos]="$any(d)" [nombre]="nombre()" (ir)="ir.emit($event)" />
+        <app-inicio-admin [datos]="$any(d)" [nombre]="nombre()" (ir)="ir.emit($event)" (recargar)="cargar()" />
       }
     }
   `,

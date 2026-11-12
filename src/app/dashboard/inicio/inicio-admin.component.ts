@@ -29,6 +29,7 @@ export class InicioAdminComponent {
   datos = input.required<InicioAdmin>();
   nombre = input('');
   ir = output<DestinoInicio>();
+  recargar = output<void>();
 
   /** Fila de la bandeja desplegada. */
   abierta = signal<string | null>(null);
@@ -57,6 +58,10 @@ export class InicioAdminComponent {
 
   hace(f: string | null) { return haceEs(f); }
   ancho(total: number) { return Math.round(total / this.maxFase() * 100); }
+  porcentajeFase(total: number) {
+    const t = this.totalProcesos();
+    return t > 0 ? Math.round((total / t) * 100) : 0;
+  }
   accion(a: string) {
     return ACCION_AUDITORIA[a] ?? a.toLowerCase().replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
   }
