@@ -347,12 +347,13 @@
                   <th scope="col">Estándar</th>
                   <th scope="col">Evaluador asignado</th>
                   <th scope="col">Elementos pendientes / faltantes</th>
-                </tr>
+                <th class="c-toggle" scope="col"><span class="sr-only">Más</span></th>
+              </tr>
               </thead>
               <tbody>
                 @for (e of filteredIncompletos(); track e.id) {
                   <tr>
-                    <td data-label="Folio">
+                    <td class="c-valor" data-label="Folio">
                       <button type="button" class="rp-folio-btn" (click)="selectedId.set(e.id)" title="Abrir expediente {{ e.folio }}">
                         <span>{{ e.folio }}</span>
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
@@ -360,23 +361,24 @@
                         </svg>
                       </button>
                     </td>
-                    <td data-label="Candidato">
+                    <td class="c-id" data-label="Candidato">
                       <span class="rp-cell-strong">{{ e.candidato }}</span>
                     </td>
-                    <td data-label="Estándar">
+                    <td class="c-meta" data-label="Estándar">
                       <span class="rp-std-chip">{{ e.estandar }}</span>
                     </td>
                     <td data-label="Evaluador">
                       <span class="rp-cell-secondary">{{ e.evaluador || 'Sin asignar' }}</span>
                     </td>
-                    <td data-label="Falta">
+                    <td class="c-estado" data-label="Falta">
                       <div class="rp-missing-list">
                         @for (falta of e.faltantes; track falta) {
                           <span class="rp-missing-chip">{{ falta }}</span>
                         }
                       </div>
                     </td>
-                  </tr>
+                  <td class="c-toggle"><button type="button" class="ui-mas" data-alternar-fila aria-expanded="false" aria-label="Ver más datos"></button></td>
+                </tr>
                 } @empty {
                   <tr>
                     <td colspan="5" class="ui-table-empty">No se encontraron expedientes que coincidan con "{{ incompletosQuery() }}".</td>
@@ -452,13 +454,14 @@
               <th scope="col">Estándares vigentes</th>
               <th scope="col" class="rp-th-center">Carga de trabajo (Procesos)</th>
               <th scope="col" class="ui-num">Expediente documental</th>
-            </tr>
+            <th class="c-toggle" scope="col"><span class="sr-only">Más</span></th>
+          </tr>
           </thead>
           <tbody>
             @for (e of filteredEvaluadores(); track e.id) {
               <tr>
                 <!-- 1. Evaluador + Estatus -->
-                <td data-label="Evaluador">
+                <td class="c-id" data-label="Evaluador">
                   <div class="rp-eval-profile">
                     <span class="rp-avatar" [class.rp-avatar--inactive]="!e.activo" aria-hidden="true">
                       {{ initials(e.nombre) }}
@@ -526,7 +529,7 @@
                 </td>
 
                 <!-- 4. Carga de trabajo en tarjeta compacta de 3 métricas -->
-                <td data-label="Carga de trabajo">
+                <td class="c-estado" data-label="Carga de trabajo">
                   <div class="rp-workload-group">
                     <div class="rp-workload-cell" title="Total de candidatos asignados">
                       <span class="rp-workload-num">{{ e.candidatos }}</span>
@@ -546,7 +549,7 @@
                 </td>
 
                 <!-- 5. Documentos sin validar -->
-                <td data-label="Expediente documental" class="ui-num">
+                <td data-label="Expediente documental" class="c-valor ui-num">
                   @if (e.documentos_pendientes > 0) {
                     <span class="rp-doc-alert" title="Documentos del evaluador pendientes de revisión">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
@@ -563,7 +566,8 @@
                     </span>
                   }
                 </td>
-              </tr>
+              <td class="c-toggle"><button type="button" class="ui-mas" data-alternar-fila aria-expanded="false" aria-label="Ver más datos"></button></td>
+            </tr>
             } @empty {
               <tr>
                 <td colspan="5" class="ui-table-empty">
@@ -714,15 +718,16 @@
               <th scope="col" class="ui-num">Personas</th>
               <th scope="col">Mensaje</th>
               <th scope="col">Estado y acción</th>
-            </tr>
+            <th class="c-toggle" scope="col"><span class="sr-only">Más</span></th>
+          </tr>
           </thead>
           <tbody>
             @for (q of filteredQuotes(); track q.id) {
               <tr [class.rp-quote-row--new]="q.status === 'nueva'">
-                <td data-label="Fecha" class="ui-nowrap">
+                <td data-etiqueta="Recibida" data-label="Fecha" class="c-meta ui-nowrap">
                   <span class="rp-date-chip">{{ q.created_at | date:'dd/MM/yyyy' }}</span>
                 </td>
-                <td data-label="Nombre">
+                <td class="c-id" data-label="Nombre">
                   <span class="rp-cell-strong">{{ q.nombre }}</span>
                 </td>
                 <td data-label="Contacto">
@@ -747,7 +752,7 @@
                     <span class="rp-text-muted">—</span>
                   }
                 </td>
-                <td data-label="Personas" class="ui-num">
+                <td data-label="Personas" class="c-valor ui-num">
                   @if (q.participantes !== null && q.participantes !== undefined) {
                     <span class="rp-metric-pill rp-metric-pill--blue">{{ q.participantes }}</span>
                   } @else {
@@ -761,7 +766,7 @@
                     <span class="rp-text-muted">Sin comentarios adicionales</span>
                   }
                 </td>
-                <td data-label="Estado">
+                <td class="c-estado" data-label="Estado">
                   <div class="rp-quote-actions">
                     <span class="rp-quote-status" [class.rp-quote-status--new]="q.status === 'nueva'" [class.rp-quote-status--done]="q.status === 'atendida'">
                       {{ q.status === 'nueva' ? 'Nueva' : 'Atendida' }}
@@ -776,7 +781,8 @@
                     </button>
                   </div>
                 </td>
-              </tr>
+              <td class="c-toggle"><button type="button" class="ui-mas" data-alternar-fila aria-expanded="false" aria-label="Ver más datos"></button></td>
+            </tr>
             } @empty {
               <tr>
                 <td colspan="8" class="ui-table-empty">

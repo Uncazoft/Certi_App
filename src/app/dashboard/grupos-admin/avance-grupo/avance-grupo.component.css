@@ -1,4 +1,4 @@
-:host { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.9rem 1.25rem 1rem; }
+:host { container-type: inline-size; display: flex; flex-direction: column; gap: 0.75rem; padding: 0.9rem 1.25rem 1rem; }
 .av-vacio { margin: 0; color: var(--slate-500); font-size: var(--fs-body-sm); }
 
 .av-alertas { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -29,7 +29,6 @@
 .av-dot[data-celda="hecha"] { background: var(--teal-600); border-color: var(--teal-600); }
 .av-dot[data-celda="en_curso"] { border-color: var(--amber-600); background: linear-gradient(90deg, var(--amber-600) 50%, #fff 50%); }
 
-@media (max-width: 640px) {
-  :host { padding: 0.75rem; }
+@container (max-width: 640px) {
   .av-tabla .av-nombre { max-width: 130px; }
 }

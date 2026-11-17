@@ -909,12 +909,13 @@
               <th scope="col">Institución</th>
               <th scope="col">Estado</th>
               @if (auth.canManageUsers()) { <th scope="col">Acciones</th> }
-            </tr>
+            <th class="c-toggle" scope="col"><span class="sr-only">Más</span></th>
+          </tr>
           </thead>
           <tbody>
             @for (u of filteredUsers(); track u.id) {
             <tr>
-              <td data-label="Nombre">
+              <td class="c-id" data-label="Nombre">
                 <button type="button" class="user-row-name-btn" (click)="openUserDetail(u)" title="Ver detalle, foto y documentos">
                   <div class="mini-avatar">
                     @if (u.avatar_url) {
@@ -926,8 +927,8 @@
                   {{ u.full_name }}
                 </button>
               </td>
-              <td data-label="Correo">{{ u.email }}</td>
-              <td data-label="Rol">
+              <td class="c-meta" data-label="Correo">{{ u.email }}</td>
+              <td class="c-valor" data-label="Rol">
                 <span class="ui-badge adm-role-pill" [attr.data-role]="u.role">
                   {{ getRoleLabel(u.role) }}
                 </span>
@@ -940,7 +941,7 @@
                 {{ u.institution_name ?? '—' }}
                 }
               </td>
-              <td data-label="Estado">
+              <td class="c-estado" data-label="Estado">
                 <span class="ui-badge" [class.ui-badge--success]="u.is_active" [class.ui-badge--warning]="!(u.is_active)">
                   {{ u.is_active ? 'Activo' : 'Inactivo' }}
                 </span>
@@ -991,7 +992,8 @@
                 </div>
               </td>
               }
-            </tr>
+            <td class="c-toggle"><button type="button" class="ui-mas" data-alternar-fila aria-expanded="false" aria-label="Ver más datos"></button></td>
+          </tr>
             } @empty {
             <tr>
               <td colspan="7" class="ui-table-empty">

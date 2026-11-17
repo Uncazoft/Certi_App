@@ -44,20 +44,21 @@
         <th scope="col">Vence</th>
         <th scope="col">Estado</th>
         <th scope="col">Acciones</th>
-      </tr>
+      <th class="c-toggle" scope="col"><span class="sr-only">Más</span></th>
+    </tr>
     </thead>
     <tbody>
       @for (c of certificados(); track c.id) {
       <tr>
-        <td data-label="Folio"><span class="adm-folio-chip">{{ c.folio }}</span></td>
-        <td data-label="Candidato"><strong>{{ c.participants?.full_name }}</strong></td>
+        <td class="c-valor" data-label="Folio"><span class="adm-folio-chip">{{ c.folio }}</span></td>
+        <td class="c-id" data-label="Candidato"><strong>{{ c.participants?.full_name }}</strong></td>
         <td data-label="Curso">
           <span class="adm-std-chip">{{ c.courses?.code }}</span>
           <span style="margin-left:0.4rem">{{ c.courses?.name }}</span>
         </td>
         <td data-label="Emitido">{{ c.issued_at | date:'dd/MM/yyyy' }}</td>
-        <td data-label="Vence">{{ c.expires_at ? (c.expires_at | date:'dd/MM/yyyy') : 'Sin vencimiento' }}</td>
-        <td data-label="Estado">
+        <td data-etiqueta="Vence" class="c-meta" data-label="Vence">{{ c.expires_at ? (c.expires_at | date:'dd/MM/yyyy') : 'Sin vencimiento' }}</td>
+        <td class="c-estado" data-label="Estado">
           <span class="ui-badge" [class.ui-badge--success]="c.status === 'vigente'"
             [class.ui-badge--warning]="c.status !== 'vigente'">
             {{ statusLabel(c.status) }}
@@ -73,7 +74,8 @@
           <span class="ca-motivo">{{ c.revocation_reason || 'Revocado' }}</span>
           }
         </td>
-      </tr>
+      <td class="c-toggle"><button type="button" class="ui-mas" data-alternar-fila aria-expanded="false" aria-label="Ver más datos"></button></td>
+    </tr>
       }
     </tbody>
   </table>

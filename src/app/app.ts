@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, HostListener } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ConfirmDialogComponent } from './shared/confirm-dialog/confirm-dialog.component';
 import { PdfPreviewDialogComponent } from './shared/pdf-preview-dialog/pdf-preview-dialog.component';
@@ -13,4 +13,16 @@ import { CargaGlobalComponent } from './shared/carga-global/carga-global.compone
 })
 export class App {
   title = 'LAndingpage';
+
+  /**
+   * Botón "Más" de las tablas en modo tarjeta (data-alternar-fila): abre o
+   * cierra la fila ahí mismo. Un solo escuchador para todas las tablas.
+   */
+  @HostListener('document:click', ['$event'])
+  alternarFila(e: MouseEvent) {
+    const boton = (e.target as Element | null)?.closest?.('[data-alternar-fila]');
+    const fila = boton?.closest('tr');
+    if (!boton || !fila) return;
+    boton.setAttribute('aria-expanded', String(fila.classList.toggle('abierta')));
+  }
 }

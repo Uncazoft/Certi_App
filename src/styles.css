@@ -580,86 +580,86 @@ textarea.ng-invalid.ng-touched:focus {
   text-decoration: underline;
 }
 
-@media (max-width: 640px) {
-  .ui-table-wrap:has(.ui-table--stack) {
-    overflow-x: visible;
-  }
+/* ── Tabla en celular (o en un panel angosto): tarjetas de 2 líneas ─────────────
+   La tabla decide según el ancho de SU contenedor (@container), no el de la
+   pantalla: dentro de un panel de 400 px también se vuelve tarjetas.
+   Cada fila se ordena por uso, con clases en las celdas:
+     .c-id     quién/qué es          → línea 1, izquierda (negritas)
+     .c-valor  el dato principal     → línea 1, derecha (cifras alineadas)
+     .c-estado estado                → línea 2, izquierda
+     .c-meta   dato secundario       → línea 2, derecha (fechas con data-etiqueta)
+     .c-toggle botón "Más" (data-alternar-fila): muestra las demás celdas ahí mismo
+     .c-pleno  celda que siempre ocupa todo el ancho (detalle desplegado)
+   Las demás celdas no se borran: aparecen al abrir la fila, con su data-label. */
+.ui-table-wrap { container: tabla / inline-size; }
+.ui-table .c-toggle { display: none; }
 
-  .ui-table--stack {
-    min-width: 0;
-  }
-
-  .ui-table--stack thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-
-  .ui-table--stack tbody,
-  .ui-table--stack tr,
-  .ui-table--stack td {
-    display: block;
-    width: 100%;
-  }
+@container tabla (max-width: 700px) {
+  .ui-table-wrap:has(.ui-table--stack) { overflow-x: visible; }
+  .ui-table--stack { min-width: 0; }
+  .ui-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .ui-table--stack tbody { display: block; }
 
   .ui-table--stack tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: var(--space-3);
+    row-gap: 0.15rem;
+    align-items: center;
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--color-border);
   }
+  .ui-table--stack tbody tr:last-child { border-bottom: none; }
+  .ui-table--stack tbody tr:hover td { background: transparent; }
+  .ui-table--stack td { display: block; padding: 0; border: none; min-width: 0; }
 
-  .ui-table--stack tbody tr:last-child {
-    border-bottom: none;
-  }
+  .ui-table--stack .c-id { grid-column: 1; grid-row: 1; font-weight: 700; color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ui-table--stack .c-valor { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ui-table--stack .c-estado { grid-column: 1; grid-row: 2; font-size: var(--fs-caption); overflow: hidden; text-overflow: ellipsis; }
+  .ui-table--stack .c-meta { grid-column: 2; grid-row: 2; justify-self: end; white-space: nowrap; font-size: var(--fs-caption); color: var(--color-text-secondary); }
+  /* "4 mar" ¿de qué? Las fechas llevan su etiqueta en la tarjeta: "Vence 4 mar". */
+  .ui-table--stack td[data-etiqueta]::before { content: attr(data-etiqueta) ' '; }
+  .ui-table--stack .c-toggle { display: block; grid-column: 3; grid-row: 1 / span 2; }
+  .ui-table--stack .c-pleno, .ui-table--stack .ui-table-empty { grid-column: 1 / -1; }
 
-  .ui-table--stack tbody tr:hover td {
-    background: transparent;
+  /* Lo demás se muestra al abrir la fila, en el mismo lugar (nunca otra página). */
+  .ui-table--stack td:not(.c-id, .c-valor, .c-estado, .c-meta, .c-toggle, .c-pleno, .ui-table-empty) { display: none; }
+  .ui-table--stack tr.abierta td:not(.c-id, .c-valor, .c-estado, .c-meta, .c-toggle, .c-pleno, .ui-table-empty) {
+    display: grid; grid-column: 1 / -1; grid-template-columns: 35% minmax(0, 1fr); gap: var(--space-2);
+    padding-top: var(--space-2); overflow-wrap: anywhere;
   }
-
-  /* La etiqueta va en una columna fija a la izquierda; el contenido de la celda,
-     sea texto o varios elementos, queda junto a la derecha. */
-  .ui-table--stack td[data-label] {
-    position: relative;
-    padding: var(--space-1) 0 var(--space-1) calc(35% + var(--space-3));
-    min-height: 1.75rem;
-    border: none;
-    text-align: left;
-    overflow-wrap: anywhere;
+  .ui-table--stack tr.abierta td[data-label]::before {
+    content: attr(data-label); font-size: var(--fs-caption); font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.04em; color: var(--color-text-secondary);
   }
-
-  .ui-table--stack td[data-label]::before {
-    content: attr(data-label);
-    position: absolute;
-    left: 0;
-    top: var(--space-1);
-    width: 35%;
-    padding-top: 0.15em;
-    font-size: var(--fs-caption);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--color-text-secondary);
-    overflow-wrap: normal;
-  }
-
-  .ui-table--stack td[data-label=""] {
-    padding-left: 0;
-    padding-top: var(--space-2);
-  }
-
-  .ui-table--stack td[data-label=""]::before {
-    content: none;
-  }
-
-  .ui-table--stack .ui-num {
-    text-align: left;
-  }
-
-  .ui-table--stack .ui-nowrap {
-    white-space: normal;
-  }
+  .ui-table--stack tr.abierta td[data-label=""] { grid-template-columns: minmax(0, 1fr); }
+  .ui-table--stack tr.abierta td[data-label=""]::before { content: none; }
+  .ui-table--stack .ui-nowrap { white-space: normal; }
 }
+
+/* Escritorio: al desplazar en horizontal una tabla ancha, la primera columna no se pierde. */
+@container tabla (min-width: 701px) {
+  .ui-table th:first-child, .ui-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--color-surface); }
+  .ui-table th:first-child { background: var(--slate-50); }
+  .ui-table tbody tr:hover td:first-child { background: var(--slate-50); }
+}
+
+/* Con mouse, las acciones aparecen al pasar por la fila o al enfocarla (no 50 botones a la vez).
+   En táctil siempre se ven. */
+@media (hover: hover) and (pointer: fine) {
+  .ui-table td[data-label="Acciones"] > * { opacity: 0; transition: opacity 0.12s; }
+  .ui-table tbody tr:hover td[data-label="Acciones"] > *,
+  .ui-table tbody tr:focus-within td[data-label="Acciones"] > * { opacity: 1; }
+}
+
+/* Botón "Más" de la tarjeta: 44 px para el pulgar. */
+.ui-mas {
+  width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text-secondary); cursor: pointer;
+}
+.ui-mas::before { content: '⌄'; font-size: 1.1rem; line-height: 1; transition: transform 0.15s; }
+.ui-mas[aria-expanded="true"]::before { transform: rotate(180deg); }
+.ui-mas:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* ── Design system · insignias ────────────────────────────────────────────────
    .ui-badge + una variante: success, warning, danger o neutral. Texto oscuro sobre
@@ -959,4 +959,30 @@ textarea.ng-invalid.ng-touched:focus {
 /* La vista del grupo envuelve al expediente: su host debe ocupar todo el ancho. */
 app-grupo-vista {
   display: block;
+}
+/* ══════════════════════════════════════════════════════════════════════
+   RESPONSIVE (celular, 375 px)
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* Números de una columna o una cifra: mismo ancho por dígito, alineados a la derecha. */
+.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* Cifras grandes: una sola línea, sin que el signo o la unidad queden solos. */
+.adm-subcard-val, .stat-number, .gs-cifras strong {
+  white-space: nowrap; font-variant-numeric: tabular-nums; font-size: min(var(--kpi-size, 1.5rem), 30px);
+}
+.stat-number { --kpi-size: 2rem; }
+
+@media (pointer: coarse) {
+  /* iOS acerca la pantalla al enfocar un campo de menos de 16 px. !important porque
+     cada pantalla le pone su propio tamaño a sus campos. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea {
+    font-size: max(16px, 1em) !important;
+  }
+  /* El pulgar necesita 44 px; con mouse los botones siguen compactos. !important porque
+     varias pantallas fijan botones de 34–36 px pensados para mouse. */
+  :where(button, [role="button"], [role="tab"], summary):not(.pw-switch) { min-height: var(--touch-target) !important; }
+  :where(button[aria-label]):not(.pw-switch) { min-width: var(--touch-target) !important; }
+  /* El interruptor se ve igual, pero su zona de toque mide 44 px. */
+  .pw-switch::before { content: ''; position: absolute; inset: -9px -4px; }
 }

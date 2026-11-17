@@ -1,4 +1,4 @@
-:host { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.9rem 1.25rem 1rem; }
+:host { container-type: inline-size; display: flex; flex-direction: column; gap: 0.75rem; padding: 0.9rem 1.25rem 1rem; }
 .pg-filtros { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .pg-input { padding: 0.5rem 0.65rem; min-height: 40px; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); background: #fff; font: inherit; font-size: var(--fs-body-sm); }
 .pg-input:focus { outline: none; border-color: var(--color-focus); box-shadow: var(--focus-ring); }
@@ -27,7 +27,7 @@
 .pg-resultado button { position: absolute; top: 0.4rem; right: 0.5rem; background: none; border: none; cursor: pointer; color: inherit; font-weight: 800; }
 
 /* Barra fija de acciones en lote */
-.pg-lote { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.65rem 0.75rem; background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-md); box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06); z-index: 2; }
+.pg-lote { position: sticky; bottom: env(safe-area-inset-bottom); display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.65rem 0.75rem; background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-md); box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06); z-index: 2; }
 .pg-cuenta { font-weight: 800; font-size: var(--fs-body-sm); color: var(--navy-900); }
 .pg-motivo { flex: 1 1 200px; }
 .pg-forzar { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--fs-body-sm); color: var(--amber-800); font-weight: 700; }
@@ -36,8 +36,7 @@
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Teléfono: cada fila es una tarjeta */
-@media (max-width: 720px) {
-  :host { padding: 0.75rem; }
+@container (max-width: 720px) {
   .pg-cabecera { display: none; }
   .pg-fila { grid-template-columns: 2rem 1fr; row-gap: 0.25rem; }
   .pg-fila > span[data-label] { grid-column: 2; font-size: var(--fs-caption); color: var(--slate-500); }

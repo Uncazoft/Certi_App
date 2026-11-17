@@ -79,13 +79,13 @@
       <tbody>
         @for (log of logs(); track log.id) {
           <tr class="au-fila" [class.abierta]="abierto() === log.id" (click)="alternar(log.id)">
-            <td data-label="Fecha" class="ui-nowrap"><span class="adm-folio-chip">{{ log.created_at | date:'dd/MM/yy HH:mm' }}</span></td>
-            <td data-label="Usuario">
+            <td data-label="Fecha" class="c-valor ui-nowrap"><span class="adm-folio-chip">{{ log.created_at | date:'dd/MM/yy HH:mm' }}</span></td>
+            <td class="c-estado" data-label="Usuario">
               <strong>{{ log.users?.full_name ?? 'Sistema' }}</strong>
               @if (log.ip_address) { <span class="au-ip">{{ log.ip_address }}</span> }
             </td>
-            <td data-label="Acción"><span class="ui-badge ui-badge--neutral" [title]="log.action">{{ accion(log.action) }}</span></td>
-            <td data-label="Entidad"><span class="adm-std-chip">{{ log.entity_type ?? '—' }}</span></td>
+            <td class="c-id" data-label="Acción"><span class="ui-badge ui-badge--neutral" [title]="log.action">{{ accion(log.action) }}</span></td>
+            <td class="c-meta" data-label="Entidad"><span class="adm-std-chip">{{ log.entity_type ?? '—' }}</span></td>
             <td data-label="Detalle" class="au-detalle">
               <button type="button" class="au-ver" [attr.aria-expanded]="abierto() === log.id" (click)="$event.stopPropagation(); alternar(log.id)">
                 {{ resumen(log) }}
@@ -94,7 +94,7 @@
           </tr>
           @if (abierto() === log.id) {
           <tr class="au-extra">
-            <td colspan="5">
+            <td colspan="5" class="c-pleno">
               <dl>
                 <div><dt>Acción (código)</dt><dd><code>{{ log.action }}</code></dd></div>
                 @if (log.entity_id) { <div><dt>ID de entidad</dt><dd><code>{{ log.entity_id }}</code></dd></div> }

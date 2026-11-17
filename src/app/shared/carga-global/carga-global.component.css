@@ -13,7 +13,7 @@
 /* Bloqueo al guardar: transparente, solo impide clics y lo deja ver todo. */
 .cg-shield { position: fixed; inset: 0; z-index: 1900; cursor: progress; background: transparent; }
 
-.cg-pill-slot { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2000; pointer-events: none; }
+.cg-pill-slot { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2000; pointer-events: none; }
 .cg-pill {
   display: inline-flex; align-items: center; gap: 0.6rem; max-width: min(92vw, 520px);
   padding: 0.6rem 1rem; border-radius: var(--radius-pill);

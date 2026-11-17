@@ -88,16 +88,17 @@
           <th scope="col" class="ui-num">Versión</th>
           <th scope="col">Estado</th>
           <th scope="col">Acciones</th>
-        </tr>
+        <th class="c-toggle" scope="col"><span class="sr-only">Más</span></th>
+      </tr>
       </thead>
       <tbody>
         @for (e of filteredEstandares(); track e.id) {
         <tr (click)="openDetail(e)" [style.--cat-accent]="catMeta(e).color">
-          <td data-label="Código" class="est-code"><span class="est-code-pill">{{ e.codigo }}</span></td>
-          <td data-label="Nombre"><button type="button" class="ui-row-link">{{ e.nombre }}</button></td>
-          <td data-label="Categoría"><span class="est-cat-badge">{{ catMeta(e).emoji }} {{ catName(e) }}</span></td>
+          <td data-label="Código" class="c-valor est-code"><span class="est-code-pill">{{ e.codigo }}</span></td>
+          <td class="c-id" data-label="Nombre"><button type="button" class="ui-row-link">{{ e.nombre }}</button></td>
+          <td class="c-meta" data-label="Categoría"><span class="est-cat-badge">{{ catMeta(e).emoji }} {{ catName(e) }}</span></td>
           <td data-label="Versión" class="ui-num">v{{ e.version }}</td>
-          <td data-label="Estado">
+          <td class="c-estado" data-label="Estado">
             <span class="est-chip" [class.ok]="e.vigente" [class.off]="!e.vigente">
               {{ e.vigente ? 'Vigente' : 'No vigente' }}
             </span>
@@ -119,7 +120,8 @@
               </button>
             </div>
           </td>
-        </tr>
+        <td class="c-toggle" (click)="$event.stopPropagation()"><button type="button" class="ui-mas" data-alternar-fila aria-expanded="false" aria-label="Ver más datos"></button></td>
+      </tr>
         }
       </tbody>
     </table>
@@ -304,15 +306,16 @@
           <th scope="col" class="ui-num">Peso</th>
           <th scope="col">Act./Val.</th>
           <th scope="col"><span class="sr-only">Acciones</span></th>
-        </tr>
+        <th class="c-toggle" scope="col"><span class="sr-only">Más</span></th>
+      </tr>
       </thead>
       <tbody>
         @for (r of g.reactivos; track r.id) {
         <tr>
-          <td data-label="Código" class="est-code">{{ r.codigo_reactivo }}</td>
-          <td data-label="Reactivo">{{ r.descripcion }}</td>
-          <td data-label="Peso" class="ui-num">{{ r.peso }}</td>
-          <td data-label="Act./Val.">{{ r.es_actitud_valor ? 'Sí' : '—' }}</td>
+          <td data-label="Código" class="c-estado est-code">{{ r.codigo_reactivo }}</td>
+          <td class="c-id" data-label="Reactivo">{{ r.descripcion }}</td>
+          <td data-label="Peso" class="c-valor ui-num">{{ r.peso }}</td>
+          <td class="c-meta" data-label="Act./Val.">{{ r.es_actitud_valor ? 'Sí' : '—' }}</td>
           <td data-label="">
             <div class="est-row-actions">
               <button class="est-icon-btn" title="Editar" aria-label="Editar" (click)="openEditReactivo(g, r)">
@@ -325,7 +328,8 @@
                 (click)="deleteReactivo(r)">×</button>
             </div>
           </td>
-        </tr>
+        <td class="c-toggle"><button type="button" class="ui-mas" data-alternar-fila aria-expanded="false" aria-label="Ver más datos"></button></td>
+      </tr>
         } @empty {
         <tr>
           <td colspan="5" class="ui-table-empty">Sin reactivos todavía.</td>

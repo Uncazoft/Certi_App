@@ -90,7 +90,7 @@
             <div class="fr-grid two">
               <div class="fr-field" [class.has-error]="invalid('curp')">
                 <label class="fr-label">CURP <span class="req">*</span></label>
-                <input class="fr-input" type="text" formControlName="curp"
+                <input class="fr-input" type="text" autocapitalize="characters" spellcheck="false" enterkeyhint="next" formControlName="curp"
                        placeholder="XXXX000000XXXXXX00" style="text-transform:uppercase"
                        maxlength="18" autocomplete="off">
                 @if (invalid('curp')) {
@@ -153,7 +153,7 @@
             <div class="fr-grid three">
               <div class="fr-field" [class.has-error]="invalid('cp')">
                 <label class="fr-label">C.P. <span class="req">*</span></label>
-                <input class="fr-input" type="text" formControlName="cp" placeholder="00000"
+                <input class="fr-input" type="text" enterkeyhint="next" formControlName="cp" placeholder="00000"
                        maxlength="5" inputmode="numeric" autocomplete="postal-code" aria-describedby="cpStatus">
                 <small id="cpStatus" class="fr-cp-status" [attr.data-tipo]="cpStatus()?.tipo" aria-live="polite">{{ cpStatus()?.texto ?? 'Escribe tu C.P. y llenamos los demás datos.' }}</small>
                 @if (invalid('cp')) {
@@ -224,7 +224,7 @@
               </div>
               <div class="fr-field" [class.has-error]="invalid('telefono')">
                 <label class="fr-label">Teléfono <span class="req">*</span></label>
-                <input class="fr-input" type="tel" formControlName="telefono" placeholder="10 dígitos"
+                <input class="fr-input" type="tel" autocomplete="tel" enterkeyhint="next" formControlName="telefono" placeholder="10 dígitos"
                        maxlength="10" inputmode="numeric">
                 @if (invalid('telefono')) {
                   @if (f('telefono')?.errors?.['required']) {
@@ -237,7 +237,7 @@
             </div>
             <div class="fr-field fr-field-half" [class.has-error]="invalid('telefonoCelular')">
               <label class="fr-label">Teléfono Celular <span class="fr-opt">(opcional)</span></label>
-              <input class="fr-input" type="tel" formControlName="telefonoCelular" placeholder="10 dígitos"
+              <input class="fr-input" type="tel" autocomplete="tel" enterkeyhint="next" formControlName="telefonoCelular" placeholder="10 dígitos"
                      maxlength="10" inputmode="numeric">
               @if (invalid('telefonoCelular')) {
                 <span class="fr-error">Ingresa exactamente 10 dígitos numéricos</span>

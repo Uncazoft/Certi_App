@@ -86,19 +86,20 @@
             <th scope="col">Fecha de envío</th>
             <th scope="col">Dictamen / Estado</th>
             <th scope="col">Documento PDF</th>
-          </tr>
+          <th class="c-toggle" scope="col"><span class="sr-only">Más</span></th>
+        </tr>
         </thead>
         <tbody>
           @for (f of filtered(); track f.id) {
             <tr [id]="'ficha-row-' + f.id" [class.fa-row-highlight]="highlighted() === f.id" [style.--cat-accent]="fichaCategoryMeta(f).color">
-              <td data-label="Candidato">
+              <td class="c-id" data-label="Candidato">
                 <div class="fa-candidato">
                   <span class="fa-candidato-nombre">{{ f.users?.full_name ?? '—' }}</span>
                   <span class="fa-candidato-email">{{ f.users?.email ?? '' }}</span>
                   @if (f.users?.folio_interno) { <span class="adm-folio-chip">Folio {{ f.users?.folio_interno }}</span> }
                 </div>
               </td>
-              <td data-label="Estándar">
+              <td class="c-estado" data-label="Estándar">
                 <div class="fa-estandar-cell">
                   <div class="fa-estandar-badges">
                     <span class="fa-std-cat-code">{{ f.estandar_codigo }}</span>
@@ -107,8 +108,8 @@
                   <span class="fa-estandar-nombre">{{ f.estandar_nombre }}</span>
                 </div>
               </td>
-              <td data-label="Enviada">{{ f.submitted_at | date:'dd/MM/yyyy' }}</td>
-              <td data-label="Estado">
+              <td data-etiqueta="Enviada" class="c-meta" data-label="Enviada">{{ f.submitted_at | date:'dd/MM/yyyy' }}</td>
+              <td class="c-valor" data-label="Estado">
                 <select
                   class="fa-status-select"
                   [class]="'status-' + f.status"
@@ -126,7 +127,8 @@
                   {{ downloadingId() === f.id ? 'Abriendo…' : 'Ver ficha PDF' }}
                 </button>
               </td>
-            </tr>
+            <td class="c-toggle"><button type="button" class="ui-mas" data-alternar-fila aria-expanded="false" aria-label="Ver más datos"></button></td>
+          </tr>
           }
         </tbody>
       </table>

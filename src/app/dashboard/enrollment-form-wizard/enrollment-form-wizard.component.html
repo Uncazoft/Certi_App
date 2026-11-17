@@ -138,7 +138,7 @@
           <div class="wiz-row two-col">
             <div class="wiz-field">
               <label>CURP <span class="req">*</span></label>
-              <input type="text" formControlName="curp" placeholder="XXXX000000XXXXXX00" style="text-transform:uppercase" [class.invalid]="fichaForm.get('curp')?.invalid && fichaForm.get('curp')?.touched">
+              <input type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" formControlName="curp" placeholder="XXXX000000XXXXXX00" style="text-transform:uppercase" [class.invalid]="fichaForm.get('curp')?.invalid && fichaForm.get('curp')?.touched">
             </div>
             <div class="wiz-field">
               <label>Fecha de Nacimiento <span class="req">*</span></label>
@@ -169,7 +169,7 @@
           <div class="wiz-row three-col">
             <div class="wiz-field">
               <label>C.P. <span class="req">*</span></label>
-              <input type="text" formControlName="cp" placeholder="00000" [class.invalid]="fichaForm.get('cp')?.invalid && fichaForm.get('cp')?.touched">
+              <input type="text" inputmode="numeric" autocomplete="postal-code" formControlName="cp" placeholder="00000" [class.invalid]="fichaForm.get('cp')?.invalid && fichaForm.get('cp')?.touched">
             </div>
             <div class="wiz-field">
               <label>Colonia <span class="req">*</span></label>
@@ -190,16 +190,16 @@
           <div class="wiz-row two-col">
             <div class="wiz-field">
               <label>Correo Electrónico <span class="req">*</span></label>
-              <input type="email" formControlName="email" [class.invalid]="fichaForm.get('email')?.invalid && fichaForm.get('email')?.touched">
+              <input type="email" autocomplete="email" inputmode="email" formControlName="email" [class.invalid]="fichaForm.get('email')?.invalid && fichaForm.get('email')?.touched">
             </div>
             <div class="wiz-field">
               <label>Teléfono <span class="req">*</span></label>
-              <input type="tel" formControlName="telefono" placeholder="10 dígitos" [class.invalid]="fichaForm.get('telefono')?.invalid && fichaForm.get('telefono')?.touched">
+              <input type="tel" inputmode="tel" autocomplete="tel" formControlName="telefono" placeholder="10 dígitos" [class.invalid]="fichaForm.get('telefono')?.invalid && fichaForm.get('telefono')?.touched">
             </div>
           </div>
           <div class="wiz-field half">
             <label>Teléfono Celular</label>
-            <input type="tel" formControlName="telefonoCelular" placeholder="10 dígitos (opcional)">
+            <input type="tel" inputmode="tel" autocomplete="tel" formControlName="telefonoCelular" placeholder="10 dígitos (opcional)">
           </div>
 
           <!-- RENAP -->

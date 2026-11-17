@@ -1,3 +1,4 @@
+:host { display: block; container-type: inline-size; }
 /* Mis cursos — Tema Ejecutivo Navy / Teal */
 .mc-wrap {
   display: flex;
@@ -552,7 +553,7 @@ li[data-estado="bloqueado"] .mc-ico {
   color: var(--red-700);
 }
 
-@media (max-width: 640px) {
+@container (max-width: 640px) {
   .mc-items li {
     grid-template-columns: 1.75rem 1fr;
   }
