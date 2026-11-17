@@ -6,6 +6,11 @@ import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // En producción el backend va detrás del proxy del hosting (Render, Cloudflare):
+  // sin esto todas las peticiones parecen venir de su IP y los límites de intentos
+  // (login, códigos de grupo, verificación) bloquearían a todos a la vez.
+  // TRUST_PROXY = número de proxies delante (Render = 1; Render + Cloudflare = 2).
+  app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
   // Firmas en base64 e importación del IEC viajan en JSON: ver LIMITE_JSON.
   app.useBodyParser('json', { limit: LIMITE_JSON });
 
