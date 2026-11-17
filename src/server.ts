@@ -25,6 +25,13 @@ const angularApp = new AngularNodeAppEngine();
  */
 
 /**
+ * /.well-known (p. ej. assetlinks.json para publicar la app como TWA en Google Play):
+ * express.static ignora las carpetas que empiezan con punto, así que se sirve aparte.
+ * Los archivos van en public/.well-known/.
+ */
+app.use('/.well-known', express.static(join(browserDistFolder, '.well-known'), { index: false, redirect: false }));
+
+/**
  * Serve static files from /browser
  */
 app.use(

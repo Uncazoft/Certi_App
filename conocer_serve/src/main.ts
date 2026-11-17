@@ -3,6 +3,10 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { LIMITE_JSON } from './common/archivos/politica-archivos';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { RequestHandler } from 'express';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -45,8 +49,30 @@ async function bootstrap() {
     }),
   );
 
+  const conFront = await montarFront(app);
+
   await app.listen(process.env.PORT ?? 3000);
   console.log(`🚀 NestJS corriendo en: http://localhost:${process.env.PORT ?? 3000}/api`);
+  if (conFront) console.log(`🌐 Frontend (Angular SSR) en: http://localhost:${process.env.PORT ?? 3000}/`);
+}
+
+/**
+ * Un solo sistema: con `--con-front` (o SERVIR_FRONT=1) este mismo servidor
+ * sirve también el frontend de Angular con SSR, en el mismo puerto y dominio.
+ * La API queda en /api y todo lo demás lo atiende Angular. Requiere el build
+ * del front (`npm run build` en la raíz). Sin la bandera, el backend funciona
+ * solo, como siempre.
+ */
+async function montarFront(app: NestExpressApplication): Promise<boolean> {
+  if (!process.argv.includes('--con-front') && process.env.SERVIR_FRONT !== '1') return false;
+  const servidor = process.env.FRONT_SERVER ?? join(__dirname, '../../dist/LAndingpage/server/server.mjs');
+  if (!existsSync(servidor)) {
+    throw new Error(`No encontré el build del frontend en ${servidor}. Corre "npm run build" en la raíz del proyecto.`);
+  }
+  // server.mjs exporta reqHandler y no abre su propio puerto cuando se importa.
+  const { reqHandler } = (await import(pathToFileURL(servidor).href)) as { reqHandler: RequestHandler };
+  app.use(((req, res, next) => (req.path === '/api' || req.path.startsWith('/api/') ? next() : reqHandler(req, res, next))) as RequestHandler);
+  return true;
 }
 bootstrap();
 

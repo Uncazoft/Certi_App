@@ -1,9 +1,9 @@
 export const environment = {
   production: true,
   /**
-   * URL base de la API NestJS en producción. Cámbiala por tu dominio real antes
-   * de publicar (p. ej. https://api.tudominio.mx/api); el build de producción
-   * (`npm run build`) usa este archivo en lugar de environment.ts.
+   * Front y back en el mismo sistema (npm run start:todo): la API está en /api
+   * del mismo dominio, así que no hace falta poner el dominio ni configurar CORS.
+   * El build de producción (`npm run build`) usa este archivo en lugar de environment.ts.
    */
-  apiUrl: 'https://api.TU_DOMINIO.mx/api',
+  apiUrl: '/api',
 };
