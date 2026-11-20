@@ -52,6 +52,7 @@ export class FakeSupabase {
     const db = this;
     return {
       from: (table: string) => new Query(db, table),
+      rpc: async (_fn: string, _args?: any) => ({ data: null, error: { code: '42883', message: 'function does not exist' } }),
       storage: {
         from: () => ({
           upload: async (path: string) => { db.storageFiles.add(path); return { data: { path }, error: null }; },
@@ -74,10 +75,13 @@ class Query implements PromiseLike<any> {
   private max?: number;
   private mode: 'many' | 'single' | 'maybe' = 'many';
   private head = false;
+  private rangeFrom?: number;
+  private rangeTo?: number;
 
   constructor(private db: FakeSupabase, private table: string) {}
 
   select(_cols?: string, opts?: { head?: boolean }) { if (opts?.head) this.head = true; return this; }
+  range(from: number, to: number) { this.rangeFrom = from; this.rangeTo = to; return this; }
   insert(payload: any) { this.op = 'insert'; this.payload = payload; return this; }
   update(payload: any) { this.op = 'update'; this.payload = payload; return this; }
   upsert(payload: any, opts?: { onConflict?: string }) { this.op = 'upsert'; this.payload = payload; this.conflict = opts?.onConflict; return this; }
@@ -123,6 +127,9 @@ class Query implements PromiseLike<any> {
     }
 
     if (this.head) return { data: null, count: result.length, error: null };
+    if (this.rangeFrom !== undefined && this.rangeTo !== undefined) {
+      result = result.slice(this.rangeFrom, this.rangeTo + 1);
+    }
     if (this.sortBy) {
       const { col, asc } = this.sortBy;
       result = [...result].sort((a, b) => (a[col] > b[col] ? 1 : a[col] < b[col] ? -1 : 0) * (asc ? 1 : -1));

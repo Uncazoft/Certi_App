@@ -10,7 +10,7 @@ import { CargaService } from '../services/carga.service';
 export const SIN_INDICADOR = new HttpContextToken<boolean>(() => false);
 
 /** Consultas periódicas que el usuario no inició (la campana revisa cada 30 s). */
-const EN_SEGUNDO_PLANO = [/\/notifications\/unread-count$/];
+export const EN_SEGUNDO_PLANO = [/\/notifications\/unread-count$/];
 
 export const cargaInterceptor: HttpInterceptorFn = (req, next) => {
   if (req.context.get(SIN_INDICADOR) || EN_SEGUNDO_PLANO.some(r => r.test(req.url.split('?')[0]))) {

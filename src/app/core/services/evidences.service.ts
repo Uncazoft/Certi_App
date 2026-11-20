@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
-import { apiErrorMessage } from '../utils/api-error';
+import { apiErrorMessage } from '../utils/api-error';
+import { IntentosService, Intento, conIntento } from './intentos';
 
 export type EvidenceStatus = 'pendiente' | 'validada' | 'rechazada' | 'requiere_correccion';
 
@@ -51,6 +52,7 @@ export interface ItemBandeja {
 export class EvidencesService {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
+  private readonly intentos = inject(IntentosService);
   private token() { return this.auth.getToken() ?? ''; }
 
   async list(processId: string): Promise<Evidence[]> {
@@ -58,14 +60,19 @@ export class EvidencesService {
     catch { return []; }
   }
 
-  async upload(processId: string, file: File, evidenceType: string, description?: string, guiaId?: string): Promise<{ ok: boolean; id?: string; error?: string }> {
+  /**
+   * `intento`: clave de idempotencia; por defecto, una por archivo (mismo nombre,
+   * tamaño y fecha), así reintentar la misma subida tras un corte no la duplica.
+   */
+  async upload(processId: string, file: File, evidenceType: string, description?: string, guiaId?: string, intento?: Intento): Promise<{ ok: boolean; id?: string; error?: string }> {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('evidence_type', evidenceType);
     if (description) fd.append('description', description);
     if (guiaId) fd.append('guia_id', guiaId);
     try {
-      const created = await firstValueFrom(this.api.postFormData<{ id: string }>(`/certification-process/${processId}/evidences`, fd, this.token()));
+      const created = await firstValueFrom(this.api.postFormData<{ id: string }>(`/certification-process/${processId}/evidences`, fd, this.token(),
+        conIntento(intento ?? this.intentos.para(`subida:${processId}:${evidenceType}:${file.name}:${file.size}:${file.lastModified}`))));
       return { ok: true, id: created.id };
     } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
   }

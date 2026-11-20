@@ -324,10 +324,17 @@ export class CoursesService {
       }
     }
 
-    const { data, error } = await this.supabase.admin
-      .from('groups').update({ ...payload, updated_at: new Date().toISOString() })
-      .eq('id', id).select('*').single();
-    if (error || !data) throw new NotFoundException('Grupo no encontrado.');
+    const version = typeof dto['version'] === 'string' ? dto['version'] : null;
+    delete payload['version'];
+    let q = this.supabase.admin.from('groups').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', id);
+    if (version) q = q.eq('updated_at', version);
+    const { data, error } = await q.select('*').maybeSingle();
+    if (error) throw new ConflictException(error.message);
+    if (!data) {
+      // ¿No existe o alguien lo cambió mientras se editaba?
+      if (version) throw new ConflictException({ codigo: 'CONFLICTO_VERSION', message: 'Alguien más modificó este grupo mientras lo editabas. Recarga para ver sus cambios y vuelve a aplicar los tuyos.' });
+      throw new NotFoundException('Grupo no encontrado.');
+    }
     await this.auditLogs.log({
       user_id: user.id, action: 'GRUPO_EDITADO', entity: 'groups', entityid: id,
       metadata: { campos: Object.keys(payload) },

@@ -1,6 +1,10 @@
-import { IsOptional, IsString, IsObject, IsDateString } from 'class-validator';
+import { IsOptional, IsString, IsObject, IsDateString, IsInt, Min } from 'class-validator';
 
 export class SavePlanDto {
+  /** Versión del plan que el evaluador tenía al editarlo (criteria._version). */
+  @IsOptional() @IsInt() @Min(0)
+  version?: number;
+
   @IsOptional() @IsDateString()
   planned_start?: string;
 

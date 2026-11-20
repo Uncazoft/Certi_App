@@ -54,7 +54,7 @@ export abstract class WorkspaceContext {
   abstract readonly evaluacionSurveyRespondida: Signal<boolean>;
 
   /** Ejecuta la acción, muestra el aviso y recarga el expediente si salió bien. */
-  abstract run(action: () => Promise<{ ok: boolean; error?: string }>, successMsg: string): Promise<void>;
+  abstract run(action: () => Promise<{ ok: boolean; error?: string }>, successMsg: string): Promise<boolean>;
   abstract load(): Promise<void>;
   /** Valida respuestas, fecha y firma de la encuesta; si falta algo, lo avisa. */
   abstract surveyReady(): boolean;

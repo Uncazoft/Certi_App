@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { apiErrorMessage } from '../utils/api-error';
+import { IntentosService } from './intentos';
 
 /** Tipos de /api/capacitacion (conocer_serve/src/capacitacion). */
 export type ModalidadCurso = 'presencial' | 'en_linea';
@@ -75,6 +76,7 @@ type Resultado<T = unknown> = { ok: boolean; data?: T; error?: string };
 export class CapacitacionService {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
+  private readonly intentos = inject(IntentosService);
   private t() { return this.auth.getToken() ?? ''; }
 
   private async run<T>(p: Promise<T>): Promise<Resultado<T>> {
@@ -85,18 +87,18 @@ export class CapacitacionService {
   cursos(): Promise<CursoCapacitacion[]> { return firstValueFrom(this.api.get<CursoCapacitacion[]>('/capacitacion/cursos', this.t())); }
   detalle(id: string): Promise<DetalleCurso> { return firstValueFrom(this.api.get<DetalleCurso>(`/capacitacion/cursos/${id}`, this.t())); }
   crearCurso(d: Partial<CursoCapacitacion> & { modalidad: ModalidadCurso }) {
-    return this.run(firstValueFrom(this.api.post<CursoCapacitacion>('/capacitacion/cursos', d, this.t())));
+    return this.run(firstValueFrom(this.api.post<CursoCapacitacion>('/capacitacion/cursos', d, this.t(), this.intentos.contexto('cap-curso'))));
   }
   editarCurso(id: string, d: Partial<CursoCapacitacion>) { return this.run(firstValueFrom(this.api.patch(`/capacitacion/cursos/${id}`, d, this.t()))); }
 
-  crearSeccion(cursoId: string, d: Partial<SeccionCurso>) { return this.run(firstValueFrom(this.api.post(`/capacitacion/cursos/${cursoId}/secciones`, d, this.t()))); }
+  crearSeccion(cursoId: string, d: Partial<SeccionCurso>) { return this.run(firstValueFrom(this.api.post(`/capacitacion/cursos/${cursoId}/secciones`, d, this.t(), this.intentos.contexto(`cap-seccion:${cursoId}`)))); }
   editarSeccion(id: string, d: Partial<SeccionCurso>) { return this.run(firstValueFrom(this.api.patch(`/capacitacion/secciones/${id}`, d, this.t()))); }
   borrarSeccion(id: string) { return this.run(firstValueFrom(this.api.delete(`/capacitacion/secciones/${id}`, this.t()))); }
-  crearItem(seccionId: string, d: Partial<ItemCurso>) { return this.run(firstValueFrom(this.api.post(`/capacitacion/secciones/${seccionId}/items`, d, this.t()))); }
+  crearItem(seccionId: string, d: Partial<ItemCurso>) { return this.run(firstValueFrom(this.api.post(`/capacitacion/secciones/${seccionId}/items`, d, this.t(), this.intentos.contexto(`cap-item:${seccionId}`)))); }
   editarItem(id: string, d: Partial<ItemCurso>) { return this.run(firstValueFrom(this.api.patch(`/capacitacion/items/${id}`, d, this.t()))); }
   borrarItem(id: string) { return this.run(firstValueFrom(this.api.delete(`/capacitacion/items/${id}`, this.t()))); }
 
-  crearGrupo(cursoId: string, d: Partial<GrupoCapacitacion>) { return this.run(firstValueFrom(this.api.post(`/capacitacion/cursos/${cursoId}/grupos`, d, this.t()))); }
+  crearGrupo(cursoId: string, d: Partial<GrupoCapacitacion>) { return this.run(firstValueFrom(this.api.post(`/capacitacion/cursos/${cursoId}/grupos`, d, this.t(), this.intentos.contexto(`cap-grupo:${cursoId}`)))); }
   candidatos(q: string): Promise<{ id: string; full_name: string; email: string }[]> {
     return firstValueFrom(this.api.get<{ id: string; full_name: string; email: string }[]>(`/capacitacion/candidatos?q=${encodeURIComponent(q)}`, this.t()));
   }
@@ -104,10 +106,10 @@ export class CapacitacionService {
     return firstValueFrom(this.api.get<ParticipanteCapacitacion[]>(`/capacitacion/grupos/${grupoId}/participantes`, this.t()));
   }
   inscribir(grupoId: string, userIds: string[]) {
-    return this.run(firstValueFrom(this.api.post<{ user_id: string; ok: boolean; error?: string }[]>(`/capacitacion/grupos/${grupoId}/inscribir`, { user_ids: userIds }, this.t())));
+    return this.run(firstValueFrom(this.api.post<{ user_id: string; ok: boolean; error?: string }[]>(`/capacitacion/grupos/${grupoId}/inscribir`, { user_ids: userIds }, this.t(), this.intentos.contexto(`cap-inscribir:${grupoId}`))));
   }
   emitirConstancias(grupoId: string) {
-    return this.run(firstValueFrom(this.api.post<{ enrollment_id: string; nombre: string; ok: boolean; folio?: string; error?: string }[]>(`/capacitacion/grupos/${grupoId}/constancias`, {}, this.t())));
+    return this.run(firstValueFrom(this.api.post<{ enrollment_id: string; nombre: string; ok: boolean; folio?: string; error?: string }[]>(`/capacitacion/grupos/${grupoId}/constancias`, {}, this.t(), this.intentos.contexto(`cap-constancias:${grupoId}`))));
   }
   darDeBaja(enrollmentId: string) { return this.run(firstValueFrom(this.api.delete(`/capacitacion/inscripciones/${enrollmentId}`, this.t()))); }
 

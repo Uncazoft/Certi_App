@@ -14,6 +14,7 @@ import { FormarGrupoDto } from './dto/formar-grupo.dto';
 import { DeleteGroupDto } from './dto/delete-group.dto';
 import { MoverGrupoDto, InscripcionDto } from './dto/lote-grupo.dto';
 import { Limitador } from '../common/limitador';
+import { faltaFuncion } from '../common/red';
 import { canTransition, accesoEtapa } from './process-rules';
 import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -185,7 +186,15 @@ export class CertificationProcessService {
           { ficha_id: fichaId, course_id: dto.course_id, group_id: groupId ?? undefined },
           user,
         );
-        const process = await this.create({ application_id: application.id, evaluator_id: dto.evaluator_id }, user);
+        let process;
+        try {
+          process = await this.create({ application_id: application.id, evaluator_id: dto.evaluator_id }, user);
+        } catch (e) {
+          // Sin expediente, la solicitud no se queda apuntando a este grupo (impediría borrarlo
+          // y un reintento en otro grupo dejaría el expediente en el equivocado).
+          await this.supabase.admin.from('course_applications').update({ group_id: null }).eq('id', application.id);
+          throw e;
+        }
         results.push({ ficha_id: fichaId, ok: true, process_id: process.id, folio: process.folio, group_id: groupId });
       } catch (err: any) {
         results.push({
@@ -638,8 +647,13 @@ export class CertificationProcessService {
       throw new ConflictException('Solo se puede eliminar un grupo cuando todos sus candidatos están cancelados.');
     }
 
-    await this.supabase.admin.from('certification_processes').delete().in('id', dto.process_ids);
-    if (dto.group_id) {
+    // Todo o nada en Postgres (supabase_integridad.sql); sin la migración, paso a paso.
+    const { error: rpcErr } = await this.supabase.admin.rpc('eliminar_grupo_cancelado', {
+      p_process_ids: dto.process_ids, p_group: dto.group_id ?? null,
+    });
+    if (rpcErr && !faltaFuncion(rpcErr)) throw new ConflictException(`No se pudo eliminar el grupo: ${rpcErr.message}`);
+    if (rpcErr) await this.supabase.admin.from('certification_processes').delete().in('id', dto.process_ids);
+    if (rpcErr && dto.group_id) {
       await this.supabase.admin.from('sessions').delete().eq('group_id', dto.group_id);
       await this.supabase.admin.from('course_applications').update({ group_id: null }).eq('group_id', dto.group_id);
       const { error: grupoErr } = await this.supabase.admin.from('groups').delete().eq('id', dto.group_id);

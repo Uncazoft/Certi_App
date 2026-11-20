@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
+import { ErroresClienteController } from './common/errores-cliente';
 import { AppService } from './app.service';
 import { SupabaseModule } from './supabase/supabase.module';
 import { AuthModule } from './auth/auth.module';
@@ -81,7 +82,7 @@ import { CalendarioModule } from './calendario/calendario.module';
     EvidencesModule,
     DiagnosticQuestionsModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, ErroresClienteController],
   providers: [AppService],
 })
 export class AppModule {}

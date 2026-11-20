@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -33,19 +33,22 @@ export class ApiService {
 
   // ─── POST ─────────────────────────────────────────────────────────────────
 
-  post<T>(path: string, body: unknown, token?: string | null): Observable<T> {
+  /** `context`: p. ej. la clave de idempotencia de una operación crítica (IntentosService). */
+  post<T>(path: string, body: unknown, token?: string | null, context?: HttpContext): Observable<T> {
     return this.http.post<T>(`${this.baseUrl}${path}`, body, {
       headers: this.headers(token),
       withCredentials: true,
+      context,
     });
   }
 
   // ─── PATCH ────────────────────────────────────────────────────────────────
 
-  patch<T>(path: string, body: unknown, token?: string | null): Observable<T> {
+  patch<T>(path: string, body: unknown, token?: string | null, context?: HttpContext): Observable<T> {
     return this.http.patch<T>(`${this.baseUrl}${path}`, body, {
       headers: this.headers(token),
       withCredentials: true,
+      context,
     });
   }
 
@@ -72,12 +75,13 @@ export class ApiService {
   // No fijamos Content-Type a propósito: el navegador debe generar el
   // boundary del multipart automáticamente al enviar un FormData.
 
-  postFormData<T>(path: string, formData: FormData, token?: string | null): Observable<T> {
+  postFormData<T>(path: string, formData: FormData, token?: string | null, context?: HttpContext): Observable<T> {
     let headers = new HttpHeaders();
     if (token) headers = headers.set('Authorization', `Bearer ${token}`);
     return this.http.post<T>(`${this.baseUrl}${path}`, formData, {
       headers,
       withCredentials: true,
+      context,
     });
   }
 }

@@ -1,17 +1,20 @@
 import { Component, computed, inject, OnInit, output, PLATFORM_ID, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   CandidatoDia, DiaPresencial, EstadoAsistencia, EvaluacionPresencialService, FirmaGuardadaService, RegistroAsistencia,
 } from '../../core/services/evaluacion-presencial.service';
 import { ColaSinConexionService } from '../../core/services/cola-sin-conexion.service';
 import { EvidencesService } from '../../core/services/evidences.service';
-import { apiErrorMessage } from '../../core/utils/api-error';
+import { apiErrorMessage, esFallaDeRed } from '../../core/utils/api-error';
+import { idb } from '../../core/utils/almacen-local';
+import { AuthService } from '../../core/services/auth.service';
 import { EstadoComponent } from '../../shared/estado/estado.component';
 import { SignaturePadComponent } from '../../shared/signature-pad/signature-pad.component';
 import { DestinoInicio } from '../inicio/inicio-candidato.component';
 
+/** Prefijo de las copias viejas en localStorage (solo para borrarlas). */
 const CACHE = 'certiapp-presencial-';
+const DIAS_COPIA = 3;
 const ESTADOS: { id: EstadoAsistencia; etiqueta: string }[] = [
   { id: 'presente', etiqueta: 'Presente' },
   { id: 'tarde', etiqueta: 'Llegó tarde' },
@@ -44,6 +47,7 @@ export class EvaluacionPresencialComponent implements OnInit {
   readonly cola = inject(ColaSinConexionService);
   readonly firmaSvc = inject(FirmaGuardadaService);
   private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly auth = inject(AuthService);
 
   ir = output<DestinoInicio>();
 
@@ -85,7 +89,7 @@ export class EvaluacionPresencialComponent implements OnInit {
   });
 
   async ngOnInit() {
-    if (this.esNavegador) this.cola.iniciar();
+    if (this.esNavegador) { this.cola.iniciar(); this.borrarCopiasViejas(); }
     void this.firmaSvc.cargar();
     await this.cargar();
   }
@@ -107,8 +111,8 @@ export class EvaluacionPresencialComponent implements OnInit {
       if (d.opciones.sinConexion) this.guardarCopia(d);
       if (d.opciones.sinConexion) void this.cola.sincronizar();
     } catch (e) {
-      const copia = this.leerCopia(this.fecha());
-      if (copia && e instanceof HttpErrorResponse && e.status === 0) {
+      const copia = await this.leerCopia(this.fecha());
+      if (copia && esFallaDeRed(e)) {
         this.datos.set(copia);
         this.desdeCache.set(true);
       } else {
@@ -140,7 +144,7 @@ export class EvaluacionPresencialComponent implements OnInit {
       this.ponerAsistencia(c.process_id, r.asistencia);
       if (this.datos()?.opciones.sinConexion) this.guardarCopia(this.datos()!);
     } catch (e) {
-      if (this.sinConexion() && e instanceof HttpErrorResponse && e.status === 0) {
+      if (this.sinConexion() && esFallaDeRed(e)) {
         await this.encolarAsistencia(c, body);
         return;
       }
@@ -232,13 +236,33 @@ export class EvaluacionPresencialComponent implements OnInit {
   }
 
   // ── Copia local del día (solo con "sin conexión" encendido) ─────────────
-  private guardarCopia(d: DiaPresencial) {
-    if (!this.esNavegador) return;
-    try { localStorage.setItem(CACHE + d.fecha, JSON.stringify({ ...d, guardada: new Date().toISOString() })); } catch { /* sin espacio */ }
+  // En IndexedDB (no localStorage), por usuario, se borra al cerrar sesión y caduca a los DIAS_COPIA días.
+  private idCopia(fecha: string) {
+    const u = this.auth.currentUser()?.id;
+    return this.esNavegador && u ? `${u}:presencial:${fecha}` : null;
   }
-  private leerCopia(fecha: string): DiaPresencial | null {
-    if (!this.esNavegador) return null;
-    try { const t = localStorage.getItem(CACHE + fecha); return t ? JSON.parse(t) as DiaPresencial : null; } catch { return null; }
+  private guardarCopia(d: DiaPresencial) {
+    const id = this.idCopia(d.fecha);
+    if (!id) return;
+    void idb('copias', 'readwrite', s => s.put({ id, datos: d, guardada: new Date().toISOString() }));
+  }
+  private async leerCopia(fecha: string): Promise<DiaPresencial | null> {
+    const id = this.idCopia(fecha);
+    if (!id) return null;
+    const c = await idb<{ datos: DiaPresencial; guardada: string }>('copias', 'readonly', s => s.get(id));
+    if (!c) return null;
+    if (Date.now() - Date.parse(c.guardada) > DIAS_COPIA * 86_400_000) {
+      await idb('copias', 'readwrite', s => s.delete(id));
+      return null;
+    }
+    return c.datos;
+  }
+  /** Las copias que versiones anteriores dejaron en localStorage se borran. */
+  private borrarCopiasViejas() {
+    if (!this.esNavegador) return;
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith(CACHE)) localStorage.removeItem(k);
+    } catch { /* almacenamiento bloqueado */ }
   }
 
   // ── Formato ─────────────────────────────────────────────────────────────

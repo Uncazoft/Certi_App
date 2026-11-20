@@ -26,11 +26,12 @@ export const sesionInterceptor: HttpInterceptorFn = (req, next) => {
   };
   return next(req).pipe(
     catchError((err: unknown) => {
-      if (!(err instanceof HttpErrorResponse) || !auth.getToken()) return throwError(() => err);
+      // Con sesión local aunque aún no haya access token (p. ej. se abrió sin red).
+      if (!(err instanceof HttpErrorResponse) || !auth.isAuthenticated()) return throwError(() => err);
       const codigo = err.error?.codigo;
       const rutaAuth = SIN_RENOVAR.some(r => req.url.includes(r));
 
-      if (err.status === 401 && codigo === SESION_INVALIDA && !rutaAuth && req.headers.has('Authorization')) {
+      if (err.status === 401 && codigo === SESION_INVALIDA && !rutaAuth) {
         return from(auth.renovarSesion()).pipe(
           switchMap(token => {
             if (!token) { cerrar(err); return throwError(() => err); }

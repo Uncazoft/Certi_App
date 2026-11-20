@@ -55,6 +55,7 @@
   }
 
   @if (!submitted()) {
+    @if (borrador) { <app-aviso-borrador [enlace]="borrador" /> }
     <form [formGroup]="form" class="fr-form" novalidate (ngSubmit)="onSubmit()">
 
       <!-- ────────────────── SECCIÓN: DATOS PERSONALES ─────────── -->

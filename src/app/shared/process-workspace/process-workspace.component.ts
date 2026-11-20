@@ -1,4 +1,4 @@
-import { Component, HostListener, effect, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, WritableSignal, effect, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
@@ -14,6 +14,8 @@ import { DocumentsService, DOCUMENT_TYPES } from '../../core/services/documents.
 import { PdfService } from '../../core/services/pdf.service';
 import { PdfPreviewDialogService } from '../pdf-preview-dialog/pdf-preview-dialog.service';
 import { SignaturePadComponent } from '../signature-pad/signature-pad.component';
+import { AvisoBorradorComponent } from '../aviso-borrador/aviso-borrador.component';
+import { borradorDeSenales } from '../../core/services/borradores.service';
 import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { criterioDeCodigo } from '../../core/utils/iec-import';
 import { WorkspaceContext } from './workspace-context';
@@ -129,7 +131,7 @@ import { acceptDe, ayudaDe, validarArchivo } from '../../core/utils/politica-arc
 @Component({
   selector: 'app-process-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, SignaturePadComponent, EtapaRatificacionComponent, EtapaTramiteComponent,
+  imports: [CommonModule, FormsModule, DatePipe, SignaturePadComponent, AvisoBorradorComponent, EtapaRatificacionComponent, EtapaTramiteComponent,
     EtapaDerechosComponent, EtapaCartaComponent, FirmaPapelComponent,
     EtapaResultadosComponent, EtapaEncuestaComponent, EtapaJuicioComponent, GrupoAvanceTablaComponent,
     NgTemplateOutlet, FirmaEvaluadorComponent, forwardRef(() => ProcessWorkspaceComponent)],
@@ -287,8 +289,17 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   planActividades = signal<PlanActividad[]>([]);
   planRequerimientos = signal<PlanRequerimiento[]>([]);
   planResponsable = signal('Candidato');
+  /** Versión del plan cargado (criteria._version): evita pisar lo que guardó otra persona. */
+  planVersion = signal(0);
   planHorario = signal('');
   presentLugar = signal(''); presentFecha = signal(''); presentHorario = signal('');
+  /** Lo escrito en el plan se guarda en el dispositivo hasta enviarlo (sin la firma). */
+  readonly planBorrador = borradorDeSenales({
+    planStart: this.planStart, planEnd: this.planEnd, planLocation: this.planLocation, planModality: this.planModality,
+    planObservations: this.planObservations, planActividades: this.planActividades, planRequerimientos: this.planRequerimientos,
+    planResponsable: this.planResponsable, planHorario: this.planHorario,
+    presentLugar: this.presentLugar, presentFecha: this.presentFecha, presentHorario: this.presentHorario,
+  } as Record<string, WritableSignal<unknown>>);
   planEvaluatorSignature = signal<string | null>(null);
   planComentarios = signal('');
   /** Un administrador reabre un plan ya acordado para cambiar sus fechas. */
@@ -929,6 +940,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     } else {
       this.feedback.set(res.error ?? 'Ocurrió un error.');
     }
+    return res.ok;
   }
 
   // ─── Diagnóstico ─────────────────────────────────────────────────────────
@@ -1117,11 +1129,14 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.planActividades.set(c['actividades']?.length ? c['actividades'] : this.actividadesDelInstrumento());
     this.planRequerimientos.set(c['requerimientos'] ?? []);
     this.planResponsable.set(c['responsable_insumos'] ?? 'Candidato');
+    this.planVersion.set(Number(c['_version'] ?? 0));
     this.planHorario.set(c['evaluacion']?.horario ?? '');
     this.presentLugar.set(c['presentacion']?.lugar ?? '');
     this.presentFecha.set(c['presentacion']?.fecha ?? '');
     this.presentHorario.set(c['presentacion']?.horario ?? '');
     this.planEvaluatorSignature.set(c['evaluator_signature'] ?? null);
+    // La versión va en la clave: un borrador hecho sobre un plan que ya cambió no se aplica.
+    if (this.canActEvaluador()) void this.planBorrador.iniciar(`plan:${this.processId()}:v${this.planVersion()}`);
   }
 
   /** Lo que se evaluará, tomado del instrumento del estándar. El evaluador pone las fechas. */
@@ -1177,10 +1192,11 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       if (this.planActividades().some(a => !a.fecha)) { this.feedback.set('Establece la fecha de cada actividad del plan.'); return; }
       if (!this.planEvaluatorSignature()) { this.feedback.set('Firma el plan antes de enviarlo al candidato.'); return; }
     }
-    await this.run(() => this.stagesSvc.savePlan(this.processId(), {
+    const claveBorrador = this.planBorrador.clave;
+    const ok = await this.run(() => this.stagesSvc.savePlan(this.processId(), {
       planned_start: this.planStart() || undefined, planned_end: this.planEnd() || undefined,
       location: this.planLocation() || undefined, modality: this.planModality() || undefined,
-      observations: this.planObservations() || undefined, submit,
+      observations: this.planObservations() || undefined, submit, version: this.planVersion(),
       criteria: {
         actividades: this.planActividades(),
         requerimientos: this.planRequerimientos().filter(r => r.requerimiento.trim()),
@@ -1190,6 +1206,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
         evaluator_signature: this.planEvaluatorSignature(),
       },
     }), this.conGrupo(submit ? '✅ Plan enviado. Queda acordado cuando cada candidato lo acepte.' : '✅ Borrador guardado.'));
+    if (ok) await this.planBorrador.enviado(claveBorrador);
     this.planReprogramando.set(false);
   }
 

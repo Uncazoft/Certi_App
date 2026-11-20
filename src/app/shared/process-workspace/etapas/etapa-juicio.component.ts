@@ -1,9 +1,11 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, WritableSignal, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StagesService } from '../../../core/services/stages.service';
 import { SignaturePadComponent } from '../../signature-pad/signature-pad.component';
 import { WorkspaceContext } from '../workspace-context';
+import { borradorDeSenales } from '../../../core/services/borradores.service';
+import { AvisoBorradorComponent } from '../../aviso-borrador/aviso-borrador.component';
 
 /**
  * Etapa 6 "Emisión de juicio": pre-calificación, corrección de reactivos con
@@ -12,7 +14,7 @@ import { WorkspaceContext } from '../workspace-context';
 @Component({
   selector: 'app-etapa-juicio',
   standalone: true,
-  imports: [DatePipe, FormsModule, SignaturePadComponent],
+  imports: [DatePipe, FormsModule, SignaturePadComponent, AvisoBorradorComponent],
   templateUrl: './etapa-juicio.component.html',
   styleUrls: ['../pw-comun.css', './etapa-juicio.component.css'],
 })
@@ -26,6 +28,11 @@ export class EtapaJuicioComponent {
   recomendaciones = signal('');
   incidencias = signal('No se presentó ninguna.');
   judgmentSignature = signal<string | null>(null);
+  /** Lo escrito en el juicio se guarda en el dispositivo hasta emitirlo (sin la firma). */
+  readonly borrador = borradorDeSenales({
+    judgmentObservations: this.judgmentObservations, mejoresPracticas: this.mejoresPracticas,
+    recomendaciones: this.recomendaciones, incidencias: this.incidencias,
+  } as Record<string, WritableSignal<unknown>>);
 
   corrOpen = signal(false);
   corrReactivo = signal<string | null>(null);
@@ -38,6 +45,10 @@ export class EtapaJuicioComponent {
     effect(() => {
       const sugerido = this.ctx.cedulaPreview()?.juicio_sugerido;
       if (sugerido) untracked(() => this.judgmentResult.set(sugerido));
+    });
+    effect(() => {
+      const pid = this.ctx.processId();
+      if (pid && this.ctx.canActEvaluador()) untracked(() => void this.borrador.iniciar(`juicio:${pid}`));
     });
     // Y una pre-calificación recién cargada cierra la corrección que estuviera abierta.
     effect(() => {
@@ -68,7 +79,8 @@ export class EtapaJuicioComponent {
 
   async doEmitJudgment() {
     if (!this.judgmentSignature()) { this.ctx.feedback.set('Firma la cédula antes de emitir el juicio.'); return; }
-    await this.ctx.run(
+    const clave = this.borrador.clave;
+    const ok = await this.ctx.run(
       () => this.stagesSvc.emitJudgment(this.ctx.processId(), {
         result: this.judgmentResult(),
         observations: this.judgmentObservations() || undefined,
@@ -79,5 +91,6 @@ export class EtapaJuicioComponent {
       }),
       '✅ Cédula generada y juicio emitido.',
     );
+    if (ok) await this.borrador.enviado(clave);
   }
 }

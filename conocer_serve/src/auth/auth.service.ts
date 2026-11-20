@@ -239,7 +239,7 @@ export class AuthService {
   // ─── Refresh token ────────────────────────────────────────────────────────
 
   /** Valida la firma/vigencia del refresh token y entrega tokens nuevos (rotación). */
-  async refreshFromToken(refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {
+  async refreshFromToken(refreshToken: string): Promise<{ accessToken: string; refreshToken: string; user: SafeUser }> {
     let payload: JwtPayload;
     try {
       payload = await this.jwtService.verifyAsync<JwtPayload>(refreshToken, {
@@ -255,7 +255,7 @@ export class AuthService {
     }
   }
 
-  async refreshTokens(userId: string, refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {
+  async refreshTokens(userId: string, refreshToken: string): Promise<{ accessToken: string; refreshToken: string; user: SafeUser }> {
     const { data: user, error } = await this.supabaseService.admin
       .from('users')
       .select('*')
@@ -273,7 +273,8 @@ export class AuthService {
 
     const tokens = await this.generateTokens(user);
     await this.saveRefreshToken(user.id, tokens.refreshToken);
-    return tokens;
+    // Con el perfil, al abrir la app basta esta petición para restaurar la sesión.
+    return { ...tokens, user: await this.presentUser(user) };
   }
 
   // ─── Logout ───────────────────────────────────────────────────────────────
@@ -287,6 +288,21 @@ export class AuthService {
     await this.audit.log({ user_id: userId, action: 'LOGOUT', entity: 'auth', entityid: userId });
 
     return { message: 'Sesión cerrada correctamente.' };
+  }
+
+  /** Cerrar sesión con el refresh de la cookie. Vencido también vale: solo se usa para saber de quién es. */
+  async logoutDesdeRefresh(refreshToken: string): Promise<void> {
+    let payload: JwtPayload;
+    try {
+      payload = await this.jwtService.verifyAsync<JwtPayload>(refreshToken, {
+        secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'), ignoreExpiration: true,
+      });
+    } catch {
+      return; // firma inválida: no es nuestro, solo se borra la cookie
+    }
+    const { data: user } = await this.supabaseService.admin.from('users').select('refresh_token_hash').eq('id', payload.sub).maybeSingle();
+    // Solo si es el refresh vigente: una cookie vieja no cierra la sesión que se abrió después.
+    if (user?.refresh_token_hash && await bcrypt.compare(refreshToken, user.refresh_token_hash)) await this.logout(payload.sub);
   }
 
   // ─── Cambio de contraseña propia ──────────────────────────────────────────

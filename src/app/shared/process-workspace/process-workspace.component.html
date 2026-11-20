@@ -701,6 +701,7 @@
         <div class="pw-locked soft">{{ modoGrupo() ? 'El plan ya se envió al grupo; cada candidato lo acepta en su expediente. Si lo modificas y lo vuelves a enviar, deberán aceptarlo de nuevo.' : 'En espera de que el candidato acepte el plan. Si lo modificas y lo vuelves a enviar, deberá aceptarlo de nuevo.' }}</div>
         @if (!modoGrupo()) { <app-firma-papel documento="plan" /> }
         }
+        <app-aviso-borrador [enlace]="planBorrador" />
         @if (planReprogramando()) {
         <div class="pw-locked soft">Reprogramación: las fechas anteriores quedan en el historial y el candidato deberá aceptar el plan de nuevo.</div>
         }

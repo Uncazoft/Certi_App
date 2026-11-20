@@ -1,4 +1,8 @@
-import { NestFactory } from '@nestjs/core';
+import { HttpAdapterHost, NestFactory } from '@nestjs/core';
+import { FiltroServicioCaido } from './common/filtro-servicio-caido';
+import { rastreo } from './common/rastreo';
+import { IdempotenciaInterceptor } from './common/idempotencia.interceptor';
+import { SupabaseService } from './supabase/supabase.service';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { LIMITE_JSON } from './common/archivos/politica-archivos';
 import { AppModule } from './app.module';
@@ -17,6 +21,8 @@ async function bootstrap() {
   app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
   // Firmas en base64 e importación del IEC viajan en JSON: ver LIMITE_JSON.
   app.useBodyParser('json', { limit: LIMITE_JSON });
+  // Cada petición con su X-Request-Id, en la respuesta y en los registros.
+  app.use(rastreo());
 
   // Habilitar CORS: Angular (localhost:4200) y Flutter web (puerto variable
   // asignado por `flutter run -d chrome`), ambos en localhost/127.0.0.1.
@@ -33,12 +39,19 @@ async function bootstrap() {
       }
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Request-Id'],
+    exposedHeaders: ['Idempotent-Replay', 'X-Request-Id'],
     credentials: true,
   });
 
   // Prefijo global para todas las rutas: /api/auth/*, /api/users/*
   app.setGlobalPrefix('api');
+
+  // Supabase sin responder → 503 SERVICIO_NO_DISPONIBLE (no un 409/500 técnico).
+  app.useGlobalFilters(new FiltroServicioCaido(app.get(HttpAdapterHost).httpAdapter));
+
+  // Escrituras con Idempotency-Key: un reintento tras un corte no se ejecuta dos veces.
+  app.useGlobalInterceptors(new IdempotenciaInterceptor(app.get(SupabaseService)));
 
   // Validación automática de DTOs con class-validator
   app.useGlobalPipes(

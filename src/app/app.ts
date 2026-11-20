@@ -3,12 +3,14 @@ import { RouterOutlet } from '@angular/router';
 import { ConfirmDialogComponent } from './shared/confirm-dialog/confirm-dialog.component';
 import { PdfPreviewDialogComponent } from './shared/pdf-preview-dialog/pdf-preview-dialog.component';
 import { CargaGlobalComponent } from './shared/carga-global/carga-global.component';
+import { EstadoRedComponent } from './shared/estado-red/estado-red.component';
+import { NuevaVersionComponent } from './shared/nueva-version/nueva-version.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, ConfirmDialogComponent, PdfPreviewDialogComponent, CargaGlobalComponent],
-  template: '<router-outlet></router-outlet><app-confirm-dialog></app-confirm-dialog><app-pdf-preview-dialog></app-pdf-preview-dialog><app-carga-global></app-carga-global>',
+  imports: [RouterOutlet, ConfirmDialogComponent, PdfPreviewDialogComponent, CargaGlobalComponent, EstadoRedComponent, NuevaVersionComponent],
+  template: '<router-outlet></router-outlet><app-confirm-dialog></app-confirm-dialog><app-pdf-preview-dialog></app-pdf-preview-dialog><app-carga-global></app-carga-global><app-estado-red></app-estado-red><app-nueva-version></app-nueva-version>',
   styles: [':host { display: block; }']
 })
 export class App {

@@ -1,10 +1,12 @@
 import {
-  Component, inject, signal, OnInit,
+  Component, DestroyRef, inject, signal, OnInit,
   ElementRef, ViewChild, OnDestroy, output, input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
+import { BorradoresService, EnlaceBorrador, borradorDeFormulario } from '../../core/services/borradores.service';
+import { AvisoBorradorComponent } from '../../shared/aviso-borrador/aviso-borrador.component';
 import { FichaRegistroService } from '../../core/services/ficha-registro.service';
 import { Estandar } from '../../core/services/estandares.service';
 import { parseCurp, MEXICAN_STATES } from '../../core/utils/curp.util';
@@ -21,7 +23,7 @@ import { Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 
 @Component({
   selector: 'app-ficha-registro-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, AvisoBorradorComponent],
   templateUrl: './ficha-registro-page.component.html',
   styleUrl: './ficha-registro-page.component.css',
 })
@@ -87,6 +89,10 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
 
   // ─── Formulario ─────────────────────────────────────────────────────────
   form!: FormGroup;
+  /** Lo escrito se guarda en el dispositivo hasta enviar (sin firma ni aceptación de términos). */
+  borrador?: EnlaceBorrador;
+  private readonly borradores = inject(BorradoresService);
+  private readonly destroyRef = inject(DestroyRef);
 
   // ─── Secciones colapsables ───────────────────────────────────────────────
   sections = signal({
@@ -106,6 +112,11 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
     this.applyDatosPrevios();
     this.watchCurpAutofill();
     this.watchCpAutofill();
+    this.borrador = borradorDeFormulario(this.borradores, this.form, ['firma', 'terminosAceptados'], this.destroyRef);
+    void this.borrador.iniciar(`ficha-registro:${this.estandar().id}`).then(() => {
+      const entidad = this.form.get('entidadFederativa')?.value;
+      if (entidad && !this.estadosList.includes(entidad)) this.entidadOtroSelected.set(true);
+    });
   }
 
   /**
@@ -411,6 +422,7 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
     this.loading.set(false);
 
     if (result.ok) {
+      void this.borrador?.enviado();
       this.submitted.set(true);
       this.showToast('¡Ficha de Registro enviada exitosamente!', 'success');
       setTimeout(() => this.saved.emit(), 2000);

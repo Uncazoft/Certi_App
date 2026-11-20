@@ -426,7 +426,7 @@ export class SolicitudesService {
 
     const { data: existing } = await this.supabase.admin
       .from('course_applications')
-      .select('id, status, course_id')
+      .select('id, status, course_id, group_id')
       .eq('participant_id', participant.id)
       .eq('estandar_id', ficha.estandar_id)
       .not('status', 'in', '(rechazada,cancelada)')
@@ -437,7 +437,14 @@ export class SolicitudesService {
         // Ya tiene un grupo formado para este estándar — mismo curso:
         // reintento idempotente del admin; curso distinto: ya se está
         // certificando en este estándar, no puede formar OTRO grupo aquí.
-        if (existing.course_id === dto.course_id) return existing;
+        if (existing.course_id === dto.course_id) {
+          // Un intento anterior que falló a medias: se reutiliza, pero con el grupo de ahora.
+          if ((existing as { group_id?: string | null }).group_id === (dto.group_id ?? null)) return existing;
+          const { data: actualizada, error: grpErr } = await this.supabase.admin
+            .from('course_applications').update({ group_id: dto.group_id ?? null }).eq('id', existing.id).select('*').single();
+          if (grpErr || !actualizada) throw new ConflictException('No se pudo actualizar el grupo de la solicitud.');
+          return actualizada;
+        }
         throw new ConflictException(
           'Este candidato ya tiene un grupo formado para este estándar (no puede pertenecer a dos grupos del mismo estándar).',
         );

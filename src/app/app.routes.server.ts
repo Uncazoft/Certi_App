@@ -10,7 +10,7 @@ export const serverRoutes: ServerRoute[] = [
     path: 'verificar/:ref',
     renderMode: RenderMode.Server
   },
-  // La sesión vive en localStorage: en el servidor no hay sesión y el guard
+  // La sesión se restaura en el navegador (cookie de /api/auth + token en memoria): en el servidor no hay sesión y el guard
   // mandaba a /login en cada recarga. Estas rutas se renderizan en el navegador.
   {
     path: 'dashboard',

@@ -7,6 +7,8 @@ import { CertificationProcessService, JwtUser } from './certification-process.se
 import { StagesService } from './stages.service';
 import { DictamenDecisionDto, ReposicionDto } from './dto/dictamen.dto';
 import { ADMIN_ROLES } from '../common/roles';
+import { faltaFuncion } from '../common/red';
+import { canTransition } from './process-rules';
 
 const ENTITY = 'process_dictamenes';
 /** Etapas que se vuelven a hacer cuando no se ratifica el juicio y se repone el proceso. */
@@ -158,6 +160,29 @@ export class DictamenService {
       throw new ConflictException('La reposición debe hacerla un evaluador distinto.');
     }
     await this.certifications.assertEvaluatorQualified(dto.evaluator_id, process.estandar_id);
+    if (process.status !== 'DIAGNOSTICO' && !canTransition(process.status, 'DIAGNOSTICO')) {
+      throw new ConflictException(`El proceso no puede pasar de ${process.status} a DIAGNOSTICO.`);
+    }
+
+    // Todo o nada en Postgres (supabase_integridad.sql). Si la función aún no
+    // existe, se hace paso a paso como antes.
+    const { error: rpcErr } = typeof this.supabase.admin?.rpc === 'function'
+      ? await this.supabase.admin.rpc('reponer_proceso', {
+          p_process: processId, p_dictamen: dictamen.id, p_evaluador: dto.evaluator_id, p_etapas: REPOSITION_STAGES,
+        })
+      : { error: { code: '42883', message: 'function does not exist' } };
+    if (rpcErr && !faltaFuncion(rpcErr)) throw new ConflictException(`No se pudo reponer el proceso: ${rpcErr.message}`);
+    if (!rpcErr) {
+      await this.auditLogs.log({
+        user_id: user.id, action: 'CERTIFICATION_PROCESS_STATUS_CHANGED', entity: ENTITY, entityid: processId,
+        old_data: { status: process.status }, metadata: { status: 'DIAGNOSTICO' },
+      });
+      await this.auditLogs.log({
+        user_id: user.id, action: 'PROCESO_REPUESTO', entity: ENTITY, entityid: dictamen.id,
+        old_data: { evaluator_id: process.evaluator_id }, metadata: { process_id: processId, evaluator_id: dto.evaluator_id, atomico: true },
+      });
+      return this.processes.getOne(processId, user);
+    }
 
     // Se conserva lo evaluado en el dictamen que ordenó reponer, antes de borrarlo.
     const tablas = ['evaluation_plans', 'evaluation_reactivos', 'process_precalificaciones', 'evaluation_cedulas', 'process_judgments', 'results_presentations', 'survey_responses'];

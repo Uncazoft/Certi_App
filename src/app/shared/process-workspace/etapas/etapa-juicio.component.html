@@ -116,6 +116,7 @@
 
   @if (ctx.precal() && (ctx.isAssignedEvaluador() || ctx.isAdmin())) {
   <h4 class="pw-subtitle">Juicio definitivo</h4>
+  <app-aviso-borrador [enlace]="borrador" />
   <div class="pw-grid2">
     <label class="pw-field">Mejores prácticas <textarea rows="2" [ngModel]="mejoresPracticas()" (ngModelChange)="mejoresPracticas.set($event)"></textarea></label>
     <label class="pw-field">Recomendaciones <textarea rows="2" [ngModel]="recomendaciones()" (ngModelChange)="recomendaciones.set($event)"></textarea></label>

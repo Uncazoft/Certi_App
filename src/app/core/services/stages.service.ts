@@ -2,7 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
-import { apiErrorMessage } from '../utils/api-error';
+import { apiErrorMessage } from '../utils/api-error';
+import { IntentosService } from './intentos';
+import { HttpContext } from '@angular/common/http';
 
 export interface Readiness { ready: boolean; missing: string[] }
 
@@ -158,11 +160,12 @@ export interface ResultadoGrupo { nombre: string; aplicados: number; pendientes:
 export class StagesService {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
+  private readonly intentos = inject(IntentosService);
   private token() { return this.auth.getToken() ?? ''; }
   private base(id: string) { return `/certification-process/${id}`; }
 
-  private async post<T>(path: string, body: unknown): Promise<{ ok: boolean; data: T | null; error?: string }> {
-    try { return { ok: true, data: await firstValueFrom(this.api.post<T>(path, body, this.token())) }; }
+  private async post<T>(path: string, body: unknown, context?: HttpContext): Promise<{ ok: boolean; data: T | null; error?: string }> {
+    try { return { ok: true, data: await firstValueFrom(this.api.post<T>(path, body, this.token(), context)) }; }
     catch (err: unknown) { return { ok: false, data: null, error: this.extractError(err) }; }
   }
   private async get<T>(path: string, fallback: T): Promise<T> {
@@ -194,7 +197,7 @@ export class StagesService {
 
   /** Modo grupo: aviso del evaluador a todos los candidatos del grupo. */
   avisoGrupo(id: string, mensaje: string) {
-    return this.post<{ enviados: number; grupo: string }>(`${this.base(id)}/grupo/aviso`, { mensaje });
+    return this.post<{ enviados: number; grupo: string }>(`${this.base(id)}/grupo/aviso`, { mensaje }, this.intentos.contexto(`aviso:${id}`));
   }
 
   // 1) Derechos y obligaciones
@@ -235,7 +238,7 @@ export class StagesService {
 
   // 4) Plan de evaluación
   getPlan(id: string) { return this.get<Record<string, unknown> | null>(`${this.base(id)}/plan`, null); }
-  savePlan(id: string, dto: { planned_start?: string; planned_end?: string; location?: string; modality?: string; observations?: string; criteria?: Record<string, unknown>; submit?: boolean }) {
+  savePlan(id: string, dto: { planned_start?: string; planned_end?: string; location?: string; modality?: string; observations?: string; criteria?: Record<string, unknown>; submit?: boolean; version?: number }) {
     return this.post(`${this.base(id)}/plan`, dto);
   }
   /** El candidato acepta el plan ("Estoy de acuerdo") o pide cambios. */

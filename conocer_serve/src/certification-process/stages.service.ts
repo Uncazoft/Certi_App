@@ -857,6 +857,14 @@ export class StagesService {
   async savePlan(processId: string, dto: SavePlanDto, user: JwtUser) {
     const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
+    if (dto.version !== undefined) {
+      const { data: vigente } = await this.supabase.admin.from('evaluation_plans').select('criteria').eq('process_id', processId).maybeSingle();
+      if (vigente && Number(vigente.criteria?._version ?? 0) !== dto.version) {
+        throw new ConflictException({ codigo: 'CONFLICTO_VERSION', message: 'Alguien más guardó este plan mientras lo editabas. Recarga para ver sus cambios y vuelve a aplicar los tuyos.' });
+      }
+    }
+    const { version: _v, ...dtoSinVersion } = dto;
+    dto = dtoSinVersion;
     const grupo = await this.grupoDe(process);
     if (!grupo) return this.guardarPlan(processId, dto, user);
 
@@ -951,7 +959,8 @@ export class StagesService {
         planned_end: dto.planned_end ?? null,
         location: dto.location ?? null,
         modality: dto.modality ?? null,
-        criteria: { ...(dto.criteria ?? {}), ...(reprogramaciones.length ? { reprogramaciones } : {}) },
+        // _version sube en cada guardado (concurrencia optimista).
+        criteria: { ...(dto.criteria ?? {}), ...(reprogramaciones.length ? { reprogramaciones } : {}), _version: Number(planActual?.criteria?._version ?? 0) + 1 },
         evaluator_id: process.evaluator_id,
         // El evaluador propone; queda acordado cuando el candidato lo acepta.
         status: dto.submit ? 'propuesto' : 'borrador',

@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { apiErrorMessage } from '../utils/api-error';
+import { IntentosService } from './intentos';
 
 export interface Program {
   id: string;
@@ -43,6 +44,8 @@ export interface Group {
    * valores válidos depende del CHECK constraint real de la tabla `groups`. */
   status: string;
   created_at: string;
+  /** Versión para no pisar cambios de otra persona (concurrencia optimista). */
+  updated_at?: string | null;
   sede?: string | null;
   modalidad?: ModalidadGrupo | null;
   horario?: string | null;
@@ -128,6 +131,7 @@ export interface ListaSesion {
 export class CoursesService {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
+  private readonly intentos = inject(IntentosService);
 
   private token() { return this.auth.getToken() ?? ''; }
 
@@ -215,7 +219,7 @@ export class CoursesService {
   }
 
   /** Como updateGroup, pero devuelve el mensaje del backend si falla (cupo, permisos…). */
-  async updateGroupChecked(id: string, data: Partial<Group>): Promise<{ ok: boolean; data?: Group; error?: string }> {
+  async updateGroupChecked(id: string, data: Partial<Group> & { version?: string }): Promise<{ ok: boolean; data?: Group; error?: string }> {
     try { return { ok: true, data: await firstValueFrom(this.api.patch<Group>(`/groups/${id}`, data, this.token())) }; }
     catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
   }
@@ -227,7 +231,7 @@ export class CoursesService {
   }
 
   async createConvocatoria(data: { nombre: string; inicio?: string; fin?: string }): Promise<{ ok: boolean; data?: Convocatoria; error?: string }> {
-    try { return { ok: true, data: await firstValueFrom(this.api.post<Convocatoria>('/convocatorias', data, this.token())) }; }
+    try { return { ok: true, data: await firstValueFrom(this.api.post<Convocatoria>('/convocatorias', data, this.token(), this.intentos.contexto('convocatoria'))) }; }
     catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
   }
 
@@ -282,7 +286,7 @@ export class CoursesService {
   }
 
   async crearSesion(data: Partial<CourseSession> & { group_id: string; session_date: string }): Promise<{ ok: boolean; error?: string }> {
-    try { await firstValueFrom(this.api.post('/sessions', data, this.token())); return { ok: true }; }
+    try { await firstValueFrom(this.api.post('/sessions', data, this.token(), this.intentos.contexto(`sesion:${data.group_id}`))); return { ok: true }; }
     catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
   }
 

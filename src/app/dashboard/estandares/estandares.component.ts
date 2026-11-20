@@ -22,6 +22,7 @@ interface DiagOptionDraft { id: string; text: string; left: string; right: strin
 
 import { acceptDe, ayudaDe, validarArchivo } from '../../core/utils/politica-archivos';
 import { buildCategories, categoryOf, resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
+import { nuevoId } from '../../core/utils/ids';
 @Component({
   selector: 'app-estandares',
   standalone: true,
@@ -652,7 +653,7 @@ export class EstandaresComponent implements OnInit {
   }
 
   addOptionRow() {
-    this.qOptions.update(list => [...list, { id: crypto.randomUUID(), text: '', left: '', right: '' }]);
+    this.qOptions.update(list => [...list, { id: nuevoId(), text: '', left: '', right: '' }]);
   }
 
   removeOptionRow(id: string) {

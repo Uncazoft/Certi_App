@@ -1,10 +1,12 @@
 import {
-  Component, inject, signal, input, output,
+  Component, DestroyRef, inject, signal, input, output,
   OnInit, AfterViewInit, ElementRef, ViewChild, OnDestroy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormGroup } from '@angular/forms';
 import { EnrollmentFormsService } from '../../core/services/enrollment-forms.service';
+import { BorradoresService, EnlaceBorrador, borradorDeFormulario } from '../../core/services/borradores.service';
+import { AvisoBorradorComponent } from '../../shared/aviso-borrador/aviso-borrador.component';
 import { Participant } from '../../core/services/participants.service';
 import { Enrollment } from '../../core/services/participants.service';
 
@@ -13,7 +15,7 @@ type WizardStep = 1 | 2;
 @Component({
   selector: 'app-enrollment-form-wizard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, AvisoBorradorComponent],
   templateUrl: './enrollment-form-wizard.component.html',
   styleUrl: './enrollment-form-wizard.component.css',
 })
@@ -51,6 +53,10 @@ export class EnrollmentFormWizardComponent implements OnInit, AfterViewInit, OnD
 
   // ─── Formulario Ficha de Registro ───────────────────────────────────────
   fichaForm!: FormGroup;
+  /** Lo escrito en la ficha se guarda en el dispositivo hasta enviarla. */
+  borrador?: EnlaceBorrador;
+  private readonly borradores = inject(BorradoresService);
+  private readonly destroyRef = inject(DestroyRef);
 
   // ─── SI/NO options ───────────────────────────────────────────────────────
   readonly siNoOpts = [
@@ -123,6 +129,8 @@ export class EnrollmentFormWizardComponent implements OnInit, AfterViewInit, OnD
       cuentaCertificacion:['', Validators.required],
       cualesCertificaciones:[''],
     });
+    this.borrador = borradorDeFormulario(this.borradores, this.fichaForm, [], this.destroyRef);
+    void this.borrador.iniciar(`ficha-inscripcion:${this.enrollment().id}`);
   }
 
   ngAfterViewInit() {
@@ -292,6 +300,7 @@ export class EnrollmentFormWizardComponent implements OnInit, AfterViewInit, OnD
     );
     this.loading.set(false);
     if (result) {
+      void this.borrador?.enviado();
       this.step2Done.set(true);
       this.showToast('✅ Ficha de Registro guardada. ¡Proceso completo!');
       setTimeout(() => this.saved.emit(), 1500);

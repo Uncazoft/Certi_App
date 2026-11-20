@@ -50,6 +50,13 @@ export class UpdateGroupDto {
   @IsOptional() @IsUUID()
   convocatoria_id?: string | null;
 
+  /**
+   * updated_at que el usuario vio al abrir el formulario. Si alguien guardó
+   * después, se rechaza con 409 CONFLICTO_VERSION en lugar de pisar sus cambios.
+   */
+  @IsOptional() @IsDateString()
+  version?: string;
+
   /** Inscripción con código (solo la administración). */
   @IsOptional() @IsBoolean()
   inscripcion_abierta?: boolean;

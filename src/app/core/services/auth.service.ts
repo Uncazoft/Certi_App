@@ -1,9 +1,10 @@
 import { Injectable, signal, computed, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { ApiService } from './api.service';
-import { apiErrorMessage } from '../utils/api-error';
+import { apiErrorMessage, esFallaDeRed } from '../utils/api-error';
+import { vaciar } from '../utils/almacen-local';
 
 // Roles que coinciden con public.users en Supabase
 export type UserRole =
@@ -30,17 +31,35 @@ export interface User {
   ficha_registro_submitted_at?: string | null;
 }
 
+/** El refresh token ya no llega aquí: el backend lo pone en una cookie httpOnly. */
 interface AuthResponse {
   accessToken: string;
-  refreshToken: string;
   user: User;
+}
+
+/** Lo único que queda en localStorage: saber que hay sesión y de quién, sin credenciales. */
+type PistaSesion = Pick<User, 'id' | 'role' | 'full_name' | 'ficha_registro_submitted_at'>;
+
+/** Al abrir la app, cuánto se espera a restaurar la sesión antes de seguir con la pista guardada. */
+const MS_RESTAURAR = 8_000;
+const MS_SALIR = 8_000;
+
+/** ¿El servidor dijo que la sesión ya no sirve (y no fue la red)? */
+function sesionRechazada(e: unknown): boolean {
+  const status = (e as { status?: number })?.status ?? 0;
+  return !esFallaDeRed(e) && status > 0 && status < 500;
 }
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  /** Versiones anteriores guardaban aquí los tokens; solo se leen para migrar y se borran. */
   private readonly TOKEN_KEY = 'app_access_token';
   private readonly REFRESH_KEY = 'app_refresh_token';
   private readonly SESSION_KEY = 'app_session';
+  /** Se cerró sesión sin red: la cookie sigue viva y hay que invalidarla al volver. */
+  private readonly SALIDA_PENDIENTE_KEY = 'app_salida_pendiente';
+  /** El access token (15 min) vive solo en memoria: no lo puede leer otro script desde el almacenamiento. */
+  private accessToken: string | null = null;
   private readonly AVISO_SESION_KEY = 'app_aviso_sesion';
   private readonly isBrowser: boolean;
 
@@ -77,63 +96,127 @@ export class AuthService {
     this.isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
     if (this.isBrowser) {
       this.loadSession();
+      // Si se abrió sin red, la sesión se restaura en cuanto vuelve.
+      window.addEventListener('online', () => {
+        if (this.isAuthenticated() && !this.accessToken) this.renovarSesion().catch(() => null);
+      });
     }
+  }
+
+  /**
+   * Al abrir la app (provideAppInitializer): restaura el access token con la
+   * cookie. Sin red o con el servidor lento se sigue con la pista guardada y se
+   * reintenta al volver la conexión; si el servidor rechaza la sesión, se borra.
+   */
+  async iniciar(): Promise<void> {
+    if (!this.isBrowser) return;
+    if (this.leer(this.SALIDA_PENDIENTE_KEY)) {
+      this.clearStorage();
+      this.currentUser.set(null);
+      await this.cerrarEnServidor();
+      return;
+    }
+    const legado = this.leer(this.REFRESH_KEY);
+    if (!this.currentUser() && !legado) return;
+    const espera = new Promise<'espera'>(ok => setTimeout(() => ok('espera'), MS_RESTAURAR));
+    const r = await Promise.race([this.renovarSesion().catch(() => 'red' as const), espera]);
+    if (r === null) { this.clearStorage(); this.currentUser.set(null); }
   }
 
   // ─── Token ────────────────────────────────────────────────────────────────
 
   getToken(): string | null {
-    return this.isBrowser ? localStorage.getItem(this.TOKEN_KEY) : null;
-  }
-
-  getRefreshToken(): string | null {
-    return this.isBrowser ? localStorage.getItem(this.REFRESH_KEY) : null;
+    return this.accessToken;
   }
 
   /** Renovación en curso: varias peticiones que fallan a la vez esperan la misma. */
   private renovando: Promise<string | null> | null = null;
 
   /**
-   * El access token dura poco (JWT_EXPIRES_IN, 15 min): con el refresh token se
-   * pide uno nuevo sin volver a iniciar sesión. Devuelve el token nuevo o null
-   * si ya no se puede (refresh vencido, sesiones revocadas, cuenta inactiva).
+   * El access token dura poco (JWT_EXPIRES_IN, 15 min): con la cookie httpOnly
+   * se pide uno nuevo sin volver a iniciar sesión. Devuelve el token nuevo, null
+   * si el servidor ya no acepta la sesión (vencida, revocada, cuenta inactiva) o
+   * falla (rechaza) si no hubo red: eso no cierra la sesión.
    */
   renovarSesion(): Promise<string | null> {
+    if (!this.isBrowser) return Promise.resolve(null);
     if (this.renovando) return this.renovando;
-    const refresh = this.getRefreshToken();
-    if (!refresh) return Promise.resolve(null);
-    this.renovando = firstValueFrom(this.api.post<{ accessToken: string; refreshToken: string }>('/auth/refresh', { refreshToken: refresh }))
-      .then(r => { this.saveTokens(r.accessToken, r.refreshToken); return r.accessToken; })
-      .catch(() => null)
+    const pedir = async (): Promise<string | null> => {
+      // Una sola vez: la sesión de la versión anterior pasa a la cookie.
+      const legado = this.leer(this.REFRESH_KEY);
+      try {
+        const r = await firstValueFrom(this.api.post<AuthResponse>('/auth/refresh', legado ? { refreshToken: legado } : {}));
+        this.accessToken = r.accessToken;
+        this.borrarLegado();
+        if (r.user) this.saveSession(r.user);
+        return r.accessToken;
+      } catch (e) {
+        if (!sesionRechazada(e)) throw e;
+        this.borrarLegado();
+        return null;
+      }
+    };
+    // Entre pestañas, una renovación a la vez: el refresh rota y dos simultáneas se invalidarían.
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    this.renovando = (locks ? locks.request('certiapp-sesion', pedir) : pedir())
       .finally(() => { setTimeout(() => { this.renovando = null; }, 0); });
     return this.renovando;
   }
 
-  private saveTokens(accessToken: string, refreshToken: string): void {
-    localStorage.setItem(this.TOKEN_KEY, accessToken);
-    localStorage.setItem(this.REFRESH_KEY, refreshToken);
+  private leer(clave: string): string | null {
+    try { return localStorage.getItem(clave); } catch { return null; }
+  }
+
+  private borrarLegado(): void {
+    try { localStorage.removeItem(this.TOKEN_KEY); localStorage.removeItem(this.REFRESH_KEY); } catch { /* bloqueado */ }
   }
 
   private clearStorage(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.REFRESH_KEY);
-    localStorage.removeItem(this.SESSION_KEY);
+    this.accessToken = null;
+    this.borrarLegado();
+    try { localStorage.removeItem(this.SESSION_KEY); } catch { /* bloqueado */ }
+  }
+
+  /** Invalida la cookie en el servidor; sin red, queda pendiente para la próxima vez. */
+  private async cerrarEnServidor(): Promise<void> {
+    try {
+      await firstValueFrom(this.api.post('/auth/logout', {}).pipe(timeout(MS_SALIR)));
+      localStorage.removeItem(this.SALIDA_PENDIENTE_KEY);
+    } catch {
+      try { localStorage.setItem(this.SALIDA_PENDIENTE_KEY, '1'); } catch { /* bloqueado */ }
+    }
   }
 
   // ─── Sesión ───────────────────────────────────────────────────────────────
 
+  /** Con la pista se pinta la app mientras llega el perfil completo (iniciar / refreshProfile). */
   private loadSession(): void {
     try {
       const s = localStorage.getItem(this.SESSION_KEY);
-      if (s) this.currentUser.set(JSON.parse(s));
+      if (!s) return;
+      const p = JSON.parse(s) as PistaSesion;
+      if (!p?.id || !p.role) return;
+      this.currentUser.set({
+        institution_name: null, email: '', phone: null, avatar_url: null, avatar_status: null,
+        is_active: true, created_at: '', updated_at: '', ...p, full_name: p.full_name ?? '',
+      });
     } catch {
-      localStorage.removeItem(this.SESSION_KEY);
+      try { localStorage.removeItem(this.SESSION_KEY); } catch { /* bloqueado */ }
     }
   }
 
   private saveSession(user: User): void {
-    localStorage.setItem(this.SESSION_KEY, JSON.stringify(user));
+    const pista: PistaSesion = { id: user.id, role: user.role, full_name: user.full_name, ficha_registro_submitted_at: user.ficha_registro_submitted_at ?? null };
+    try { localStorage.setItem(this.SESSION_KEY, JSON.stringify(pista)); } catch { /* bloqueado: la sesión dura lo que la pestaña */ }
     this.currentUser.set(user);
+  }
+
+  /** Inicio de sesión o registro correcto. */
+  private entrar(res: AuthResponse): void {
+    this.accessToken = res.accessToken;
+    this.borrarLegado();
+    try { localStorage.removeItem(this.SALIDA_PENDIENTE_KEY); } catch { /* bloqueado */ }
+    this.saveSession(res.user);
   }
 
   // ─── Login ────────────────────────────────────────────────────────────────
@@ -145,8 +228,7 @@ export class AuthService {
       const res = await firstValueFrom(
         this.api.post<AuthResponse>('/auth/login', { email, password })
       );
-      this.saveTokens(res.accessToken, res.refreshToken);
-      this.saveSession(res.user);
+      this.entrar(res);
       return { success: true };
     } catch (err: unknown) {
       return { success: false, error: this.extractError(err) };
@@ -171,8 +253,7 @@ export class AuthService {
       const res = await firstValueFrom(
         this.api.post<AuthResponse>('/auth/register', data)
       );
-      this.saveTokens(res.accessToken, res.refreshToken);
-      this.saveSession(res.user);
+      this.entrar(res);
       return { success: true };
     } catch (err: unknown) {
       return { success: false, error: this.extractError(err) };
@@ -189,7 +270,10 @@ export class AuthService {
     try {
       const user = await firstValueFrom(this.api.get<User>('/auth/me', token));
       this.saveSession(user);
-    } catch {
+    } catch (e) {
+      // Sin red o servidor caído no es motivo para sacar a nadie: se sigue con el perfil guardado.
+      const status = (e as { status?: number }).status ?? 0;
+      if (esFallaDeRed(e) || status >= 500) return;
       await this.logout();
     }
   }
@@ -405,13 +489,14 @@ export class AuthService {
   // ─── Logout ───────────────────────────────────────────────────────────────
 
   async logout(): Promise<void> {
-    const token = this.getToken();
     this.currentUser.set(null);
     if (this.isBrowser) {
       this.clearStorage();
-      if (token) {
-        this.api.post('/auth/logout', {}, token).subscribe({ error: () => {} });
-      }
+      // Copias del día y borradores pueden tener datos personales. Lo pendiente de
+      // enviar se conserva (es de quien lo capturó y se envía cuando vuelva a entrar).
+      void vaciar('copias', 'borradores');
+      // La cookie es httpOnly: solo el servidor la puede borrar.
+      await this.cerrarEnServidor();
     }
     this.router.navigate(['/']);
   }
@@ -425,6 +510,8 @@ export class AuthService {
     this.currentUser.set(null);
     if (!this.isBrowser) return;
     this.clearStorage();
+    // Los borradores se conservan: la sesión venció, no se quiso salir (y son de este usuario).
+    void vaciar('copias');
     try { sessionStorage.setItem(this.AVISO_SESION_KEY, motivo); } catch { /* sin almacenamiento: solo se redirige */ }
     void this.router.navigate(['/login']);
   }

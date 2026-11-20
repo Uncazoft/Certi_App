@@ -287,6 +287,8 @@ export class GruposAdminComponent implements OnInit {
     if (f.inscripcion_abierta && !this.codigoGrupo()) { this.ajustesFeedback.set('Genera el código del grupo antes de abrir la inscripción.'); return; }
     this.guardando.set(true);
     const res = await this.coursesSvc.updateGroupChecked(g.id, {
+      // Si alguien guardó después de abrir el formulario, el servidor responde 409 en vez de pisarlo.
+      ...(g.updated_at ? { version: g.updated_at } : {}),
       name: f.name.trim(),
       sede: f.sede.trim() || null,
       modalidad: f.modalidad || null,

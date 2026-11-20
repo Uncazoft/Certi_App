@@ -1,5 +1,4 @@
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   CoursesService, SesionConConteo, IntegranteAsistencia, ListaSesion, TIPOS_SESION, TipoSesion,
   EstadoAsistenciaSesion, RegistroSesion,
@@ -8,7 +7,7 @@ import { EvaluacionPresencialService } from '../../../core/services/evaluacion-p
 import { ColaSinConexionService } from '../../../core/services/cola-sin-conexion.service';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { EstadoComponent } from '../../../shared/estado/estado.component';
-import { apiErrorMessage } from '../../../core/utils/api-error';
+import { apiErrorMessage, esFallaDeRed } from '../../../core/utils/api-error';
 
 const ESTADOS: { id: EstadoAsistenciaSesion; etiqueta: string; corto: string }[] = [
   { id: 'presente', etiqueta: 'Presente', corto: 'P' },
@@ -200,7 +199,7 @@ export class SesionesGrupoComponent implements OnInit {
       this.lista.set(null);
       await this.cargar();
     } catch (e) {
-      const sinRed = e instanceof HttpErrorResponse && e.status === 0;
+      const sinRed = esFallaDeRed(e);
       if (sinRed && this.sinConexionPermitida()) {
         await this.cola.agregar({ tipo: 'sesion', processId: l.sesion.id, nombre: `Sesión del ${this.fechaLarga(l.sesion.session_date)}`, registros });
         this.aviso.set('Sin conexión: la asistencia quedó guardada en este dispositivo y se enviará sola al volver la señal.');

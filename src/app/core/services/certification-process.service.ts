@@ -3,7 +3,8 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { QualifiedEvaluator } from './certifications.service';
-import { apiErrorMessage } from '../utils/api-error';
+import { apiErrorMessage } from '../utils/api-error';
+import { IntentosService } from './intentos';
 
 export type ProcessStatus =
   | 'PREPARACION' | 'DIAGNOSTICO' | 'EVALUACION' | 'DICTAMEN' | 'RESULTADOS'
@@ -150,6 +151,7 @@ export interface AvanceGrupo {
 export class CertificationProcessService {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
+  private readonly intentos = inject(IntentosService);
   private token() { return this.auth.getToken() ?? ''; }
 
   async getQualifiedEvaluators(estandarId: string): Promise<QualifiedEvaluator[]> {
@@ -205,7 +207,7 @@ export class CertificationProcessService {
   async formarGrupo(dto: FormarGrupoRequest): Promise<{ ok: boolean; data: FormarGrupoResultItem[] | null; error?: string }> {
     try {
       const data = await firstValueFrom(
-        this.api.post<FormarGrupoResultItem[]>('/certification-process/formar-grupo', dto, this.token())
+        this.api.post<FormarGrupoResultItem[]>('/certification-process/formar-grupo', dto, this.token(), this.intentos.contexto(`formar-grupo:${dto.estandar_id}`))
       );
       return { ok: true, data };
     } catch (err: unknown) { return { ok: false, data: null, error: this.extractError(err) }; }
@@ -234,7 +236,7 @@ export class CertificationProcessService {
   async moverDeGrupo(processIds: string[], groupId: string, forzarCupo = false, motivo?: string): Promise<{ ok: boolean; data?: ResultadoLote[]; error?: string }> {
     try {
       const data = await firstValueFrom(this.api.post<ResultadoLote[]>('/certification-process/mover-grupo',
-        { process_ids: processIds, group_id: groupId, forzar_cupo: forzarCupo, motivo }, this.token()));
+        { process_ids: processIds, group_id: groupId, forzar_cupo: forzarCupo, motivo }, this.token(), this.intentos.contexto(`mover:${groupId}`)));
       return { ok: true, data };
     } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
   }
@@ -243,7 +245,7 @@ export class CertificationProcessService {
   async cambiarInscripcion(processIds: string[], estado: 'activa' | 'suspendida', motivo?: string): Promise<{ ok: boolean; data?: ResultadoLote[]; error?: string }> {
     try {
       const data = await firstValueFrom(this.api.post<ResultadoLote[]>('/certification-process/inscripcion',
-        { process_ids: processIds, estado, motivo }, this.token()));
+        { process_ids: processIds, estado, motivo }, this.token(), this.intentos.contexto(`inscripcion:${estado}`)));
       return { ok: true, data };
     } catch (err: unknown) { return { ok: false, error: this.extractError(err) }; }
   }
@@ -255,7 +257,7 @@ export class CertificationProcessService {
 
   /** Candidato: se une al grupo y empieza su expediente. @throws Error con el mensaje del backend. */
   unirseConCodigo(codigo: string): Promise<{ process_id: string; folio: string; grupo: string }> {
-    return firstValueFrom(this.api.post<{ process_id: string; folio: string; grupo: string }>('/certification-process/unirse', { codigo }, this.token()));
+    return firstValueFrom(this.api.post<{ process_id: string; folio: string; grupo: string }>('/certification-process/unirse', { codigo }, this.token(), this.intentos.contexto(`unirse:${codigo}`)));
   }
 
   extractError(err: unknown): string {

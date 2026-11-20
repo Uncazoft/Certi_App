@@ -1,9 +1,14 @@
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { esFallaDeRed } from '../utils/api-error';
 import { EvaluacionPresencialService, AsistenciaBody } from './evaluacion-presencial.service';
 import { EvidencesService } from './evidences.service';
 import { CoursesService, RegistroSesion } from './courses.service';
+import { Intento } from './intentos';
+import { AuthService } from './auth.service';
+import { idb } from '../utils/almacen-local';
+import { nuevoId } from '../utils/ids';
 
 /** Lo que se capturó sin señal y falta enviar. */
 export type Pendiente =
@@ -11,12 +16,12 @@ export type Pendiente =
   | { id: string; tipo: 'foto'; processId: string; nombre: string; creado: string; archivo: Blob; archivoNombre: string; descripcion: string }
   /** Pase de lista de una sesión de grupo (processId = id de la sesión). */
   | { id: string; tipo: 'sesion'; processId: string; nombre: string; creado: string; registros: RegistroSesion[] };
+/** Quién lo capturó: en un equipo compartido, cada quien envía solo lo suyo. */
+type ConUsuario = { usuario?: string };
 
 /** Pendiente sin los campos que pone la cola (distribuye sobre la unión). */
 export type NuevoPendiente = Pendiente extends infer P ? (P extends Pendiente ? Omit<P, 'id' | 'creado'> : never) : never;
 
-const BD = 'certiapp-sin-conexion';
-const ALMACEN = 'pendientes';
 
 /**
  * Cola en el dispositivo (IndexedDB) para la evaluación presencial: si no
@@ -33,6 +38,7 @@ export class ColaSinConexionService {
   private readonly presencial = inject(EvaluacionPresencialService);
   private readonly evidencias = inject(EvidencesService);
   private readonly cursos = inject(CoursesService);
+  private readonly auth = inject(AuthService);
 
   readonly pendientes = signal<Pendiente[]>([]);
   readonly enLinea = signal(true);
@@ -51,7 +57,7 @@ export class ColaSinConexionService {
   }
 
   async agregar(p: NuevoPendiente) {
-    const item = { ...p, id: crypto.randomUUID(), creado: new Date().toISOString() } as Pendiente;
+    const item = { ...p, id: nuevoId(), creado: new Date().toISOString(), usuario: this.auth.currentUser()?.id } as Pendiente & ConUsuario;
     await this.tx('readwrite', (s) => s.put(item));
     await this.recargar();
   }
@@ -71,13 +77,13 @@ export class ColaSinConexionService {
           await this.cursos.guardarAsistenciaSesion(p.processId, p.registros);
         } else {
           const archivo = new File([p.archivo], p.archivoNombre, { type: p.archivo.type || 'image/jpeg' });
-          const r = await this.evidencias.upload(p.processId, archivo, 'foto_evaluacion', p.descripcion);
+          const r = await this.evidencias.upload(p.processId, archivo, 'foto_evaluacion', p.descripcion, undefined, Intento.fijo(p.id));
           if (!r.ok) throw new Error(r.error ?? 'No se pudo subir la foto.');
         }
         await this.quitar(p.id);
       } catch (e) {
         // Sin red: se queda para el siguiente intento.
-        if (e instanceof HttpErrorResponse && e.status === 0) break;
+        if (esFallaDeRed(e)) break;
         if (e instanceof Error && /failed to fetch|network|conexión/i.test(e.message)) break;
         rechazados.push(`${p.nombre}: ${e instanceof HttpErrorResponse ? (e.error?.message ?? e.message) : (e as Error).message}`);
         await this.quitar(p.id);
@@ -91,33 +97,12 @@ export class ColaSinConexionService {
   private async quitar(id: string) { await this.tx('readwrite', (s) => s.delete(id)); }
 
   private async recargar() {
-    const todos = await this.tx<Pendiente[]>('readonly', (s) => s.getAll());
-    this.pendientes.set(todos ?? []);
+    const yo = this.auth.currentUser()?.id;
+    const todos = await this.tx<(Pendiente & ConUsuario)[]>('readonly', (s) => s.getAll());
+    this.pendientes.set((todos ?? []).filter(p => !p.usuario || p.usuario === yo));
   }
 
-  private abrir(): Promise<IDBDatabase> {
-    return new Promise((ok, mal) => {
-      const r = indexedDB.open(BD, 1);
-      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(ALMACEN)) r.result.createObjectStore(ALMACEN, { keyPath: 'id' }); };
-      r.onsuccess = () => ok(r.result);
-      r.onerror = () => mal(r.error);
-    });
-  }
-
-  private async tx<T = unknown>(modo: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest): Promise<T | null> {
-    if (!this.esNavegador || typeof indexedDB === 'undefined') return null;
-    try {
-      const bd = await this.abrir();
-      return await new Promise<T>((ok, mal) => {
-        const t = bd.transaction(ALMACEN, modo);
-        const req = op(t.objectStore(ALMACEN));
-        req.onsuccess = () => ok(req.result as T);
-        req.onerror = () => mal(req.error);
-        t.oncomplete = () => bd.close();
-      });
-    } catch {
-      // Modo privado o almacenamiento bloqueado: la cola no está disponible.
-      return null;
-    }
+  private tx<T = unknown>(modo: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest) {
+    return idb<T>('pendientes', modo, op);
   }
 }

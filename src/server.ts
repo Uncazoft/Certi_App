@@ -39,6 +39,12 @@ app.use(
     maxAge: '1y',
     index: false,
     redirect: false,
+    // Lo que no lleva hash en el nombre no se guarda un año: si no, la app instalada no se enteraría de versiones nuevas.
+    setHeaders: (res, ruta) => {
+      if (/(ngsw-worker\.js|ngsw\.json|safety-worker\.js|worker-basic\.min\.js|manifest\.webmanifest|index\.csr\.html)$/.test(ruta)) {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+    },
   }),
 );
 
