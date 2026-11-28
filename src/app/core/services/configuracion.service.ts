@@ -4,6 +4,13 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 
+/** Nombre con el que se instala la app (igual que MARCAS en conocer_serve/src/configuracion). */
+export type Marca = 'conocer' | 'baikal';
+export const MARCAS: Record<Marca, { nombre: string; corto: string }> = {
+  conocer: { nombre: 'CONOCER — Casa Certificadora de Competencias Laborales', corto: 'CONOCER' },
+  baikal: { nombre: 'BAIKAL ESTRATEGIA', corto: 'BAIKAL' },
+};
+
 /** Tipos de /api/configuracion (conocer_serve/src/configuracion). */
 export interface ConfiguracionPublica {
   mantenimiento: { activo: boolean; mensaje: string; hasta: string | null };
@@ -16,6 +23,13 @@ export interface ConfiguracionPublica {
     /** Avisos automáticos antes de cada evaluación. */
     recordatoriosCandidato: boolean;
   };
+  /** App instalable (PWA). */
+  app: { marca: Marca };
+}
+
+/** Un backend anterior no manda la marca: CONOCER. */
+function normalizar(c: ConfiguracionPublica): ConfiguracionPublica {
+  return { ...c, app: { marca: c.app?.marca === 'baikal' ? 'baikal' : 'conocer' } };
 }
 export interface CambioConfiguracion {
   id: number;
@@ -34,6 +48,7 @@ export interface ConfiguracionAdmin {
 const POR_DEFECTO: ConfiguracionPublica = {
   mantenimiento: { activo: false, mensaje: '', hasta: null },
   modulos: { registroPublico: true, cotizaciones: true, verificacionPublica: true, evaluacionSinConexion: true, firmaGuardada: false, recordatoriosCandidato: true },
+  app: { marca: 'conocer' },
 };
 
 @Injectable({ providedIn: 'root' })
@@ -53,7 +68,7 @@ export class ConfiguracionService {
   cargarPublica(): Promise<ConfiguracionPublica> {
     if (!this.isBrowser) return Promise.resolve(this.publica());
     this.pendiente ??= firstValueFrom(this.api.get<ConfiguracionPublica>('/configuracion/publica'))
-      .then((c) => { this.publica.set(c); return c; })
+      .then((c) => { c = normalizar(c); this.publica.set(c); this.aplicarMarca(c.app.marca); return c; })
       .catch(() => this.publica())
       .finally(() => { this.pendiente = null; });
     return this.pendiente;
@@ -61,13 +76,24 @@ export class ConfiguracionService {
 
   /** @throws Error con el mensaje del backend. */
   async obtener(): Promise<ConfiguracionAdmin> {
-    return firstValueFrom(this.api.get<ConfiguracionAdmin>('/configuracion', this.auth.getToken() ?? ''));
+    const r = await firstValueFrom(this.api.get<ConfiguracionAdmin>('/configuracion', this.auth.getToken() ?? ''));
+    return { ...r, config: normalizar(r.config) };
   }
 
   /** @throws Error con el mensaje del backend. */
   async guardar(config: ConfiguracionPublica, motivo: string): Promise<ConfiguracionPublica> {
-    const r = await firstValueFrom(this.api.put<ConfiguracionPublica>('/configuracion', { ...config, motivo }, this.auth.getToken() ?? ''));
+    const r = normalizar(await firstValueFrom(this.api.put<ConfiguracionPublica>('/configuracion', { ...config, motivo }, this.auth.getToken() ?? '')));
     this.publica.set(r);
+    this.aplicarMarca(r.app.marca);
     return r;
+  }
+
+  /**
+   * Nombre bajo el ícono al instalar en iPhone (Safari lo toma de esta etiqueta,
+   * no del manifest). Android y Chrome lo toman del manifest del backend.
+   */
+  private aplicarMarca(marca: Marca) {
+    if (!this.isBrowser) return;
+    document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', MARCAS[marca].corto);
   }
 }

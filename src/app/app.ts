@@ -1,10 +1,12 @@
-import { Component, HostListener } from '@angular/core';
+import { Component, HostListener, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ConfirmDialogComponent } from './shared/confirm-dialog/confirm-dialog.component';
 import { PdfPreviewDialogComponent } from './shared/pdf-preview-dialog/pdf-preview-dialog.component';
 import { CargaGlobalComponent } from './shared/carga-global/carga-global.component';
 import { EstadoRedComponent } from './shared/estado-red/estado-red.component';
 import { NuevaVersionComponent } from './shared/nueva-version/nueva-version.component';
+import { InstalacionService } from './core/services/instalacion.service';
+import { ConfiguracionService } from './core/services/configuracion.service';
 
 @Component({
   selector: 'app-root',
@@ -15,6 +17,13 @@ import { NuevaVersionComponent } from './shared/nueva-version/nueva-version.comp
 })
 export class App {
   title = 'LAndingpage';
+
+  constructor() {
+    // Desde el arranque: el aviso de "se puede instalar" llega una sola vez al cargar.
+    inject(InstalacionService);
+    // Nombre de la app para iPhone (marca elegida por el super admin).
+    void inject(ConfiguracionService).cargarPublica();
+  }
 
   /**
    * Botón "Más" de las tablas en modo tarjeta (data-alternar-fila): abre o

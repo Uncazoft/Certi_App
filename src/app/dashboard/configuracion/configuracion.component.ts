@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CambioConfiguracion, ConfiguracionPublica, ConfiguracionService } from '../../core/services/configuracion.service';
+import { CambioConfiguracion, ConfiguracionPublica, ConfiguracionService, MARCAS, Marca } from '../../core/services/configuracion.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { EstadoComponent } from '../../shared/estado/estado.component';
 
@@ -36,6 +36,7 @@ const fechaHora = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'sho
 export class ConfiguracionComponent implements OnInit {
   private readonly svc = inject(ConfiguracionService);
   readonly modulos = MODULOS;
+  readonly marcas = (Object.keys(MARCAS) as Marca[]).map(clave => ({ clave, ...MARCAS[clave] }));
 
   cargando = signal(true);
   error = signal('');
@@ -74,6 +75,11 @@ export class ConfiguracionComponent implements OnInit {
     this.listo.set('');
     this.borrador.update(b => b && ({ ...b, mantenimiento: { ...b.mantenimiento, [campo]: campo === 'hasta' ? (valor ? new Date(String(valor)).toISOString() : null) : valor } }));
   }
+  fijarMarca(marca: Marca) {
+    this.listo.set('');
+    this.borrador.update(b => b && ({ ...b, app: { marca } }));
+  }
+
   fijarModulo(clave: Modulo, valor: boolean) {
     this.listo.set('');
     this.borrador.update(b => b && ({ ...b, modulos: { ...b.modulos, [clave]: valor } }));

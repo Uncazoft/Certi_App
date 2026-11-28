@@ -66,6 +66,20 @@
     </ul>
   </section>
 
+  <!-- ═══ App instalable ═══ -->
+  <section class="cf-card" aria-labelledby="cf-app-h">
+    <div class="cf-card-head"><div><h3 id="cf-app-h">Nombre de la app instalada</h3>
+      <p>El que aparece bajo el ícono del celular o la computadora al instalar la plataforma como app. Quienes ya la instalaron verán el cambio la próxima vez que la abran (en iPhone, solo al volver a instalarla).</p></div></div>
+    <div class="cf-marcas" role="radiogroup" aria-labelledby="cf-app-h">
+      @for (m of marcas; track m.clave) {
+      <label class="cf-marca" [class.elegida]="b.app.marca === m.clave">
+        <input type="radio" name="cf-marca" [checked]="b.app.marca === m.clave" (change)="fijarMarca(m.clave)">
+        <span><strong>{{ m.corto }}</strong><small>{{ m.nombre }}</small></span>
+      </label>
+      }
+    </div>
+  </section>
+
   <!-- ═══ Guardar ═══ -->
   @if (hayCambios()) {
   <section class="cf-card cf-guardar" aria-label="Guardar cambios">

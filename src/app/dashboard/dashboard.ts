@@ -43,10 +43,11 @@ import { CerrarSesionesComponent } from '../shared/cerrar-sesiones/cerrar-sesion
 import { ConfiguracionComponent } from './configuracion/configuracion.component';
 import { ConfiguracionService } from '../core/services/configuracion.service';
 import { DestinoInicio } from './inicio/inicio-candidato.component';
+import { InstalarAppComponent } from '../shared/instalar-app/instalar-app.component';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [
+  imports: [InstalarAppComponent, 
     InicioComponent,
     CentroControlComponent,
     CerrarSesionesComponent,

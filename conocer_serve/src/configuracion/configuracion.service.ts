@@ -8,6 +8,17 @@ type JwtUser = { id: string; role: string };
 /** Código que el frontend usa para mostrar el aviso de mantenimiento. */
 export const EN_MANTENIMIENTO = 'MANTENIMIENTO';
 
+/**
+ * Nombre con el que se instala la app (PWA): el que aparece bajo el ícono del
+ * celular y en la ventana de instalación. corto = lo que cabe bajo el ícono.
+ */
+export const MARCAS = {
+  conocer: { nombre: 'CONOCER — Casa Certificadora de Competencias Laborales', corto: 'CONOCER' },
+  baikal: { nombre: 'BAIKAL ESTRATEGIA', corto: 'BAIKAL' },
+} as const;
+export type Marca = keyof typeof MARCAS;
+export const LISTA_MARCAS = Object.keys(MARCAS) as Marca[];
+
 export interface ConfiguracionGlobal {
   mantenimiento: {
     activo: boolean;
@@ -30,6 +41,8 @@ export interface ConfiguracionGlobal {
     /** Avisos automáticos al candidato 7 días y 1 día antes de su evaluación, y al evaluador de su agenda de mañana. */
     recordatoriosCandidato: boolean;
   };
+  /** App instalable (PWA). */
+  app: { marca: Marca };
 }
 
 export const CONFIG_POR_DEFECTO: ConfiguracionGlobal = {
@@ -39,6 +52,7 @@ export const CONFIG_POR_DEFECTO: ConfiguracionGlobal = {
     hasta: null,
   },
   modulos: { registroPublico: true, cotizaciones: true, verificacionPublica: true, evaluacionSinConexion: true, firmaGuardada: true, recordatoriosCandidato: true },
+  app: { marca: 'conocer' },
 };
 
 /** Opciones agregadas después: si un cliente no las manda, se conserva lo que había. */
@@ -80,7 +94,41 @@ export class ConfiguracionService {
   /** Lo que cualquiera puede saber (sin datos internos). */
   async publica() {
     const c = await this.obtener();
-    return { mantenimiento: c.mantenimiento, modulos: c.modulos };
+    return { mantenimiento: c.mantenimiento, modulos: c.modulos, app: c.app };
+  }
+
+  /**
+   * Manifest de la PWA con el nombre de la marca elegida. Rutas absolutas: el
+   * manifest se sirve desde /api y las rutas relativas apuntarían ahí.
+   */
+  async manifiesto() {
+    const { app } = await this.obtener();
+    const m = MARCAS[app.marca] ?? MARCAS.conocer;
+    return {
+      id: '/',
+      name: m.nombre,
+      short_name: m.corto,
+      description: 'Certificación de competencias laborales: expedientes, evaluación y capacitación.',
+      lang: 'es-MX',
+      dir: 'ltr',
+      start_url: '/dashboard',
+      scope: '/',
+      display: 'standalone',
+      orientation: 'any',
+      background_color: '#ffffff',
+      theme_color: '#0f766e',
+      categories: ['education', 'business', 'productivity'],
+      icons: [
+        { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
+      // Vista previa en la ventana de instalación de Android/Chrome.
+      screenshots: [
+        { src: '/icons/captura-escritorio.png', sizes: '1280x720', type: 'image/png', form_factor: 'wide', label: 'Página de inicio en computadora' },
+        { src: '/icons/captura-celular.png', sizes: '780x1688', type: 'image/png', form_factor: 'narrow', label: 'Página de inicio en el celular' },
+      ],
+    };
   }
 
   /** Vista completa para el super admin, con el historial de cambios (de la auditoría). */
@@ -95,7 +143,7 @@ export class ConfiguracionService {
     return { config, disponible: this.tablaDisponible !== false, historial: historial ?? [] };
   }
 
-  async actualizar(user: JwtUser, nueva: { mantenimiento: { activo: boolean; mensaje: string; hasta?: string | null }; modulos: Omit<ConfiguracionGlobal['modulos'], OpcionesNuevas> & Partial<Pick<ConfiguracionGlobal['modulos'], OpcionesNuevas>> }, motivo: string) {
+  async actualizar(user: JwtUser, nueva: { mantenimiento: { activo: boolean; mensaje: string; hasta?: string | null }; modulos: Omit<ConfiguracionGlobal['modulos'], OpcionesNuevas> & Partial<Pick<ConfiguracionGlobal['modulos'], OpcionesNuevas>>; app?: { marca?: Marca } }, motivo: string) {
     requireSuperAdmin(user);
     const anterior = await this.leer();
     const valor: ConfiguracionGlobal = {
@@ -113,6 +161,8 @@ export class ConfiguracionService {
         firmaGuardada: nueva.modulos.firmaGuardada ?? anterior.modulos.firmaGuardada,
         recordatoriosCandidato: nueva.modulos.recordatoriosCandidato ?? anterior.modulos.recordatoriosCandidato,
       },
+      // Opcional: un cliente anterior que no la mande conserva la marca que había.
+      app: { marca: nueva.app?.marca ?? anterior.app.marca },
     };
     const { error } = await this.supabase.admin.from('system_settings').upsert(
       { key: CLAVE, value: valor, updated_by: user.id, updated_at: new Date().toISOString() },
@@ -171,6 +221,7 @@ export class ConfiguracionService {
     return {
       mantenimiento: { ...CONFIG_POR_DEFECTO.mantenimiento, ...(v.mantenimiento ?? {}) },
       modulos: { ...CONFIG_POR_DEFECTO.modulos, ...(v.modulos ?? {}) },
+      app: { marca: v.app?.marca && v.app.marca in MARCAS ? v.app.marca : CONFIG_POR_DEFECTO.app.marca },
     };
   }
 }
@@ -189,6 +240,7 @@ function cambios(a: ConfiguracionGlobal, b: ConfiguracionGlobal): string[] {
   for (const k of Object.keys(b.modulos) as (keyof ConfiguracionGlobal['modulos'])[]) {
     if (a.modulos[k] !== b.modulos[k]) r.push(`${nombres[k]}: ${b.modulos[k] ? 'encendido' : 'apagado'}`);
   }
+  if (a.app.marca !== b.app.marca) r.push(`Nombre de la app: ${MARCAS[b.app.marca].corto}`);
   return r;
 }
 

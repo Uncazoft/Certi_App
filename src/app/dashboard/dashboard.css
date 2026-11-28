@@ -290,6 +290,9 @@
   margin-top: auto;
   flex-shrink: 0;
 }
+/* Pie del menú: instalar la app y cerrar sesión, siempre abajo. */
+.dash-pie { margin-top: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+.dash-pie .dash-logout { margin-top: 0; }
 .dash-logout:hover {
   background: rgba(239, 68, 68, 0.12);
   border-color: rgba(239, 68, 68, 0.3);
