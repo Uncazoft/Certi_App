@@ -24,13 +24,29 @@ async function bootstrap() {
   // Cada petición con su X-Request-Id, en la respuesta y en los registros.
   app.use(rastreo());
 
-  // Habilitar CORS: Angular (localhost:4200) y Flutter web (puerto variable
-  // asignado por `flutter run -d chrome`), ambos en localhost/127.0.0.1.
+  // Habilitar CORS: dominios configurados en FRONTEND_URL (con y sin www),
+  // además de Angular/Flutter en localhost durante desarrollo.
+  const origenesPermitidos = new Set<string>();
+  for (const crudo of (process.env.FRONTEND_URL ?? 'http://localhost:4200').split(',')) {
+    const limpio = crudo.trim().replace(/\/+$/, '');
+    if (!limpio) continue;
+    origenesPermitidos.add(limpio);
+    try {
+      const u = new URL(limpio);
+      const alterno = u.hostname.startsWith('www.') ? u.hostname.slice(4) : `www.${u.hostname}`;
+      if (u.hostname !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)) {
+        origenesPermitidos.add(`${u.protocol}//${alterno}${u.port ? ':' + u.port : ''}`);
+      }
+    } catch {
+      // Ignorar URLs mal formadas en FRONTEND_URL
+    }
+  }
+
   app.enableCors({
     origin: (origin, callback) => {
       if (
         !origin ||
-        origin === (process.env.FRONTEND_URL ?? 'http://localhost:4200') ||
+        origenesPermitidos.has(origin.replace(/\/+$/, '')) ||
         /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
       ) {
         callback(null, true);

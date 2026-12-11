@@ -1,0 +1,18 @@
+[Unit]
+Description=CertiApp CONOCER (NestJS + Angular SSR)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/certiapp/conocer_serve
+EnvironmentFile=/var/www/certiapp/conocer_serve/.env
+ExecStart=/usr/bin/node dist/main --con-front
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
