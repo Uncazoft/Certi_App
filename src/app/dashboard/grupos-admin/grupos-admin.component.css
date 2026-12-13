@@ -244,4 +244,4 @@ button.ga-group-card { width: 100%; }
 
 /* Nombre del grupo generado automáticamente */
 .fg-nombre-auto { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.fg-nombre-chip { font-family: monospace; font-size: 0.95rem; font-weight: 800; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 0.45rem 0.85rem; }
+.fg-nombre-chip { font-family: monospace; font-size: 0.95rem; font-weight: 800; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.45rem 0.85rem; }

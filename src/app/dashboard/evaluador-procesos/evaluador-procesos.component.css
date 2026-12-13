@@ -443,7 +443,7 @@
 /* ── Búsqueda y filtros ── */
 .ep-barra { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .ep-buscar { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.75rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: #fff; color: var(--color-text-muted); flex: 1; min-width: 240px; max-width: 420px; }
-.ep-buscar:focus-within { border-color: var(--teal-500); box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15); }
+.ep-buscar:focus-within { border-color: var(--teal-500); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
 .ep-buscar input { border: none; outline: none; background: transparent; padding: 0.55rem 0; width: 100%; font-size: var(--fs-body-sm); color: var(--color-text); }
 .ep-filtros { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .ep-filtro { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--slate-200); background: #fff; font-size: var(--fs-caption); font-weight: 700; color: var(--color-text-secondary); cursor: pointer; }
@@ -489,9 +489,9 @@
 .ep-sesiones app-sesiones-grupo { border: 1px solid var(--slate-200); border-radius: var(--radius-md); }
 
 /* Acceso a la vista del grupo completo */
-.ep-grupo-vista { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 12px; }
-.ep-grupo-vista span { font-size: 0.8rem; color: #0f766e; }
+.ep-grupo-vista { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 12px; }
+.ep-grupo-vista span { font-size: 0.8rem; color: #1d4ed8; }
 
 .ep-group-header { cursor: pointer; }
-.ep-group-header:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+.ep-group-header:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 .ep-ver-grupo { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }

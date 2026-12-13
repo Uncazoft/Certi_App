@@ -1,7 +1,7 @@
 /* Barra fina superior, indeterminada. Por encima de todo, pero no tapa nada. */
 .cg-bar {
   position: fixed; inset: 0 0 auto; height: 3px; z-index: 2000; overflow: hidden; pointer-events: none;
-  background: rgba(13, 148, 136, 0.15);
+  background: rgba(37, 99, 235, 0.15);
 }
 .cg-bar span {
   position: absolute; top: 0; bottom: 0; left: -40%; width: 40%;

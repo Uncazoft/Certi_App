@@ -17,6 +17,7 @@ import { estadoProceso } from '../../core/utils/estados-proceso';
 import { ParticipantesGrupoComponent, DestinoMover } from './participantes-grupo/participantes-grupo.component';
 import { AvanceGrupoComponent } from './avance-grupo/avance-grupo.component';
 import { SesionesGrupoComponent } from './sesiones-grupo/sesiones-grupo.component';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 
 /** Estándar con al menos una ficha validada — opción para iniciar "Formar Grupo". */
 interface EstandarOpcion { id: string; codigo: string; nombre: string }
@@ -91,11 +92,12 @@ function fechaCorta(f: string | null | undefined): string {
 @Component({
   selector: 'app-grupos-admin',
   standalone: true,
-  imports: [EstadoComponent, CommonModule, FormsModule, ProcessWorkspaceComponent, ParticipantesGrupoComponent, AvanceGrupoComponent, SesionesGrupoComponent],
+  imports: [PaginadorComponent, EstadoComponent, CommonModule, FormsModule, ProcessWorkspaceComponent, ParticipantesGrupoComponent, AvanceGrupoComponent, SesionesGrupoComponent],
   templateUrl: './grupos-admin.component.html',
   styleUrl: './grupos-admin.component.css',
 })
 export class GruposAdminComponent implements OnInit {
+  readonly pag = paginar(() => this.filteredGrupos());
   /** Expediente abierto en la URL (?exp=) para restaurarlo al recargar. */
   private readonly panel = inject(PanelLayoutService);
   private readonly processSvc = inject(CertificationProcessService);

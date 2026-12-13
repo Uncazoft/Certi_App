@@ -5,15 +5,16 @@ import { EstadoComponent } from '../../shared/estado/estado.component';
 import { DestinoInicio, InicioCandidatoComponent } from './inicio-candidato.component';
 import { InicioEvaluadorComponent } from './inicio-evaluador.component';
 import { InicioAdminComponent } from './inicio-admin.component';
+import { InicioSuperComponent } from './inicio-super.component';
 
 /**
  * Pestaña Inicio: carga GET /inicio una vez al entrar y elige la vista del rol.
- * Cada rol tiene su vista: candidato, evaluador y admin (también super admin).
+ * Cada rol tiene su vista: candidato, evaluador, admin (operación) y super admin (gobierno).
  */
 @Component({
   selector: 'app-inicio',
   standalone: true,
-  imports: [EstadoComponent, InicioCandidatoComponent, InicioEvaluadorComponent, InicioAdminComponent],
+  imports: [EstadoComponent, InicioCandidatoComponent, InicioEvaluadorComponent, InicioAdminComponent, InicioSuperComponent],
   template: `
     @if (cargando()) {
       <app-estado tipo="cargando" titulo="Cargando tu inicio…" />
@@ -24,7 +25,9 @@ import { InicioAdminComponent } from './inicio-admin.component';
         <app-inicio-candidato [datos]="$any(d)" [nombre]="nombre()" (ir)="ir.emit($event)" />
       } @else if (d.rol === 'EVALUADOR') {
         <app-inicio-evaluador [datos]="$any(d)" [nombre]="nombre()" (ir)="ir.emit($event)" (verDocumentos)="verDocumentos.emit()" />
-      } @else if (d.rol === 'ADMIN' || d.rol === 'SUPER_ADMIN') {
+      } @else if (d.rol === 'SUPER_ADMIN') {
+        <app-inicio-super [datos]="$any(d)" [nombre]="nombre()" (ir)="ir.emit($event)" (recargar)="cargar()" />
+      } @else if (d.rol === 'ADMIN') {
         <app-inicio-admin [datos]="$any(d)" [nombre]="nombre()" (ir)="ir.emit($event)" (recargar)="cargar()" />
       }
     }

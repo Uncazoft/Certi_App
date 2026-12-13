@@ -91,7 +91,7 @@
   </div>
   }
   <div class="ep-groups">
-    @for (g of gruposVisibles(); track g.key) {
+    @for (g of pag.visibles(); track g.key) {
     <div class="ep-group-card" [style.--cat-accent]="categoryMeta(g.estandarNombre).color">
       <div class="ep-group-header" role="button" tabindex="0" [attr.aria-expanded]="expandido(g)"
         (click)="toggleExpand(g)" (keydown.enter)="toggleExpand(g)" (keydown.space)="$event.preventDefault(); toggleExpand(g)">
@@ -178,6 +178,7 @@
     </div>
     }
   </div>
+  <app-paginador [total]="gruposVisibles().length" [(pagina)]="pag.pagina" />
   }
 
   }

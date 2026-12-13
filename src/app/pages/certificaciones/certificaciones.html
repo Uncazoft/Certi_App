@@ -2,18 +2,7 @@
 <nav class="navbar scrolled">
   <div class="nav-container">
     <a class="nav-logo" (click)="goToHome()">
-      <div class="logo-icon">
-        <svg width="30" height="30" viewBox="0 0 28 28" fill="none">
-          <rect width="28" height="28" rx="7" fill="#2dd4bf"/>
-          <path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="#071525" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="#071525" stroke-width="2.5" stroke-linecap="round"/>
-          <circle cx="14" cy="14" r="2.5" fill="#071525"/>
-        </svg>
-      </div>
-      <div class="logo-text">
-        <span class="logo-main">CONOCER</span>
-        <span class="logo-sub">Casa Certificadora</span>
-      </div>
+      <img src="/marca/baikal-horizontal-blanco.png" alt="Baikal Estrategia" class="marca-h" style="height:34px">
     </a>
 
     <div class="nav-links" [class.open]="mobileMenuOpen">
@@ -146,6 +135,7 @@
               </svg>
               Estándar oficial CONOCER
             </span>
+            <button type="button" class="cat-card-info" (click)="infoEstandar.set(e)">Más información del curso →</button>
           </div>
           <button type="button" class="cat-card-cta" (click)="onSelectEstandar(e)">
             Registrarme
@@ -164,4 +154,9 @@
 
 @if (selectedEstandar(); as est) {
 <app-estandar-signup-modal [estandar]="est" (closed)="selectedEstandar.set(null)"></app-estandar-signup-modal>
+}
+
+@if (infoEstandar(); as est) {
+<app-estandar-info-modal [estandar]="est" (closed)="infoEstandar.set(null)"
+  (registrar)="infoEstandar.set(null); onSelectEstandar(est)"></app-estandar-info-modal>
 }

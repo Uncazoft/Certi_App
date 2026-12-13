@@ -6,6 +6,7 @@ import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dia
 import { EstadoComponent } from '../../../shared/estado/estado.component';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { estadoProceso } from '../../../core/utils/estados-proceso';
+import { PaginadorComponent, paginar } from '../../../shared/paginador/paginador.component';
 
 /** Grupo al que se puede mover a alguien (mismo estándar, no archivado). */
 export interface DestinoMover { id: string; nombre: string; evaluador: string; libres: number | null }
@@ -35,7 +36,9 @@ export function diasDesde(iso: string | null | undefined, ahora = Date.now()): n
 
 /** Celda CSV: entre comillas y con las comillas internas duplicadas. */
 export function celdaCsv(v: unknown): string {
-  return `"${String(v ?? '').replace(/"/g, '""')}"`;
+  // Un nombre como =HYPERLINK(...) no debe ejecutarse como fórmula al abrirlo en Excel.
+  const s = String(v ?? '').replace(/^([=+\-@\t\r])/, "'$1");
+  return `"${s.replace(/"/g, '""')}"`;
 }
 
 /**
@@ -47,11 +50,12 @@ export function celdaCsv(v: unknown): string {
 @Component({
   selector: 'app-participantes-grupo',
   standalone: true,
-  imports: [EstadoComponent],
+  imports: [PaginadorComponent, EstadoComponent],
   templateUrl: './participantes-grupo.component.html',
   styleUrl: './participantes-grupo.component.css',
 })
 export class ParticipantesGrupoComponent implements OnInit {
+  readonly pag = paginar(() => this.filtradas());
   private readonly inicio = inject(InicioService);
   private readonly procesos = inject(CertificationProcessService);
   private readonly stages = inject(StagesService);

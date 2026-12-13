@@ -5,6 +5,7 @@ import { PdfService } from '../../core/services/pdf.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { PdfPreviewDialogService } from '../../shared/pdf-preview-dialog/pdf-preview-dialog.service';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 
 interface FormGroup {
   participantName: string;
@@ -19,11 +20,12 @@ interface FormGroup {
 @Component({
   selector: 'app-enrollment-forms-admin',
   standalone: true,
-  imports: [CommonModule],
+  imports: [PaginadorComponent, CommonModule],
   templateUrl: './enrollment-forms-admin.component.html',
   styleUrl: './enrollment-forms-admin.component.css',
 })
 export class EnrollmentFormsAdminComponent implements OnInit {
+  readonly pag = paginar(() => this.filtered());
   private readonly svc  = inject(EnrollmentFormsService);
   private readonly confirmSvc = inject(ConfirmDialogService);
   private readonly pdf  = inject(PdfService);

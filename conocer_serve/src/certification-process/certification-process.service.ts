@@ -19,6 +19,8 @@ import { canTransition, accesoEtapa } from './process-rules';
 import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 import { NotificationsService } from '../notifications/notifications.service';
 
+const AUTOEVALUACION = 'Un evaluador no puede evaluarse a sí mismo: asigna a otro evaluador.';
+
 /** Resultado por expediente de una acción en lote. */
 export interface ResultadoLote { process_id: string; folio?: string; ok: boolean; error?: string }
 
@@ -100,6 +102,7 @@ export class CertificationProcessService {
     // Re-validación server-side de la regla completa de evaluador calificado
     // — nunca confiar solo en lo que ya filtró el frontend.
     await this.certifications.assertEvaluatorQualified(dto.evaluator_id, application.estandar_id);
+    await this.exigirEvaluadorAjeno(application.participant_id, dto.evaluator_id);
 
     const { data: estandar } = await this.supabase.admin
       .from('estandares').select('codigo, nombre').eq('id', application.estandar_id).single();
@@ -250,7 +253,7 @@ export class CertificationProcessService {
 
     const { data: procesos, error } = await this.supabase.admin
       .from('certification_processes')
-      .select('id, folio, status, course_id, estandar_id, evaluator_id, group_id')
+      .select('id, folio, status, course_id, estandar_id, evaluator_id, group_id, participant_id')
       .in('id', dto.process_ids);
     if (error) throw new ConflictException(error.message);
     const porId = new Map((procesos ?? []).map((p: any) => [p.id as string, p]));
@@ -280,6 +283,9 @@ export class CertificationProcessService {
       if (p.course_id !== destino.course_id) { falla('El grupo destino es de otro estándar.'); continue; }
 
       const evaluador = destino.evaluator_id ?? p.evaluator_id;
+      if (evaluador !== p.evaluator_id && await this.esSuCandidato(p.participant_id, evaluador)) {
+        falla(AUTOEVALUACION); continue;
+      }
       const { error: upErr } = await this.supabase.admin
         .from('certification_processes').update({ group_id: destino.id, evaluator_id: evaluador }).eq('id', id);
       if (upErr) { falla(upErr.message); continue; }
@@ -572,6 +578,18 @@ export class CertificationProcessService {
    * la barrera que bloquea "evaluador viendo proceso de otro" y "candidato
    * viendo expediente ajeno".
    */
+  /** ¿El evaluador es el propio candidato del expediente? (un evaluador también se certifica) */
+  async esSuCandidato(participantId: string, evaluatorId: string | null | undefined): Promise<boolean> {
+    if (!evaluatorId || !participantId) return false;
+    const { data } = await this.supabase.admin.from('participants').select('user_id').eq('id', participantId).maybeSingle();
+    return data?.user_id === evaluatorId;
+  }
+
+  /** Nadie se evalúa a sí mismo. */
+  async exigirEvaluadorAjeno(participantId: string, evaluatorId: string | null | undefined) {
+    if (await this.esSuCandidato(participantId, evaluatorId)) throw new ConflictException(AUTOEVALUACION);
+  }
+
   async getProcessForActor(id: string, user: JwtUser) {
     const process = await this.getProcessRaw(id);
     if (ADMIN_ROLES.includes(user.role)) return process;

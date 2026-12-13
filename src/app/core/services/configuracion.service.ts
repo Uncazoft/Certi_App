@@ -27,9 +27,9 @@ export interface ConfiguracionPublica {
   app: { marca: Marca };
 }
 
-/** Un backend anterior no manda la marca: CONOCER. */
+/** Un backend anterior no manda la marca: BAIKAL ESTRATEGIA, la empresa. */
 function normalizar(c: ConfiguracionPublica): ConfiguracionPublica {
-  return { ...c, app: { marca: c.app?.marca === 'baikal' ? 'baikal' : 'conocer' } };
+  return { ...c, app: { marca: c.app?.marca === 'conocer' ? 'conocer' : 'baikal' } };
 }
 export interface CambioConfiguracion {
   id: number;
@@ -48,7 +48,7 @@ export interface ConfiguracionAdmin {
 const POR_DEFECTO: ConfiguracionPublica = {
   mantenimiento: { activo: false, mensaje: '', hasta: null },
   modulos: { registroPublico: true, cotizaciones: true, verificacionPublica: true, evaluacionSinConexion: true, firmaGuardada: false, recordatoriosCandidato: true },
-  app: { marca: 'conocer' },
+  app: { marca: 'baikal' },
 };
 
 @Injectable({ providedIn: 'root' })

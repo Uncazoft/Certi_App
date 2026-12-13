@@ -10,10 +10,10 @@
 }
 .sp-clear:hover { background: var(--slate-200); }
 
-.sp-guardada { font-weight: 800; color: var(--teal-700, #0f766e); }
+.sp-guardada { font-weight: 800; color: var(--teal-700, #1d4ed8); }
 
 /* Firma registrada del evaluador: se muestra en lugar del recuadro para dibujar. */
-.sp-registrada { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; border: 1.5px solid #99f6e4; border-radius: var(--radius-md); background: #f0fdfa; padding: 0.6rem 0.8rem; }
+.sp-registrada { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; border: 1.5px solid #bfdbfe; border-radius: var(--radius-md); background: #eff6ff; padding: 0.6rem 0.8rem; }
 .sp-registrada img { height: 64px; max-width: 220px; object-fit: contain; background: #fff; border-radius: 6px; border: 1px solid #e2e8f0; }
 .sp-registrada-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
 

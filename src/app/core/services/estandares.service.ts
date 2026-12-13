@@ -51,16 +51,6 @@ export interface Estandar {
   elementos?: { numero: number; nombre: string }[];
 }
 
-export interface EvaluacionReactivo {
-  id: string;
-  enrollment_id: string;
-  reactivo_id: string;
-  respuesta: boolean | null;
-  observaciones: string | null;
-  evaluated_at: string | null;
-  reactivos?: Reactivo & { guias_observacion?: { id: string; titulo: string; orden: number; instrucciones: string | null } };
-}
-
 export interface BateriaPreguntaEditable { orden: number; enunciado: string; opciones: { id: string; texto: string }[]; correcta: string | null }
 export interface BateriaEditable { reactivo_id: string; codigo_reactivo: string; titulo: string; preguntas: BateriaPreguntaEditable[] }
 export interface BateriaAnalizada extends Omit<BateriaEditable, 'reactivo_id'> { reactivo_id: string | null }
@@ -166,34 +156,5 @@ export class EstandaresService {
   async removeReactivo(id: string): Promise<boolean> {
     try { await firstValueFrom(this.api.delete(`/reactivos/${id}`, this.token())); return true; }
     catch { return false; }
-  }
-
-  // ─── Evaluación (aplicar una guía a un candidato inscrito) ────────────────
-  async getEvaluacion(enrollmentId: string): Promise<EvaluacionReactivo[]> {
-    try { return await firstValueFrom(this.api.get<EvaluacionReactivo[]>(`/evaluaciones?enrollment_id=${enrollmentId}`, this.token())); }
-    catch { return []; }
-  }
-
-  async initEvaluacion(enrollmentId: string): Promise<{ created: number } | null> {
-    try { return await firstValueFrom(this.api.post<{ created: number }>(`/evaluaciones/init/${enrollmentId}`, {}, this.token())); }
-    catch { return null; }
-  }
-
-  async bulkSaveEvaluacion(enrollmentId: string, records: { reactivo_id: string; respuesta: boolean | null; observaciones?: string }[]): Promise<EvaluacionReactivo[]> {
-    try {
-      return await firstValueFrom(
-        this.api.post<EvaluacionReactivo[]>('/evaluaciones/bulk', { enrollment_id: enrollmentId, records }, this.token())
-      );
-    } catch { return []; }
-  }
-
-  async recalculateEvaluacion(enrollmentId: string): Promise<{ final_grade: number; competency_result: string; peso_obtenido: number; peso_total: number } | null> {
-    try {
-      return await firstValueFrom(
-        this.api.post<{ final_grade: number; competency_result: string; peso_obtenido: number; peso_total: number }>(
-          `/evaluaciones/recalculate/${enrollmentId}`, {}, this.token(),
-        )
-      );
-    } catch { return null; }
   }
 }

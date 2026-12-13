@@ -386,7 +386,7 @@
 .pw-tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem; }
 .pw-tab { min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; text-align: left; font: inherit; padding: 0.6rem 0.75rem; border-radius: var(--radius-card); border: 1px solid var(--slate-200); background: #fff; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
 .pw-tab:hover { border-color: var(--slate-300); }
-.pw-tab.active { border-color: var(--teal-600); box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18); }
+.pw-tab.active { border-color: var(--teal-600); box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18); }
 .pw-tab-title { font-size: var(--fs-label); font-weight: 700; color: var(--slate-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pw-tab-meta { display: flex; align-items: center; gap: 0.3rem; font-size: var(--fs-caption); color: var(--slate-500); }
 .pw-tab.complete .pw-tab-meta { color: var(--green-700); font-weight: 700; }
@@ -490,7 +490,7 @@
    Mismos colores del panel: barra superior azul marino con el tinte del rol
    (como el menú lateral) y acentos teal en navegación, fases y etapa. En su
    propia ventana no hay rol en el DOM, así que el tinte cae a teal. */
-.pw-player { --pw-rgb: var(--role-rgb, 45, 212, 191); --pw-acc: var(--role-accent, var(--teal-400)); }
+.pw-player { --pw-rgb: var(--role-rgb, 96, 165, 250); --pw-acc: var(--role-accent, var(--teal-400)); }
 
 .pw-appbar {
   background:
@@ -559,9 +559,9 @@
   padding: 0 1.25rem;
   gap: 0.75rem;
   background:
-    radial-gradient(70% 180% at 0% 0%, rgba(45, 212, 191, 0.22) 0%, transparent 58%),
+    radial-gradient(70% 180% at 0% 0%, rgba(96, 165, 250, 0.22) 0%, transparent 58%),
     linear-gradient(90deg, #061322 0%, #0b2138 55%, #102e4c 100%);
-  border-bottom: 1px solid rgba(45, 212, 191, 0.28);
+  border-bottom: 1px solid rgba(96, 165, 250, 0.28);
   box-shadow: 0 6px 20px rgba(4, 13, 24, 0.26);
 }
 
@@ -576,8 +576,8 @@
 }
 
 .pw-appbar .pw-iconbtn:hover:not(:disabled) {
-  background: rgba(45, 212, 191, 0.16);
-  border-color: rgba(45, 212, 191, 0.42);
+  background: rgba(96, 165, 250, 0.16);
+  border-color: rgba(96, 165, 250, 0.42);
   color: #ffffff;
   transform: translateY(-1px);
 }
@@ -621,9 +621,9 @@
 .pw-appbar .pw-codigo {
   display: inline-flex;
   align-items: center;
-  background: rgba(45, 212, 191, 0.16);
-  border: 1px solid rgba(45, 212, 191, 0.35);
-  color: var(--teal-300, #5eead4);
+  background: rgba(96, 165, 250, 0.16);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  color: var(--teal-300, #93c5fd);
   font-size: 0.7rem;
   font-weight: 800;
   padding: 0.1rem 0.5rem;
@@ -683,9 +683,9 @@
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.02em;
-  background: rgba(45, 212, 191, 0.14);
+  background: rgba(96, 165, 250, 0.14);
   color: #ffffff;
-  border: 1px solid rgba(45, 212, 191, 0.35);
+  border: 1px solid rgba(96, 165, 250, 0.35);
 }
 
 /* 2. Alineación exacta entre Pestañas Laterales y Sub-barra de migas de pan */
@@ -707,7 +707,7 @@
 
 .pw-sidetab.on {
   color: var(--teal-800);
-  background: rgba(20, 184, 166, 0.08);
+  background: rgba(59, 130, 246, 0.08);
   border-bottom-color: var(--teal-600);
 }
 
@@ -804,7 +804,7 @@
 .pw-search input:focus {
   background: #ffffff;
   border-color: var(--teal-600);
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.14);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
 }
 
 .pw-overall {
@@ -814,7 +814,7 @@
   margin: 0 0.85rem 0.85rem;
   padding: 0.75rem 0.85rem;
   border-radius: 12px;
-  background: linear-gradient(135deg, #f0fdfa 0%, #f8fafc 100%);
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
   border: 1px solid var(--teal-200);
 }
 
@@ -835,7 +835,7 @@
 
 .pw-overall-bar {
   height: 6px;
-  background: rgba(20, 184, 166, 0.16);
+  background: rgba(59, 130, 246, 0.16);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -857,7 +857,7 @@
 }
 
 .pw-fase.actual > .pw-fase-head {
-  background: linear-gradient(90deg, rgba(20, 184, 166, 0.12) 0%, rgba(20, 184, 166, 0.03) 100%);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.12) 0%, rgba(59, 130, 246, 0.03) 100%);
   box-shadow: inset 3px 0 0 var(--teal-600);
 }
 
@@ -878,7 +878,7 @@
 }
 
 .pw-step:hover {
-  background: rgba(20, 184, 166, 0.06);
+  background: rgba(59, 130, 246, 0.06);
 }
 
 .pw-step:hover .pw-step-name {
@@ -899,13 +899,13 @@
 }
 
 .pw-alert.info {
-  background: linear-gradient(90deg, #f0fdfa 0%, #ffffff 100%);
+  background: linear-gradient(90deg, #eff6ff 0%, #ffffff 100%);
   border: 1px solid var(--teal-200);
   border-left: 4px solid var(--teal-600);
 }
 
 .pw-alert-label {
-  background: rgba(20, 184, 166, 0.14);
+  background: rgba(59, 130, 246, 0.14);
   padding: 0.2rem 0.55rem;
   border-radius: 6px;
 }
@@ -957,14 +957,14 @@
 
 .pw-diag-radio:hover {
   border-color: var(--teal-400);
-  background: #f0fdfa;
+  background: #eff6ff;
 }
 
 .pw-diag-radio:has(input:checked) {
   border-color: var(--teal-600);
-  background: #f0fdfa;
-  color: var(--teal-900, #134e4a);
-  box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.14);
+  background: #eff6ff;
+  color: var(--teal-900, #1e3a8a);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.14);
 }
 
 .pw-diag-radio input[type="radio"] {
@@ -1030,7 +1030,7 @@
 
 .pw-rec-hero {
   background: linear-gradient(145deg, #071525 0%, #0f2942 100%);
-  border: 1px solid rgba(45, 212, 191, 0.28);
+  border: 1px solid rgba(96, 165, 250, 0.28);
   border-radius: 14px;
   padding: 1rem;
   color: #ffffff;
@@ -1051,8 +1051,8 @@
   font-size: 0.72rem;
   font-weight: 800;
   color: var(--teal-400);
-  background: rgba(45, 212, 191, 0.14);
-  border: 1px solid rgba(45, 212, 191, 0.32);
+  background: rgba(96, 165, 250, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.32);
   padding: 0.16rem 0.55rem;
   border-radius: 6px;
   font-family: 'SF Mono', 'Fira Code', monospace;
@@ -1096,7 +1096,7 @@
 .pw-rec-folio strong {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--teal-300, #5eead4);
+  color: var(--teal-300, #93c5fd);
   font-family: 'SF Mono', 'Fira Code', monospace;
   word-break: break-all;
 }
@@ -1348,7 +1348,7 @@
 .pw-step-grupo { margin-left: auto; font-size: 0.68rem; font-weight: 700; color: #94a3b8; white-space: nowrap; }
 .pw-step-switch { flex-shrink: 0; width: 32px; height: 18px; border-radius: 999px; background: #cbd5e1; position: relative; cursor: pointer; transition: background 0.2s; margin-left: 0.4rem; }
 .pw-step-switch i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform 0.2s; }
-.pw-step-switch.on { background: #0d9488; }
+.pw-step-switch.on { background: #2563eb; }
 .pw-step-switch.on i { transform: translateX(14px); }
 .pw-step-switch.fijo { opacity: 0.6; cursor: default; }
 .pw-access-btn { font: inherit; cursor: pointer; }
@@ -1371,18 +1371,18 @@
 .pw-embebido .pw-panel { border: none; box-shadow: none; padding: 0; background: transparent; margin: 0; }
 
 /* ── Paso 0: firma del evaluador en la barra lateral ── */
-.pw-step-firma { width: calc(100% - 1.2rem); margin: 0.5rem 0.6rem 0.25rem; border: 1px dashed #99f6e4; border-radius: 10px; }
+.pw-step-firma { width: calc(100% - 1.2rem); margin: 0.5rem 0.6rem 0.25rem; border: 1px dashed #bfdbfe; border-radius: 10px; }
 
 /* ── Revisión del diagnóstico ── */
 .pw-diag-review { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.25rem; }
 .pw-diag-score { display: flex; align-items: center; gap: 1rem; background: #0d2137; color: #fff; border-radius: 14px; padding: 0.85rem 1.1rem; }
 .pw-diag-score-num { display: flex; align-items: baseline; gap: 0.2rem; }
-.pw-diag-score-num strong { font-size: 2rem; font-weight: 900; color: #5eead4; line-height: 1; }
+.pw-diag-score-num strong { font-size: 2rem; font-weight: 900; color: #93c5fd; line-height: 1; }
 .pw-diag-score-num span { font-size: 0.85rem; color: rgba(255,255,255,0.6); }
 .pw-diag-score-info { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
 .pw-diag-score-info .pw-meta-label, .pw-diag-score-info .pw-muted { color: rgba(255,255,255,0.7); }
 .pw-diag-score-bar { height: 6px; background: rgba(255,255,255,0.15); border-radius: 999px; overflow: hidden; }
-.pw-diag-score-bar span { display: block; height: 100%; background: #2dd4bf; border-radius: 999px; transition: width 0.3s; }
+.pw-diag-score-bar span { display: block; height: 100%; background: #60a5fa; border-radius: 999px; transition: width 0.3s; }
 .pw-diag-review .pw-diag-question { border: 1px solid #e2e8f0; border-left: 3px solid #cbd5e1; border-radius: 12px; padding: 0.75rem 0.9rem; background: #fff; margin: 0; }
 .pw-diag-review .pw-diag-question[data-res="ok"] { border-left-color: #10b981; }
 .pw-diag-review .pw-diag-question[data-res="bad"] { border-left-color: #ef4444; }
@@ -1404,16 +1404,16 @@
 .pw-iec-tab[data-tipo="lista_cotejo"] { border-top-color: #fb923c; }
 .pw-iec-tab[data-tipo="cuestionario"] { border-top-color: #e879f9; }
 .pw-iec-tab:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07); }
-.pw-iec-tab.active { border-color: #0d9488; border-top-color: #0d9488; box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18); }
+.pw-iec-tab.active { border-color: #2563eb; border-top-color: #2563eb; box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18); }
 .pw-iec-tab-tipo { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #64748b; }
 .pw-iec-tab-titulo { font-size: 0.82rem; font-weight: 700; color: #0f172a; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pw-iec-tab-meta { display: flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; color: #64748b; }
 .pw-iec-tab.complete .pw-iec-tab-meta { color: #047857; font-weight: 700; }
 .pw-iec-tab-bar { height: 4px; background: #f1f5f9; border-radius: 999px; overflow: hidden; margin-top: 0.15rem; }
-.pw-iec-tab-bar span { display: block; height: 100%; background: #2dd4bf; border-radius: 999px; transition: width 0.3s; }
+.pw-iec-tab-bar span { display: block; height: 100%; background: #60a5fa; border-radius: 999px; transition: width 0.3s; }
 .pw-iec-tab.complete .pw-iec-tab-bar span { background: #10b981; }
 
 /* Vista del grupo: cada candidato en Recursos abre su tarjeta */
 .pw-rec-person-btn { width: 100%; text-align: left; font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
-.pw-rec-person-btn:hover { border-color: #5eead4; background: #f0fdfa; }
-.pw-rec-person-btn:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+.pw-rec-person-btn:hover { border-color: #93c5fd; background: #eff6ff; }
+.pw-rec-person-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }

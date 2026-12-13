@@ -12,5 +12,7 @@ describe('participantes-grupo: utilidades', () => {
     expect(celdaCsv('Ana "la" Pérez')).toBe('"Ana ""la"" Pérez"');
     expect(celdaCsv(null)).toBe('""');
     expect(celdaCsv(3)).toBe('"3"');
+    expect(celdaCsv('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"');
+    expect(celdaCsv('-5')).toBe('"\'-5"');
   });
 });

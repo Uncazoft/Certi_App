@@ -1,5 +1,5 @@
-import { signal, inject, Component, computed, input, output } from '@angular/core';
-import { CalendarioService } from '../../core/services/calendario.service';
+import { Component, computed, input, output } from '@angular/core';
+import { enlaceGoogleCalendar } from '../../core/utils/google-calendar';
 import { UnirseCodigoComponent } from './unirse-codigo/unirse-codigo.component';
 import { fechaCortaEs, fechaLargaEs } from './inicio-formato';
 import { CertificadoInicio, ExpedienteInicio, FichaInicio, InicioCandidato, PasoTurno } from '../../core/services/inicio.service';
@@ -53,15 +53,10 @@ export class InicioCandidatoComponent {
   /** El panel abre la pestaña (y el expediente en la etapa, si se indica). */
   ir = output<DestinoInicio>();
 
-  private readonly calendario = inject(CalendarioService);
-  descargandoIcs = signal(false);
-  avisoIcs = signal('');
-  /** Descarga un .ics con su evaluación y presentación de resultados (con alarma un día antes). */
-  async agregarACalendario() {
-    this.descargandoIcs.set(true);
-    const ok = await this.calendario.descargarIcs();
-    this.descargandoIcs.set(false);
-    this.avisoIcs.set(ok ? 'Abre el archivo descargado para agregarlo.' : 'No se pudo descargar. Intenta de nuevo.');
+  /** Su evaluación en Google Calendar, ya llenada (sin descargar archivos). */
+  googleEvaluacion(ev: { fecha: string | null; horario?: string | null; lugar?: string | null }, estandar?: string | null) {
+    if (!ev.fecha) return '';
+    return enlaceGoogleCalendar({ titulo: 'Evaluación de competencias' + (estandar ? ' · ' + estandar : ''), fecha: ev.fecha, horario: ev.horario, lugar: ev.lugar });
   }
 
   readonly fases = FASES;

@@ -274,7 +274,7 @@ export class StagesService {
    */
   private async assertEvaluacionAbierta(processId: string) {
     const [{ data: juicio }, { data: precal }] = await Promise.all([
-      this.supabase.admin.from('process_judgments').select('id').eq('process_id', processId).maybeSingle(),
+      this.supabase.admin.from('process_judgments').select('process_id').eq('process_id', processId).maybeSingle(),
       this.supabase.admin.from('process_precalificaciones').select('id').eq('process_id', processId).maybeSingle(),
     ]);
     if (juicio) throw new ConflictException('El juicio ya se emitió; la evaluación ya no se puede modificar.');
@@ -1496,7 +1496,7 @@ export class StagesService {
     const process = await this.processes.getOpenProcessForActor(processId, user);
     this.requireEvaluatorOrAdmin(process, user);
     const { data: juicioPrevio } = await this.supabase.admin
-      .from('process_judgments').select('id').eq('process_id', processId).maybeSingle();
+      .from('process_judgments').select('process_id').eq('process_id', processId).maybeSingle();
     if (juicioPrevio) throw new ConflictException('El juicio ya se emitió; la cédula ya no se puede modificar.');
 
     const cedula = await this.computeCedula(processId, process.estandar_id);
@@ -1597,7 +1597,7 @@ export class StagesService {
 
   private async juicioEmitido(processId: string) {
     const { data } = await this.supabase.admin
-      .from('process_judgments').select('id').eq('process_id', processId).maybeSingle();
+      .from('process_judgments').select('process_id').eq('process_id', processId).maybeSingle();
     return !!data;
   }
 
@@ -1728,7 +1728,7 @@ export class StagesService {
       throw new ForbiddenException('Solo el evaluador asignado puede emitir el juicio de este proceso.');
     }
     const { data: juicioPrevio } = await this.supabase.admin
-      .from('process_judgments').select('id').eq('process_id', processId).maybeSingle();
+      .from('process_judgments').select('process_id').eq('process_id', processId).maybeSingle();
     if (juicioPrevio) throw new ConflictException('El juicio de este expediente ya se emitió.');
 
     const { data: precalificacion } = await this.supabase.admin

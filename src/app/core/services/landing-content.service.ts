@@ -95,7 +95,7 @@ export const DEFAULT_LANDING_CONTENT: LandingContent = {
     title: 'Estándares para cada etapa profesional',
     description: 'Contamos con acreditación en más de 300 estándares de competencia.',
     items: [
-      { icon: '🎓', title: 'Docencia y Formación', description: 'Diseño de cursos, impartición y evaluación del aprendizaje por competencias.', codes: 'EC0217, EC0301', color: '#2dd4bf' },
+      { icon: '🎓', title: 'Docencia y Formación', description: 'Diseño de cursos, impartición y evaluación del aprendizaje por competencias.', codes: 'EC0217, EC0301', color: '#60a5fa' },
       { icon: '🤝', title: 'Atención al Cliente', description: 'Estándares para prestación de servicios de atención presencial y a distancia.', codes: 'EC0305', color: '#818cf8' },
       { icon: '🧭', title: 'Gestión y Liderazgo', description: 'Coordinación de equipos, gestión de proyectos y desarrollo organizacional.', codes: 'EC0249, EC0076', color: '#f59e0b' },
       { icon: '💼', title: 'Consultoría General', description: 'Diagnóstico organizacional, propuestas de mejora e implementación de soluciones.', codes: 'EC0249', color: '#34d399' },

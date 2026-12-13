@@ -43,7 +43,7 @@ import { ConectividadService } from '../../core/services/conectividad.service';
     .er-cuenta { margin-left: 0.3rem; opacity: 0.8; white-space: nowrap; }
     .er-btn { flex-shrink: 0; min-height: 36px; padding: 0 0.75rem; border: 1px solid rgba(255,255,255,0.35); border-radius: 8px;
       background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
-    .er-btn:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
+    .er-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
   `],
 })
 export class EstadoRedComponent {

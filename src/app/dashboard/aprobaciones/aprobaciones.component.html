@@ -86,7 +86,7 @@
     </button>
     @if (verHistorial()) {
     <ul class="ap-historial">
-      @for (s of historial(); track s.id) {
+      @for (s of pagHistorial.visibles(); track s.id) {
       <li [attr.data-estado]="s.status">
         <div>
           <strong>{{ s.resumen }}</strong>
@@ -100,6 +100,7 @@
       </li>
       }
     </ul>
+    <app-paginador [total]="historial().length" [(pagina)]="pagHistorial.pagina" />
     }
     }
   }

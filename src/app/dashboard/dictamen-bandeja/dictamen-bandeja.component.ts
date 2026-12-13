@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProcessWorkspaceComponent } from '../../shared/process-workspace/process-workspace.component';
 import { StagesService, DictamenPendiente } from '../../core/services/stages.service';
@@ -10,14 +10,16 @@ import { EstadoComponent } from '../../shared/estado/estado.component';
  * del expediente (etapa "Ratificación del juicio").
  */
 import { PanelLayoutService } from '../../core/services/panel-layout.service';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 @Component({
   selector: 'app-dictamen-bandeja',
   standalone: true,
-  imports: [EstadoComponent, CommonModule, ProcessWorkspaceComponent],
+  imports: [PaginadorComponent, EstadoComponent, CommonModule, ProcessWorkspaceComponent],
   templateUrl: './dictamen-bandeja.component.html',
   styleUrl: './dictamen-bandeja.component.css',
 })
 export class DictamenBandejaComponent implements OnInit {
+  readonly pag = paginar(() => this.filtrados());
   /** Expediente abierto en la URL (?exp=) para restaurarlo al recargar. */
   private readonly panel = inject(PanelLayoutService);
   private readonly stagesSvc = inject(StagesService);
@@ -25,6 +27,14 @@ export class DictamenBandejaComponent implements OnInit {
   loading = signal(true);
   loadError = signal('');
   pendientes = signal<DictamenPendiente[]>([]);
+
+  busqueda = signal('');
+  /** Lo que coincide con el buscador (folio, candidato, estándar o evaluador). */
+  filtrados = computed(() => {
+    const q = this.busqueda().trim().toLowerCase();
+    if (!q) return this.pendientes();
+    return this.pendientes().filter((p) => [p.folio, p.participants?.full_name, p.participants?.email, p.estandares?.codigo, p.estandares?.nombre, p.users?.full_name].some((t) => t?.toLowerCase().includes(q)));
+  });
   selectedId = signal<string | null>(null);
 
   async ngOnInit() {

@@ -9,17 +9,33 @@ type QuoteFiltro = 'todas' | 'nueva' | 'atendida';
 
 /** Seguimiento administrativo: indicadores, evaluadores, informe gráfico y cotizaciones. */
 import { PanelLayoutService } from '../../core/services/panel-layout.service';
+import { AuthService } from '../../core/services/auth.service';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
+import { ConfiguracionService, MARCAS } from '../../core/services/configuracion.service';
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [CommonModule, ProcessWorkspaceComponent],
+  imports: [PaginadorComponent, CommonModule, ProcessWorkspaceComponent],
   templateUrl: './reportes.component.html',
   styleUrl: './reportes.component.css',
 })
 export class ReportesComponent implements OnInit {
+  readonly pagIncompletos = paginar(() => this.filteredIncompletos());
+  readonly pagEvaluadores = paginar(() => this.filteredEvaluadores());
+  readonly pagFotos = paginar(() => this.filteredPhotos());
+  readonly pagCotizaciones = paginar(() => this.filteredQuotes());
   /** Expediente abierto en la URL (?exp=) para restaurarlo al recargar. */
   private readonly panel = inject(PanelLayoutService);
   private readonly svc = inject(ReportsService);
+  /** El Super Admin ve la visión global y no las tablas operativas (esas las atiende el Admin). */
+  readonly esSuper = inject(AuthService).isSuperAdmin;
+  private readonly config = inject(ConfiguracionService);
+  maxMes = computed(() => Math.max(1, ...(this.summary()?.global?.porMes ?? []).flatMap(m => [m.iniciados, m.concluidos])));
+  maxEmbudo = computed(() => Math.max(1, ...(this.summary()?.global?.embudo ?? []).map(e => e.total)));
+  nombreMes(m: string) {
+    const [a, n] = m.split('-').map(Number);
+    return new Date(a, n - 1, 1).toLocaleDateString('es-MX', { month: 'short', year: '2-digit' });
+  }
 
   loading = signal(true);
   error = signal('');
@@ -154,6 +170,26 @@ export class ReportesComponent implements OnInit {
     this.downloading.set(true);
     this.feedback.set(await this.svc.downloadCsv() ? '' : 'No se pudo descargar el informe.');
     this.downloading.set(false);
+  }
+
+  /** Saludo listo para responder la solicitud; el Admin lo ajusta antes de enviarlo. */
+  private saludo(q: QuoteRequest) {
+    const firma = MARCAS[this.config.publica()?.app.marca ?? 'baikal'].nombre;
+    const estandar = q.estandar && q.estandar !== 'Aún no lo sé' ? `el estándar ${q.estandar}` : 'la certificación que necesitan';
+    return `Hola ${q.nombre}:\n\nGracias por contactar a ${firma}. Recibimos tu solicitud de cotización para ${q.participantes ?? 'tus'} persona(s)`
+      + `${q.organizacion ? ` de ${q.organizacion}` : ''} en ${estandar}.\n\n`;
+  }
+
+  correoRespuesta(q: QuoteRequest) {
+    const asunto = `Cotización${q.estandar && q.estandar !== 'Aún no lo sé' ? ` ${q.estandar}` : ''}`;
+    return `mailto:${q.correo}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(this.saludo(q) + 'Saludos.')}`;
+  }
+
+  /** Enlace de WhatsApp; los números de 10 dígitos se toman como de México (+52). */
+  whatsapp(q: QuoteRequest): string | null {
+    const d = (q.telefono ?? '').replace(/\D/g, '');
+    const numero = d.length === 10 ? `52${d}` : d.length >= 11 && d.length <= 15 ? d : null;
+    return numero ? `https://wa.me/${numero}?text=${encodeURIComponent(this.saludo(q))}` : null;
   }
 
   async toggleQuote(q: QuoteRequest) {

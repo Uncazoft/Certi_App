@@ -49,7 +49,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 4px 12px rgba(45, 212, 191, 0.25));
+  filter: drop-shadow(0 4px 12px rgba(96, 165, 250, 0.25));
 }
 
 .logo-text {
@@ -117,11 +117,11 @@
 
 .nav-link--quote {
   color: var(--teal-400);
-  background: rgba(45, 212, 191, 0.1);
+  background: rgba(96, 165, 250, 0.1);
 }
 
 .nav-link--quote:hover {
-  background: rgba(45, 212, 191, 0.2);
+  background: rgba(96, 165, 250, 0.2);
   color: #ffffff;
 }
 
@@ -161,7 +161,7 @@
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(45, 212, 191, 0.25);
+  box-shadow: 0 4px 14px rgba(96, 165, 250, 0.25);
 }
 
 .btn-nav-cta:hover {
@@ -277,8 +277,8 @@
   text-transform: uppercase;
   letter-spacing: 0.09em;
   margin-bottom: 0.85rem;
-  background: rgba(45, 212, 191, 0.14);
-  border: 1px solid rgba(45, 212, 191, 0.28);
+  background: rgba(96, 165, 250, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.28);
   padding: 0.32rem 0.85rem;
   border-radius: 999px;
 }
@@ -326,7 +326,7 @@
 
 .cat-search-box:focus-within {
   border-color: var(--teal-500);
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.16);
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.16);
 }
 
 .cat-search-input {
@@ -414,15 +414,15 @@
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--teal-700);
-  background: rgba(20, 184, 166, 0.1);
-  border: 1px solid rgba(20, 184, 166, 0.3);
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
   border-radius: 9px;
   padding: 0.42rem 0.9rem;
   cursor: pointer;
 }
 
 .cat-reset-btn:hover {
-  background: rgba(20, 184, 166, 0.18);
+  background: rgba(59, 130, 246, 0.18);
 }
 
 .cat-notice {
@@ -687,3 +687,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Leyenda "Más información del curso" */
+.cat-card-info { align-self: flex-start; margin-top: 0.55rem; padding: 0; border: none; background: none; font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--teal-600); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cat-card-info:hover { color: var(--navy-900); }
+.cat-card-info:focus-visible { outline: 2px solid var(--teal-500); outline-offset: 2px; border-radius: 4px; }

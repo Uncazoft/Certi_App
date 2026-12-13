@@ -42,7 +42,7 @@
   animation: verifyFadeIn 0.3s ease;
 }
 @keyframes verifyFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.verify-result.valid { background: rgba(45,212,191,0.08); border: 1px solid rgba(45,212,191,0.3); }
+.verify-result.valid { background: rgba(96,165,250,0.08); border: 1px solid rgba(96,165,250,0.3); }
 .verify-result.invalid { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); }
 .verify-result.not-found { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.3); }
 .verify-result-icon { font-size: 2.25rem; margin-bottom: 0.5rem; }

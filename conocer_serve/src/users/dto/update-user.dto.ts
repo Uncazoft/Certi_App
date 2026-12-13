@@ -1,4 +1,4 @@
-import { IsBoolean, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, MinLength, MaxLength } from 'class-validator';
 
 /**
  * Campos que PATCH /users/:id puede modificar. Con el ValidationPipe global
@@ -9,12 +9,15 @@ import { IsBoolean, IsIn, IsOptional, IsString, MinLength } from 'class-validato
  */
 export class UpdateUserDto {
   @IsOptional() @IsString() @MinLength(3, { message: 'El nombre debe tener al menos 3 caracteres.' })
+  @MaxLength(150)
   full_name?: string;
 
   @IsOptional() @IsString()
+  @MaxLength(20)
   phone?: string | null;
 
   @IsOptional() @IsString()
+  @MaxLength(200)
   institution_name?: string | null;
 
   @IsOptional() @IsBoolean()

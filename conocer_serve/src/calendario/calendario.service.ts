@@ -31,7 +31,7 @@ export interface EventoCalendario {
   plan: string;
 }
 
-/** Zona horaria de los centros de evaluación (para "mañana" y el .ics). */
+/** Zona horaria de los centros de evaluación (para "mañana"). */
 const ZONA = process.env.ZONA_HORARIA || 'America/Mexico_City';
 const CERRADOS = ['CANCELADO', 'CIERRE'];
 const LOTE = 150;
@@ -105,36 +105,6 @@ export class CalendarioService implements OnModuleInit, OnModuleDestroy {
       .concat(sesiones)
       .filter((e) => e.fecha >= d && e.fecha <= h)
       .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.horario ?? '99').localeCompare(b.horario ?? '99'));
-  }
-
-  /** Archivo .ics (iCalendar) para Google Calendar, Outlook o el calendario del teléfono. */
-  async ics(user: JwtUser): Promise<string> {
-    const eventos = (await this.eventos(user, fechaEnZona(-7), fechaEnZona(180))).filter((e) => e.tipo !== 'actividad');
-    const ahora = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-    const esc = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-    const lineas = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CertiApp//Evaluaciones//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-      'X-WR-CALNAME:CertiApp · Evaluaciones', `X-WR-TIMEZONE:${ZONA}`,
-    ];
-    for (const e of eventos) {
-      const [hIni, hFin] = horas(e.horario);
-      const dia = e.fecha.replace(/-/g, '');
-      lineas.push('BEGIN:VEVENT', `UID:${e.id}@certiapp`, `DTSTAMP:${ahora}`);
-      if (hIni) {
-        lineas.push(`DTSTART;TZID=${ZONA}:${dia}T${hIni}00`, `DTEND;TZID=${ZONA}:${dia}T${hFin ?? sumarHora(hIni)}00`);
-      } else {
-        const sig = new Date(Date.parse(e.fecha) + 86_400_000).toISOString().slice(0, 10).replace(/-/g, '');
-        lineas.push(`DTSTART;VALUE=DATE:${dia}`, `DTEND;VALUE=DATE:${sig}`);
-      }
-      lineas.push(`SUMMARY:${esc(e.titulo)}`);
-      if (e.lugar) lineas.push(`LOCATION:${esc(e.lugar)}`);
-      lineas.push(`DESCRIPTION:${esc([e.detalle, e.folio ? `Expediente ${e.folio}` : null, e.plan === 'propuesto' ? 'Plan aún no aceptado: la fecha puede cambiar.' : null].filter(Boolean).join('\n'))}`);
-      if (e.plan === 'propuesto') lineas.push('STATUS:TENTATIVE');
-      lineas.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P1D', `DESCRIPTION:${esc(e.titulo)}`, 'END:VALARM', 'END:VEVENT');
-    }
-    lineas.push('END:VCALENDAR');
-    // RFC 5545: CRLF y líneas de máximo 75 octetos.
-    return lineas.map(plegar).join('\r\n') + '\r\n';
   }
 
   // ════════════════════════════════════════════════════════════════════════
@@ -332,29 +302,4 @@ export class CalendarioService implements OnModuleInit, OnModuleDestroy {
     }
     return r;
   }
-}
-
-/** "9:00 - 13:30", "09:00 a 14:00", "10:00" → ['0900', '1330'] */
-function horas(horario: string | null): [string | null, string | null] {
-  const m = (horario ?? '').match(/(\d{1,2}):(\d{2})/g);
-  if (!m?.length) return [null, null];
-  const f = (t: string) => { const [h, mi] = t.split(':'); return h.padStart(2, '0') + mi; };
-  return [f(m[0]), m[1] ? f(m[1]) : null];
-}
-function sumarHora(hhmm: string): string {
-  const h = Math.min(23, Number(hhmm.slice(0, 2)) + 2);
-  return String(h).padStart(2, '0') + hhmm.slice(2);
-}
-/** Pliega una línea a 75 octetos (RFC 5545). */
-function plegar(linea: string): string {
-  const bytes = Buffer.from(linea, 'utf8');
-  if (bytes.length <= 75) return linea;
-  const partes: string[] = [];
-  let actual = '';
-  for (const ch of linea) {
-    if (Buffer.byteLength(actual + ch, 'utf8') > (partes.length ? 74 : 75)) { partes.push(actual); actual = ''; }
-    actual += ch;
-  }
-  partes.push(actual);
-  return partes.join('\r\n ');
 }

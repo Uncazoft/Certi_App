@@ -6,7 +6,7 @@
 .cap-nota { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); background: var(--amber-50); color: var(--amber-800); font-size: var(--fs-label); }
 .cap-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-[data-modalidad="presencial"] { --cap-c: var(--teal-700, #0f766e); --cap-f: var(--teal-50, #f0fdfa); }
+[data-modalidad="presencial"] { --cap-c: var(--teal-700, #1d4ed8); --cap-f: var(--teal-50, #eff6ff); }
 [data-modalidad="en_linea"] { --cap-c: var(--violet-700, #6d28d9); --cap-f: var(--violet-50, #f5f3ff); }
 
 .cap-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem 1rem; padding: 1rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--slate-50); }

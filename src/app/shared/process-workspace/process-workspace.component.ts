@@ -33,6 +33,7 @@ import { EtapaResultadosComponent } from './etapas/etapa-resultados.component';
 import { EtapaEncuestaComponent } from './etapas/etapa-encuesta.component';
 import { EtapaJuicioComponent } from './etapas/etapa-juicio.component';
 import { InicioService, EtapaRuta } from '../../core/services/inicio.service';
+import { ModoCandidatoService } from '../../core/services/modo-candidato.service';
 
 interface DiagOptionDraft { id: string; text: string; left: string; right: string }
 interface DiagAnswerDraft { selected_option_id?: string; text?: string; matchByRight?: Record<string, string> }
@@ -370,7 +371,9 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   filesOpen = signal(false);
   reposicionEvaluadores = signal<QualifiedEvaluator[]>([]);
 
-  role = computed(() => this.auth.userRole());
+  /** Un evaluador en "Mi certificación" ve su expediente como candidato. */
+  private readonly modoCandidato = inject(ModoCandidatoService);
+  role = computed(() => (this.modoCandidato.activo() ? 'CANDIDATO' : this.auth.userRole()));
   isAdmin = computed(() => this.auth.canManageUsers());
   isEvaluador = computed(() => this.role() === 'EVALUADOR');
   isCandidato = computed(() => this.role() === 'CANDIDATO');

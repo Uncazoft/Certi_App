@@ -90,7 +90,7 @@
         </tr>
         </thead>
         <tbody>
-          @for (f of filtered(); track f.id) {
+          @for (f of pag.visibles(); track f.id) {
             <tr [id]="'ficha-row-' + f.id" [class.fa-row-highlight]="highlighted() === f.id" [style.--cat-accent]="fichaCategoryMeta(f).color">
               <td class="c-id" data-label="Candidato">
                 <div class="fa-candidato">
@@ -133,5 +133,6 @@
         </tbody>
       </table>
     </div>
+    <app-paginador [total]="filtered().length" [(pagina)]="pag.pagina" />
   }
 </div>

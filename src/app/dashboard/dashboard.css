@@ -11,7 +11,7 @@
 .dash-layout {
   --role-accent: var(--teal-400);
   --role-accent-strong: var(--teal-500);
-  --role-rgb: 45, 212, 191;
+  --role-rgb: 96, 165, 250;
 }
 .dash-layout[data-role="EVALUADOR"] {
   --role-accent: #818cf8;

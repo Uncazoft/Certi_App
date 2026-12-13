@@ -29,6 +29,15 @@ export class FiltroServicioCaido extends BaseExceptionFilter {
     }
     if (!esFallaDeServicio(texto)) {
       if (exception instanceof HttpException) return super.catch(exception, host);
+      // Errores de Express previos a Nest (cuerpo demasiado grande, JSON roto): son del cliente, no 500.
+      const estado = (exception as { status?: unknown })?.status;
+      if (typeof estado === 'number' && estado >= 400 && estado < 500) {
+        res.status(estado).json({
+          statusCode: estado, idPeticion: idDe(req),
+          message: estado === 413 ? 'El contenido enviado es demasiado grande.' : 'La petición no es válida.',
+        });
+        return;
+      }
       // Error no previsto: se registra una vez, con su id, y el usuario recibe el id para reportarlo.
       this.logger.error(`${idDe(req)} ${req.method} ${req.path}: ${exception instanceof Error ? exception.message : String(exception)}`,
         exception instanceof Error ? exception.stack : undefined);

@@ -5,7 +5,7 @@
   <!-- Encabezado ejecutivo -->
   <header class="rp-hero">
     <div class="rp-hero-text">
-      <span class="rp-eyebrow">Panel Administrativo · Centro de Control</span>
+      <span class="rp-eyebrow">{{ esSuper() ? 'Super Administración · Visión global' : 'Panel Administrativo · Centro de Control' }}</span>
       <h2 class="rp-title">Reportes y Seguimiento Operativo</h2>
       <p class="rp-subtitle-lead">
         Consulta indicadores clave de certificación, desempeño de evaluadores, evidencia fotográfica y solicitudes de cotización.
@@ -71,6 +71,7 @@
       }
     </button>
 
+    @if (!esSuper()) {
     <button
       type="button"
       role="tab"
@@ -87,6 +88,7 @@
         <span class="rp-count rp-count--neutral">{{ photos()!.length }}</span>
       }
     </button>
+    }
 
     <button
       type="button"
@@ -137,6 +139,57 @@
          PESTAÑA 1: INDICADORES
          ======================================================================= -->
     @if (seccion() === 'indicadores') {
+      @if (esSuper() && s.global; as g) {
+      <!-- Visión global (Super Admin) -->
+      <section class="rp-section-box rp-g">
+        <div class="rp-section-toolbar"><div class="rp-section-title-wrap"><h3 class="rp-subtitle">Visión global · últimos 6 meses</h3></div></div>
+        <div class="rp-g-kpis">
+          <div><strong>{{ g.tasaCompetencia === null ? '—' : g.tasaCompetencia + '%' }}</strong><span>tasa de competencia</span></div>
+          <div><strong>{{ g.diasPromedio === null ? '—' : g.diasPromedio + ' días' }}</strong><span>duración promedio de un proceso</span></div>
+          <div><strong>{{ s.procesos.concluidos }}</strong><span>procesos concluidos en total</span></div>
+          <div><strong>{{ s.procesos.cancelados }}</strong><span>procesos cancelados</span></div>
+        </div>
+        <div class="rp-g-dos">
+          <div>
+            <h4>Procesos por mes</h4>
+            <ul class="rp-g-meses" aria-label="Procesos iniciados y concluidos por mes">
+              @for (m of g.porMes; track m.mes) {
+              <li>
+                <span class="rp-g-barras" aria-hidden="true">
+                  <i class="ini" [style.height.%]="m.iniciados / maxMes() * 100"></i>
+                  <i class="fin" [style.height.%]="m.concluidos / maxMes() * 100"></i>
+                </span>
+                <b>{{ m.iniciados }} / {{ m.concluidos }}</b>
+                <small>{{ nombreMes(m.mes) }}</small>
+              </li>
+              }
+            </ul>
+            <p class="rp-g-ley"><i class="ini"></i> iniciados <i class="fin"></i> concluidos</p>
+          </div>
+          <div>
+            <h4>Embudo de certificación</h4>
+            <ul class="rp-g-embudo">
+              @for (e of g.embudo; track e.etapa) {
+              <li><span>{{ e.etapa }}</span><span class="rp-g-pista"><i [style.width.%]="e.total / maxEmbudo() * 100"></i></span><b>{{ e.total }}</b></li>
+              }
+            </ul>
+          </div>
+        </div>
+        <h4>Estándares con más procesos</h4>
+        @if (g.porEstandar.length) {
+        <div class="rp-table-wrap">
+          <table class="rp-table">
+            <thead><tr><th>Estándar</th><th>Procesos</th><th>Competentes</th></tr></thead>
+            <tbody>
+              @for (e of g.porEstandar; track e.codigo) {
+              <tr><td><strong>{{ e.codigo }}</strong> {{ e.nombre }}</td><td>{{ e.procesos }}</td><td>{{ e.competentes }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        } @else { <p class="rp-g-ley">Todavía no hay procesos.</p> }
+      </section>
+      }
       <!-- Tarjetas KPI principales -->
       <div class="rp-tiles">
         <article class="rp-tile rp-tile--navy">
@@ -303,6 +356,7 @@
         </section>
       </div>
 
+      @if (!esSuper()) {
       <!-- Tabla de Expedientes incompletos -->
       <section class="rp-section-box">
         <div class="rp-section-toolbar">
@@ -351,7 +405,7 @@
               </tr>
               </thead>
               <tbody>
-                @for (e of filteredIncompletos(); track e.id) {
+                @for (e of pagIncompletos.visibles(); track e.id) {
                   <tr>
                     <td class="c-valor" data-label="Folio">
                       <button type="button" class="rp-folio-btn" (click)="selectedId.set(e.id)" title="Abrir expediente {{ e.folio }}">
@@ -387,8 +441,10 @@
               </tbody>
             </table>
           </div>
+          <app-paginador [total]="filteredIncompletos().length" [(pagina)]="pagIncompletos.pagina" />
         }
       </section>
+      }
     }
 
     <!-- =======================================================================
@@ -458,7 +514,7 @@
           </tr>
           </thead>
           <tbody>
-            @for (e of filteredEvaluadores(); track e.id) {
+            @for (e of pagEvaluadores.visibles(); track e.id) {
               <tr>
                 <!-- 1. Evaluador + Estatus -->
                 <td class="c-id" data-label="Evaluador">
@@ -578,6 +634,7 @@
           </tbody>
         </table>
       </div>
+      <app-paginador [total]="filteredEvaluadores().length" [(pagina)]="pagEvaluadores.pagina" />
     }
 
     <!-- =======================================================================
@@ -634,7 +691,7 @@
           </div>
         } @else {
           <div class="rp-photos">
-            @for (f of filteredPhotos(); track f.id) {
+            @for (f of pagFotos.visibles(); track f.id) {
               <figure class="rp-photo">
                 <div class="rp-photo-media" (click)="f.url && selectedPhoto.set(f)" [class.is-clickable]="!!f.url">
                   @if (f.url) {
@@ -656,6 +713,7 @@
               </figure>
             }
           </div>
+          <app-paginador [total]="filteredPhotos().length" [(pagina)]="pagFotos.pagina" />
         }
       }
     }
@@ -722,7 +780,7 @@
           </tr>
           </thead>
           <tbody>
-            @for (q of filteredQuotes(); track q.id) {
+            @for (q of pagCotizaciones.visibles(); track q.id) {
               <tr [class.rp-quote-row--new]="q.status === 'nueva'">
                 <td data-etiqueta="Recibida" data-label="Fecha" class="c-meta ui-nowrap">
                   <span class="rp-date-chip">{{ q.created_at | date:'dd/MM/yyyy' }}</span>
@@ -736,6 +794,12 @@
                     @if (q.telefono) {
                       <a class="rp-contact-phone" [href]="'tel:' + q.telefono">{{ q.telefono }}</a>
                     }
+                    <span class="rp-contact-resp">
+                      <a class="rp-btn ui-btn ui-btn--sm ui-btn--secondary" [href]="correoRespuesta(q)">Responder por correo</a>
+                      @if (whatsapp(q); as wa) {
+                        <a class="rp-btn ui-btn ui-btn--sm ui-btn--secondary" [href]="wa" target="_blank" rel="noopener">WhatsApp</a>
+                      }
+                    </span>
                   </div>
                 </td>
                 <td data-label="Organización">
@@ -793,6 +857,7 @@
           </tbody>
         </table>
       </div>
+      <app-paginador [total]="filteredQuotes().length" [(pagina)]="pagCotizaciones.pagina" />
     }
   }
 

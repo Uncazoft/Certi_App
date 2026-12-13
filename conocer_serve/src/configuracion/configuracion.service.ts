@@ -52,7 +52,7 @@ export const CONFIG_POR_DEFECTO: ConfiguracionGlobal = {
     hasta: null,
   },
   modulos: { registroPublico: true, cotizaciones: true, verificacionPublica: true, evaluacionSinConexion: true, firmaGuardada: true, recordatoriosCandidato: true },
-  app: { marca: 'conocer' },
+  app: { marca: 'baikal' },
 };
 
 /** Opciones agregadas después: si un cliente no las manda, se conserva lo que había. */
@@ -103,7 +103,7 @@ export class ConfiguracionService {
    */
   async manifiesto() {
     const { app } = await this.obtener();
-    const m = MARCAS[app.marca] ?? MARCAS.conocer;
+    const m = MARCAS[app.marca] ?? MARCAS.baikal;
     return {
       id: '/',
       name: m.nombre,
@@ -116,7 +116,7 @@ export class ConfiguracionService {
       display: 'standalone',
       orientation: 'any',
       background_color: '#ffffff',
-      theme_color: '#0f766e',
+      theme_color: '#0a2a5c',
       categories: ['education', 'business', 'productivity'],
       icons: [
         { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

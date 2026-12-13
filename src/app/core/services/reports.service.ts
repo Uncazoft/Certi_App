@@ -10,7 +10,17 @@ export interface EvaluadorResumen {
   id: string; nombre: string; correo: string; telefono: string | null; activo: boolean; estandares: string[];
   candidatos: number; procesos_activos: number; procesos_concluidos: number; documentos_pendientes: number;
 }
+/** Visión global (Super Admin). */
+export interface VistaGlobal {
+  porMes: { mes: string; iniciados: number; concluidos: number }[];
+  porEstandar: { codigo: string; nombre: string; procesos: number; competentes: number }[];
+  tasaCompetencia: number | null;
+  diasPromedio: number | null;
+  embudo: { etapa: string; total: number }[];
+}
+
 export interface ReportSummary {
+  global?: VistaGlobal;
   candidatos_registrados: number;
   fichas: { enviadas: number; validadas: number; rechazadas: number };
   procesos: { pendientes: number; concluidos: number; cancelados: number };

@@ -98,8 +98,9 @@ export class DiagnosticQuestionsService {
 
   async remove(id: string, user: JwtUser) {
     this.requireAdmin(user);
-    const { error } = await this.supabase.admin.from('diagnostic_questions').delete().eq('id', id);
+    const { error, count } = await this.supabase.admin.from('diagnostic_questions').delete({ count: 'exact' }).eq('id', id);
     if (error) throw new NotFoundException(error.message);
+    if (!count) throw new NotFoundException('No se encontró la pregunta.');
     return { message: 'Pregunta eliminada.' };
   }
 }

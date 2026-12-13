@@ -16,13 +16,8 @@
   <!-- ═══ BARRA SUPERIOR ═══ -->
   <header class="pw-appbar">
     @if (enVentana()) {
-    <a href="/dashboard" class="pw-appbar-logo" aria-label="CertiApp, ir al panel">
-      <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <rect width="28" height="28" rx="6" fill="#2dd4bf" />
-        <path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="white" stroke-width="2.5" stroke-linecap="round" />
-        <path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="white" stroke-width="2.5" stroke-linecap="round" />
-        <circle cx="14" cy="14" r="2.5" fill="white" />
-      </svg>
+    <a href="/dashboard" class="pw-appbar-logo" aria-label="Baikal Estrategia, ir al panel">
+      <img src="/icons/icon-192.png" alt="" width="26" height="26" class="marca-k">
     </a>
     } @else {
     <button type="button" class="pw-iconbtn" (click)="panel.alternarMenu()" [attr.aria-expanded]="panel.menuAbierto()"
@@ -898,7 +893,7 @@
           <label class="pw-field">Tipo
             <select [ngModel]="otherEvidenceType()" (ngModelChange)="otherEvidenceType.set($event)">
               <option value="historica">Evidencia histórica</option>
-              <option value="foto_evaluacion">Foto tomada en la evaluación</option>
+              @if (isEvaluador()) { <option value="foto_evaluacion">Foto tomada en la evaluación</option> }
             </select>
           </label>
           <label class="pw-field">Descripción <input type="text" [ngModel]="otherEvidenceDesc()" (ngModelChange)="otherEvidenceDesc.set($event)"></label>

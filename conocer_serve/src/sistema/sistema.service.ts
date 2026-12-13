@@ -119,6 +119,7 @@ export class SistemaService implements OnModuleInit {
       generadoEn: new Date(ahora).toISOString(),
       estadoGeneral: alertas.some((a) => a.nivel === 'critico') ? 'critico' : alertas.length ? 'atencion' : 'ok',
       alertas,
+      aprobacionesPendientes,
       api,
       baseDatos,
       usuarios: this.usuarios(usuarios, ahora),

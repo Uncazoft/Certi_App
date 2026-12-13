@@ -1,12 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { EstandaresService, Estandar } from '../../core/services/estandares.service';
 
 /** Opción para quien todavía no define el estándar. */
 const SIN_ESTANDAR = 'Aún no lo sé';
+
+/** Al menos 2 letras que no sean espacios (el servidor recorta). */
+const conTexto = (c: AbstractControl) => (String(c.value ?? '').trim().length >= 2 ? null : { texto: true });
 
 /** Solicitud de cotización del módulo público: no requiere cuenta. */
 import { ConfiguracionService } from '../../core/services/configuracion.service';
@@ -34,10 +37,11 @@ export class QuoteRequestFormComponent {
   error = signal('');
 
   form = this.fb.group({
-    nombre: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150)]],
-    correo: ['', [Validators.required, Validators.email]],
+    nombre: ['', [conTexto, Validators.maxLength(150)]],
+    // Validators.email acepta "a@b"; el servidor exige dominio con punto.
+    correo: ['', [Validators.required, Validators.email, Validators.pattern(/^\s*[^\s@]+@[^\s@]+\.[^\s@]{2,}\s*$/)]],
     telefono: ['', Validators.maxLength(30)],
-    organizacion: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(200)]],
+    organizacion: ['', [conTexto, Validators.maxLength(200)]],
     estandar: ['', Validators.required],
     participantes: [null as number | null, [Validators.required, Validators.min(1), Validators.max(100000)]],
     mensaje: ['', Validators.maxLength(2000)],

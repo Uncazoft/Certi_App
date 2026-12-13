@@ -20,8 +20,8 @@ import { filter } from 'rxjs';
   `,
   styles: [`
     .nv { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 1000; display: flex; gap: .75rem; align-items: center;
-      max-width: calc(100vw - 32px); padding: .6rem .9rem; border-radius: 10px; background: #0f766e; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.2); font-size: .92rem; }
-    button { background: #fff; color: #0f766e; border: 0; border-radius: 6px; padding: .35rem .8rem; font: inherit; font-weight: 600; cursor: pointer; }
+      max-width: calc(100vw - 32px); padding: .6rem .9rem; border-radius: 10px; background: #1d4ed8; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.2); font-size: .92rem; }
+    button { background: #fff; color: #1d4ed8; border: 0; border-radius: 6px; padding: .35rem .8rem; font: inherit; font-weight: 600; cursor: pointer; }
     button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   `],
 })

@@ -120,7 +120,7 @@
 }
 
 .ia-count.al-dia {
-  background: #f0fdfa;
+  background: #eff6ff;
   color: var(--teal-700);
   border-color: var(--teal-200);
 }
@@ -176,7 +176,7 @@
 
 .ia-fila.abierta {
   border-color: var(--teal-400);
-  background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 70%);
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 70%);
 }
 
 .ia-fila-main {
@@ -276,7 +276,7 @@
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--teal-700);
-  background: #f0fdfa;
+  background: #eff6ff;
   border: 1px solid var(--teal-200);
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
@@ -361,7 +361,7 @@
 .ia-casos-mas button {
   font-weight: 800;
   color: var(--teal-700);
-  background: #f0fdfa;
+  background: #eff6ff;
   border-color: var(--teal-200);
 }
 
@@ -400,7 +400,7 @@
 }
 
 .ia-fases button:hover {
-  background: #f0fdfa;
+  background: #eff6ff;
   border-color: var(--teal-200);
 }
 
@@ -543,7 +543,7 @@
   font-size: 0.7rem;
   font-weight: 700;
   color: var(--teal-700);
-  background: #f0fdfa;
+  background: #eff6ff;
   border: 1px solid var(--teal-200);
   padding: 0.08rem 0.45rem;
   border-radius: 6px;
@@ -580,7 +580,7 @@
 
 .ia-act-dot.unread {
   background: var(--teal-500);
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
 }
 
 .ia-act-body {
@@ -638,3 +638,6 @@
     transition: none;
   }
 }
+
+/* Avisos repetidos agrupados (×N). */
+.ia-veces { margin-left: .35rem; padding: 0 .4rem; border-radius: 999px; background: var(--slate-100); color: var(--color-text-secondary); font-size: .72rem; font-weight: 700; }

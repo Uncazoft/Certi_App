@@ -97,7 +97,7 @@
 
 .est-diag-type-chip {
   font-size: var(--fs-caption); font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em;
-  padding: 0.22rem 0.6rem; border-radius: var(--radius-pill); background: rgba(13,148,136,0.1); color: var(--teal-600);
+  padding: 0.22rem 0.6rem; border-radius: var(--radius-pill); background: rgba(37,99,235,0.1); color: var(--teal-600);
 }
 .est-diag-type-chip[data-type="abierta"] { background: rgba(217,119,6,0.12); color: var(--amber-700); }
 .est-diag-type-chip[data-type="unir_reactivos"] { background: rgba(99,102,241,0.12); color: #4f46e5; }

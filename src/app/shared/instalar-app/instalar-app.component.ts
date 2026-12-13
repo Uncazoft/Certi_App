@@ -34,17 +34,17 @@ import { InstalacionService } from '../../core/services/instalacion.service';
   styles: [`
     :host { display: flex; flex-direction: column; gap: .5rem; }
     .ia-btn { display: flex; align-items: center; gap: .625rem; padding: .75rem .875rem; border-radius: var(--radius-md);
-      border: 1px solid rgba(45, 212, 191, .35); background: rgba(45, 212, 191, .12); color: #5eead4;
+      border: 1px solid rgba(96, 165, 250, .35); background: rgba(96, 165, 250, .12); color: #93c5fd;
       font: inherit; font-size: var(--fs-label); font-weight: 600; cursor: pointer; transition: background .2s; }
-    .ia-btn:hover { background: rgba(45, 212, 191, .2); }
-    .ia-btn:focus-visible, .ia-cerrar:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
+    .ia-btn:hover { background: rgba(96, 165, 250, .2); }
+    .ia-btn:focus-visible, .ia-cerrar:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
     .ia-guia { padding: .75rem .875rem; border-radius: var(--radius-md); background: rgba(255, 255, 255, .06);
       border: 1px solid rgba(255, 255, 255, .12); color: var(--slate-200); font-size: var(--fs-body-sm); }
     .ia-guia strong { color: #fff; }
     .ia-guia ol { margin: .4rem 0 .6rem; padding-left: 1.1rem; display: flex; flex-direction: column; gap: .3rem; }
     .ia-cerrar { background: none; border: 1px solid rgba(255, 255, 255, .25); color: #fff; border-radius: var(--radius-sm);
       padding: .3rem .7rem; font: inherit; font-size: var(--fs-body-sm); cursor: pointer; }
-    .ia-aviso { margin: 0; font-size: var(--fs-body-sm); color: #5eead4; }
+    .ia-aviso { margin: 0; font-size: var(--fs-body-sm); color: #93c5fd; }
   `],
 })
 export class InstalarAppComponent {

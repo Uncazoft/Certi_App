@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { CalendarioService, EventoCalendario, TipoEvento } from '../../core/services/calendario.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { enlaceGoogleCalendar } from '../../core/utils/google-calendar';
 import { DestinoInicio } from '../inicio/inicio-candidato.component';
 
 interface Dia { fecha: string; numero: number; delMes: boolean; hoy: boolean; eventos: EventoCalendario[] }
@@ -18,8 +19,8 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 /**
  * Calendario de evaluaciones: sale de los planes (evaluación, presentación
  * de resultados y actividades con fecha). Vista de mes con el detalle del día,
- * filtros por tipo (y por evaluador para la administración) y descarga .ics
- * para el calendario del teléfono.
+ * filtros por tipo (y por evaluador para la administración) y enlace a Google
+ * Calendar por evento.
  */
 @Component({
   selector: 'app-calendario',
@@ -34,6 +35,8 @@ export class CalendarioComponent implements OnInit {
   tabExpediente = input('mis-procesos');
   /** La administración ve a todos los evaluadores y puede filtrar. */
   esAdmin = input(false);
+  /** Quién lo ve (texto sobre el título). */
+  eyebrow = input('Panel del Evaluador');
   ir = output<DestinoInicio>();
 
   readonly tipos = TIPOS;
@@ -46,7 +49,6 @@ export class CalendarioComponent implements OnInit {
   seleccionado = signal(iso(new Date()));
   visibles = signal<ReadonlySet<TipoEvento>>(new Set(['evaluacion', 'presentacion', 'actividad', 'sesion']));
   evaluador = signal('');
-  descargando = signal(false);
   aviso = signal('');
 
   titulo = computed(() => this.mes().toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }));
@@ -117,18 +119,15 @@ export class CalendarioComponent implements OnInit {
   }
 
   abrir(e: EventoCalendario) {
-    if (!e.process_id) return; // Sesión de grupo: no es de un expediente.
+    if (!e.process_id || !this.tabExpediente()) return; // Sesión de grupo, o un rol sin expedientes que abrir.
     const etapa = e.tipo === 'presentacion' ? 'PRESENTACION_RESULTADOS' : 'PREPARACION_EVALUACION';
     this.ir.emit({ tab: this.tabExpediente(), exp: e.process_id, etapa });
   }
 
-  async descargar() {
-    this.descargando.set(true);
-    const ok = await this.svc.descargarIcs();
-    this.descargando.set(false);
-    this.aviso.set(ok
-      ? 'Listo: abre el archivo para agregar tus evaluaciones a tu calendario. Si cambian las fechas, descárgalo de nuevo.'
-      : 'No se pudo descargar el calendario.');
+  /** Abre Google Calendar con el evento ya llenado (sin descargar archivos). */
+  google(e: EventoCalendario) {
+    const quien = [e.estandar, e.folio].filter(Boolean).join(' · ');
+    return enlaceGoogleCalendar({ titulo: e.titulo, fecha: e.fecha, horario: e.horario, lugar: e.lugar, detalle: [e.detalle, quien].filter(Boolean).join('\n') });
   }
 
   fechaLarga(f: string) {

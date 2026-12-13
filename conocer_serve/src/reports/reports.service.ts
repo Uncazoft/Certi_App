@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { tiposPendientes } from '../evaluator-documents/evaluator-documents.rules';
@@ -115,6 +115,7 @@ export class ReportsService {
     });
 
     return {
+      global: vistaGlobal(procesos, juicios, fichas, usuarios),
       candidatos_registrados: usuarios.filter((u) => u.role === 'CANDIDATO').length,
       fichas: {
         enviadas: fichas.filter((f) => f.status === 'enviada').length,
@@ -179,7 +180,10 @@ export class ReportsService {
     const lecturas = await Promise.all(tablas.map((t) => this.supabase.admin.from(t).select('*').eq('process_id', processId)));
     const registros = Object.fromEntries(tablas.map((t, i) => [t, lecturas[i].data ?? []]));
 
-    const archivos = await Promise.all((registros['evidences'] as any[]).map(async (e) => {
+    // Las fotos de la evaluación son solo del evaluador y del Admin.
+    const visibles = (registros['evidences'] as any[]).filter((e) => e.evidence_type !== 'foto_evaluacion' || user.role === 'ADMIN');
+    registros['evidences'] = visibles;
+    const archivos = await Promise.all(visibles.map(async (e) => {
       const { data } = await this.supabase.admin.storage.from('evidences').createSignedUrl(e.file_path, 60 * 30);
       return { id: e.id, nombre: e.file_name, tipo: e.evidence_type, estado: e.status, url: data?.signedUrl ?? null };
     }));
@@ -189,7 +193,8 @@ export class ReportsService {
 
   /** Informe gráfico: fotos tomadas durante los procesos, las más recientes primero. */
   async photos(user: JwtUser) {
-    requireAdmin(user);
+    // Las fotos de la evaluación las ven el evaluador y el Admin; el super admin no.
+    if (user.role !== 'ADMIN') throw new ForbiddenException('El informe gráfico es solo para la administración.');
     const { data, error } = await this.supabase.admin
       .from('evidences')
       .select('id, process_id, file_path, file_name, description, created_at, mime_type')
@@ -208,4 +213,57 @@ export class ReportsService {
       };
     }));
   }
+}
+
+/**
+ * Visión global para el Super Admin (con los mismos datos del resumen): tendencia
+ * de 6 meses, estándares con más procesos, tasa de competencia, tiempo promedio
+ * de certificación y embudo de conversión.
+ */
+export function vistaGlobal(procesos: any[], juicios: any[], fichas: any[], usuarios: any[], ahora = new Date()) {
+  const mesDe = (f: string | null | undefined) => (f ? String(f).slice(0, 7) : null);
+  const meses: string[] = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - i, 1));
+    meses.push(d.toISOString().slice(0, 7));
+  }
+  const porMes = meses.map((mes) => ({
+    mes,
+    iniciados: procesos.filter((p) => mesDe(p.created_at) === mes).length,
+    concluidos: procesos.filter((p) => estaConcluido(p.status) && mesDe(p.completed_at) === mes).length,
+  }));
+
+  const vivos = procesos.filter((p) => p.status !== 'CANCELADO');
+  const competentesPorProceso = new Set(juicios.filter((j) => j.result === 'competente').map((j) => j.process_id));
+  const conteo = new Map<string, { codigo: string; nombre: string; procesos: number; competentes: number }>();
+  for (const p of vivos) {
+    const codigo = p.estandares?.codigo ?? 'Sin estándar';
+    const fila = conteo.get(codigo) ?? { codigo, nombre: p.estandares?.nombre ?? '', procesos: 0, competentes: 0 };
+    fila.procesos++;
+    if (competentesPorProceso.has(p.id)) fila.competentes++;
+    conteo.set(codigo, fila);
+  }
+  const porEstandar = [...conteo.values()].sort((a, b) => b.procesos - a.procesos || a.codigo.localeCompare(b.codigo)).slice(0, 8);
+
+  const idsVivos = new Set(vivos.map((p) => p.id));
+  const comp = juicios.filter((j) => idsVivos.has(j.process_id) && j.result === 'competente').length;
+  const noComp = juicios.filter((j) => idsVivos.has(j.process_id) && j.result === 'aun_no_competente').length;
+  const duraciones = procesos
+    .filter((p) => estaConcluido(p.status) && p.created_at && p.completed_at)
+    .map((p) => (new Date(p.completed_at).getTime() - new Date(p.created_at).getTime()) / 86_400_000)
+    .filter((d) => d >= 0);
+
+  return {
+    porMes,
+    porEstandar,
+    tasaCompetencia: comp + noComp ? Math.round((comp / (comp + noComp)) * 100) : null,
+    diasPromedio: duraciones.length ? Math.round(duraciones.reduce((s, d) => s + d, 0) / duraciones.length) : null,
+    embudo: [
+      { etapa: 'Candidatos registrados', total: usuarios.filter((u) => u.role === 'CANDIDATO').length },
+      { etapa: 'Fichas enviadas', total: fichas.filter((f) => f.status !== 'borrador').length },
+      { etapa: 'Procesos iniciados', total: vivos.length },
+      { etapa: 'Juicio competente', total: comp },
+      { etapa: 'Procesos concluidos', total: procesos.filter((p) => estaConcluido(p.status)).length },
+    ],
+  };
 }

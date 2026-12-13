@@ -47,10 +47,10 @@ import { SignaturePadComponent } from '../signature-pad/signature-pad.component'
   `,
   styles: [`
     .fe { border: 1px solid #fcd34d; background: #fffbeb; border-radius: 14px; padding: 0.9rem 1.1rem; }
-    .fe.lista { border-color: #99f6e4; background: #f0fdfa; }
+    .fe.lista { border-color: #bfdbfe; background: #eff6ff; }
     .fe-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
     .fe-num { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; background: #f59e0b; color: #fff; flex-shrink: 0; }
-    .fe.lista .fe-num { background: #0d9488; }
+    .fe.lista .fe-num { background: #2563eb; }
     .fe-txt { flex: 1; min-width: 200px; }
     .fe-txt h4 { margin: 0; font-size: 0.9rem; font-weight: 800; color: #0f172a; }
     .fe-txt p { margin: 0.15rem 0 0; font-size: 0.8rem; color: #475569; }

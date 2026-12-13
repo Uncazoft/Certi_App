@@ -38,9 +38,16 @@ export class ParticipantsService {
     if (user.role === 'CANDIDATO') {
       q = q.or(`user_id.eq.${user.id},email.eq.${user.email}`);
     }
+    // EVALUADOR: solo los candidatos que evalúa (y el suyo propio, si también se certifica).
+    if (user.role === 'EVALUADOR') {
+      const ids = await this.idsDeEvaluador(user.id);
+      q = q.or(`user_id.eq.${user.id}${ids.length ? `,id.in.(${ids.join(',')})` : ''}`);
+    }
 
-    if (search) {
-      q = q.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,national_id.ilike.%${search}%`);
+    // Sin comas, paréntesis ni comodines: el texto va dentro del filtro de PostgREST.
+    const texto = (search ?? '').replace(/[,()*%\\:"]/g, ' ').trim().slice(0, 80);
+    if (texto) {
+      q = q.or(`full_name.ilike.%${texto}%,email.ilike.%${texto}%,national_id.ilike.%${texto}%`);
     }
 
     const { data, error } = await q;
@@ -193,6 +200,7 @@ export class ParticipantsService {
 
   async getParticipant(id: string, user: JwtUser) {
     this.requireAtLeastEvaluator(user);
+    if (user.role === 'EVALUADOR') await this.exigirQueSeaSuyo(id, user.id);
     const { data, error } = await this.supabase.admin
       .from('participants')
       .select('*')
@@ -200,6 +208,30 @@ export class ParticipantsService {
       .single();
     if (error || !data) throw new NotFoundException('Participante no encontrado.');
     return data;
+  }
+
+  /**
+   * Un evaluador solo ve los datos personales de un candidato que evalúa (tiene
+   * un expediente suyo) o que está en uno de sus grupos. Sin esto, cualquier
+   * evaluador podía leer CURP, teléfono y domicilio de cualquier candidato.
+   */
+  /** Candidatos de un evaluador: con un expediente suyo o inscritos en uno de sus grupos. */
+  private async idsDeEvaluador(evaluadorId: string): Promise<string[]> {
+    const [{ data: procesos }, { data: inscritos }] = await Promise.all([
+      this.supabase.admin.from('certification_processes').select('participant_id').eq('evaluator_id', evaluadorId),
+      this.supabase.admin.from('enrollments').select('participant_id, groups!inner ( evaluator_id )').eq('groups.evaluator_id', evaluadorId),
+    ]);
+    return [...new Set([...(procesos ?? []), ...(inscritos ?? [])].map((f: { participant_id: string | null }) => f.participant_id).filter(Boolean) as string[])];
+  }
+
+  private async exigirQueSeaSuyo(participantId: string, evaluadorId: string) {
+    const { data: proceso } = await this.supabase.admin.from('certification_processes')
+      .select('id').eq('participant_id', participantId).eq('evaluator_id', evaluadorId).limit(1).maybeSingle();
+    if (proceso) return;
+    const { data: inscripciones } = await this.supabase.admin.from('enrollments')
+      .select('groups!inner ( evaluator_id )').eq('participant_id', participantId).eq('groups.evaluator_id', evaluadorId).limit(1);
+    if (inscripciones?.length) return;
+    throw new ForbiddenException('No tienes permisos para ver a este candidato.');
   }
 
   // ════════════════════════════════════════════════════════════════════════════
@@ -247,11 +279,12 @@ export class ParticipantsService {
 
   async deleteParticipant(id: string, user: JwtUser) {
     requireAdmin(user);
-    const { error } = await this.supabase.admin
+    const { error, count } = await this.supabase.admin
       .from('participants')
-      .delete()
+      .delete({ count: 'exact' })
       .eq('id', id);
     if (error) throw new NotFoundException(error.message);
+    if (!count) throw new NotFoundException('No se encontró el participante.');
     await this.auditLogs.log({
       user_id: user.id,
       action: 'PARTICIPANT_DELETED', entity: 'participants', entityid: id,

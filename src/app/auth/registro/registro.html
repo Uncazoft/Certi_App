@@ -9,8 +9,7 @@
     <!-- Sidebar de pasos -->
     <aside class="reg-sidebar">
       <a routerLink="/" class="auth-logo">
-        <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="6" fill="#2dd4bf"/><path d="M8 14C8 10.686 10.686 8 14 8C16.21 8 18.148 9.183 19.196 10.95" stroke="white" stroke-width="2.5" stroke-linecap="round"/><path d="M20 14C20 17.314 17.314 20 14 20C11.79 20 9.852 18.817 8.804 17.05" stroke="white" stroke-width="2.5" stroke-linecap="round"/><circle cx="14" cy="14" r="2.5" fill="white"/></svg>
-        CertiApp
+        <img src="/marca/baikal-horizontal-blanco.png" alt="Baikal Estrategia" class="marca-h" style="height:32px">
       </a>
       <div class="reg-type-badge">👤 Nuevo candidato</div>
       <p class="reg-sub">Crea tu cuenta para iniciar tu proceso de certificación</p>
@@ -130,7 +129,9 @@
                 }
               </button>
             </div>
-            @if (passwordMismatch) {
+            @if (f['confirmarPassword'].invalid && f['confirmarPassword'].touched) {
+              <span class="form-error">Confirma tu contraseña.</span>
+            } @else if (passwordMismatch) {
               <span class="form-error">Las contraseñas no coinciden.</span>
             }
           </div>

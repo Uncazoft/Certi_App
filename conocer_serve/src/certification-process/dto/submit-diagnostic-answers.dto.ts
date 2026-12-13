@@ -1,4 +1,4 @@
-import { IsUUID, IsArray, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { IsUUID, IsArray, IsOptional, IsString, ValidateNested, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class MatchAnswerDto {
@@ -17,6 +17,7 @@ export class DiagnosticAnswerDto {
   selected_option_id?: string;
 
   @IsOptional() @IsString()
+  @MaxLength(5000)
   text?: string;
 
   @IsOptional()

@@ -2,6 +2,7 @@ import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { FiltroServicioCaido } from './common/filtro-servicio-caido';
 import { rastreo } from './common/rastreo';
 import { IdempotenciaInterceptor } from './common/idempotencia.interceptor';
+import { ComoCandidatoInterceptor } from './common/como-candidato.interceptor';
 import { SupabaseService } from './supabase/supabase.service';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { LIMITE_JSON } from './common/archivos/politica-archivos';
@@ -51,11 +52,12 @@ async function bootstrap() {
       ) {
         callback(null, true);
       } else {
-        callback(new Error('Origen no permitido por CORS.'), false);
+        // Sin cabeceras CORS: el navegador bloquea la respuesta. (Un Error aquí acababa en 500.)
+        callback(null, false);
       }
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Request-Id'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Request-Id', 'X-Actuar-Como'],
     exposedHeaders: ['Idempotent-Replay', 'X-Request-Id'],
     credentials: true,
   });
@@ -67,7 +69,8 @@ async function bootstrap() {
   app.useGlobalFilters(new FiltroServicioCaido(app.get(HttpAdapterHost).httpAdapter));
 
   // Escrituras con Idempotency-Key: un reintento tras un corte no se ejecuta dos veces.
-  app.useGlobalInterceptors(new IdempotenciaInterceptor(app.get(SupabaseService)));
+  // El evaluador en "Mi certificación" se atiende como candidato (X-Actuar-Como).
+  app.useGlobalInterceptors(new IdempotenciaInterceptor(app.get(SupabaseService)), new ComoCandidatoInterceptor());
 
   // Validación automática de DTOs con class-validator
   app.useGlobalPipes(

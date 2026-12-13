@@ -30,7 +30,9 @@ export class EstandaresService {
       .from('estandares')
       .select('*')
       .order('codigo');
-    if (search) q = q.or(`codigo.ilike.%${search}%,nombre.ilike.%${search}%`);
+    // Sin comas, paréntesis ni comodines: el texto va dentro del filtro de PostgREST.
+    const texto = (search ?? '').replace(/[,()*%\\:"]/g, ' ').trim().slice(0, 80);
+    if (texto) q = q.or(`codigo.ilike.%${texto}%,nombre.ilike.%${texto}%`);
     const { data, error } = await q;
     if (error) throw new NotFoundException(error.message);
     return data ?? [];
@@ -40,7 +42,7 @@ export class EstandaresService {
   async listPublic() {
     const { data, error } = await this.supabase.admin
       .from('estandares')
-      .select('id, codigo, nombre, categoria, version, vigente')
+      .select('id, codigo, nombre, categoria, version, vigente, fecha_dof, nivel, proposito, url_estandar, elementos')
       .eq('vigente', true)
       .order('codigo');
     if (error) throw new NotFoundException(error.message);
@@ -115,8 +117,9 @@ export class EstandaresService {
 
   async remove(id: string, user: JwtUser) {
     requireAdmin(user);
-    const { error } = await this.supabase.admin.from('estandares').delete().eq('id', id);
+    const { error, count } = await this.supabase.admin.from('estandares').delete({ count: 'exact' }).eq('id', id);
     if (error) throw new NotFoundException(error.message);
+    if (!count) throw new NotFoundException('No se encontró el estándar.');
     return { message: 'Estándar eliminado.' };
   }
 
@@ -157,8 +160,9 @@ export class EstandaresService {
 
   async removeGuia(id: string, user: JwtUser) {
     requireAdmin(user);
-    const { error } = await this.supabase.admin.from('guias_observacion').delete().eq('id', id);
+    const { error, count } = await this.supabase.admin.from('guias_observacion').delete({ count: 'exact' }).eq('id', id);
     if (error) throw new NotFoundException(error.message);
+    if (!count) throw new NotFoundException('No se encontró la guía.');
     return { message: 'Guía eliminada.' };
   }
 
@@ -199,8 +203,9 @@ export class EstandaresService {
 
   async removeReactivo(id: string, user: JwtUser) {
     requireAdmin(user);
-    const { error } = await this.supabase.admin.from('reactivos').delete().eq('id', id);
+    const { error, count } = await this.supabase.admin.from('reactivos').delete({ count: 'exact' }).eq('id', id);
     if (error) throw new NotFoundException(error.message);
+    if (!count) throw new NotFoundException('No se encontró el reactivo.');
     return { message: 'Reactivo eliminado.' };
   }
 

@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CambioConfiguracion, ConfiguracionPublica, ConfiguracionService, MARCAS, Marca } from '../../core/services/configuracion.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { EstadoComponent } from '../../shared/estado/estado.component';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 
 type Modulo = keyof ConfiguracionPublica['modulos'];
 
@@ -17,7 +18,7 @@ const MODULOS: { clave: Modulo; nombre: string; que: string; siSeApaga: string }
     que: 'En la evaluación presencial, el pase de lista y las fotos se guardan en el dispositivo del evaluador si no hay señal y se envían al volver.',
     siSeApaga: 'Sin señal no se podrá registrar nada: el evaluador tendrá que esperar a tener conexión.' },
   { clave: 'firmaGuardada', nombre: 'Firma guardada del evaluador',
-    que: 'El evaluador guarda su firma una vez y la elige al firmar planes, diagnósticos y juicios. Requiere la migración supabase_firma_guardada.sql. Enciéndela solo si sus formatos lo permiten.',
+    que: 'El evaluador guarda su firma una vez y la elige al firmar planes, diagnósticos y juicios. Enciéndela solo si sus formatos lo permiten.',
     siSeApaga: 'Los evaluadores firman a mano cada vez. Las firmas ya guardadas no se usan (cada uno puede borrar la suya).' },
   { clave: 'recordatoriosCandidato', nombre: 'Recordatorios automáticos',
     que: 'Avisa al candidato 7 días y 1 día antes de su evaluación o presentación de resultados (con lugar, horario y qué llevar), y al evaluador de su agenda del día siguiente.',
@@ -29,11 +30,12 @@ const fechaHora = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'sho
 @Component({
   selector: 'app-configuracion',
   standalone: true,
-  imports: [EstadoComponent],
+  imports: [PaginadorComponent, EstadoComponent],
   templateUrl: './configuracion.component.html',
   styleUrl: './configuracion.component.css',
 })
 export class ConfiguracionComponent implements OnInit {
+  readonly pagHistorial = paginar(() => this.historial());
   private readonly svc = inject(ConfiguracionService);
   readonly modulos = MODULOS;
   readonly marcas = (Object.keys(MARCAS) as Marca[]).map(clave => ({ clave, ...MARCAS[clave] }));

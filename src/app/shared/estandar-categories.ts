@@ -55,7 +55,7 @@ const CATEGORY_META_MAP: Record<string, CategoryMeta> = {
   'Tecnología': {
     icon: 'cpu',
     colorClass: 'cat-theme-teal',
-    color: '#0d9488',
+    color: '#2563eb',
     emoji: '💻',
     description: 'Tecnologías de la información, plataformas digitales y herramientas síncronas de aprendizaje.',
   },

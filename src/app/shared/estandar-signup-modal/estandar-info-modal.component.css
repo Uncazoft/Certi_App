@@ -1,0 +1,9 @@
+.esi-modal { max-width: 560px; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.esi-datos { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0; }
+.esi-datos dt { font-size: var(--fs-caption); font-weight: 700; color: var(--slate-500); text-transform: uppercase; letter-spacing: 0.04em; }
+.esi-datos dd { margin: 0; font-size: var(--fs-body); color: var(--slate-900); font-weight: 600; }
+.esi-bloque { width: 100%; }
+.esi-bloque h4 { font-size: var(--fs-body); font-weight: 800; color: var(--slate-900); margin: 0 0 0.3rem; }
+.esi-elementos { margin: 0; padding-left: 1.2rem; color: var(--slate-600); line-height: 1.6; }
+.esi-pdf { font-weight: 700; color: var(--teal-600); text-decoration: none; }
+.esi-pdf:hover { text-decoration: underline; }

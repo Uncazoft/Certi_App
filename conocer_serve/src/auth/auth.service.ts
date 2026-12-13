@@ -154,8 +154,8 @@ export class AuthService {
         full_name: dto.full_name,
         // Nunca se toma el rol del cliente: el registro público es solo para candidatos.
         role: 'CANDIDATO',
-        phone: dto.phone ?? null,
-        institution_name: dto.institution_name ?? null,
+        phone: dto.phone || null,
+        institution_name: dto.institution_name || null,
         is_active: true,
       })
       .select('*')
@@ -249,13 +249,13 @@ export class AuthService {
       throw sesionInvalida('Tu sesión expiró. Inicia sesión de nuevo.');
     }
     try {
-      return await this.refreshTokens(payload.sub, refreshToken);
+      return await this.refreshTokens(payload.sub, refreshToken, payload.iat);
     } catch {
       throw sesionInvalida('Tu sesión se cerró. Inicia sesión de nuevo.');
     }
   }
 
-  async refreshTokens(userId: string, refreshToken: string): Promise<{ accessToken: string; refreshToken: string; user: SafeUser }> {
+  async refreshTokens(userId: string, refreshToken: string, emitidoEnSeg?: number): Promise<{ accessToken: string; refreshToken: string; user: SafeUser }> {
     const { data: user, error } = await this.supabaseService.admin
       .from('users')
       .select('*')
@@ -269,6 +269,12 @@ export class AuthService {
     const tokenValid = await bcrypt.compare(refreshToken, user.refresh_token_hash);
     if (!tokenValid) {
       throw new UnauthorizedException('Refresh token inválido.');
+    }
+    // Un inicio de sesión que terminó justo después de "cerrar sesiones" guardó su
+    // refresh tras la revocación: si se emitió antes de la fecha de corte, no vale.
+    const corte = (user as { tokens_validos_desde?: string | null }).tokens_validos_desde;
+    if (corte && (emitidoEnSeg ?? 0) * 1000 < new Date(corte).getTime()) {
+      throw new UnauthorizedException('La sesión se cerró por seguridad.');
     }
 
     const tokens = await this.generateTokens(user);

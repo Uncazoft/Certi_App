@@ -8,6 +8,7 @@ import {
 import { EstandaresService, Estandar } from '../../core/services/estandares.service';
 import { categoryOf, resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
 import { PdfPreviewDialogService } from '../../shared/pdf-preview-dialog/pdf-preview-dialog.service';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 
 const STATUS_FILTERS: { value: FichaRegistroStatus | 'TODAS'; label: string }[] = [
   { value: 'TODAS', label: 'Todas' },
@@ -23,11 +24,12 @@ const STATUS_FILTERS: { value: FichaRegistroStatus | 'TODAS'; label: string }[] 
 @Component({
   selector: 'app-ficha-registro-admin',
   standalone: true,
-  imports: [CommonModule],
+  imports: [PaginadorComponent, CommonModule],
   templateUrl: './ficha-registro-admin.component.html',
   styleUrl: './ficha-registro-admin.component.css',
 })
 export class FichaRegistroAdminComponent implements OnInit {
+  readonly pag = paginar(() => this.filtered());
   private readonly svc = inject(FichaRegistroService);
   private readonly estandaresSvc = inject(EstandaresService);
   private readonly pdfSvc = inject(PdfService);

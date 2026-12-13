@@ -23,14 +23,16 @@ interface DiagOptionDraft { id: string; text: string; left: string; right: strin
 import { acceptDe, ayudaDe, validarArchivo } from '../../core/utils/politica-archivos';
 import { buildCategories, categoryOf, resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
 import { nuevoId } from '../../core/utils/ids';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 @Component({
   selector: 'app-estandares',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule],
+  imports: [PaginadorComponent, CommonModule, ReactiveFormsModule, FormsModule],
   templateUrl: './estandares.component.html',
   styleUrl: './estandares.component.css',
 })
 export class EstandaresComponent implements OnInit {
+  readonly pag = paginar(() => this.filteredEstandares());
   protected readonly acceptDe = acceptDe;
   protected readonly ayudaDe = ayudaDe;
   private readonly svc = inject(EstandaresService);
@@ -51,15 +53,26 @@ export class EstandaresComponent implements OnInit {
   catName(e: Estandar): string { return categoryOf(e); }
   catMeta(e: Estandar): CategoryMeta { return resolveCategoryMeta(categoryOf(e)); }
 
+  /** Vigentes = se ofrecen en el catálogo público; no vigentes = ocultos sin borrarlos. */
+  estadoFilter = signal<'todos' | 'vigentes' | 'ocultos'>('todos');
   filteredEstandares = computed(() => {
     const q = this.search().trim().toLowerCase();
     const cat = this.categoryFilter();
-    return this.estandares().filter(e => (cat === 'TODAS' || categoryOf(e) === cat) && (!q || e.codigo.toLowerCase().includes(q) || e.nombre.toLowerCase().includes(q) || (e.categoria?.toLowerCase().includes(q) ?? false)));
-    if (false && !q) return this.estandares();
-    return this.estandares().filter(e =>
-      e.codigo.toLowerCase().includes(q) || e.nombre.toLowerCase().includes(q)
-    );
+    const estado = this.estadoFilter();
+    return this.estandares().filter(e => (cat === 'TODAS' || categoryOf(e) === cat)
+      && (estado === 'todos' || e.vigente === (estado === 'vigentes'))
+      && (!q || e.codigo.toLowerCase().includes(q) || e.nombre.toLowerCase().includes(q) || (e.categoria?.toLowerCase().includes(q) ?? false)));
   });
+  totalVigentes = computed(() => this.estandares().filter(e => e.vigente).length);
+
+  /** Muestra u oculta el estándar en el catálogo público sin borrarlo. */
+  async alternarVigente(e: Estandar, ev: Event) {
+    ev.stopPropagation();
+    const r = await this.svc.update(e.id, { vigente: !e.vigente });
+    if (!r) { this.showToast('No se pudo cambiar el estado del estándar.'); return; }
+    this.estandares.update(l => l.map(x => x.id === e.id ? { ...x, vigente: !e.vigente } : x));
+    this.showToast(!e.vigente ? `${e.codigo} ya aparece en el catálogo público.` : `${e.codigo} se ocultó del catálogo público.`);
+  }
 
   // ─── Modal: Estándar ───────────────────────────────────────────────────────
   showEstandarModal = signal(false);

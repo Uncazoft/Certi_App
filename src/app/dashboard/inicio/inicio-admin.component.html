@@ -2,7 +2,7 @@
   <!-- ═══ Hero Ejecutivo de Administración ═══ -->
   <header class="adm-hero">
     <div class="adm-hero-text">
-      <span class="adm-eyebrow">{{ esSuper() ? 'Super Administración · Centro de Control' : 'Administración · Centro de Operaciones' }}</span>
+      <span class="adm-eyebrow">Administración · Centro de Operaciones</span>
       <h1 class="adm-title">Hola, {{ nombre() }}</h1>
       <p class="adm-subtitle">
         @if (pendientesTotal()) {
@@ -22,12 +22,14 @@
         </svg>
         <span>Actualizar</span>
       </button>
+      @if (!esSuper()) {
       <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="ir.emit({ tab: 'solicitudes' })">
         Solicitudes de Ficha
       </button>
       <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="ir.emit({ tab: 'solicitudes-certificacion' })">
         Grupos
       </button>
+      }
       <button type="button" class="ui-btn ui-btn--primary ui-btn--sm adm-btn-accent" (click)="ir.emit({ tab: 'reportes' })">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="18" y1="20" x2="18" y2="10" />
@@ -46,10 +48,10 @@
       <strong class="adm-subcard-val">{{ pendientesTotal() }}</strong>
       <span class="ia-kpi-hint">{{ pendientesTotal() ? 'Requieren revisión' : 'Todo atendido' }}</span>
     </div>
-    <button type="button" class="adm-subcard adm-subcard--navy ia-kpi-btn" (click)="ir.emit({ tab: 'solicitudes-certificacion' })">
+    <button type="button" class="adm-subcard adm-subcard--navy ia-kpi-btn" [disabled]="!puede('solicitudes-certificacion')" (click)="ir.emit({ tab: 'solicitudes-certificacion' })">
       <span class="adm-subcard-lbl">Procesos activos</span>
       <strong class="adm-subcard-val">{{ totalProcesos() }}</strong>
-      <span class="ia-kpi-hint">Ver grupos y expedientes →</span>
+      <span class="ia-kpi-hint">{{ puede('solicitudes-certificacion') ? 'Ver grupos y expedientes →' : 'En todas sus fases' }}</span>
     </button>
     <div class="adm-subcard adm-subcard--indigo">
       <span class="adm-subcard-lbl">Con permanencia en etapa</span>
@@ -110,9 +112,11 @@
           </button>
           @if (f.total) {
             <span class="ia-fila-total has-items" [attr.aria-label]="f.total + ' pendientes'">{{ f.total }}</span>
+            @if (puede(f.destino)) {
             <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm ia-fila-btn" (click)="irFila(f)">
               Atender <span aria-hidden="true">→</span>
             </button>
+            }
           } @else {
             <span class="ia-fila-ok">Al día</span>
           }
@@ -121,7 +125,7 @@
         <ul class="ia-casos" [id]="'ia-casos-' + f.clave">
           @for (c of f.casos; track c.id ?? c.process_id) {
           <li>
-            <button type="button" (click)="irCaso(f, c)">
+            <button type="button" [disabled]="!puede(f.destino)" (click)="irCaso(f, c)">
               <span class="ia-caso-bullet" aria-hidden="true"></span>
               <strong>{{ c.nombre }}</strong>
               @if (c.detalle) { <span class="ia-caso-detalle">{{ c.detalle }}</span> }
@@ -129,7 +133,7 @@
             </button>
           </li>
           }
-          @if (f.total > f.casos.length) {
+          @if (f.total > f.casos.length && puede(f.destino)) {
           <li class="ia-casos-mas">
             <button type="button" (click)="irFila(f)">Ver los {{ f.total }} casos en su módulo <span aria-hidden="true">→</span></button>
           </li>
@@ -139,6 +143,37 @@
       </li>
       }
     </ul>
+  </section>
+
+  <!-- ═══ Próximas evaluaciones ═══ -->
+  <section class="ia-card ia-card--full" aria-labelledby="ia-prox-h">
+    <div class="ia-card-head">
+      <div class="ia-head-title-wrap">
+        <div>
+          <h2 id="ia-prox-h">Próximas evaluaciones · 7 días</h2>
+          <p class="ia-card-sub">Evaluaciones y presentaciones de resultados agendadas, para confirmar sede, horario y evaluador.</p>
+        </div>
+      </div>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="ir.emit({ tab: 'calendario' })">Calendario →</button>
+    </div>
+    @if (proximas().length) {
+    <ul class="ia-lista">
+      @for (e of proximas(); track e.id) {
+      <li>
+        <button type="button" (click)="e.process_id && abrirExpediente(e.process_id)">
+          <span class="ia-lista-avatar" aria-hidden="true">{{ (e.candidato ?? e.folio).charAt(0).toUpperCase() }}</span>
+          <span class="ia-lista-quien">
+            <strong>{{ e.candidato ?? e.folio }} · {{ e.estandar }}</strong>
+            <span><span class="ia-etapa-tag">{{ e.tipo === 'evaluacion' ? 'Evaluación' : 'Resultados' }}</span> · {{ e.evaluador ?? 'Sin evaluador' }}@if (e.lugar) { · {{ e.lugar }} }</span>
+          </span>
+          <em class="ia-time-pill">{{ dia(e.fecha) }}@if (e.horario) { · {{ e.horario }} }</em>
+        </button>
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="ia-vacio">No hay evaluaciones agendadas en los próximos 7 días.</p>
+    }
   </section>
 
   <!-- ═══ Carga de evaluadores ═══ -->
@@ -167,7 +202,7 @@
       <ul class="ia-fases">
         @for (f of datos().porFase; track f.id) {
         <li>
-          <button type="button" (click)="ir.emit({ tab: 'solicitudes-certificacion' })" [attr.aria-label]="f.titulo + ': ' + f.total + ' procesos'">
+          <button type="button" [disabled]="!puede('solicitudes-certificacion')" (click)="ir.emit({ tab: 'solicitudes-certificacion' })" [attr.aria-label]="f.titulo + ': ' + f.total + ' procesos'">
             <span class="ia-fase-nombre">{{ f.titulo }}</span>
             <span class="ia-fase-barra" aria-hidden="true"><span [style.width.%]="ancho(f.total)" [attr.data-fase]="f.id"></span></span>
             <span class="ia-fase-nums">
@@ -203,7 +238,7 @@
       <ul class="ia-lista">
         @for (s of datos().sinMovimiento; track s.process_id) {
         <li>
-          <button type="button" (click)="abrirExpediente(s.process_id)">
+          <button type="button" [disabled]="!puede('solicitudes-certificacion')" (click)="abrirExpediente(s.process_id)">
             <span class="ia-lista-avatar" aria-hidden="true">{{ (s.candidato ?? s.folio).charAt(0).toUpperCase() }}</span>
             <span class="ia-lista-quien">
               <strong>{{ s.candidato ?? s.folio }}</strong>
@@ -240,11 +275,11 @@
       </div>
       @if (datos().actividad.length) {
       <ul class="ia-actividad" [class.ia-actividad--cols]="!esSuper()">
-        @for (a of datos().actividad; track a.id) {
+        @for (a of actividad(); track a.id) {
         <li [class.nueva]="!a.read">
           <span class="ia-act-dot" [class.unread]="!a.read" aria-hidden="true"></span>
           <div class="ia-act-body">
-            <strong>{{ a.title }}</strong>
+            <strong>{{ a.title }}@if (a.veces > 1) { <span class="ia-veces">×{{ a.veces }}</span> }</strong>
             <span>{{ a.message }}</span>
           </div>
           <em class="ia-time-pill">{{ hace(a.created_at) }}</em>
@@ -256,43 +291,5 @@
       }
     </section>
 
-    <!-- ═══ Salud del sistema (solo super admin) ═══ -->
-    @if (esSuper()) {
-    <section class="ia-card ia-sistema" aria-labelledby="ia-sistema-h">
-      <div class="ia-card-head">
-        <div class="ia-head-title-wrap">
-          <span class="ia-head-icon" aria-hidden="true">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-          </span>
-          <div>
-            <h2 id="ia-sistema-h">Bitácora del Sistema</h2>
-            <p class="ia-card-sub">Acciones recientes registradas en auditoría.</p>
-          </div>
-        </div>
-        <div class="ia-sistema-acciones">
-          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="ir.emit({ tab: 'auditoria' })">Auditoría</button>
-          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="ir.emit({ tab: 'landing' })">Landing page</button>
-        </div>
-      </div>
-      @if (datos().auditoria?.length) {
-      <ul class="ia-actividad">
-        @for (l of datos().auditoria; track l.id) {
-        <li>
-          <span class="ia-act-dot" aria-hidden="true"></span>
-          <div class="ia-act-body">
-            <strong>{{ accion(l.action) }}</strong>
-            <span>{{ l.users?.full_name ?? 'Sistema' }}@if (l.entity_type) { · {{ l.entity_type }} }</span>
-          </div>
-          <em class="ia-time-pill">{{ hace(l.created_at) }}</em>
-        </li>
-        }
-      </ul>
-      } @else {
-      <p class="ia-vacio">Sin acciones registradas en la auditoría.</p>
-      }
-    </section>
-    }
   </div>
 </div>

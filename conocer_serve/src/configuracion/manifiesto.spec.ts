@@ -8,7 +8,7 @@ function servicioCon(marca: unknown) {
 }
 
 describe('manifest de la PWA', () => {
-  it('por defecto se instala como CONOCER', async () => {
+  it('con la marca CONOCER se instala como CONOCER', async () => {
     const m = await servicioCon('conocer').manifiesto();
     expect(m.short_name).toBe('CONOCER');
     expect(m.start_url).toBe('/dashboard');
@@ -21,7 +21,7 @@ describe('manifest de la PWA', () => {
     expect(m.short_name).toBe('BAIKAL');
   });
 
-  it('una marca desconocida cae en CONOCER', async () => {
-    expect((await servicioCon('otra').manifiesto()).short_name).toBe('CONOCER');
+  it('una marca desconocida cae en BAIKAL, la empresa', async () => {
+    expect((await servicioCon('otra').manifiesto()).short_name).toBe('BAIKAL');
   });
 });

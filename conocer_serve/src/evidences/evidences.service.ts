@@ -33,6 +33,11 @@ const ESTADOS_BANDEJA = ['pendiente', 'requiere_correccion', 'rechazada'];
 /** Ids por consulta `in(...)`, para no pasarse del largo de URL. */
 const LOTE_IDS = 150;
 
+/** Las fotos de la evaluación solo las ven el evaluador del expediente y el Admin (ni el candidato ni el super admin). */
+export function veFotosEvaluacion(user: JwtUser, process: { evaluator_id?: string | null }): boolean {
+  return user.role === 'ADMIN' || (user.role === 'EVALUADOR' && process.evaluator_id === user.id);
+}
+
 export interface ItemBandeja {
   id: string;
   process_id: string;
@@ -82,6 +87,9 @@ export class EvidencesService {
     }
     if (dto.evidence_type === 'documento_firmado' && user.role === 'CANDIDATO') {
       throw new ForbiddenException('El documento firmado en papel lo registra el evaluador.');
+    }
+    if (dto.evidence_type === 'foto_evaluacion' && user.role !== 'EVALUADOR') {
+      throw new ForbiddenException('Las fotos de la evaluación las sube el evaluador del expediente.');
     }
     if (dto.guia_id) {
       const { data: guia } = await this.supabase.admin
@@ -174,18 +182,22 @@ export class EvidencesService {
   }
 
   async list(processId: string, user: JwtUser) {
-    await this.processes.getProcessForActor(processId, user);
+    const process = await this.processes.getProcessForActor(processId, user);
     const { data, error } = await this.supabase.admin
       .from('evidences').select('*').eq('process_id', processId).order('created_at', { ascending: false });
     if (error) throw new NotFoundException(error.message);
-    return data ?? [];
+    const fotos = veFotosEvaluacion(user, process);
+    return (data ?? []).filter((e) => fotos || e.evidence_type !== 'foto_evaluacion');
   }
 
   async getSignedUrl(id: string, user: JwtUser) {
     const { data: evidence, error } = await this.supabase.admin
-      .from('evidences').select('id, file_path, process_id').eq('id', id).single();
+      .from('evidences').select('id, file_path, process_id, evidence_type').eq('id', id).single();
     if (error || !evidence) throw new NotFoundException('Evidencia no encontrada.');
-    await this.processes.getProcessForActor(evidence.process_id, user);
+    const process = await this.processes.getProcessForActor(evidence.process_id, user);
+    if (evidence.evidence_type === 'foto_evaluacion' && !veFotosEvaluacion(user, process)) {
+      throw new NotFoundException('Evidencia no encontrada.');
+    }
 
     const { data, error: signErr } = await this.supabase.admin.storage
       .from(BUCKET).createSignedUrl(evidence.file_path, 60 * 10);
@@ -311,7 +323,8 @@ export class EvidencesService {
     }
 
     // Lo que subió el propio revisor (formatos firmados, fotos de la evaluación) no se revisa a sí mismo.
-    const propias = evidencias.filter((e) => e.uploaded_by !== user.id);
+    const propias = evidencias.filter((e) => e.uploaded_by !== user.id
+      && (e.evidence_type !== 'foto_evaluacion' || user.role !== 'SUPER_ADMIN'));
     const guiaIds = [...new Set(propias.map((e) => e.guia_id).filter(Boolean))] as string[];
     const productos = new Map<string, string>();
     for (let i = 0; i < guiaIds.length; i += LOTE_IDS) {

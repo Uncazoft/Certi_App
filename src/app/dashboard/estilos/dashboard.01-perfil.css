@@ -10,9 +10,9 @@
   align-items: center;
   gap: 1.35rem;
   background:
-    radial-gradient(80% 130% at 100% 0%, rgba(45, 212, 191, 0.2) 0%, transparent 60%),
+    radial-gradient(80% 130% at 100% 0%, rgba(96, 165, 250, 0.2) 0%, transparent 60%),
     linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 58%, var(--navy-800) 100%);
-  border: 1px solid rgba(45, 212, 191, 0.22);
+  border: 1px solid rgba(96, 165, 250, 0.22);
   border-radius: 16px;
   padding: 1.75rem 2rem;
   margin-bottom: 1.35rem;
@@ -33,7 +33,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 16px rgba(45, 212, 191, 0.35);
+  box-shadow: 0 4px 16px rgba(96, 165, 250, 0.35);
   border: 3px solid rgba(255, 255, 255, 0.22);
   overflow: hidden;
 }
@@ -67,7 +67,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 16px rgba(45, 212, 191, 0.25);
+  box-shadow: 0 4px 16px rgba(96, 165, 250, 0.25);
   border: 2px solid var(--teal-200);
 }
 
@@ -97,7 +97,7 @@
 }
 
 .avatar-btn:hover:not(:disabled) {
-  background: #f0fdfa;
+  background: #eff6ff;
   border-color: var(--teal-300);
   color: var(--teal-800);
 }
@@ -197,7 +197,7 @@
 }
 
 .face-check-block.apta {
-  background: #f0fdfa;
+  background: #eff6ff;
   border-color: var(--teal-200);
 }
 
@@ -381,8 +381,8 @@
 .profile-card.active {
   border-color: var(--teal-400);
   border-top-color: var(--teal-600);
-  background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
-  box-shadow: 0 10px 24px -10px rgba(13, 148, 136, 0.18);
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+  box-shadow: 0 10px 24px -10px rgba(37, 99, 235, 0.18);
   transform: translateY(-2px);
 }
 
@@ -401,7 +401,7 @@
 }
 
 .profile-card:hover .profile-card-icon {
-  background: #f0fdfa;
+  background: #eff6ff;
   color: var(--teal-700);
 }
 
@@ -497,13 +497,15 @@
 .profile-detail-panel .change-pwd-success,
 .profile-detail-panel .profile-pwd-grid,
 .profile-detail-panel .section-sub,
-.profile-detail-panel .doc-upload-row,
-.profile-detail-panel .doc-list,
+.profile-detail-panel app-mis-documentos,
+.profile-detail-panel app-evaluador-documentos,
 .profile-detail-panel .my-enroll-grid,
 .profile-detail-panel .cert-grid,
 .profile-detail-panel .empty-state {
   padding: 1.4rem;
 }
+.profile-detail-panel app-mis-documentos,
+.profile-detail-panel app-evaluador-documentos { display: block; }
 
 .profile-detail-panel .change-pwd-hint {
   padding-bottom: 0;

@@ -104,7 +104,7 @@
     <div class="cf-card-head"><div><h3 id="cf-hist-h">Historial de cambios</h3></div></div>
     @if (historial().length) {
     <ul class="cf-historial">
-      @for (h of historial(); track h.id) {
+      @for (h of pagHistorial.visibles(); track h.id) {
       <li>
         <div>
           <strong>{{ (h.new_data?.cambios ?? []).join(' · ') || 'Sin cambios visibles' }}</strong>
@@ -114,6 +114,7 @@
       </li>
       }
     </ul>
+    <app-paginador [total]="historial().length" [(pagina)]="pagHistorial.pagina" />
     } @else {
     <p class="cf-vacio">Todavía no hay cambios registrados.</p>
     }

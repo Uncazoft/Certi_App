@@ -11,6 +11,7 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 import { EstadoComponent } from '../../shared/estado/estado.component';
 import { SesionesGrupoComponent } from '../grupos-admin/sesiones-grupo/sesiones-grupo.component';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 
 export const TIPOS_ITEM: { id: TipoItem; etiqueta: string; icono: string }[] = [
   { id: 'texto', etiqueta: 'Texto', icono: '📝' },
@@ -38,11 +39,13 @@ const fecha = (f: string | null | undefined) => {
 @Component({
   selector: 'app-capacitacion-admin',
   standalone: true,
-  imports: [EstadoComponent, SesionesGrupoComponent],
+  imports: [PaginadorComponent, EstadoComponent, SesionesGrupoComponent],
   templateUrl: './capacitacion-admin.component.html',
   styleUrl: './capacitacion-admin.component.css',
 })
 export class CapacitacionAdminComponent implements OnInit {
+  readonly pagCursos = paginar(() => this.cursos());
+  readonly pagParticipantes = paginar(() => this.participantes());
   private readonly svc = inject(CapacitacionService);
   private readonly estandaresSvc = inject(EstandaresService);
   private readonly pdf = inject(PdfService);

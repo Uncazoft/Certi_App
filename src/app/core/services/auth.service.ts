@@ -43,6 +43,8 @@ type PistaSesion = Pick<User, 'id' | 'role' | 'full_name' | 'ficha_registro_subm
 /** Al abrir la app, cuánto se espera a restaurar la sesión antes de seguir con la pista guardada. */
 const MS_RESTAURAR = 8_000;
 const MS_SALIR = 8_000;
+/** Cada cuánto se confirma que la sesión no fue cerrada por la administración. */
+const MS_VIGIA = 60_000;
 
 /** ¿El servidor dijo que la sesión ya no sirve (y no fue la red)? */
 function sesionRechazada(e: unknown): boolean {
@@ -100,6 +102,10 @@ export class AuthService {
       window.addEventListener('online', () => {
         if (this.isAuthenticated() && !this.accessToken) this.renovarSesion().catch(() => null);
       });
+      // Si la administración cierra esta sesión, se nota en menos de un minuto
+      // (o al volver a la pestaña), aunque el usuario no esté haciendo nada.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.comprobarSesion(); });
+      setInterval(() => { if (document.visibilityState === 'visible') this.comprobarSesion(); }, MS_VIGIA);
     }
   }
 
@@ -127,6 +133,12 @@ export class AuthService {
 
   getToken(): string | null {
     return this.accessToken;
+  }
+
+  /** Pregunta al servidor si la sesión sigue vigente; si no, sesionInterceptor la cierra con el motivo. */
+  private comprobarSesion() {
+    if (!this.isAuthenticated() || !this.accessToken) return;
+    this.api.get('/auth/sesion', this.accessToken).subscribe({ error: () => undefined });
   }
 
   /** Renovación en curso: varias peticiones que fallan a la vez esperan la misma. */

@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, output, signal } from '@angular/co
 import { AprobacionesService, SolicitudAprobacion } from '../../core/services/aprobaciones.service';
 import { AuthService } from '../../core/services/auth.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 
 const ACCION: Record<SolicitudAprobacion['action'], string> = {
   USER_DELETE: 'Eliminar usuario',
@@ -22,10 +23,12 @@ const fechaHora = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'sho
 @Component({
   selector: 'app-aprobaciones',
   standalone: true,
+  imports: [PaginadorComponent],
   templateUrl: './aprobaciones.component.html',
   styleUrl: './aprobaciones.component.css',
 })
 export class AprobacionesComponent implements OnInit {
+  readonly pagHistorial = paginar(() => this.historial());
   private readonly svc = inject(AprobacionesService);
   private readonly auth = inject(AuthService);
   /** Avisa al Centro de control para que actualice sus cifras. */

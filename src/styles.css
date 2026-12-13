@@ -76,15 +76,15 @@ button {
   --navy-950: #071525;
   --navy-900: #0d2137;
   --navy-800: #132d47;
-  --teal-50: #f0fdfa;
-  --teal-100: #ccfbf1;
-  --teal-200: #99f6e4;
-  --teal-300: #5eead4;
-  --teal-400: #2dd4bf;
-  --teal-500: #14b8a6;
-  --teal-600: #0d9488;
-  --teal-700: #0f766e;
-  --teal-800: #115e59;
+  --teal-50: #eff6ff;
+  --teal-100: #dbeafe;
+  --teal-200: #bfdbfe;
+  --teal-300: #93c5fd;
+  --teal-400: #60a5fa;
+  --teal-500: #3b82f6;
+  --teal-600: #2563eb;
+  --teal-700: #1d4ed8;
+  --teal-800: #1e40af;
   --slate-50: #f8fafc;
   --slate-100: #f1f5f9;
   --slate-200: #e2e8f0;
@@ -188,7 +188,7 @@ button {
   --touch-target: 44px;
   /* Campos: borde de 3.2:1 sobre blanco (pizarra 300 daba 1.5:1). */
   --color-border-input: #8592a6;
-  --focus-ring: 0 0 0 3px rgba(13, 148, 136, 0.22);
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.22);
 }
 
 /* Foco visible y uniforme para quien navega con teclado (WCAG 2.4.7 y 2.4.11). */
@@ -770,11 +770,11 @@ textarea.ng-invalid.ng-touched:focus {
   margin-bottom: 1.25rem;
   border-radius: var(--radius-panel);
   background:
-    radial-gradient(90% 120% at 100% 0%, rgba(20, 184, 166, 0.16) 0%, transparent 65%),
+    radial-gradient(90% 120% at 100% 0%, rgba(59, 130, 246, 0.16) 0%, transparent 65%),
     linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 60%, var(--navy-800) 100%);
   color: #ffffff;
   box-shadow: var(--shadow-sm);
-  border: 1px solid rgba(45, 212, 191, 0.2);
+  border: 1px solid rgba(96, 165, 250, 0.2);
 }
 
 .adm-hero-text {
@@ -831,7 +831,7 @@ textarea.ng-invalid.ng-touched:focus {
   background: linear-gradient(135deg, var(--teal-500), var(--teal-700)) !important;
   color: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
-  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
 }
 
 .adm-btn-accent:hover:not(:disabled) {
@@ -986,3 +986,19 @@ app-grupo-vista {
   /* El interruptor se ve igual, pero su zona de toque mide 44 px. */
   .pw-switch::before { content: ''; position: absolute; inset: -9px -4px; }
 }
+
+/* Símbolo de Baikal Estrategia (la "K" sobre azul marino) en menús y encabezados. */
+.marca-k { display: block; flex-shrink: 0; border-radius: 22%; }
+/* Logo horizontal de Baikal (K + nombre): la altura la da cada encabezado. */
+.marca-h { display: block; width: auto; max-width: 100%; }
+
+/* ── Paginador y buscador compartidos (shared/paginador) ── */
+.ui-paginador { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.9rem 0 0.2rem; font-size: var(--fs-body-sm); color: var(--color-text-muted, #64748b); }
+.ui-paginador-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.ui-paginador button { min-width: 2.25rem; height: 2.25rem; padding: 0 0.55rem; border: 1px solid var(--slate-200); border-radius: 8px; background: #fff; color: var(--navy-900); font: inherit; font-weight: 600; cursor: pointer; }
+.ui-paginador button:hover:not(:disabled) { border-color: var(--teal-400); background: var(--teal-50); }
+.ui-paginador button.on { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+.ui-paginador button:disabled { opacity: 0.4; cursor: default; }
+.ui-paginador button:focus-visible { outline: 2px solid var(--teal-500); outline-offset: 2px; }
+.ui-buscar { width: 100%; max-width: 28rem; margin: 0 0 0.9rem; padding: 0.65rem 0.9rem; border: 1px solid var(--slate-200); border-radius: 10px; background: #fff; font: inherit; font-size: var(--fs-body-sm); color: var(--navy-900); }
+.ui-buscar:focus { outline: none; border-color: var(--teal-500); box-shadow: 0 0 0 3px var(--teal-100); }

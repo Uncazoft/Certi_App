@@ -1,13 +1,10 @@
 <div class="ca-wrap">
   <header class="ca-hero">
     <div>
-      <span class="ca-eyebrow">{{ esAdmin() ? 'Administración' : 'Panel del Evaluador' }} · Calendario</span>
+      <span class="ca-eyebrow">{{ eyebrow() }} · Calendario</span>
       <h2>Calendario de evaluaciones</h2>
-      <p>Evaluaciones, presentaciones de resultados y actividades acordadas en los planes.</p>
+      <p>Evaluaciones, presentaciones de resultados, sesiones y actividades acordadas en los planes. Se actualiza solo cuando cambia una fecha.</p>
     </div>
-    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm ca-glass" [disabled]="descargando()" (click)="descargar()">
-      📅 {{ descargando() ? 'Preparando…' : 'Agregar a mi calendario (.ics)' }}
-    </button>
   </header>
 
   @if (aviso()) { <p class="ca-aviso" role="status"><span>{{ aviso() }}</span><button type="button" (click)="aviso.set('')" aria-label="Cerrar">✕</button></p> }
@@ -77,6 +74,7 @@
             @if (e.detalle) { <span class="ca-det">{{ e.detalle }}</span> }
             @if (e.plan === 'propuesto') { <em>Plan aún no aceptado: la fecha puede cambiar</em> }
           </button>
+          <a class="ca-google" [href]="google(e)" target="_blank" rel="noopener">Agregar a Google Calendar ↗</a>
         </li>
         }
       </ul>

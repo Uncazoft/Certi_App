@@ -100,8 +100,9 @@ export class CoursesService {
 
   async deleteProgram(id: string, user: JwtUser) {
     requireAdmin(user);
-    const { error } = await this.supabase.admin.from('programs').delete().eq('id', id);
+    const { error, count } = await this.supabase.admin.from('programs').delete({ count: 'exact' }).eq('id', id);
     if (error) throw new NotFoundException(error.message);
+    if (!count) throw new NotFoundException('No se encontró el programa.');
     return { message: 'Programa eliminado.' };
   }
 
@@ -163,8 +164,9 @@ export class CoursesService {
 
   async deleteCourse(id: string, user: JwtUser) {
     requireAdmin(user);
-    const { error } = await this.supabase.admin.from('courses').delete().eq('id', id);
+    const { error, count } = await this.supabase.admin.from('courses').delete({ count: 'exact' }).eq('id', id);
     if (error) throw new NotFoundException(error.message);
+    if (!count) throw new NotFoundException('No se encontró el curso.');
     await this.auditLogs.log({
       user_id: user.id,
       action: 'COURSE_DELETED', entity: 'courses', entityid: id,
@@ -249,7 +251,13 @@ export class CoursesService {
     return (data ?? [])
       // Los grupos de capacitación los inscribe la administración: no se ofrecen al candidato.
       .filter((g: Record<string, any>) => ADMIN_ROLES.includes(user.role) || user.role === 'EVALUADOR' || g.courses?.tipo !== 'capacitacion')
-      .map((g: Record<string, any>) => sinCodigo(g, user));
+      .map((g: Record<string, any>) => {
+        const visible = sinCodigo(g, user);
+        if (user.role !== 'CANDIDATO') return visible;
+        // El candidato solo elige grupo: la configuración interna no es suya.
+        const { config: _c, etapas_visibles: _e, ...resto } = visible;
+        return resto;
+      });
   }
 
   /** Genera (o regenera) el código de inscripción del grupo; el anterior deja de servir. */
@@ -393,8 +401,9 @@ export class CoursesService {
     const { error: solErr } = await this.supabase.admin.from('course_applications').update({ group_id: null }).eq('group_id', id);
     if (solErr) throw new ConflictException('No se pudieron liberar las solicitudes del grupo: ' + solErr.message);
     await this.supabase.admin.from('sessions').delete().eq('group_id', id);
-    const { error } = await this.supabase.admin.from('groups').delete().eq('id', id);
+    const { error, count: borrados } = await this.supabase.admin.from('groups').delete({ count: 'exact' }).eq('id', id);
     if (error) throw new ConflictException('No se pudo eliminar el grupo: ' + error.message);
+    if (!borrados) throw new NotFoundException('No se encontró el grupo.');
     await this.auditLogs.log({
       user_id: user.id,
       action: 'GROUP_DELETED', entity: 'groups', entityid: id,

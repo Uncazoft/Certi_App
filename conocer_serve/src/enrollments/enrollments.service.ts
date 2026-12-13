@@ -63,7 +63,7 @@ export class EnrollmentsService {
         participants ( id, full_name, email, national_id ),
         groups ( id, name, course_id, courses ( id, name, code ) )
       `)
-      .order('enrolled_at', { ascending: false });
+      .order('created_at', { ascending: false });
 
     if (groupId)       q = q.eq('group_id', groupId);
     if (participantId) q = q.eq('participant_id', participantId);
@@ -165,7 +165,6 @@ export class EnrollmentsService {
         participant_id:        dto.participant_id,
         final_grade:           dto.final_grade ?? null,
         attendance_percentage: dto.attendance_percentage ?? null,
-        documents_validated:   dto.documents_validated ?? false,
         status:                dto.status ?? 'enrolled',
       })
       .select('*')
@@ -197,11 +196,12 @@ export class EnrollmentsService {
 
   async deleteEnrollment(id: string, user: JwtUser) {
     requireAdmin(user);
-    const { error } = await this.supabase.admin
+    const { error, count } = await this.supabase.admin
       .from('enrollments')
-      .delete()
+      .delete({ count: 'exact' })
       .eq('id', id);
     if (error) throw new NotFoundException(error.message);
+    if (!count) throw new NotFoundException('No se encontró la inscripción.');
     await this.auditLogs.log({
       user_id: user.id,
       action: 'ENROLLMENT_DELETED', entity: 'enrollments', entityid: id,
@@ -215,9 +215,13 @@ export class EnrollmentsService {
 
   async getGroupStats(groupId: string, user: JwtUser) {
     this.requireAtLeastEvaluator(user);
+    if (user.role === 'EVALUADOR') {
+      const { data: g } = await this.supabase.admin.from('groups').select('evaluator_id').eq('id', groupId).maybeSingle();
+      if (g?.evaluator_id !== user.id) throw new ForbiddenException('Solo puedes ver las estadísticas de tus grupos.');
+    }
     const { data, error } = await this.supabase.admin
       .from('enrollments')
-      .select('status, final_grade, attendance_percentage, documents_validated')
+      .select('status, final_grade, attendance_percentage')
       .eq('group_id', groupId);
 
     if (error) throw new NotFoundException(error.message);
@@ -230,7 +234,6 @@ export class EnrollmentsService {
       dropped:     rows.filter(r => r.status === 'dropped').length,
       avg_grade:   rows.length ? +(rows.reduce((s, r) => s + (r.final_grade ?? 0), 0) / rows.length).toFixed(1) : null,
       avg_attend:  rows.length ? +(rows.reduce((s, r) => s + (r.attendance_percentage ?? 0), 0) / rows.length).toFixed(1) : null,
-      docs_ok:     rows.filter(r => r.documents_validated).length,
     };
   }
 }

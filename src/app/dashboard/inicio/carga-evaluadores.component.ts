@@ -77,7 +77,7 @@ const FASE_TITULO: Record<string, string> = {
             <span class="ce-avatar" aria-hidden="true">{{ e.nombre.charAt(0).toUpperCase() }}</span>
             <span class="ce-quien-txt">
               <strong>{{ e.nombre }}</strong>
-              <span>{{ e.estandares.length ? e.estandares.join(' · ') : 'Sin estándares vigentes' }}@if (!e.activo) { · Inactivo }</span>
+              <span [title]="e.estandares.join(' · ')">{{ e.estandares.length ? e.estandares.length + (e.estandares.length === 1 ? ' estándar acreditado' : ' estándares acreditados') : 'Sin estándares vigentes' }}@if (!e.activo) { · Inactivo }</span>
             </span>
           </button>
 
@@ -242,8 +242,8 @@ const FASE_TITULO: Record<string, string> = {
     .ce-barra { display: flex; align-items: center; gap: 0.55rem; }
     .ce-barra-pista { flex: 1; height: 10px; border-radius: 999px; background: var(--slate-100); display: flex; overflow: hidden; }
     .ce-barra-pista span, .ce-leyenda i { display: block; height: 100%; }
-    [data-fase="inicio"] { background: var(--teal-400, #2dd4bf); }
-    [data-fase="evaluacion"] { background: var(--teal-600, #0d9488); }
+    [data-fase="inicio"] { background: var(--teal-400, #60a5fa); }
+    [data-fase="evaluacion"] { background: var(--teal-600, #2563eb); }
     [data-fase="resultados"] { background: #0284c7; }
     [data-fase="certificacion"] { background: var(--navy-900, #0f172a); }
     .ce-barra strong { min-width: 1.5rem; text-align: right; color: var(--navy-900); font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -255,7 +255,7 @@ const FASE_TITULO: Record<string, string> = {
     .ce-cred { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: flex-end; }
     .ce-chip { padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: var(--amber-50); color: var(--amber-800); border: 1px solid #fde68a; white-space: nowrap; }
     .ce-chip.mal { background: var(--red-50); color: var(--red-700); border-color: var(--red-200, #fecaca); }
-    .ce-chip.ok { background: #f0fdfa; color: var(--teal-700); border-color: var(--teal-200); }
+    .ce-chip.ok { background: #eff6ff; color: var(--teal-700); border-color: var(--teal-200); }
     .ce-leyenda {
       margin: 0.15rem 0 0;
       padding-top: 0.65rem;

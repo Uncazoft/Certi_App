@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { cargaInterceptor } from './core/interceptors/carga.interceptor';
 import { sesionInterceptor } from './core/interceptors/sesion.interceptor';
+import { modoCandidatoInterceptor } from './core/services/modo-candidato.service';
 import { apiServidorInterceptor } from './core/interceptors/api-servidor.interceptor';
 import { redInterceptor } from './core/interceptors/red.interceptor';
 import { idempotenciaInterceptor } from './core/interceptors/idempotencia.interceptor';
@@ -26,7 +27,7 @@ export const appConfig: ApplicationConfig = {
     provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy: 'registerWhenStable:30000' }),
     // HttpClient con Fetch API (compatible con SSR de Angular). El interceptor
     // alimenta el indicador global de carga (<app-carga-global>).
-    provideHttpClient(withFetch(), withInterceptors([apiServidorInterceptor, rastreoInterceptor, redInterceptor, cargaInterceptor, idempotenciaInterceptor, sesionInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([apiServidorInterceptor, modoCandidatoInterceptor, rastreoInterceptor, redInterceptor, cargaInterceptor, idempotenciaInterceptor, sesionInterceptor])),
   ]
 };
 

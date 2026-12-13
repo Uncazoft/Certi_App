@@ -8,6 +8,8 @@ import { EstandaresService, Estandar } from '../../core/services/estandares.serv
 import { PendingEstandarService } from '../../core/services/pending-estandar.service';
 import { buildCategories, categoryOf, resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
 import { EstandarSignupModalComponent } from '../../shared/estandar-signup-modal/estandar-signup-modal.component';
+import { EstandarInfoModalComponent } from '../../shared/estandar-signup-modal/estandar-info-modal.component';
+import { AliadosComponent } from '../../shared/aliados/aliados.component';
 
 /** Cuántas certificaciones se muestran como muestra en el inicio; el resto en /certificaciones. */
 const FEATURED_COUNT = 6;
@@ -15,7 +17,7 @@ const FEATURED_COUNT = 6;
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, EstandarSignupModalComponent, QuoteRequestFormComponent],
+  imports: [CommonModule, EstandarSignupModalComponent, EstandarInfoModalComponent, QuoteRequestFormComponent, AliadosComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
@@ -42,6 +44,8 @@ export class HomeComponent implements OnInit {
   totalEstandares = signal(0);
   /** Certificación elegida sin sesión — abre el aviso de registrarse / iniciar sesión. */
   selectedEstandar = signal<Estandar | null>(null);
+  /** Estándar abierto en "Más información del curso". */
+  infoEstandar = signal<Estandar | null>(null);
   featuredNotice = signal('');
 
   async ngOnInit(): Promise<void> {

@@ -87,7 +87,7 @@ export class LandingEditorComponent implements OnInit {
   }
 
   addCertItem() {
-    this.update(c => c.certificaciones.items.push({ icon: '🎓', title: '', description: '', codes: '', color: '#2dd4bf' }));
+    this.update(c => c.certificaciones.items.push({ icon: '🎓', title: '', description: '', codes: '', color: '#60a5fa' }));
   }
   removeCertItem(i: number) { this.update(c => c.certificaciones.items.splice(i, 1)); }
   setCertItem(i: number, field: 'icon' | 'title' | 'description' | 'codes' | 'color', value: string) {

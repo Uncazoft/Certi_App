@@ -96,7 +96,7 @@
 .le-tabs button.on {
   background: linear-gradient(135deg, var(--navy-900), var(--navy-800));
   color: #ffffff;
-  border-color: rgba(45, 212, 191, 0.3);
+  border-color: rgba(96, 165, 250, 0.3);
   box-shadow: 0 2px 8px rgba(13, 33, 55, 0.16);
 }
 

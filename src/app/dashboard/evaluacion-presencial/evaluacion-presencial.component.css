@@ -4,7 +4,8 @@
 
 .pr-hero { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.4rem 1.6rem; border-radius: var(--radius-card); color: #fff; background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-800) 100%); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); }
 .pr-hero h2 { margin: 0.15rem 0 0; font-size: var(--fs-h1); font-weight: 800; letter-spacing: -0.02em; color: #fff; }
-.pr-hero p { margin: 0.25rem 0 0; color: var(--slate-300); text-transform: capitalize; }
+.pr-hero p { margin: 0.25rem 0 0; color: var(--slate-300); }
+.pr-hero p::first-letter { text-transform: uppercase; }
 .pr-eyebrow { font-size: var(--fs-caption); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal-300); }
 .pr-red { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.5rem 0.8rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-size: var(--fs-body-sm); }
 .pr-red-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--green-500, #22c55e); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.3); }

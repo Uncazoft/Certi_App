@@ -131,7 +131,7 @@ export class CapacitacionController {
       ],
       styles: {
         titulo: { fontSize: 24, bold: true, alignment: 'center', color: '#0f172a' },
-        nombre: { fontSize: 26, bold: true, alignment: 'center', color: '#0f766e' },
+        nombre: { fontSize: 26, bold: true, alignment: 'center', color: '#0a2a5c' },
         curso: { fontSize: 18, bold: true, alignment: 'center', color: '#0f172a' },
         suave: { fontSize: 12, alignment: 'center', color: '#334155' },
       },

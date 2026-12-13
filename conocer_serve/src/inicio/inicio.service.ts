@@ -167,7 +167,7 @@ export class InicioService {
         .select('id, estandar_codigo, submitted_at, created_at, users!user_id ( full_name )')
         .eq('status', 'enviada').order('created_at', { ascending: true }),
       this.supabase.admin.from('evaluator_documents')
-        .select('user_id, created_at').eq('status', 'pending').order('created_at', { ascending: true }),
+        .select('user_id, created_at:uploaded_at').eq('status', 'pending').order('uploaded_at', { ascending: true }),
       this.supabase.admin.from('quote_requests')
         .select('id, nombre, organizacion, estandar, created_at').eq('status', 'nueva').order('created_at', { ascending: true }),
       this.supabase.admin.from('notifications')

@@ -9,6 +9,7 @@ import { GrupoVistaComponent } from './grupo-vista/grupo-vista.component';
 import { PanelLayoutService } from '../../core/services/panel-layout.service';
 import { estadoProceso } from '../../core/utils/estados-proceso';
 import { resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 
 /**
  * Un grupo del evaluador: los expedientes de un mismo grupo real (`groups`).
@@ -38,11 +39,12 @@ function normalizar(s: string): string {
 @Component({
   selector: 'app-evaluador-procesos',
   standalone: true,
-  imports: [EstadoComponent, CommonModule, ProcessWorkspaceComponent, SesionesGrupoComponent, GrupoVistaComponent],
+  imports: [PaginadorComponent, EstadoComponent, CommonModule, ProcessWorkspaceComponent, SesionesGrupoComponent, GrupoVistaComponent],
   templateUrl: './evaluador-procesos.component.html',
   styleUrl: './evaluador-procesos.component.css',
 })
 export class EvaluadorProcesosComponent implements OnInit {
+  readonly pag = paginar(() => this.gruposVisibles());
   /** Expediente abierto en la URL (?exp=) para restaurarlo al recargar. */
   private readonly panel = inject(PanelLayoutService);
   private readonly svc = inject(CertificationProcessService);

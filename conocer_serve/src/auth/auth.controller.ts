@@ -7,6 +7,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Header,
   Request,
   Req,
   Res,
@@ -50,6 +51,18 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   async register(@Body() dto: RegisterDto, @Req() req: ExpressRequest, @Res({ passthrough: true }) res: Response) {
     return this.entregar(req, res, await this.authService.register(dto, req.ip ?? null));
+  }
+
+  /**
+   * GET /api/auth/sesion — ¿mi sesión sigue vigente? El guard ya lo decide
+   * (cuenta activa, rol y que no se hayan cerrado sus sesiones); la app lo
+   * consulta cada minuto para sacar al usuario en cuanto se le cierra la sesión.
+   */
+  @Get('sesion')
+  @UseGuards(JwtAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  sesion() {
+    return { vigente: true };
   }
 
   /**

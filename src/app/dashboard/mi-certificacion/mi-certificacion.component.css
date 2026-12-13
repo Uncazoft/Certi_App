@@ -155,7 +155,7 @@
 .mc-status[data-status="DICTAMEN"],
 .mc-status[data-status="TRAMITE"] {
   color: var(--teal-800);
-  background: #f0fdfa;
+  background: #eff6ff;
   border-color: var(--teal-200);
 }
 

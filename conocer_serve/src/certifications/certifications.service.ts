@@ -107,8 +107,9 @@ export class CertificationsService {
 
   async remove(id: string, user: JwtUser) {
     requireAdmin(user);
-    const { error } = await this.supabase.admin.from('certifications').delete().eq('id', id);
+    const { error, count } = await this.supabase.admin.from('certifications').delete({ count: 'exact' }).eq('id', id);
     if (error) throw new NotFoundException(error.message);
+    if (!count) throw new NotFoundException('No se encontró la certificación.');
     return { message: 'Certificación eliminada.' };
   }
 

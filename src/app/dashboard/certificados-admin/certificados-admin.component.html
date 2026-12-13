@@ -33,7 +33,12 @@
 } @else if (!certificados().length) {
 <app-estado titulo="Sin certificados emitidos todavía" />
 } @else {
-<div class="ui-table-wrap adm-table-card">
+<input class="ui-buscar" type="search" placeholder="Buscar por folio, candidato o curso…" aria-label="Buscar certificados"
+  [value]="busqueda()" (input)="busqueda.set($any($event.target).value)">
+@if (!filtrados().length) {
+<app-estado titulo="Ningún certificado coincide con la búsqueda" />
+}
+<div class="ui-table-wrap adm-table-card" [hidden]="!filtrados().length">
   <table class="ui-table ui-table--stack">
     <thead>
       <tr>
@@ -48,7 +53,7 @@
     </tr>
     </thead>
     <tbody>
-      @for (c of certificados(); track c.id) {
+      @for (c of pag.visibles(); track c.id) {
       <tr>
         <td class="c-valor" data-label="Folio"><span class="adm-folio-chip">{{ c.folio }}</span></td>
         <td class="c-id" data-label="Candidato"><strong>{{ c.participants?.full_name }}</strong></td>
@@ -80,4 +85,5 @@
     </tbody>
   </table>
 </div>
+<app-paginador [total]="filtrados().length" [(pagina)]="pag.pagina" />
 }

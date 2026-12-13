@@ -249,7 +249,7 @@
     </div>
   } @else {
     <div class="ga-list">
-      @for (g of filteredGrupos(); track g.key) {
+      @for (g of pag.visibles(); track g.key) {
         <button type="button" class="ga-group-card ga-group-header" [class.archivado]="!!g.grupo?.archivado_at" (click)="abrirGrupo(g)">
           <div class="ga-group-info">
             <span class="ga-group-estandar">{{ g.estandarCodigo }} — {{ g.estandarNombre }}</span>
@@ -282,6 +282,7 @@
         </button>
       }
     </div>
+    <app-paginador [total]="filteredGrupos().length" [(pagina)]="pag.pagina" />
   }
 
   }

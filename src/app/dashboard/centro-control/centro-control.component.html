@@ -182,7 +182,7 @@
       </div>
       @if (errorIntegridad()) { <p class="cc-error" role="alert">{{ errorIntegridad() }}</p> }
       @if (integridad(); as r) {
-        <p class="cc-nota">Revisados {{ totalRevisados() }} registros el {{ fecha(r.generadoEn) }}.@if (r.parcial) { Algunas tablas son muy grandes y se revisó solo una parte. }</p>
+        <p class="cc-nota">Revisados {{ totalRevisados() }} registros el {{ fecha(r.generadoEn) }}@if (r.parcial) { Algunas tablas son muy grandes y se revisó solo una parte. }</p>
         @for (e of r.errores; track e) { <p class="cc-error">No se pudo leer {{ e }}</p> }
         @if (problemas().length) {
         <ul class="cc-hallazgos">

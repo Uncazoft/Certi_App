@@ -1,18 +1,16 @@
-import { Component, inject, signal, computed, viewChild, ElementRef, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, signal, computed, effect, viewChild, ElementRef, OnInit, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, User, UserRole } from '../core/services/auth.service';
 import { EstandaresComponent } from './estandares/estandares.component';
-import { AttendanceComponent } from './attendance/attendance.component';
 import { EnrollmentFormsAdminComponent } from './enrollment-forms-admin/enrollment-forms-admin.component';
 import { ParticipantsService, Participant, Enrollment } from '../core/services/participants.service';
 import { EnrollmentFormWizardComponent } from './enrollment-form-wizard/enrollment-form-wizard.component';
 import { CertificationsService, Certification, CertificationType } from '../core/services/certifications.service';
 import { CoursesService, Group } from '../core/services/courses.service';
-import { DocumentsService, CandidateDocument, DOCUMENT_TYPES } from '../core/services/documents.service';
+import { DocumentsService, CandidateDocument } from '../core/services/documents.service';
 import { CertificatesService, Certificate } from '../core/services/certificates.service';
 import { CertificadosAdminComponent } from './certificados-admin/certificados-admin.component';
-import { AuditoriaComponent } from './auditoria/auditoria.component';
 import { LandingEditorComponent } from './landing-editor/landing-editor.component';
 import { MisFichasComponent } from './mis-fichas/mis-fichas.component';
 import { NotificationsBellComponent } from './notifications-bell/notifications-bell.component';
@@ -20,6 +18,9 @@ import { FichaRegistroAdminComponent } from './ficha-registro-admin/ficha-regist
 import { EstandarPickerComponent } from '../shared/estandar-picker/estandar-picker.component';
 import { Estandar } from '../core/services/estandares.service';
 import { MiCertificacionComponent } from './mi-certificacion/mi-certificacion.component';
+import { CertificacionEvaluadorComponent } from './mi-certificacion/certificacion-evaluador.component';
+import { MisDocumentosComponent } from './mis-documentos/mis-documentos.component';
+import { ModoCandidatoService } from '../core/services/modo-candidato.service';
 import { GruposAdminComponent } from './grupos-admin/grupos-admin.component';
 import { EvaluadorProcesosComponent } from './evaluador-procesos/evaluador-procesos.component';
 import { BandejaEvidenciasComponent } from './bandeja-evidencias/bandeja-evidencias.component';
@@ -35,29 +36,27 @@ import { FaceAnalysisService, FaceCheckResult } from '../core/services/face-anal
 import { UserDetailModalComponent } from './user-detail-modal/user-detail-modal.component';
 import { PendingEstandarService } from '../core/services/pending-estandar.service';
 
-import { acceptDe, ayudaDe, validarArchivo } from '../core/utils/politica-archivos';
+import { acceptDe, ayudaDe, validarArchivo } from '../core/utils/politica-archivos';
 import { PanelLayoutService } from '../core/services/panel-layout.service';
 import { InicioComponent } from './inicio/inicio.component';
-import { CentroControlComponent } from './centro-control/centro-control.component';
 import { CerrarSesionesComponent } from '../shared/cerrar-sesiones/cerrar-sesiones.component';
-import { ConfiguracionComponent } from './configuracion/configuracion.component';
+import { SistemaComponent } from './sistema/sistema.component';
+import { QUITADAS_SUPER, SUB_SISTEMA, SubSistema } from './menu-super';
 import { ConfiguracionService } from '../core/services/configuracion.service';
 import { DestinoInicio } from './inicio/inicio-candidato.component';
 import { InstalarAppComponent } from '../shared/instalar-app/instalar-app.component';
+import { PaginadorComponent, paginar } from '../shared/paginador/paginador.component';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [InstalarAppComponent, 
+  imports: [PaginadorComponent, InstalarAppComponent, 
     InicioComponent,
-    CentroControlComponent,
+    SistemaComponent,
     CerrarSesionesComponent,
-    ConfiguracionComponent,
     CertificadosAdminComponent,
-    AuditoriaComponent,
     RouterLink,
     DatePipe,
     EstandaresComponent,
-    AttendanceComponent,
     EnrollmentFormsAdminComponent,
     EnrollmentFormWizardComponent,
     LandingEditorComponent,
@@ -66,6 +65,8 @@ import { InstalarAppComponent } from '../shared/instalar-app/instalar-app.compon
     FichaRegistroAdminComponent,
     EstandarPickerComponent,
     MiCertificacionComponent,
+    CertificacionEvaluadorComponent,
+    MisDocumentosComponent,
     GruposAdminComponent,
     EvaluadorProcesosComponent,
     BandejaEvidenciasComponent,
@@ -88,6 +89,7 @@ import { InstalarAppComponent } from '../shared/instalar-app/instalar-app.compon
   ]
 })
 export class DashboardComponent implements OnInit, OnDestroy {
+  readonly pagUsuarios = paginar(() => this.filteredUsers());
   protected readonly acceptDe = acceptDe;
   protected readonly ayudaDe = ayudaDe;
   auth = inject(AuthService);
@@ -108,6 +110,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly faceAnalysis = inject(FaceAnalysisService);
 
   activeTab = signal('inicio');
+  /** El evaluador en "Mi certificación" actúa como candidato (también se certifica). */
+  private readonly modoCandidato = inject(ModoCandidatoService);
+  private readonly _modoCandidato = effect(() =>
+    this.modoCandidato.activo.set(this.role === 'EVALUADOR' && this.activeTab() === 'mi-certificacion'));
+  /** Sección abierta dentro de "Sistema" (Super Admin). */
+  subSistema = signal<SubSistema>('estado');
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   highlightFichaId = signal<string | null>(null);
@@ -138,11 +146,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   });
 
   // ─── Mis documentos (candidato) ───────────────────────────────────────────
-  documentTypes = DOCUMENT_TYPES;
   myDocuments = signal<CandidateDocument[]>([]);
-  selectedMyDocType = signal(DOCUMENT_TYPES[0].value);
-  myPendingFile: File | null = null;
-  uploadingMyDoc = signal(false);
 
   // ─── Mis certificados (candidato) ─────────────────────────────────────────
   myCertificates = signal<Certificate[]>([]);
@@ -330,6 +334,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.modoCandidato.activo.set(false);
     this.cameraStream?.getTracks().forEach(t => t.stop());
   }
 
@@ -347,7 +352,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     // Al recargar se vuelve a la pestaña que estaba abierta (?tab= en la URL).
-    const tab = this.route.snapshot.queryParamMap.get('tab');
+    let tab = this.route.snapshot.queryParamMap.get('tab');
+    // Enlaces viejos (?tab=centro-control, configuracion, auditoria) abren su sección dentro de "Sistema".
+    if (tab && this.role === 'SUPER_ADMIN' && SUB_SISTEMA[tab]) { this.subSistema.set(SUB_SISTEMA[tab]); tab = 'sistema'; }
     if (tab && this.navItems.some(i => i.id === tab)) this.activeTab.set(tab);
 
     const pending = this.pendingEstandarSvc.consume();
@@ -372,10 +379,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   async loadMyEnrollments() {
     const user = this.user;
-    if (!user?.email) { this.loadingParticipant.set(false); return; }
+    // Solo quien se certifica (candidato, o evaluador que también es candidato) tiene expediente propio.
+    if (!user?.email || (this.role !== 'CANDIDATO' && this.role !== 'EVALUADOR')) { this.loadingParticipant.set(false); return; }
     this.loadingParticipant.set(true);
-    const parts = await this.partSvc.getParticipants(user.email);
-    const me = parts.find(p => p.email === user.email || p.user_id === user.id) ?? parts[0];
+    // El backend ya acota la lista a lo que este usuario puede ver; aquí se toma solo su propio registro.
+    const parts = await this.partSvc.getParticipants();
+    const me = parts.find(p => p.user_id === user.id || p.email === user.email);
     if (me) {
       this.myParticipantRecord.set(me);
       const enrs = await this.partSvc.getEnrollments(undefined, me.id);
@@ -419,74 +428,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.myDocuments.set([]);
       this.myDocumentsLoadError.set(err?.message || 'No se pudo cargar tu lista de documentos.');
     }
-  }
-
-  onMyDocFileSelected(e: Event) {
-    const input = e.target as HTMLInputElement;
-    const file = input.files?.[0] ?? null;
-    const motivo = file && validarArchivo(file, 'documento');
-    if (motivo) {
-      input.value = '';
-      this.myPendingFile = null;
-      this.actionSuccess.set(`❌ ${motivo}`);
-      setTimeout(() => this.actionSuccess.set(''), 8000);
-      return;
-    }
-    this.myPendingFile = file;
-  }
-
-  async uploadMyDocument(fileInput?: HTMLInputElement) {
-    if (!this.myPendingFile) return;
-    this.uploadingMyDoc.set(true);
-    try {
-      await this.docsSvc.uploadSelf(this.selectedMyDocType(), this.myPendingFile);
-      this.actionSuccess.set('✅ Documento subido correctamente.');
-      setTimeout(() => this.actionSuccess.set(''), 3000);
-      this.myPendingFile = null;
-      if (fileInput) fileInput.value = '';
-      await this.loadMyDocuments();
-    } catch (err: any) {
-      this.actionSuccess.set(`❌ No se pudo subir el documento: ${err?.message || 'error desconocido'}`);
-      setTimeout(() => this.actionSuccess.set(''), 8000);
-    }
-    this.uploadingMyDoc.set(false);
-  }
-
-  /**
-   * Checklist de "Mis documentos": para cada tipo (INE, CURP, etc.) dice si
-   * ya se subió algo y en qué estado. INE es obligatorio y comprobante de
-   * estudios es opcional — el resto (comprobante de domicilio, CURP,
-   * fotografía, otro) no tiene una exigencia definida todavía, así que no
-   * llevan etiqueta de "Obligatorio"/"Opcional".
-   */
-  docTypeUploadStatus(type: string): 'validated' | 'pending' | 'rejected' | 'missing' {
-    const docs = this.myDocuments().filter(d => d.type === type);
-    if (!docs.length) return 'missing';
-    if (docs.some(d => d.status === 'validated')) return 'validated';
-    if (docs.some(d => d.status === 'pending')) return 'pending';
-    return 'rejected';
-  }
-
-  docTypeUploadStatusLabel(type: string): string {
-    const map: Record<string, string> = {
-      validated: 'Validado', pending: 'Pendiente de revisión', rejected: 'Rechazado — vuelve a subirlo', missing: 'No subido',
-    };
-    return map[this.docTypeUploadStatus(type)];
-  }
-
-  /** Documentos marcados como obligatorios que el candidato aún no ha subido (o le fueron rechazados). */
-  missingRequiredDocTypes = computed(() =>
-    this.documentTypes.filter(t => t.requirement === 'required' &&
-      this.docTypeUploadStatus(t.value) !== 'validated' && this.docTypeUploadStatus(t.value) !== 'pending')
-  );
-
-  docStatusLabel(status: string): string {
-    const map: Record<string, string> = { pending: 'Pendiente', validated: 'Validado', rejected: 'Rechazado' };
-    return map[status] ?? status;
-  }
-
-  docTypeLabel(type: string): string {
-    return this.docsSvc.typeLabel(type);
   }
 
   // ─── Mis certificados ──────────────────────────────────────────────────────
@@ -833,6 +774,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   setTab(tab: string) {
+    if (this.role === 'SUPER_ADMIN') {
+      if (SUB_SISTEMA[tab]) { this.subSistema.set(SUB_SISTEMA[tab]); tab = 'sistema'; }
+      // Lo operativo es del Admin: el Super Admin ya no tiene esas pestañas.
+      if (QUITADAS_SUPER.includes(tab)) return;
+    }
     this.activeTab.set(tab);
     this.mobileMenuOpen.set(false);
     this.panel.cerrarMenu();
@@ -969,6 +915,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'ficha-registro', label: 'Ficha de Registro' },
     { id: 'mi-certificacion', label: 'Mis Grupos' },
     { id: 'mis-cursos', label: 'Mis cursos' },
+    { id: 'calendario', label: 'Mi calendario' },
     { id: 'perfil', label: 'Mi perfil' },
     ];
     if (role === 'EVALUADOR') return [...base,
@@ -976,6 +923,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'evidencias', label: 'Evidencias por revisar' },
     { id: 'presencial', label: 'Evaluación presencial' },
     { id: 'calendario', label: 'Calendario' },
+    { id: 'mi-certificacion', label: 'Mi certificación' },
     { id: 'perfil', label: 'Mi perfil' },
     ];
     if (role === 'ADMIN') return [...base,
@@ -990,21 +938,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'formularios', label: 'Formularios' },
     { id: 'reportes', label: 'Reportes' },
     ];
+    // Supervisión: lo operativo (fichas, grupos, capacitación, ratificación, certificados, formularios) es del Admin.
     if (role === 'SUPER_ADMIN') return [...base,
-    { id: 'centro-control', label: 'Centro de control' },
-    { id: 'configuracion', label: 'Configuración' },
+    { id: 'sistema', label: 'Sistema' },
     { id: 'usuarios', label: 'Todos los usuarios' },
     { id: 'estandares', label: 'Estándares' },
-    { id: 'solicitudes', label: 'Solicitudes de Ficha' },
-    { id: 'solicitudes-certificacion', label: 'Grupos' },
-    { id: 'capacitacion', label: 'Capacitación' },
     { id: 'calendario', label: 'Calendario' },
-    { id: 'dictamen', label: 'Ratificación de juicios' },
-    { id: 'certificados', label: 'Certificados' },
-    { id: 'formularios', label: 'Formularios' },
     { id: 'reportes', label: 'Reportes' },
     { id: 'landing', label: 'Landing Page' },
-    { id: 'auditoria', label: 'Auditoría' },
     ];
     return base;
   }

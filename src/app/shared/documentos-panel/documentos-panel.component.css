@@ -1,0 +1,128 @@
+/* Mismo diseño que tenía "Mis documentos" del candidato (dashboard.02-vistas.css). */
+:host { display: block; }
+.doc-intro { font-size: var(--fs-body-sm); color: var(--slate-500); margin: 0 0 1rem; }
+.doc-upload-row {
+  display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem; padding: 1rem;
+  background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-card);
+}
+.doc-upload-row select {
+  min-height: 40px; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); background: #fff;
+  border: 1px solid var(--color-border-input); color: var(--slate-700); font-size: var(--fs-body-sm); font-family: inherit;
+}
+.doc-upload-row input[type="file"]:not(.sr-only) { flex: 1; min-width: 180px; font-size: var(--fs-label); }
+.doc-file-picker {
+  flex: 1 1 260px;
+  min-width: 0;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  background: #ffffff;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.doc-file-picker:hover {
+  border-color: var(--teal-600);
+}
+.doc-file-picker:focus-within {
+  border-color: var(--color-focus);
+  box-shadow: var(--focus-ring);
+}
+.doc-file-picker.has-file {
+  border-color: var(--teal-500);
+  background: var(--teal-50);
+}
+.doc-file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  padding: 0.38rem 0.8rem;
+  border-radius: var(--radius-xs);
+  background: var(--teal-50);
+  border: 1px solid var(--teal-200);
+  color: var(--teal-800);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.doc-file-picker:hover .doc-file-btn {
+  background: var(--teal-100);
+  border-color: var(--teal-400);
+  color: var(--navy-900);
+}
+.doc-file-picker.has-file .doc-file-btn {
+  background: #ffffff;
+  border-color: var(--teal-300);
+  color: var(--teal-800);
+}
+.doc-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-label);
+  color: var(--slate-500);
+}
+.doc-file-picker.has-file .doc-file-name {
+  color: var(--navy-900);
+  font-weight: 600;
+}
+.doc-upload-row .ui-btn {
+  min-height: 40px;
+}
+
+.doc-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.doc-row {
+  display: flex; align-items: center; gap: 1rem;
+  background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-md);
+  padding: 0.8rem 1.1rem;
+}
+.doc-info { flex: 1; min-width: 0; }
+.doc-name { font-size: var(--fs-body); font-weight: 700; color: var(--slate-900); }
+.doc-meta { font-size: var(--fs-label); color: var(--slate-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-status-chip {
+  flex-shrink: 0; padding: 0.25rem 0.7rem; border-radius: var(--radius-lg);
+  font-size: var(--fs-caption); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+}
+.doc-status-chip.pending   { background: rgba(245,158,11,0.12); color: var(--amber-700); }
+.doc-status-chip.validated { background: rgba(96,165,250,0.12); color: var(--teal-700); }
+.doc-status-chip.rejected  { background: rgba(248,113,113,0.12); color: var(--red-700); }
+.doc-status-chip.missing   { background: rgba(148,163,184,0.15); color: var(--slate-600); }
+
+.doc-warning {
+  display: flex; align-items: center; gap: 0.5rem;
+  background: var(--red-50); border: 1px solid var(--red-200); color: var(--red-700);
+  border-radius: var(--radius-md); padding: 0.7rem 1rem; margin-bottom: 1rem; font-size: var(--fs-body-sm); font-weight: 600;
+}
+
+.doc-checklist {
+  display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem;
+}
+.doc-checklist-row {
+  display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+  background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-md);
+  padding: 0.6rem 0.9rem;
+}
+.doc-checklist-label { flex: 1; min-width: 140px; font-size: var(--fs-body-sm); font-weight: 600; color: var(--slate-900); }
+.doc-req-badge {
+  flex-shrink: 0; padding: 0.2rem 0.6rem; border-radius: var(--radius-lg);
+  font-size: var(--fs-caption); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em;
+}
+.doc-req-badge.required { background: rgba(220,38,38,0.1); color: var(--red-600); }
+.doc-req-badge.optional { background: rgba(100,116,139,0.12); color: var(--slate-600); }
+.doc-hint { display: block; font-weight: 500; color: var(--slate-500); font-size: var(--fs-caption); }
+.doc-observaciones { color: var(--red-700); white-space: normal; }
+.doc-link { display: block; max-width: 100%; padding: 0; border: none; background: none; font: inherit; font-size: var(--fs-label); color: var(--teal-700); text-align: left; cursor: pointer; text-decoration: underline; }
+.doc-quitar { flex-shrink: 0; padding: 0.3rem 0.7rem; border: 1px solid var(--red-200); border-radius: var(--radius-sm); background: #fff; color: var(--red-700); font: inherit; font-size: var(--fs-caption); font-weight: 700; cursor: pointer; }
+.doc-quitar:hover { background: var(--red-50); }
+.doc-vacio { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 2rem 1rem; color: var(--slate-500); font-size: var(--fs-body-sm); }
+.doc-vacio span { font-size: 1.6rem; }
+@media (max-width: 640px) { .doc-row { flex-wrap: wrap; } }

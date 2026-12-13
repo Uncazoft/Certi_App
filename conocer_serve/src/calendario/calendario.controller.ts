@@ -1,4 +1,4 @@
-import { Controller, Get, Header, HttpCode, HttpStatus, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Post, Query, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CalendarioService } from './calendario.service';
 
@@ -20,14 +20,6 @@ export class CalendarioController {
     @Request() req: Req,
   ) {
     return this.svc.eventos(req.user, desde, hasta, evaluadorId || undefined);
-  }
-
-  // GET /calendario/ics — evaluaciones y presentaciones de los próximos 6 meses en formato iCalendar
-  @Get('ics')
-  @Header('Content-Type', 'text/calendar; charset=utf-8')
-  @Header('Content-Disposition', 'attachment; filename="certiapp-evaluaciones.ics"')
-  ics(@Request() req: Req) {
-    return this.svc.ics(req.user);
   }
 
   // POST /calendario/recordatorios — correr la revisión de recordatorios ahora (super admin)

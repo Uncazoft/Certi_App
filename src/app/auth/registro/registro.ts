@@ -4,6 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { PendingEstandarService } from '../../core/services/pending-estandar.service';
 
+/** Al menos 3 caracteres que no sean espacios. */
+function nombreValido(control: AbstractControl) {
+  return String(control.value ?? '').trim().length >= 3 ? null : { nombre: true };
+}
+
 function passwordMatch(control: AbstractControl) {
   const p = control.get('password')?.value;
   const c = control.get('confirmarPassword')?.value;
@@ -35,8 +40,9 @@ export class RegistroComponent {
   loading = signal(false);
 
   form = this.fb.group({
-    full_name: ['', [Validators.required, Validators.minLength(3)]],
-    email:     ['', [Validators.required, Validators.email]],
+    full_name: ['', [nombreValido]],
+    // Validators.email acepta "a@b"; el servidor exige dominio con punto.
+    email:     ['', [Validators.required, Validators.email, Validators.pattern(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/)]],
     phone:     ['', [Validators.pattern(/^\d{10}$/), Validators.maxLength(10)]],
     password:  ['', [Validators.required, Validators.minLength(8)]],
     confirmarPassword: ['', Validators.required],
@@ -57,9 +63,9 @@ export class RegistroComponent {
 
     const v = this.form.value;
     const result = await this.auth.register({
-      full_name: v.full_name!,
-      email:     v.email!,
-      phone:     v.phone ?? undefined,
+      full_name: v.full_name!.trim(),
+      email:     v.email!.trim(),
+      phone:     v.phone || undefined,
       password:  v.password!,
       role:      'CANDIDATO',
     });

@@ -1,27 +1,31 @@
+import { Transform } from 'class-transformer';
 import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 
+const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+
 export class CreateQuoteRequestDto {
-  @IsString() @MinLength(2) @MaxLength(150)
+  @Transform(recortar) @IsString() @MinLength(2) @MaxLength(150)
   nombre: string;
 
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
   @IsEmail() @MaxLength(200)
   correo: string;
 
-  @IsOptional() @IsString() @MaxLength(30)
+  @Transform(recortar) @IsOptional() @IsString() @MaxLength(30)
   telefono?: string;
 
   /** Institución de la que vienen las personas. */
-  @IsString() @MinLength(2) @MaxLength(200)
+  @Transform(recortar) @IsString() @MinLength(2) @MaxLength(200)
   organizacion: string;
 
   /** Estándar del catálogo o "Aún no lo sé". */
-  @IsString() @MinLength(2) @MaxLength(400)
+  @Transform(recortar) @IsString() @MinLength(2) @MaxLength(400)
   estandar: string;
 
   @IsInt() @Min(1) @Max(100000)
   participantes: number;
 
-  @IsOptional() @IsString() @MaxLength(2000)
+  @Transform(recortar) @IsOptional() @IsString() @MaxLength(2000)
   mensaje?: string;
 
   @IsBoolean()

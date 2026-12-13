@@ -1,0 +1,152 @@
+<div class="is">
+  <header class="adm-hero">
+    <div class="adm-hero-text">
+      <span class="adm-eyebrow">Super Administración · Gobierno del sistema</span>
+      <h1 class="adm-title">Hola, {{ nombre() }}</h1>
+      <p class="adm-subtitle">
+        @if (estado(); as e) {
+          @switch (e.estadoGeneral) {
+            @case ('ok') { El sistema está en orden. Aquí ves la salud, la seguridad y quién usa la plataforma. }
+            @case ('atencion') { Hay {{ e.alertas.length }} {{ e.alertas.length === 1 ? 'punto que requiere' : 'puntos que requieren' }} tu atención. }
+            @default { Hay alertas críticas: revísalas primero. }
+          }
+        } @else { Revisando el estado del sistema… }
+      </p>
+    </div>
+    <div class="adm-hero-actions">
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="actualizar()">Actualizar</button>
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="sistemaEn('centro-control')">Sistema</button>
+      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm adm-btn-accent" (click)="ir.emit({ tab: 'reportes' })">Reportes</button>
+    </div>
+  </header>
+
+  @if (error()) {
+  <p class="is-error" role="alert">No se pudo leer el estado del sistema: {{ error() }} <button type="button" (click)="cargar()">Reintentar</button></p>
+  }
+
+  @if (estado(); as e) {
+  <!-- Indicadores de gobierno -->
+  <div class="is-kpis">
+    <button type="button" class="is-kpi" [attr.data-nivel]="e.estadoGeneral" (click)="sistemaEn('centro-control')">
+      <span class="is-kpi-lbl">Estado del sistema</span>
+      <strong>{{ e.estadoGeneral === 'ok' ? 'En orden' : e.estadoGeneral === 'atencion' ? 'Atención' : 'Crítico' }}</strong>
+      <span class="is-kpi-hint">Base de datos {{ e.baseDatos.ok ? 'responde en ' + e.baseDatos.latenciaMs + ' ms' : 'sin respuesta' }}</span>
+    </button>
+    <button type="button" class="is-kpi" [attr.data-nivel]="e.aprobacionesPendientes ? 'atencion' : 'ok'" (click)="sistemaEn('centro-control')">
+      <span class="is-kpi-lbl">Acciones críticas por aprobar</span>
+      <strong>{{ e.aprobacionesPendientes ?? 0 }}</strong>
+      <span class="is-kpi-hint">Eliminar usuarios, cerrar sesiones, dar super admin</span>
+    </button>
+    <div class="is-kpi" [attr.data-nivel]="e.seguridad.bloqueos.h24 ? 'atencion' : 'ok'">
+      <span class="is-kpi-lbl">Accesos hoy</span>
+      <strong>{{ e.seguridad.loginsExitosos.h24 }}</strong>
+      <span class="is-kpi-hint">{{ e.seguridad.loginsFallidos.h24 }} fallidos · {{ e.seguridad.bloqueos.h24 }} bloqueos</span>
+    </div>
+    <div class="is-kpi">
+      <span class="is-kpi-lbl">Usuarios activos</span>
+      <strong>{{ e.usuarios.activos }}</strong>
+      <span class="is-kpi-hint">{{ e.usuarios.nuevos7d }} nuevos en 7 días · {{ e.usuarios.inactivos }} inactivos</span>
+    </div>
+  </div>
+
+  @if (e.alertas.length) {
+  <ul class="is-alertas" aria-label="Alertas del sistema">
+    @for (a of e.alertas; track a.mensaje) { <li [attr.data-nivel]="a.nivel">{{ a.mensaje }}</li> }
+  </ul>
+  }
+
+  <div class="is-grid">
+    <!-- Seguridad -->
+    <section class="is-card" aria-labelledby="is-seg-h">
+      <header><h2 id="is-seg-h">Seguridad de accesos · 7 días</h2>
+        <button type="button" class="is-link" (click)="sistemaEn('auditoria')">Auditoría →</button></header>
+      <div class="is-nums">
+        <div><strong>{{ e.seguridad.loginsExitosos.d7 }}</strong><span>inicios de sesión</span></div>
+        <div [class.malo]="e.seguridad.loginsFallidos.d7 > 0"><strong>{{ e.seguridad.loginsFallidos.d7 }}</strong><span>intentos fallidos</span></div>
+        <div [class.malo]="e.seguridad.bloqueos.d7 > 0"><strong>{{ e.seguridad.bloqueos.d7 }}</strong><span>bloqueos</span></div>
+      </div>
+      @if (e.seguridad.cuentasConMasFallos.length || e.seguridad.ipsConMasFallos.length) {
+      <div class="is-dos">
+        <div>
+          <h3>Cuentas con más fallos</h3>
+          <ul class="is-lista">@for (c of e.seguridad.cuentasConMasFallos; track c.valor) { <li><span>{{ c.valor }}</span><b>{{ c.veces }}</b></li> }</ul>
+        </div>
+        <div>
+          <h3>IPs con más fallos</h3>
+          <ul class="is-lista">@for (c of e.seguridad.ipsConMasFallos; track c.valor) { <li><span>{{ c.valor }}</span><b>{{ c.veces }}</b></li> }</ul>
+        </div>
+      </div>
+      } @else { <p class="is-vacio">Sin intentos fallidos en la semana.</p> }
+    </section>
+
+    <!-- Usuarios -->
+    <section class="is-card" aria-labelledby="is-usu-h">
+      <header><h2 id="is-usu-h">Usuarios por rol</h2>
+        <button type="button" class="is-link" (click)="ir.emit({ tab: 'usuarios' })">Usuarios →</button></header>
+      <ul class="is-barras">
+        @for (r of roles; track r.clave) {
+        <li>
+          <span>{{ r.nombre }}</span>
+          <span class="is-barra" aria-hidden="true"><i [style.width.%]="ancho(e.usuarios.porRol[r.clave] ?? 0, maxRol())"></i></span>
+          <b>{{ e.usuarios.porRol[r.clave] ?? 0 }}</b>
+        </li>
+        }
+      </ul>
+      <p class="is-nota">{{ e.usuarios.total }} cuentas en total · {{ e.usuarios.inactivos }} inactivas</p>
+    </section>
+
+    <!-- Configuración vigente -->
+    <section class="is-card" aria-labelledby="is-conf-h">
+      <header><h2 id="is-conf-h">Configuración vigente</h2>
+        <button type="button" class="is-link" (click)="sistemaEn('configuracion')">Configurar →</button></header>
+      <ul class="is-conf">
+        <li [class.malo]="config.publica().mantenimiento.activo">
+          <span>Modo mantenimiento</span><b>{{ config.publica().mantenimiento.activo ? 'Activo' : 'Apagado' }}</b>
+        </li>
+        <li [class.malo]="modulosApagados().length > 0">
+          <span>Módulos apagados</span><b>{{ modulosApagados().length ? modulosApagados().join(', ') : 'Ninguno' }}</b>
+        </li>
+        <li><span>Nombre de la app instalada</span><b>{{ marca() }}</b></li>
+        <li><span>Servidor</span><b>{{ e.api.entorno }} · Node {{ e.api.node }} · {{ e.api.memoriaMb.rss | number }} MB</b></li>
+      </ul>
+    </section>
+
+    <!-- Cambios sensibles -->
+    <section class="is-card" aria-labelledby="is-camb-h">
+      <header><h2 id="is-camb-h">Cambios sensibles recientes</h2>
+        <button type="button" class="is-link" (click)="sistemaEn('auditoria')">Ver todo →</button></header>
+      @if (e.seguridad.cambiosSensibles.length) {
+      <ul class="is-lista is-cambios">
+        @for (c of e.seguridad.cambiosSensibles.slice(0, 8); track c.fecha + c.accion) {
+        <li><span><strong>{{ accion(c.accion) }}</strong> · {{ c.quien ?? 'Sistema' }}</span><em>{{ hace(c.fecha) }}</em></li>
+        }
+      </ul>
+      } @else { <p class="is-vacio">Sin cambios de roles, eliminaciones ni configuración en los últimos 7 días.</p> }
+    </section>
+  </div>
+  }
+
+  <!-- Operación global: solo lectura -->
+  <section class="is-card is-ancho" aria-labelledby="is-op-h">
+    <header><h2 id="is-op-h">Operación global · solo lectura</h2>
+      <span class="is-nota">La atienden los administradores</span></header>
+    <div class="is-dos">
+      <div>
+        <h3>{{ totalProcesos() }} procesos activos por fase</h3>
+        <ul class="is-barras">
+          @for (f of datos().porFase; track f.id) {
+          <li><span>{{ f.titulo }}</span><span class="is-barra" aria-hidden="true"><i [style.width.%]="ancho(f.total, maxFase())"></i></span><b>{{ f.total }}</b></li>
+          }
+        </ul>
+      </div>
+      <div>
+        <h3>Pendientes de la administración</h3>
+        @if (pendientes().length) {
+        <ul class="is-lista">
+          @for (f of pendientes(); track f.clave) { <li><span>{{ f.titulo }}</span><b>{{ f.total }}</b></li> }
+        </ul>
+        } @else { <p class="is-vacio">La administración está al día.</p> }
+      </div>
+    </div>
+  </section>
+</div>

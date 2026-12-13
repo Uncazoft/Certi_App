@@ -9,7 +9,6 @@ import { UsersModule } from './users/users.module';
 import { CoursesModule } from './courses/courses.module';
 import { ParticipantsModule } from './participants/participants.module';
 import { EnrollmentsModule } from './enrollments/enrollments.module';
-import { AttendanceModule } from './attendance/attendance.module';
 import { EnrollmentFormsModule } from './enrollment-forms/enrollment-forms.module';
 import { CertificationsModule } from './certifications/certifications.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
@@ -27,7 +26,6 @@ import { LandingContentModule } from './landing-content/landing-content.module';
 import { PdfModule } from './pdf/pdf.module';
 import { CapacitacionModule } from './capacitacion/capacitacion.module';
 import { EstandaresModule } from './estandares/estandares.module';
-import { EvaluacionesModule } from './evaluaciones/evaluaciones.module';
 import { FichaRegistroModule } from './ficha-registro/ficha-registro.module';
 import { UbicacionesModule } from './ubicaciones/ubicaciones.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -53,7 +51,6 @@ import { CalendarioModule } from './calendario/calendario.module';
     CoursesModule,
     ParticipantsModule,
     EnrollmentsModule,
-    AttendanceModule,
     EvaluacionPresencialModule,
     CalendarioModule,
     EnrollmentFormsModule,
@@ -73,7 +70,6 @@ import { CalendarioModule } from './calendario/calendario.module';
     PdfModule,
     CapacitacionModule,
     EstandaresModule,
-    EvaluacionesModule,
     NotificationsModule,
     FichaRegistroModule,
     UbicacionesModule,

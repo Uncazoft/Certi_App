@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 
 /**
  * El candidato acepta o pide cambios al plan. No firma de nuevo: la firma de su
@@ -10,5 +10,6 @@ export class RespondPlanDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   comentarios?: string;
 }

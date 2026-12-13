@@ -34,8 +34,13 @@
     <p>Aparecerán aquí automáticamente cuando el candidato responda a la presentación de resultados.</p>
   </div>
   } @else {
+  <input class="ui-buscar" type="search" placeholder="Buscar por folio, candidato, estándar o evaluador…" aria-label="Buscar expedientes"
+    [value]="busqueda()" (input)="busqueda.set($any($event.target).value)">
+  @if (!filtrados().length) {
+  <app-estado titulo="Ningún expediente coincide con la búsqueda" />
+  }
   <div class="db-list">
-    @for (p of pendientes(); track p.id) {
+    @for (p of pag.visibles(); track p.id) {
     <button type="button" class="db-row" (click)="open(p.id)">
       <span class="db-row-main">
         <span class="db-row-top">
@@ -57,6 +62,7 @@
     </button>
     }
   </div>
+  <app-paginador [total]="filtrados().length" [(pagina)]="pag.pagina" />
   }
   }
 </div>

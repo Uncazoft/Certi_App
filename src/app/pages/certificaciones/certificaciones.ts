@@ -7,12 +7,13 @@ import { EstandaresService, Estandar } from '../../core/services/estandares.serv
 import { PendingEstandarService } from '../../core/services/pending-estandar.service';
 import { buildCategories, groupEstandares } from '../../shared/estandar-categories';
 import { EstandarSignupModalComponent } from '../../shared/estandar-signup-modal/estandar-signup-modal.component';
+import { EstandarInfoModalComponent } from '../../shared/estandar-signup-modal/estandar-info-modal.component';
 
 /** Catálogo público completo de certificaciones (visible sin sesión). */
 @Component({
   selector: 'app-certificaciones',
   standalone: true,
-  imports: [CommonModule, FormsModule, EstandarSignupModalComponent],
+  imports: [CommonModule, FormsModule, EstandarSignupModalComponent, EstandarInfoModalComponent],
   templateUrl: './certificaciones.html',
   styleUrl: './certificaciones.css',
 })
@@ -30,6 +31,8 @@ export class CertificacionesComponent implements OnInit {
   selectedCategory = signal('TODAS');
   /** Estándar elegido por un visitante sin sesión — abre el aviso de registrarse / iniciar sesión. */
   selectedEstandar = signal<Estandar | null>(null);
+  /** Estándar abierto en "Más información del curso". */
+  infoEstandar = signal<Estandar | null>(null);
   notice = signal('');
 
   categories = computed(() => buildCategories(this.estandares()));

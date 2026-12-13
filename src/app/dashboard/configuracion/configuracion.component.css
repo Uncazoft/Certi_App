@@ -35,7 +35,7 @@
 .cf-marcas { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
 .cf-marca { flex: 1 1 14rem; display: flex; align-items: flex-start; gap: .6rem; padding: .8rem 1rem; border: 1px solid var(--slate-200);
   border-radius: var(--radius-md); cursor: pointer; }
-.cf-marca.elegida { border-color: var(--teal-500, #14b8a6); box-shadow: 0 0 0 3px rgba(20, 184, 166, .15); }
+.cf-marca.elegida { border-color: var(--teal-500, #3b82f6); box-shadow: 0 0 0 3px rgba(59, 130, 246, .15); }
 .cf-marca input { margin-top: .2rem; }
 .cf-marca span { display: flex; flex-direction: column; gap: .1rem; }
 .cf-marca small { color: var(--color-text-secondary); font-size: var(--fs-body-sm); }

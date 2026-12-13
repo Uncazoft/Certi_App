@@ -54,7 +54,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 4px 12px rgba(45, 212, 191, 0.25));
+  filter: drop-shadow(0 4px 12px rgba(96, 165, 250, 0.25));
 }
 
 .logo-text {
@@ -121,11 +121,11 @@
 
 .nav-link--quote {
   color: var(--teal-400);
-  background: rgba(45, 212, 191, 0.1);
+  background: rgba(96, 165, 250, 0.1);
 }
 
 .nav-link--quote:hover {
-  background: rgba(45, 212, 191, 0.2);
+  background: rgba(96, 165, 250, 0.2);
   color: #ffffff;
 }
 
@@ -165,7 +165,7 @@
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(45, 212, 191, 0.25);
+  box-shadow: 0 4px 14px rgba(96, 165, 250, 0.25);
 }
 
 .btn-nav-cta:hover {
@@ -279,13 +279,13 @@
   border: none;
   cursor: pointer;
   transition: all 0.22s ease;
-  box-shadow: 0 8px 24px rgba(45, 212, 191, 0.25);
+  box-shadow: 0 8px 24px rgba(96, 165, 250, 0.25);
 }
 
 .btn-primary:hover {
   background: var(--teal-dark);
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(45, 212, 191, 0.38);
+  box-shadow: 0 12px 28px rgba(96, 165, 250, 0.38);
 }
 
 .btn-ghost {
@@ -422,8 +422,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: rgba(45, 212, 191, 0.12);
-  border: 1px solid rgba(45, 212, 191, 0.3);
+  background: rgba(96, 165, 250, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.3);
   color: var(--teal-400);
   font-size: 0.78rem;
   font-weight: 700;
@@ -454,7 +454,7 @@
 }
 
 .hero-title-accent {
-  background: linear-gradient(135deg, #2dd4bf 0%, #38bdf8 55%, #818cf8 100%);
+  background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 55%, #818cf8 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -568,8 +568,8 @@
 }
 
 .hero-chip:hover {
-  background: rgba(45, 212, 191, 0.18);
-  border-color: rgba(45, 212, 191, 0.45);
+  background: rgba(96, 165, 250, 0.18);
+  border-color: rgba(96, 165, 250, 0.45);
   color: #ffffff;
 }
 
@@ -587,8 +587,8 @@
   gap: 0.45rem;
   padding: 0.8rem 1.15rem;
   border-radius: 11px;
-  border: 1px dashed rgba(45, 212, 191, 0.45);
-  background: rgba(45, 212, 191, 0.08);
+  border: 1px dashed rgba(96, 165, 250, 0.45);
+  background: rgba(96, 165, 250, 0.08);
   color: var(--teal-400);
   font: inherit;
   font-size: 0.86rem;
@@ -598,7 +598,7 @@
 }
 
 .hero-quote:hover {
-  background: rgba(45, 212, 191, 0.16);
+  background: rgba(96, 165, 250, 0.16);
   border-style: solid;
   color: #ffffff;
 }
@@ -636,8 +636,8 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: rgba(45, 212, 191, 0.12);
-  border: 1px solid rgba(45, 212, 191, 0.28);
+  background: rgba(96, 165, 250, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -662,8 +662,8 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--teal-400);
-  background: rgba(45, 212, 191, 0.12);
-  border: 1px solid rgba(45, 212, 191, 0.25);
+  background: rgba(96, 165, 250, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.25);
   padding: 0.28rem 0.65rem;
   border-radius: 999px;
   white-space: nowrap;
@@ -784,8 +784,8 @@
   text-transform: uppercase;
   letter-spacing: 0.09em;
   margin-bottom: 0.75rem;
-  background: rgba(20, 184, 166, 0.12);
-  border: 1px solid rgba(20, 184, 166, 0.25);
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.25);
   padding: 0.32rem 0.85rem;
   border-radius: 999px;
 }
@@ -798,8 +798,8 @@
   text-transform: uppercase;
   letter-spacing: 0.09em;
   margin-bottom: 0.75rem;
-  background: rgba(45, 212, 191, 0.14);
-  border: 1px solid rgba(45, 212, 191, 0.28);
+  background: rgba(96, 165, 250, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.28);
   padding: 0.32rem 0.85rem;
   border-radius: 999px;
 }
@@ -1268,7 +1268,7 @@
   width: 26px;
   height: 26px;
   border-radius: 7px;
-  background: rgba(20, 184, 166, 0.14);
+  background: rgba(59, 130, 246, 0.14);
   color: var(--teal-700);
   display: flex;
   align-items: center;
@@ -1342,8 +1342,8 @@
   margin-top: 0.5rem;
   padding: 1.15rem 1.25rem;
   border-radius: 14px;
-  background: rgba(45, 212, 191, 0.08);
-  border: 1px solid rgba(45, 212, 191, 0.24);
+  background: rgba(96, 165, 250, 0.08);
+  border: 1px solid rgba(96, 165, 250, 0.24);
 }
 
 .nosotros-highlight-icon {
@@ -1385,7 +1385,7 @@
 
 .value-card:hover {
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(45, 212, 191, 0.35);
+  border-color: rgba(96, 165, 250, 0.35);
   transform: translateX(4px);
 }
 
@@ -1393,8 +1393,8 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: rgba(45, 212, 191, 0.12);
-  border: 1px solid rgba(45, 212, 191, 0.24);
+  background: rgba(96, 165, 250, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.24);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1556,15 +1556,15 @@
 }
 
 a.contact-card-item:hover {
-  background: rgba(45, 212, 191, 0.1);
-  border-color: rgba(45, 212, 191, 0.35);
+  background: rgba(96, 165, 250, 0.1);
+  border-color: rgba(96, 165, 250, 0.35);
 }
 
 .contact-card-icon {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: rgba(45, 212, 191, 0.14);
+  background: rgba(96, 165, 250, 0.14);
   color: var(--teal-400);
   display: flex;
   align-items: center;
@@ -1832,3 +1832,8 @@ a.contact-card-item:hover {
     width: 100%;
   }
 }
+
+/* Leyenda "Más información del curso" */
+.product-info { align-self: flex-start; margin-top: 0.55rem; padding: 0; border: none; background: none; font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--teal-600); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.product-info:hover { color: var(--navy-900); }
+.product-info:focus-visible { outline: 2px solid var(--teal-500); outline-offset: 2px; border-radius: 4px; }

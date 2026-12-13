@@ -71,7 +71,7 @@
   <!-- Cards grid -->
   @if (!loading()) {
     <div class="efa-grid">
-      @for (g of filtered(); track g.enrollmentId) {
+      @for (g of pag.visibles(); track g.enrollmentId) {
         <div class="efa-card" (click)="openGroup(g)">
 
           <div class="efa-card-avatar">
@@ -104,6 +104,7 @@
         </div>
       }
     </div>
+    <app-paginador [total]="filtered().length" [(pagina)]="pag.pagina" />
   }
 
   <!-- ─────────────── Detail Panel (slide-in) ─────────────── -->

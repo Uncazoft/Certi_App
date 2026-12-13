@@ -3,6 +3,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { EvidencesService, EstadoBandeja, ItemBandeja } from '../../core/services/evidences.service';
 import { EstadoComponent } from '../../shared/estado/estado.component';
 import { DestinoInicio } from '../inicio/inicio-candidato.component';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 
 /** Etiqueta legible de cada tipo de evidencia. */
 const TIPOS: Record<string, string> = {
@@ -42,11 +43,12 @@ interface Vista { id: string; url: string | null; tipo: 'imagen' | 'pdf' | 'otro
 @Component({
   selector: 'app-bandeja-evidencias',
   standalone: true,
-  imports: [EstadoComponent],
+  imports: [PaginadorComponent, EstadoComponent],
   templateUrl: './bandeja-evidencias.component.html',
   styleUrl: './bandeja-evidencias.component.css',
 })
 export class BandejaEvidenciasComponent implements OnInit {
+  readonly pag = paginar(() => this.grupos());
   private readonly svc = inject(EvidencesService);
   private readonly sanitizer = inject(DomSanitizer);
 

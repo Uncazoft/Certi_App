@@ -55,7 +55,7 @@
       <p class="cap-vacio">Aún no hay cursos de capacitación. Crea el primero con "+ Nuevo curso".</p>
     } @else {
     <div class="cap-lista">
-      @for (c of cursos(); track c.id) {
+      @for (c of pagCursos.visibles(); track c.id) {
       <button type="button" class="cap-card" [attr.data-modalidad]="c.modalidad_curso" (click)="abrir(c.id)">
         <span class="cap-card-ec">{{ c.estandares?.codigo ?? c.code }}</span>
         <strong>{{ c.name }}</strong>
@@ -67,6 +67,7 @@
       </button>
       }
     </div>
+    <app-paginador [total]="cursos().length" [(pagina)]="pagCursos.pagina" />
     }
   } @else {
   @let d = detalle()!;
@@ -172,7 +173,7 @@
         <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="emitirConstancias()">Emitir constancias a quienes cumplen</button>
       </div>
       <ul class="cap-participantes">
-        @for (p of participantes(); track p.enrollment_id) {
+        @for (p of pagParticipantes.visibles(); track p.enrollment_id) {
         <li [class.baja]="p.status === 'dropped'">
           <span class="cap-quien"><strong>{{ p.nombre }}</strong><small>{{ p.email }}@if (p.status === 'dropped') { · Baja }</small></span>
           <span class="cap-avance">
@@ -191,6 +192,7 @@
         </li>
         }
       </ul>
+      <app-paginador [total]="participantes().length" [(pagina)]="pagParticipantes.pagina" />
       }
       }
       }

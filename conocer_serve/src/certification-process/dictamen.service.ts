@@ -160,6 +160,7 @@ export class DictamenService {
       throw new ConflictException('La reposición debe hacerla un evaluador distinto.');
     }
     await this.certifications.assertEvaluatorQualified(dto.evaluator_id, process.estandar_id);
+    await this.processes.exigirEvaluadorAjeno(process.participant_id, dto.evaluator_id);
     if (process.status !== 'DIAGNOSTICO' && !canTransition(process.status, 'DIAGNOSTICO')) {
       throw new ConflictException(`El proceso no puede pasar de ${process.status} a DIAGNOSTICO.`);
     }

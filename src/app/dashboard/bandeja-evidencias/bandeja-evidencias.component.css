@@ -125,7 +125,7 @@
 .be-filtros { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; flex: 1; justify-content: flex-end; }
 .be-buscar { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.7rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: #fff; color: var(--color-text-muted); min-width: 240px; flex: 1; max-width: 360px; }
 .be-buscar input { border: none; outline: none; padding: 0.5rem 0; font-size: var(--fs-body-sm); width: 100%; background: transparent; color: var(--color-text); }
-.be-buscar:focus-within { border-color: var(--teal-500); box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15); }
+.be-buscar:focus-within { border-color: var(--teal-500); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
 .be-filtros select { padding: 0.5rem 0.6rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: #fff; font-size: var(--fs-body-sm); color: var(--color-text); max-width: 240px; }
 .be-limpiar { border: none; background: none; color: var(--teal-700); font-weight: 700; font-size: var(--fs-body-sm); cursor: pointer; text-decoration: underline; }
 

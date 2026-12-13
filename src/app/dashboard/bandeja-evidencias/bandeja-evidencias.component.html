@@ -99,7 +99,7 @@
   </div>
   } @else {
   <div class="be-grupos">
-    @for (g of grupos(); track g.process_id) {
+    @for (g of pag.visibles(); track g.process_id) {
     <section class="be-grupo" [attr.aria-label]="'Evidencias de ' + (g.candidato ?? g.folio)">
       <header class="be-grupo-head">
         <div class="be-grupo-quien">
@@ -192,5 +192,6 @@
     </section>
     }
   </div>
+  <app-paginador [total]="grupos().length" [(pagina)]="pag.pagina" />
   }
 </div>

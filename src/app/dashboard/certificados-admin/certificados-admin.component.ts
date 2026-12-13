@@ -1,22 +1,32 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { CertificatesService, Certificate } from '../../core/services/certificates.service';
 import { EstadoComponent } from '../../shared/estado/estado.component';
+import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 
 /** Certificados emitidos (admin / super admin): consulta y revocación. */
 @Component({
   selector: 'app-certificados-admin',
   standalone: true,
-  imports: [DatePipe, EstadoComponent],
+  imports: [PaginadorComponent, DatePipe, EstadoComponent],
   templateUrl: './certificados-admin.component.html',
   styleUrl: './certificados-admin.component.css',
 })
 export class CertificadosAdminComponent implements OnInit {
+  readonly pag = paginar(() => this.filtrados());
   private readonly svc = inject(CertificatesService);
 
   loading = signal(true);
   loadError = signal('');
   certificados = signal<Certificate[]>([]);
+
+  busqueda = signal('');
+  /** Lo que coincide con el buscador (folio, candidato o curso). */
+  filtrados = computed(() => {
+    const q = this.busqueda().trim().toLowerCase();
+    if (!q) return this.certificados();
+    return this.certificados().filter((c) => [c.folio, c.participants?.full_name, c.participants?.email, c.courses?.code, c.courses?.name].some((t) => t?.toLowerCase().includes(q)));
+  });
   revokingId = signal<string | null>(null);
   aviso = signal<{ texto: string; error: boolean } | null>(null);
 

@@ -11,6 +11,8 @@ export interface EstadoSistema {
   generadoEn: string;
   estadoGeneral: 'ok' | 'atencion' | 'critico';
   alertas: Alerta[];
+  /** Acciones críticas que esperan la aprobación de este super admin. */
+  aprobacionesPendientes?: number;
   api: {
     version: string | null; node: string; entorno: string; activoDesde: string; uptimeSegundos: number;
     memoriaMb: { rss: number; heapUsado: number; heapTotal: number };

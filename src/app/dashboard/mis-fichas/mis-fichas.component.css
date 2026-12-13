@@ -43,7 +43,7 @@
   background: var(--teal-500);
   color: var(--navy-950);
   font-weight: 800;
-  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.32);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.32);
 }
 
 .mf-counter-pill {
@@ -113,7 +113,7 @@
 .mf-search-input:focus {
   background: #ffffff;
   border-color: var(--teal-500);
-  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.14);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
 }
 
 .mf-clear-search {
@@ -439,7 +439,7 @@
 .cat-theme-amber .ec-card:hover .ec-action-icon { background: #d97706; color: #fff; }
 
 /* Teal (Tecnología) */
-.cat-theme-teal { --cat-accent: #0d9488; }
+.cat-theme-teal { --cat-accent: #2563eb; }
 .cat-theme-teal .mf-cat-icon-badge { background: var(--teal-50); color: var(--teal-600); border: 1px solid var(--teal-100); }
 .cat-theme-teal .mf-cat-count-badge { background: var(--teal-50); color: var(--teal-600); border: 1px solid var(--teal-100); }
 .cat-theme-teal .ec-card-accent-bar { background: linear-gradient(90deg, var(--teal-600), var(--teal-400)); }
