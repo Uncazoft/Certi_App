@@ -94,6 +94,8 @@ export class EstandaresComponent implements OnInit {
     tipo:          ['guia_observacion' as InstrumentoTipo],
     producto:      [''],
     elemento:      [null as number | null],
+    /** Cuestionario: liga de Google Forms (u otro) para contestarlo en línea. */
+    url_formulario: ['', [Validators.pattern(/^\s*(https:\/\/\S+)?\s*$/), Validators.maxLength(500)]],
   });
   readonly instrumentoTipos = INSTRUMENTO_TIPOS;
 
@@ -501,7 +503,7 @@ export class EstandaresComponent implements OnInit {
     const delTipo = guias.filter(g => (g.tipo ?? 'guia_observacion') === tipo).length + 1;
     this.guiaForm.reset({
       titulo: `${this.tipoLabel(tipo)} ${delTipo}`, instrucciones: '', orden: nextOrden,
-      tipo, producto: '', elemento: null,
+      tipo, producto: '', elemento: null, url_formulario: '',
     });
     this.showGuiaModal.set(true);
   }
@@ -511,12 +513,17 @@ export class EstandaresComponent implements OnInit {
     this.guiaForm.reset({
       titulo: g.titulo, instrucciones: g.instrucciones ?? '', orden: g.orden,
       tipo: g.tipo ?? 'guia_observacion', producto: g.producto ?? '', elemento: g.elemento ?? null,
+      url_formulario: g.url_formulario ?? '',
     });
     this.showGuiaModal.set(true);
   }
 
   async saveGuia() {
-    if (this.guiaForm.invalid) { this.guiaForm.markAllAsTouched(); return; }
+    if (this.guiaForm.invalid) {
+      this.guiaForm.markAllAsTouched();
+      if (this.guiaForm.controls.url_formulario.invalid) this.showToast('La liga del cuestionario debe empezar con https://');
+      return;
+    }
     const estandar = this.selectedEstandar();
     if (!estandar) return;
     this.loading.set(true);
@@ -534,6 +541,8 @@ export class EstandaresComponent implements OnInit {
       tipo,
       producto: tipo === 'lista_cotejo' ? val.producto!.trim() : null,
       elemento: val.elemento ? Number(val.elemento) : null,
+      // Vacío = quitar la liga; solo aplica a cuestionarios.
+      url_formulario: tipo === 'cuestionario' ? (val.url_formulario?.trim() || null) : null,
     };
     const editing = this.editingGuia();
     const result = editing

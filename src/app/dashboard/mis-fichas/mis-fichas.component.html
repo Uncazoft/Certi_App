@@ -2,6 +2,9 @@
 
   <!-- ── VISTA CATÁLOGO DE ESTÁNDARES Y MIS FICHAS ── -->
   @if (viewMode() === 'catalog') {
+  <div class="mf-aviso-docs" [class.mf-aviso-docs--resaltado]="avisoResaltado()">
+    <app-aviso-documentos contexto="ficha" (subir)="irDocumentos.emit()" />
+  </div>
   <header class="adm-hero">
     <div class="adm-hero-text">
       <span class="adm-eyebrow">Registro Oficial CONOCER · Catálogo de Estándares</span>

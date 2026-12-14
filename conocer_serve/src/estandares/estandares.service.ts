@@ -139,6 +139,8 @@ export class EstandaresService {
         tipo: dto.tipo ?? 'guia_observacion',
         producto: dto.tipo === 'lista_cotejo' ? (dto.producto?.trim() || null) : null,
         elemento: dto.elemento ?? null,
+        // Solo los cuestionarios llevan liga en línea.
+        ...(dto.tipo === 'cuestionario' && dto.url_formulario ? { url_formulario: dto.url_formulario } : {}),
       })
       .select('*')
       .single();
@@ -148,6 +150,8 @@ export class EstandaresService {
 
   async updateGuia(id: string, dto: Partial<CreateGuiaDto>, user: JwtUser) {
     requireAdmin(user);
+    // Un instrumento que deja de ser cuestionario pierde su liga en línea.
+    if (dto.tipo && dto.tipo !== 'cuestionario') dto = { ...dto, url_formulario: null };
     const { data, error } = await this.supabase.admin
       .from('guias_observacion')
       .update({ ...dto, updated_at: new Date().toISOString() })

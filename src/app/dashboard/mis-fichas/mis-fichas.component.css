@@ -899,3 +899,7 @@
   font-weight: 600;
   color: var(--red-700);
 }
+
+/* Aviso de documentos obligatorios: parpadea si se intenta abrir una ficha sin ellos. */
+.mf-aviso-docs { border-radius: var(--radius-md, 12px); transition: box-shadow .2s; }
+.mf-aviso-docs--resaltado { box-shadow: 0 0 0 4px rgba(245, 158, 11, .45); }

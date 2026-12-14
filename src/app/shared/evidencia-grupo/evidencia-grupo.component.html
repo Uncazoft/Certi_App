@@ -1,0 +1,78 @@
+<section class="eg" aria-labelledby="eg-titulo">
+  <header class="eg-head">
+    <div>
+      <h3 id="eg-titulo">Evidencia de la evaluación</h3>
+      <p class="eg-sub">Prueba de que la evaluación se llevó a cabo y de que el evaluador estuvo presente.
+        Solo la ven el evaluador del grupo y la administración; los candidatos no.</p>
+    </div>
+  </header>
+
+  @if (esEvaluador()) {
+  <div class="eg-subir">
+    <label class="eg-campo">Tipo
+      <select [value]="tipo()" (change)="tipo.set($any($event.target).value)">
+        @for (t of tipos; track t.id) { <option [value]="t.id">{{ t.etiqueta }}</option> }
+      </select>
+    </label>
+    <label class="eg-campo crece">Descripción (opcional)
+      <input type="text" maxlength="500" [value]="descripcion()" (input)="descripcion.set($any($event.target).value)"
+        placeholder="Ej. Aplicación del cuestionario, sala 2">
+    </label>
+    <div class="eg-botones">
+      <label class="ui-btn ui-btn--primary ui-btn--sm" [class.eg-ocupado]="subiendo()">
+        <input type="file" accept="image/*" capture="environment" multiple hidden (change)="subir($event)" [disabled]="subiendo()">
+        {{ subiendo() ? 'Subiendo…' : 'Tomar foto' }}
+      </label>
+      <label class="ui-btn ui-btn--secondary ui-btn--sm" [class.eg-ocupado]="subiendo()">
+        <input type="file" [accept]="accept" multiple hidden (change)="subir($event)" [disabled]="subiendo()">
+        Elegir archivo
+      </label>
+    </div>
+    <small class="eg-ayuda">{{ ayuda }} · Se guarda la hora en que se sube y, en las fotos, la fecha que registró la
+      cámara. Puedes eliminar lo que subas durante {{ datos()?.horas_para_borrar ?? 24 }} horas; después, solo la
+      administración.</small>
+  </div>
+  }
+
+  @if (aviso(); as a) { <p class="eg-aviso" [class.mal]="!a.ok" role="status">{{ a.texto }}</p> }
+
+  @if (cargando()) {
+  <p class="eg-vacio">Cargando evidencia…</p>
+  } @else if (error()) {
+  <p class="eg-aviso mal">{{ error() }} <button type="button" class="eg-link" (click)="cargar()">Reintentar</button></p>
+  } @else if (!datos()?.evidencias?.length) {
+  <p class="eg-vacio">Todavía no hay evidencia de la evaluación de este grupo.</p>
+  } @else {
+  <ul class="eg-lista">
+    @for (e of datos()!.evidencias; track e.id) {
+    <li class="eg-item">
+      @if (esImagen(e) && e.url) {
+      <a class="eg-mini" [href]="e.url" target="_blank" rel="noopener"><img [src]="e.url" [alt]="e.file_name" loading="lazy"></a>
+      } @else {
+      <a class="eg-mini eg-doc" [href]="e.url" target="_blank" rel="noopener" [attr.aria-label]="'Abrir ' + e.file_name">📎</a>
+      }
+      <div class="eg-info">
+        <span class="eg-chip" [attr.data-t]="e.tipo">{{ etiquetaTipo(e.tipo) }}</span>
+        <strong class="eg-nombre">{{ e.descripcion || e.file_name }}</strong>
+        <span>Subida: {{ fechaServidor(e.subido_at) }}@if (e.subido_por) { · {{ e.subido_por }} }</span>
+        @if (esImagen(e)) {
+        <span>@if (e.tomada_at) { Tomada: {{ fechaCamara(e.tomada_at) }} (según la cámara) } @else { <em>La foto no trae la fecha de la cámara</em> }</span>
+        }
+        @if (esEvaluador() && e.puede_borrar) { <small class="eg-muted">Puedes eliminarla hasta el {{ limiteBorrado(e) }}</small> }
+        @if (borrando() === e.id) {
+        <div class="eg-motivo">
+          <input type="text" maxlength="500" placeholder="Motivo para eliminarla (queda en la auditoría)"
+            [value]="motivo()" (input)="motivo.set($any($event.target).value)">
+          <button type="button" class="ui-btn ui-btn--danger-soft ui-btn--sm" (click)="eliminar(e)">Eliminar</button>
+          <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="borrando.set(null)">Cancelar</button>
+        </div>
+        }
+      </div>
+      @if (e.puede_borrar && borrando() !== e.id) {
+      <button type="button" class="eg-borrar" (click)="eliminar(e)" [attr.aria-label]="'Eliminar ' + e.file_name">🗑 Eliminar</button>
+      }
+    </li>
+    }
+  </ul>
+  }
+</section>

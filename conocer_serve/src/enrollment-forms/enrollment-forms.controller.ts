@@ -2,7 +2,6 @@ import {
   Controller,
   Get,
   Post,
-  Delete,
   Body,
   Param,
   Request,
@@ -25,12 +24,6 @@ export class EnrollmentFormsController {
   @HttpCode(HttpStatus.OK)
   upsert(@Body() dto: CreateEnrollmentFormDto, @Request() req: any) {
     return this.svc.upsert(dto, req.user.id);
-  }
-
-  // GET /enrollment-forms/all — vista admin con datos de participante
-  @Get('all')
-  getAllWithParticipant(@Request() req: any) {
-    return this.svc.getAllWithParticipant(req.user.id);
   }
 
   // GET /enrollment-forms/status/:enrollmentId — estado de formularios de una inscripción
@@ -59,15 +52,5 @@ export class EnrollmentFormsController {
     @Request() req: any,
   ) {
     return this.svc.getOne(enrollmentId, formType, req.user.id);
-  }
-
-  // DELETE /enrollment-forms/:id — solo SUPER_ADMIN
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  remove(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: any,
-  ) {
-    return this.svc.remove(id, req.user.id);
   }
 }

@@ -302,6 +302,8 @@
         <h4>{{ g.titulo }}</h4>
         @if (g.tipo === 'lista_cotejo' && g.producto) { <p class="est-guia-producto">📄 Producto que entrega el
           candidato: <strong>{{ g.producto }}</strong></p> }
+        @if (g.tipo === 'cuestionario' && g.url_formulario) { <p class="est-guia-producto">🔗 Cuestionario en línea:
+          <a [href]="g.url_formulario" target="_blank" rel="noopener">abrir formulario ↗</a></p> }
         @if (g.instrucciones) { <p class="est-guia-instrucciones">{{ g.instrucciones }}</p> }
       </div>
       <div class="est-row-actions">
@@ -672,6 +674,18 @@
         <div class="est-form-group">
           <label>Producto que entrega el candidato *</label>
           <input type="text" formControlName="producto" placeholder="Ej: Registro de atención al usuario">
+        </div>
+        }
+        @if (guiaForm.value.tipo === 'cuestionario') {
+        <div class="est-form-group">
+          <label for="est-url-form">Liga del cuestionario en línea (opcional)</label>
+          <input id="est-url-form" type="url" formControlName="url_formulario" inputmode="url"
+            placeholder="https://forms.gle/… o https://forms.office.com/…">
+          <small class="est-form-hint">Para cuando la evaluación no es presencial: el candidato abre esta liga desde su
+            expediente y contesta en línea. Déjala vacía si el cuestionario se aplica en presencial.</small>
+          @if (guiaForm.controls.url_formulario.invalid && guiaForm.controls.url_formulario.touched) {
+          <small class="est-form-error">Escribe la dirección completa, empezando con https://</small>
+          }
         </div>
         }
         <div class="est-form-group">

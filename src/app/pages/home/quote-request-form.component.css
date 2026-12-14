@@ -228,6 +228,82 @@
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
 }
 
+.qr-field > label { font: inherit; }
+
+.qr-combo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.qr-combo-lista {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  max-height: 18rem;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid var(--slate-200);
+  border-radius: 10px;
+  box-shadow: 0 14px 32px rgba(4, 13, 24, 0.18);
+}
+
+.qr-combo-op {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.5rem 0.6rem;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--slate-800);
+}
+
+.qr-combo-op.activo,
+.qr-combo-op:hover {
+  background: var(--slate-100);
+}
+
+.qr-combo-op--nose {
+  font-style: italic;
+  color: var(--slate-600);
+  border-bottom: 1px solid var(--slate-100);
+  border-radius: 7px 7px 0 0;
+  margin-bottom: 0.2rem;
+}
+
+.qr-combo-codigo {
+  flex: none;
+  font-weight: 800;
+  color: var(--teal-700);
+  font-size: 0.8rem;
+}
+
+.qr-combo-nombre {
+  line-height: 1.35;
+}
+
+.qr-combo-vacio,
+.qr-combo-mas {
+  padding: 0.5rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--slate-500);
+}
+
+.qr-field textarea.qr-mensaje {
+  /* Tamaño fijo: sin la esquina para estirarlo; si el texto es largo, se desplaza. */
+  resize: none;
+  height: 7.5rem;
+  overflow-y: auto;
+}
+
 .qr-check {
   display: flex;
   align-items: flex-start;

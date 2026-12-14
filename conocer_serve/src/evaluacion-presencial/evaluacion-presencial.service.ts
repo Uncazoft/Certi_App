@@ -66,7 +66,7 @@ export class EvaluacionPresencialService {
 
     const { filas: procesos, error } = await leerTodo<Fila>(() => {
       let q = this.supabase.admin.from('certification_processes')
-        .select('id, folio, status, evaluator_id, estandares ( codigo, nombre ), participants ( full_name, email )')
+        .select('id, folio, status, evaluator_id, group_id, estandares ( codigo, nombre ), participants ( full_name, email )')
         .order('created_at', { ascending: true });
       if (!ADMIN_ROLES.includes(user.role)) q = q.eq('evaluator_id', user.id);
       return q;
@@ -119,13 +119,18 @@ export class EvaluacionPresencialService {
           modalidad: pl.modality ?? null,
           asistencia: registro,
           fotos: fotos.get(pl.process_id) ?? 0,
+          grupo_id: (p.group_id as string | null) ?? null,
         };
       })
       .sort((a, b) => (a.horario ?? '99').localeCompare(b.horario ?? '99') || (a.candidato ?? '').localeCompare(b.candidato ?? ''));
 
+    // En un grupo, las fotos de la evaluación se suben una vez para todo el grupo.
+    const grupos = await this.gruposDelDia(candidatos.map((c) => c.grupo_id), fecha, user);
+
     return {
       fecha,
       candidatos,
+      grupos,
       proximas: [...proximas].sort(([a], [b]) => a.localeCompare(b)).map(([f, total]) => ({ fecha: f, total })),
       opciones: await this.opciones(),
     };
@@ -199,6 +204,26 @@ export class EvaluacionPresencialService {
     if (error) throw this.errorFirma(error);
     await this.audit.log({ user_id: user.id, action: 'FIRMA_ELIMINADA', entity: 'users', entityid: user.id });
     return { message: 'Firma guardada eliminada.' };
+  }
+
+  /** Grupos de los candidatos del día, con las fotos de evaluación que ya se subieron ese día. */
+  private async gruposDelDia(ids: (string | null)[], fecha: string, user: JwtUser) {
+    const unicos = [...new Set(ids.filter((x): x is string => !!x))];
+    if (!unicos.length) return [];
+    const [{ data: grupos }, { data: fotos }] = await Promise.all([
+      this.supabase.admin.from('groups').select('id, name, evaluator_id').in('id', unicos),
+      this.supabase.admin.from('group_evidences').select('group_id, subido_at')
+        .in('group_id', unicos).eq('tipo', 'foto_evaluacion'),
+    ]);
+    const cuenta = new Map<string, number>();
+    for (const f of fotos ?? []) if (soloFecha(f.subido_at) === fecha) cuenta.set(f.group_id, (cuenta.get(f.group_id) ?? 0) + 1);
+    return (grupos ?? []).map((g) => ({
+      id: g.id as string,
+      nombre: (g.name as string | null) ?? 'Grupo',
+      fotos: cuenta.get(g.id) ?? 0,
+      // Solo el evaluador del grupo sube su evidencia.
+      puede_subir: user.role === 'EVALUADOR' && g.evaluator_id === user.id,
+    })).sort((a, b) => a.nombre.localeCompare(b.nombre));
   }
 
   // ── Ayudantes ───────────────────────────────────────────────────────────

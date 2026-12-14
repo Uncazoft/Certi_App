@@ -12,6 +12,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { CreateFichaRegistroDto } from './dto/create-ficha-registro.dto';
 import { UbicacionesService } from '../ubicaciones/ubicaciones.service';
 import { ADMIN_ROLES } from '../common/roles';
+import { exigirDocumentos } from '../documents/documentos-requeridos';
 
 
 @Injectable()
@@ -27,6 +28,9 @@ export class FichaRegistroService {
   // ──────────────────────────────────────────────────────────────────────────
   async create(userId: string, dto: CreateFichaRegistroDto) {
     const client = this.supabase.admin;
+
+    // 0. Sin sus documentos obligatorios (INE, CURP y foto) subidos no se envía la ficha.
+    await exigirDocumentos(client, userId, 'subidos');
 
     // 1. Verificar que el estándar existe (snapshot de código/nombre para el PDF)
     const { data: estandar, error: estandarErr } = await client

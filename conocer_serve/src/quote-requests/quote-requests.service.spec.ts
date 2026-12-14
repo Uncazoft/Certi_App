@@ -15,6 +15,13 @@ describe('QuoteRequestsService', () => {
     expect(db.rows('quote_requests')[0]).toMatchObject({ correo: 'ana@test.com', status: 'nueva' });
   });
 
+  it('la institución es opcional', async () => {
+    const { db, svc } = montar();
+    const { organizacion: _o, ...sinOrg } = base;
+    await svc.create(sinOrg, '4.4.4.4');
+    expect(db.rows('quote_requests')[0]).toMatchObject({ organizacion: null });
+  });
+
   it('exige aceptar el uso de datos', async () => {
     const { svc } = montar();
     await expect(svc.create({ ...base, acepta_privacidad: false }, '1.1.1.1')).rejects.toBeInstanceOf(HttpException);

@@ -97,6 +97,13 @@
         </span>
       </button>
       }
+      @if (modoGrupo() && (isEvaluador() || role() === 'ADMIN') && process()!.group_id) {
+      <button type="button" class="pw-step pw-step-firma" [class.selected]="enEvidencia()" [attr.data-state]="evidenciaHecha() ? 'done' : 'open'"
+        [attr.aria-current]="enEvidencia() ? 'step' : null" (click)="irAEvidencia()">
+        <span class="pw-step-dot" aria-hidden="true">@if (evidenciaHecha()) { ✓ }</span>
+        <span class="pw-step-name">Evidencia de la evaluación</span>
+      </button>
+      }
       <ol class="pw-fases">
         @for (f of fases(); track f.id; let fi = $index) {
         @if (!busqueda().trim() || etapasVisibles(f.etapas).length) {
@@ -346,6 +353,8 @@
       </header>
       <app-firma-evaluador (guardada)="irAPrimeraEtapa()" />
     </section>
+    } @else if (enEvidencia()) {
+    <app-evidencia-grupo [groupId]="process()!.group_id!" (total)="evidenciaHecha.set($event > 0)" />
     } @else {
     <ng-container [ngTemplateOutlet]="panelEtapa" />
     }
@@ -834,7 +843,18 @@
           </div>
           <div class="pw-eval-card">
             <span class="pw-eval-kind">🧠 Conocimientos</span>
-            @for (g of guiasDeTipo('cuestionario'); track g.id) { <span>{{ g.titulo }}</span> }
+            @for (g of guiasDeTipo('cuestionario'); track g.id) {
+            <span>{{ g.titulo }}</span>
+            @if (g.url_formulario) {
+              <!-- El candidato lo contesta en línea cuando ya acordó su plan de evaluación. -->
+              @if (!isCandidato() || planStatus() === 'aprobado') {
+              <a class="pw-cuestionario-link" [href]="g.url_formulario" target="_blank" rel="noopener">
+                {{ isCandidato() ? 'Contestar cuestionario en línea ↗' : 'Ver cuestionario en línea ↗' }}</a>
+              } @else {
+              <small class="pw-muted">Se habilita en línea cuando aceptes tu plan de evaluación.</small>
+              }
+            }
+            }
             @empty { <span class="pw-muted">—</span> }
           </div>
         </div>
@@ -887,13 +907,17 @@
           }
         </div>
 
-        @if ((isCandidato() || canActEvaluador()) && stage.status !== 'completed') {
-        <h4 class="pw-subtitle">Agregar evidencia histórica o foto de la evaluación</h4>
+        <!-- Solo el evaluador: el candidato no sube evidencia histórica ni fotos de la evaluación. -->
+        @if (canActEvaluador() && stage.status !== 'completed') {
+        <h4 class="pw-subtitle">{{ process()!.group_id ? 'Agregar evidencia histórica' : 'Agregar evidencia histórica o foto de la evaluación' }}</h4>
+        @if (process()!.group_id && isEvaluador()) {
+        <p class="pw-muted">Las fotos de la evaluación de este grupo se suben una sola vez en <strong>Ver grupo → Evidencia de la evaluación</strong>.</p>
+        }
         <div class="pw-grid2">
           <label class="pw-field">Tipo
             <select [ngModel]="otherEvidenceType()" (ngModelChange)="otherEvidenceType.set($event)">
               <option value="historica">Evidencia histórica</option>
-              @if (isEvaluador()) { <option value="foto_evaluacion">Foto tomada en la evaluación</option> }
+              @if (isEvaluador() && !process()!.group_id) { <option value="foto_evaluacion">Foto tomada en la evaluación</option> }
             </select>
           </label>
           <label class="pw-field">Descripción <input type="text" [ngModel]="otherEvidenceDesc()" (ngModelChange)="otherEvidenceDesc.set($event)"></label>

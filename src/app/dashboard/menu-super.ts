@@ -1,8 +1,8 @@
 /**
  * Menú del Super Admin. Supervisa el sistema; lo operativo (fichas, grupos,
- * capacitación, ratificación, certificados y formularios) es del Admin.
+ * capacitación, ratificación y certificados) es del Admin.
  */
-export const QUITADAS_SUPER = ['solicitudes', 'solicitudes-certificacion', 'capacitacion', 'dictamen', 'certificados', 'formularios'];
+export const QUITADAS_SUPER = ['solicitudes', 'solicitudes-certificacion', 'capacitacion', 'dictamen', 'certificados'];
 
 export type SubSistema = 'estado' | 'configuracion' | 'auditoria';
 

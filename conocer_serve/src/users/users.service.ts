@@ -1,6 +1,7 @@
 import { metadatosArchivo } from '../common/archivos/archivo.interceptor';
 import {
   Injectable,
+  Optional,
   OnModuleInit,
   ForbiddenException,
   NotFoundException,
@@ -15,6 +16,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { SesionesService } from '../sesiones/sesiones.service';
 import { AprobacionesService } from '../aprobaciones/aprobaciones.service';
 import { ProteccionLogin } from '../auth/proteccion-login';
+import { CertificationsService } from '../certifications/certifications.service';
 import { SafeUser } from '../auth/auth.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ADMIN_ROLES } from '../common/roles';
@@ -48,6 +50,7 @@ export class UsersService implements OnModuleInit {
     private readonly sesiones: SesionesService,
     private readonly aprobaciones: AprobacionesService,
     private readonly proteccion: ProteccionLogin,
+    @Optional() private readonly certifications?: CertificationsService,
   ) {}
 
   /** Acciones críticas que pueden requerir la aprobación de otro super admin. */
@@ -173,6 +176,7 @@ export class UsersService implements OnModuleInit {
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado o no se pudo actualizar.');
+    if (body.role === 'EVALUADOR') await this.certifications?.acreditarCertificadosDe(id).catch(() => 0);
     return firmarAvatar(this.supabaseService.admin.storage, data);
   }
 
@@ -407,6 +411,8 @@ export class UsersService implements OnModuleInit {
       .single<SafeUser>();
 
     if (error || !data) throw new NotFoundException('Usuario no encontrado.');
+    // Un candidato que se vuelve evaluador ya puede evaluar los estándares en los que se certificó aquí.
+    if (role === 'EVALUADOR') await this.certifications?.acreditarCertificadosDe(id).catch(() => 0);
     // Su token trae el rol anterior: al olvidar la caché, la siguiente petición lo rechaza.
     this.sesiones.invalidar(id);
     await this.auditLogs.log({

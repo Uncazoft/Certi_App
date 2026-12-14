@@ -700,7 +700,7 @@
                   } @else {
                     <div class="rp-photo-placeholder">Sin vista previa</div>
                   }
-                  <span class="rp-photo-folio">{{ f.folio }}</span>
+                  @if (f.folio) { <span class="rp-photo-folio">{{ f.folio }}</span> }
                 </div>
                 <figcaption class="rp-photo-body">
                   <div class="rp-photo-meta-top">
@@ -943,7 +943,7 @@
         <div class="rp-lightbox-head">
           <div>
             <span class="rp-std-chip">{{ photo.estandar }}</span>
-            <h4 class="rp-lightbox-title">{{ photo.candidato }} · Folio {{ photo.folio }}</h4>
+            <h4 class="rp-lightbox-title">{{ photo.candidato }}@if (photo.folio) { · Folio {{ photo.folio }} }</h4>
           </div>
           <button type="button" class="rp-lightbox-close" (click)="selectedPhoto.set(null)" aria-label="Cerrar vista previa">✕</button>
         </div>

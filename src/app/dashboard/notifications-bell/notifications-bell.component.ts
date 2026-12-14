@@ -1,4 +1,5 @@
 import { Component, inject, signal, OnInit, OnDestroy, ElementRef, ViewChild, output } from '@angular/core';
+import { pestanaOculta } from '../modulos-ocultos';
 import { CommonModule } from '@angular/common';
 import { NotificationsService, AppNotification } from '../../core/services/notifications.service';
 
@@ -101,6 +102,8 @@ export class NotificationsBellComponent implements OnInit, OnDestroy {
     if (n.payload?.['tab'] === 'mis-procesos') return 'Ver mis procesos';
     if (n.payload?.['tab'] === 'perfil') return 'Ir a mi perfil';
     if (n.payload?.['tab'] === 'presencial') return 'Ver mi día';
+    // Cursos ocultos por ahora: el aviso solo se marca como leído.
+    if (pestanaOculta(String(n.payload?.['tab'] ?? ''))) return 'Marcar como leída';
     if (n.payload?.['tab'] === 'mis-cursos') return 'Ver mis cursos';
     if (n.payload?.['tab'] === 'capacitacion') return 'Ir a Capacitación';
     if (n.type === 'CREDENCIAL' && n.payload?.['user_id']) return 'Ver evaluador';

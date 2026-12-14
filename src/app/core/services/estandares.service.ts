@@ -29,6 +29,8 @@ export interface GuiaObservacion {
   producto?: string | null;
   /** Elemento del EC al que pertenece. */
   elemento?: number | null;
+  /** Cuestionario: liga del formulario en línea (Google Forms, etc.) para contestarlo a distancia. */
+  url_formulario?: string | null;
   reactivos?: Reactivo[];
   created_at: string;
 }
@@ -127,7 +129,7 @@ export class EstandaresService {
   }
 
   // ─── Guías de Observación ─────────────────────────────────────────────────
-  async createGuia(estandarId: string, data: { titulo: string; instrucciones?: string; orden?: number; tipo?: InstrumentoTipo; producto?: string | null; elemento?: number | null }): Promise<GuiaObservacion | null> {
+  async createGuia(estandarId: string, data: { titulo: string; instrucciones?: string; orden?: number; tipo?: InstrumentoTipo; producto?: string | null; elemento?: number | null; url_formulario?: string | null }): Promise<GuiaObservacion | null> {
     try { return await firstValueFrom(this.api.post<GuiaObservacion>(`/estandares/${estandarId}/guias`, data, this.token())); }
     catch { return null; }
   }

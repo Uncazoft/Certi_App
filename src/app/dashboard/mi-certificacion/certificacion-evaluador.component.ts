@@ -2,6 +2,7 @@ import { Component, input, signal } from '@angular/core';
 import { MiCertificacionComponent } from './mi-certificacion.component';
 import { MisFichasComponent } from '../mis-fichas/mis-fichas.component';
 import { MisDocumentosComponent } from '../mis-documentos/mis-documentos.component';
+import { AvisoDocumentosComponent } from '../../shared/aviso-documentos/aviso-documentos.component';
 
 type Seccion = 'expedientes' | 'ficha' | 'documentos';
 
@@ -13,7 +14,7 @@ type Seccion = 'expedientes' | 'ficha' | 'documentos';
 @Component({
   selector: 'app-certificacion-evaluador',
   standalone: true,
-  imports: [MiCertificacionComponent, MisFichasComponent, MisDocumentosComponent],
+  imports: [MiCertificacionComponent, MisFichasComponent, MisDocumentosComponent, AvisoDocumentosComponent],
   template: `
     <p class="ce-nota">Aquí te certificas como candidato en otro estándar. Tu evaluador será otra persona.</p>
     <div class="ce-tabs" role="tablist" aria-label="Mi certificación">
@@ -23,8 +24,11 @@ type Seccion = 'expedientes' | 'ficha' | 'documentos';
       }
     </div>
     @switch (seccion()) {
-      @case ('expedientes') { <app-mi-certificacion /> }
-      @case ('ficha') { <app-mis-fichas [initialEstandarId]="estandarInicial()" (fichaGuardada)="seccion.set('expedientes')" /> }
+      @case ('expedientes') {
+        <app-aviso-documentos (subir)="seccion.set('documentos')" />
+        <app-mi-certificacion />
+      }
+      @case ('ficha') { <app-mis-fichas [initialEstandarId]="estandarInicial()" (fichaGuardada)="seccion.set('expedientes')" (irDocumentos)="seccion.set('documentos')" /> }
       @case ('documentos') { <app-mis-documentos /> }
     }
   `,

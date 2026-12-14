@@ -18,6 +18,7 @@ import { faltaFuncion } from '../common/red';
 import { canTransition, accesoEtapa } from './process-rules';
 import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 import { NotificationsService } from '../notifications/notifications.service';
+import { exigirDocumentos } from '../documents/documentos-requeridos';
 
 const AUTOEVALUACION = 'Un evaluador no puede evaluarse a sí mismo: asigna a otro evaluador.';
 
@@ -103,6 +104,13 @@ export class CertificationProcessService {
     // — nunca confiar solo en lo que ya filtró el frontend.
     await this.certifications.assertEvaluatorQualified(dto.evaluator_id, application.estandar_id);
     await this.exigirEvaluadorAjeno(application.participant_id, dto.evaluator_id);
+
+    // Nadie entra a un grupo sin sus documentos obligatorios validados por la administración.
+    const { data: candidato } = await this.supabase.admin
+      .from('participants').select('user_id, full_name').eq('id', application.participant_id).maybeSingle();
+    if (candidato?.user_id) {
+      await exigirDocumentos(this.supabase.admin, candidato.user_id, 'validados', `A ${candidato.full_name ?? 'este candidato'} le falta`);
+    }
 
     const { data: estandar } = await this.supabase.admin
       .from('estandares').select('codigo, nombre').eq('id', application.estandar_id).single();
@@ -414,6 +422,8 @@ export class CertificationProcessService {
     // shortcut: el cupo se revisa antes de crear; dos inscripciones al mismo segundo podrían rebasarlo por uno.
     const { g, libres } = await this.grupoPorCodigo(codigo);
     if (libres === 0) throw new ConflictException('Este grupo ya está completo.');
+    // Antes de tocar nada: con un mensaje dirigido a él, no al administrador.
+    await exigirDocumentos(this.supabase.admin, user.id, 'validados', 'Para unirte a un grupo falta');
     const { fichaId, motivo } = await this.fichaParaGrupo(user, g.courses?.estandar_id, g.courses?.code ?? 'este estándar');
     if (!fichaId) throw new ConflictException(motivo ?? 'No puedes unirte a este grupo.');
 

@@ -333,3 +333,7 @@
 .est-detail-header {
   border-left: 4px solid var(--cat-accent, var(--teal-600));
 }
+
+/* Liga del cuestionario en línea */
+.est-form-hint { display: block; margin-top: .3rem; font-size: var(--fs-label, .78rem); color: var(--slate-500, #64748b); line-height: 1.4; }
+.est-form-error { display: block; margin-top: .25rem; font-size: var(--fs-label, .78rem); color: var(--red-700, #b91c1c); font-weight: 600; }

@@ -80,6 +80,29 @@
     }
   </div>
 
+  @if (d.grupos?.length) {
+  <!-- Prueba de que la evaluación se llevó a cabo: una sola subida por grupo. -->
+  <div class="pr-grupos">
+    <h3>Fotos de la evaluación por grupo</h3>
+    <p>Solo las ven tú y la administración; los candidatos no.</p>
+    @for (g of d.grupos; track g.id) {
+    <div class="pr-grupo">
+      <strong>{{ g.nombre }}</strong>
+      <span class="pr-fotos">
+        {{ g.fotos }} {{ g.fotos === 1 ? 'foto' : 'fotos' }} hoy
+        @if (pendientesDe().get(g.id); as p) { @if (p.fotos) { · <em>{{ p.fotos }} por enviar</em> } }
+      </span>
+      @if (g.puede_subir) {
+      <label class="ui-btn ui-btn--secondary ui-btn--sm pr-foto" [class.ocupado]="estaSubiendo(g.id)">
+        <input type="file" accept="image/*" capture="environment" multiple (change)="subirFotoGrupo(g, $event)" [disabled]="estaSubiendo(g.id)" />
+        {{ estaSubiendo(g.id) ? 'Subiendo…' : 'Tomar foto del grupo' }}
+      </label>
+      }
+    </div>
+    }
+  </div>
+  }
+
   <ul class="pr-lista">
     @for (c of candidatos(); track c.process_id) {
     <li class="pr-card" [attr.data-estado]="c.asistencia?.estado ?? 'sin'">
@@ -119,12 +142,14 @@
       }
 
       <div class="pr-acciones">
+        @if (!c.grupo_id) {
         <label class="ui-btn ui-btn--secondary ui-btn--sm pr-foto" [class.ocupado]="estaSubiendo(c.process_id)">
           <input type="file" accept="image/*" capture="environment" multiple (change)="subirFoto(c, $event)" [disabled]="estaSubiendo(c.process_id)" />
-          📷 {{ estaSubiendo(c.process_id) ? 'Subiendo…' : 'Tomar foto' }}
+          {{ estaSubiendo(c.process_id) ? 'Subiendo…' : 'Tomar foto' }}
         </label>
+        }
         <span class="pr-fotos">
-          {{ c.fotos }} {{ c.fotos === 1 ? 'foto' : 'fotos' }} hoy
+          @if (c.grupo_id) { Fotos: en su grupo } @else { {{ c.fotos }} {{ c.fotos === 1 ? 'foto' : 'fotos' }} hoy }
           @if (pendientesDe().get(c.process_id); as p) {
             @if (p.fotos || p.asistencia) { · <em>{{ p.fotos + p.asistencia }} por enviar</em> }
           }

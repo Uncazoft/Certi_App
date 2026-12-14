@@ -1,4 +1,6 @@
 import { Component, HostListener, WritableSignal, effect, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
+import { EvidenciaGrupoService } from '../../core/services/evidencia-grupo.service';
+import { EvidenciaGrupoComponent } from '../evidencia-grupo/evidencia-grupo.component';
 import { CommonModule, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
@@ -75,6 +77,8 @@ export const STAGE_INFO: Record<string, StageInfo> = {
 /** Etapas del flujo anterior que ahora viven dentro de otras (no se muestran). */
 /** Código del paso 0 (firma del evaluador) en la vista del grupo; no es una etapa del proceso. */
 const PASO_FIRMA = '__FIRMA__';
+/** Vista del grupo: evidencia de la evaluación (fotos, lista de asistencia…). */
+const PASO_EVIDENCIA = '__EVIDENCIA__';
 
 const MERGED_STAGES = ['PLAN_EVALUACION', 'INSTRUMENTO_EVALUACION', 'CEDULA_EVALUACION', 'ENCUESTA_SATISFACCION'];
 
@@ -132,7 +136,7 @@ import { acceptDe, ayudaDe, validarArchivo } from '../../core/utils/politica-arc
 @Component({
   selector: 'app-process-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, SignaturePadComponent, AvisoBorradorComponent, EtapaRatificacionComponent, EtapaTramiteComponent,
+  imports: [EvidenciaGrupoComponent, CommonModule, FormsModule, DatePipe, SignaturePadComponent, AvisoBorradorComponent, EtapaRatificacionComponent, EtapaTramiteComponent,
     EtapaDerechosComponent, EtapaCartaComponent, FirmaPapelComponent,
     EtapaResultadosComponent, EtapaEncuestaComponent, EtapaJuicioComponent, GrupoAvanceTablaComponent,
     NgTemplateOutlet, FirmaEvaluadorComponent, forwardRef(() => ProcessWorkspaceComponent)],
@@ -180,6 +184,20 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.candidatoFlip.set(null);
     this.selected.set(PASO_FIRMA);
   }
+  /** Vista del grupo: evidencia de la evaluación (solo el evaluador del grupo y el Admin). */
+  enEvidencia = computed(() => this.modoGrupo() && this.selected() === PASO_EVIDENCIA);
+  irAEvidencia() {
+    this.candidatoFlip.set(null);
+    this.selected.set(PASO_EVIDENCIA);
+  }
+  /** El grupo ya tiene evidencia de la evaluación (palomita en la barra lateral). */
+  evidenciaHecha = signal(false);
+  private readonly evidenciaGrupoSvc = inject(EvidenciaGrupoService);
+  private async cargarEvidenciaHecha() {
+    const id = this.process()?.group_id;
+    if (!this.modoGrupo() || !id || !(this.isEvaluador() || this.role() === 'ADMIN')) return;
+    try { this.evidenciaHecha.set((await this.evidenciaGrupoSvc.listar(id)).evidencias.length > 0); } catch { /* sin acceso: sin palomita */ }
+  }
   /** Después de guardar la firma, a la etapa en la que va el grupo. */
   async irAPrimeraEtapa() {
     const etapa = this.currentStage() ?? this.stages()[0];
@@ -191,7 +209,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   async voltear(processId: string) {
     // Desde Recursos estando en el paso de la firma: primero se abre una etapa.
-    if (this.enFirma()) await this.irAPrimeraEtapa();
+    if (this.enFirma() || this.enEvidencia()) await this.irAPrimeraEtapa();
     this.candidatoFlip.set(this.avanceGrupo()?.candidatos.find(c => c.process_id === processId) ?? null);
   }
   candidatoVecino(paso: number): AvanceCandidato | null {
@@ -645,6 +663,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       ]);
       this.avanceGrupo.set(avance);
       this.resumenGrupo.set(resumen);
+      void this.cargarEvidenciaHecha();
     }
     this.loading.set(false);
 

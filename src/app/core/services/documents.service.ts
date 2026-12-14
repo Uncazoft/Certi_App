@@ -30,6 +30,15 @@ export const DOCUMENT_TYPES: { value: string; label: string; requirement?: DocRe
   { value: 'OTRO', label: 'Otro' },
 ];
 
+/** Respuesta de GET /documents/requeridos. */
+export interface DocumentosRequeridos {
+  requeridos: string[];
+  /** Sin subir (o rechazados): impiden enviar la Ficha de Registro. */
+  falta_subir: string[];
+  /** Sin validar por la administración: impiden entrar a un grupo. */
+  falta_validar: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class DocumentsService {
   private readonly api = inject(ApiService);
@@ -51,6 +60,12 @@ export class DocumentsService {
     const qs = participantId ? `?participant_id=${participantId}` : '';
     try { return await firstValueFrom(this.api.get<CandidateDocument[]>(`/documents${qs}`, this.token())); }
     catch (err: any) { throw new Error(this.errorMessage(err, 'No se pudo cargar la lista de documentos.')); }
+  }
+
+  /** Obligatorios que faltan (lo decide el servidor, el mismo que bloquea la ficha y los grupos). */
+  async requeridos(): Promise<DocumentosRequeridos> {
+    try { return await firstValueFrom(this.api.get<DocumentosRequeridos>('/documents/requeridos', this.token())); }
+    catch (err: any) { throw new Error(this.errorMessage(err, 'No se pudo revisar tus documentos.')); }
   }
 
   /** @throws Error con el mensaje real del backend si la subida falla. */

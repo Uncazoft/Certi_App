@@ -3,7 +3,6 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, User, UserRole } from '../core/services/auth.service';
 import { EstandaresComponent } from './estandares/estandares.component';
-import { EnrollmentFormsAdminComponent } from './enrollment-forms-admin/enrollment-forms-admin.component';
 import { ParticipantsService, Participant, Enrollment } from '../core/services/participants.service';
 import { EnrollmentFormWizardComponent } from './enrollment-form-wizard/enrollment-form-wizard.component';
 import { CertificationsService, Certification, CertificationType } from '../core/services/certifications.service';
@@ -42,14 +41,16 @@ import { InicioComponent } from './inicio/inicio.component';
 import { CerrarSesionesComponent } from '../shared/cerrar-sesiones/cerrar-sesiones.component';
 import { SistemaComponent } from './sistema/sistema.component';
 import { QUITADAS_SUPER, SUB_SISTEMA, SubSistema } from './menu-super';
+import { CURSOS_HABILITADOS, pestanaOculta } from './modulos-ocultos';
 import { ConfiguracionService } from '../core/services/configuracion.service';
 import { DestinoInicio } from './inicio/inicio-candidato.component';
 import { InstalarAppComponent } from '../shared/instalar-app/instalar-app.component';
 import { PaginadorComponent, paginar } from '../shared/paginador/paginador.component';
+import { AvisoDocumentosComponent } from '../shared/aviso-documentos/aviso-documentos.component';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [PaginadorComponent, InstalarAppComponent, 
+  imports: [PaginadorComponent, InstalarAppComponent, AvisoDocumentosComponent, 
     InicioComponent,
     SistemaComponent,
     CerrarSesionesComponent,
@@ -57,7 +58,6 @@ import { PaginadorComponent, paginar } from '../shared/paginador/paginador.compo
     RouterLink,
     DatePipe,
     EstandaresComponent,
-    EnrollmentFormsAdminComponent,
     EnrollmentFormWizardComponent,
     LandingEditorComponent,
     MisFichasComponent,
@@ -188,6 +188,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   // ─── Tarjetas de perfil (acordeón) ───────────────────────────────────────
   activeProfileCard = signal<string | null>(null);
+  /** Cursos ocultos hasta que estén listos (ver modulos-ocultos.ts). */
+  readonly cursosHabilitados = CURSOS_HABILITADOS;
 
   toggleProfileCard(card: string): void {
     this.activeProfileCard.update(current => current === card ? null : card);
@@ -775,6 +777,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   setTab(tab: string) {
     // El calendario está al final del Inicio: los enlaces "Calendario" bajan hasta él.
+    // Cursos ocultos: enlaces viejos o notificaciones llevan al Inicio.
+    if (pestanaOculta(tab)) tab = 'inicio';
     if (tab === 'calendario') {
       this.setTab('inicio');
       setTimeout(() => document.getElementById('calendario')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -856,6 +860,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * de esa pestaña lee ?exp= al crearse (ver PanelLayoutService).
    */
   irDesdeInicio(d: DestinoInicio) {
+    if (pestanaOculta(d.tab)) { this.setTab('inicio'); return; }
     if (d.ficha) { this.onOpenSolicitudFromNotification(d.ficha); return; }
     if (d.usuario) { this.setTab(d.tab); void this.openUserDetailById(d.usuario); return; }
     if (!d.exp) { this.setTab(d.tab); return; }
@@ -914,6 +919,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   get navItems() {
+    return this.menuPorRol().filter(i => !pestanaOculta(i.id));
+  }
+
+  private menuPorRol() {
     const role = this.role;
     const base = [{ id: 'inicio', label: 'Inicio' }];
 
@@ -938,10 +947,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'capacitacion', label: 'Capacitación' },
     { id: 'dictamen', label: 'Ratificación de juicios' },
     { id: 'certificados', label: 'Certificados' },
-    { id: 'formularios', label: 'Formularios' },
     { id: 'reportes', label: 'Reportes' },
     ];
-    // Supervisión: lo operativo (fichas, grupos, capacitación, ratificación, certificados, formularios) es del Admin.
+    // Supervisión: lo operativo (fichas, grupos, capacitación, ratificación y certificados) es del Admin.
     if (role === 'SUPER_ADMIN') return [...base,
     { id: 'sistema', label: 'Sistema' },
     { id: 'usuarios', label: 'Todos los usuarios' },

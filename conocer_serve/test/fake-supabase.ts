@@ -12,6 +12,7 @@ const RELATIONS: Record<string, { name: string; table: string; local: string; re
   reactivos: [{ name: 'guias_observacion', table: 'guias_observacion', local: 'guia_id', remote: 'id' }],
   guias_observacion: [{ name: 'reactivos', table: 'reactivos', local: 'id', remote: 'guia_id', many: true }],
   survey_responses: [{ name: 'survey_definitions', table: 'survey_definitions', local: 'survey_definition_id', remote: 'id' }],
+  certificates: [{ name: 'certification_processes', table: 'certification_processes', local: 'process_id', remote: 'id' }],
   certification_processes: [
     { name: 'estandares', table: 'estandares', local: 'estandar_id', remote: 'id' },
     { name: 'participants', table: 'participants', local: 'participant_id', remote: 'id' },

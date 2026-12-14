@@ -204,13 +204,33 @@ export class ReportsService {
     if (error) throw new ConflictException(error.message);
     const fotos = ((data ?? []) as any[]).filter((f) => f.mime_type?.startsWith('image/'));
     const procesos = await this.procesosConDetalle();
-    return Promise.all(fotos.map(async (f) => {
-      const { data: url } = await this.supabase.admin.storage.from('evidences').createSignedUrl(f.file_path, 60 * 30);
+    const deExpedientes = fotos.map((f) => {
       const p = procesos.find((x) => x.id === f.process_id);
       return {
-        id: f.id, url: url?.signedUrl ?? null, descripcion: f.description, fecha: f.created_at,
+        id: f.id, file_path: f.file_path as string, descripcion: f.description, fecha: f.created_at as string,
         folio: p?.folio ?? '', candidato: p?.participants?.full_name ?? '', estandar: p?.estandares?.codigo ?? '',
       };
+    });
+
+    // Fotos de la evaluación subidas por grupo (una por grupo, no por candidato).
+    const { data: delGrupo } = await this.supabase.admin
+      .from('group_evidences')
+      .select('id, group_id, file_path, descripcion, subido_at, mime_type, groups ( name )')
+      .eq('tipo', 'foto_evaluacion')
+      .order('subido_at', { ascending: false })
+      .limit(60);
+    const deGrupos = ((delGrupo ?? []) as any[]).filter((f) => f.mime_type?.startsWith('image/')).map((f) => {
+      const p = procesos.find((x) => x.group_id === f.group_id);
+      return {
+        id: f.id, file_path: f.file_path as string, descripcion: f.descripcion, fecha: f.subido_at as string,
+        folio: '', candidato: `Grupo ${f.groups?.name ?? ''}`.trim(), estandar: p?.estandares?.codigo ?? '',
+      };
+    });
+
+    const todas = [...deExpedientes, ...deGrupos].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 60);
+    return Promise.all(todas.map(async ({ file_path, ...f }) => {
+      const { data: url } = await this.supabase.admin.storage.from('evidences').createSignedUrl(file_path, 60 * 30);
+      return { ...f, url: url?.signedUrl ?? null };
     }));
   }
 }

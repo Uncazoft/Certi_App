@@ -114,6 +114,70 @@ export class CertificationsService {
   }
 
   // ════════════════════════════════════════════════════════════════════════════
+  //  Acreditación por certificado propio
+  //  Un evaluador empezó como candidato: lo que se certifica en la plataforma
+  //  le cuenta como acreditación STANDARD para poder evaluar ese estándar.
+  // ════════════════════════════════════════════════════════════════════════════
+
+  /**
+   * Registra la acreditación STANDARD de un evaluador para un estándar, a partir
+   * de un certificado emitido en la plataforma. No hace nada si el usuario no es
+   * evaluador o si ya tiene una acreditación vigente de ese estándar.
+   * Devuelve true si la creó.
+   */
+  async acreditarPorCertificado(
+    userId: string,
+    estandarId: string,
+    cert: { issued_at?: string | null; expires_at?: string | null } = {},
+  ): Promise<boolean> {
+    const { data: usuario } = await this.supabase.admin
+      .from('users').select('role').eq('id', userId).maybeSingle<{ role: string }>();
+    if (usuario?.role !== 'EVALUADOR') return false;
+
+    const { data: previas } = await this.supabase.admin
+      .from('certifications').select('status, expires_at')
+      .eq('user_id', userId).eq('type', STANDARD_CREDENTIAL_TYPE).eq('estandar_id', estandarId);
+    if ((previas ?? []).some((c: { status: string; expires_at: string | null }) => this.isActive(c))) return false;
+
+    const { data: estandar } = await this.supabase.admin
+      .from('estandares').select('codigo, nombre').eq('id', estandarId).maybeSingle<{ codigo: string; nombre: string }>();
+    const { error } = await this.supabase.admin.from('certifications').insert({
+      user_id: userId,
+      estandar_id: estandarId,
+      type: STANDARD_CREDENTIAL_TYPE,
+      code: estandar?.codigo ?? null,
+      name: estandar?.nombre ?? estandar?.codigo ?? 'Estándar',
+      status: 'vigente',
+      issued_at: cert.issued_at ?? new Date().toISOString(),
+      expires_at: cert.expires_at ?? null,
+    });
+    return !error;
+  }
+
+  /**
+   * Al volverse evaluador, sus certificados vigentes emitidos en la plataforma
+   * pasan a ser acreditaciones STANDARD. Devuelve cuántas se crearon.
+   */
+  async acreditarCertificadosDe(userId: string): Promise<number> {
+    const { data: participantes } = await this.supabase.admin
+      .from('participants').select('id').eq('user_id', userId);
+    const ids = (participantes ?? []).map((p: { id: string }) => p.id);
+    if (!ids.length) return 0;
+    const { data: certs } = await this.supabase.admin
+      .from('certificates')
+      .select('issued_at, expires_at, status, certification_processes ( estandar_id )')
+      .in('participant_id', ids)
+      .eq('status', 'vigente');
+    let creadas = 0;
+    for (const c of (certs ?? []) as Record<string, any>[]) {
+      const proceso = Array.isArray(c.certification_processes) ? c.certification_processes[0] : c.certification_processes;
+      if (c.expires_at && new Date(c.expires_at) < new Date()) continue;
+      if (proceso?.estandar_id && await this.acreditarPorCertificado(userId, proceso.estandar_id, c)) creadas++;
+    }
+    return creadas;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════════
   //  Helpers de elegibilidad — flujo LMS clásico (courses.code), sin cambios
   // ════════════════════════════════════════════════════════════════════════════
 

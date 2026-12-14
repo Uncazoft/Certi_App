@@ -52,6 +52,9 @@
       @if (g.grupo) {
       <button type="button" role="tab" [attr.aria-selected]="tab() === 'avance'" [class.activo]="tab() === 'avance'" (click)="tab.set('avance')">Avance</button>
       <button type="button" role="tab" [attr.aria-selected]="tab() === 'sesiones'" [class.activo]="tab() === 'sesiones'" (click)="tab.set('sesiones')">Sesiones</button>
+      @if (veEvidencia) {
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'evidencia'" [class.activo]="tab() === 'evidencia'" (click)="tab.set('evidencia')">Evidencia</button>
+      }
       <button type="button" role="tab" [attr.aria-selected]="tab() === 'ajustes'" [class.activo]="tab() === 'ajustes'" (click)="tab.set('ajustes')">Ajustes</button>
       }
     </div>
@@ -105,6 +108,12 @@
     @if (tab() === 'avance' && g.grupo) {
     <div class="gs-panel" role="tabpanel">
       <app-avance-grupo [groupId]="g.grupo.id" [nombreGrupo]="g.nombre" (abrir)="abrirEnEtapa($event)" />
+    </div>
+    }
+
+    @if (tab() === 'evidencia' && g.grupo && veEvidencia) {
+    <div class="gs-panel" role="tabpanel">
+      <app-evidencia-grupo [groupId]="g.grupo.id" />
     </div>
     }
 

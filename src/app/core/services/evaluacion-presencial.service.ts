@@ -27,13 +27,19 @@ export interface CandidatoDia {
   modalidad: string | null;
   asistencia: RegistroAsistencia | null;
   fotos: number;
+  /** Si es de un grupo, las fotos de la evaluación se suben en el grupo. */
+  grupo_id: string | null;
 }
+
+/** Grupo con candidatos este día: sus fotos de la evaluación se suben una sola vez. */
+export interface GrupoDia { id: string; nombre: string; fotos: number; puede_subir: boolean }
 
 export interface OpcionesPresencial { sinConexion: boolean; firmaGuardada: boolean }
 
 export interface DiaPresencial {
   fecha: string;
   candidatos: CandidatoDia[];
+  grupos: GrupoDia[];
   proximas: { fecha: string; total: number }[];
   opciones: OpcionesPresencial;
 }

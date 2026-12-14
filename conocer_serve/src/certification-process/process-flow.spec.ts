@@ -271,7 +271,7 @@ describe('Simulación del proceso de certificación', () => {
     it('no hay evidencias nuevas con la recopilación cerrada', async () => {
       const c = montar();
       await hastaEvidenciasCerradas(c);
-      await expect(c.evidences.upload(c.id, archivo, { evidence_type: 'historica' }, candidato)).rejects.toThrow(/cerr/);
+      await expect(c.evidences.upload(c.id, archivo, { evidence_type: 'historica' }, evaluador)).rejects.toThrow(/cerr/);
     });
   });
 

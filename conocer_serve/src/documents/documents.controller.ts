@@ -23,6 +23,12 @@ export class DocumentsController {
     return this.svc.list(req.user, participantId);
   }
 
+  /** Qué documentos obligatorios le faltan a quien pregunta (para subir y para que se validen). */
+  @Get('requeridos')
+  requeridos(@Request() req: Req) {
+    return this.svc.requeridos(req.user.id);
+  }
+
   @Get(':id/url')
   getUrl(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
     return this.svc.getSignedUrl(id, req.user);

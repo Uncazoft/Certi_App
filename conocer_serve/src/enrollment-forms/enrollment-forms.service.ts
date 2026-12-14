@@ -113,60 +113,6 @@ export class EnrollmentFormsService {
   }
 
   // ──────────────────────────────────────────────────────────────────────────
-  // DELETE — solo SUPER_ADMIN
-  // ──────────────────────────────────────────────────────────────────────────
-  async remove(id: string, requestingUserId: string) {
-    await this.requireSuperAdmin(requestingUserId);
-
-    const { error } = await this.supabase.admin
-      .from('enrollment_forms')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw new Error(error.message);
-    return { deleted: true };
-  }
-
-  // ──────────────────────────────────────────────────────────────────────────
-  // GET all forms with participant info — para la vista de admin
-  // ──────────────────────────────────────────────────────────────────────────
-  async getAllWithParticipant(requestingUserId: string) {
-    await this.requireAdmin(requestingUserId);
-
-    const { data, error } = await this.supabase.admin
-      .from('enrollment_forms')
-      .select(`
-        id,
-        form_type,
-        status,
-        submitted_at,
-        created_at,
-        updated_at,
-        enrollment_id,
-        enrollments (
-          id,
-          status,
-          participants (
-            id,
-            full_name,
-            email,
-            national_id
-          ),
-          groups (
-            id,
-            name,
-            courses ( id, name, code )
-          )
-        )
-      `)
-      .eq('status', 'submitted')
-      .order('submitted_at', { ascending: false });
-
-    if (error) throw new Error(error.message);
-    return data ?? [];
-  }
-
-  // ──────────────────────────────────────────────────────────────────────────
   // CHECK STATUS — el participante puede ver el estado de sus propios forms
   // ──────────────────────────────────────────────────────────────────────────
   async getMyFormStatus(enrollmentId: string, requestingUserId: string) {
@@ -223,18 +169,6 @@ export class EnrollmentFormsService {
 
     if (!ADMIN_ROLES.includes(data?.role)) {
       throw new ForbiddenException('Se requiere rol de administrador');
-    }
-  }
-
-  private async requireSuperAdmin(userId: string) {
-    const { data } = await this.supabase.admin
-      .from('users')
-      .select('role')
-      .eq('id', userId)
-      .single();
-
-    if (data?.role !== 'SUPER_ADMIN') {
-      throw new ForbiddenException('Se requiere rol Super Admin');
     }
   }
 }

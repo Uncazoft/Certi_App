@@ -79,3 +79,10 @@
   .pr-buscar { margin-left: 0; min-width: 0; width: 100%; }
   .pr-hero { padding: 1.1rem; }
 }
+
+/* Fotos de la evaluación por grupo */
+.pr-grupos { margin: 0 0 1rem; padding: .9rem 1rem; border: 1px solid var(--slate-200, #e2e8f0); border-radius: 12px; background: var(--surface, #fff); }
+.pr-grupos h3 { margin: 0; font-size: 1rem; }
+.pr-grupos > p { margin: .2rem 0 .6rem; font-size: .8rem; color: var(--slate-500, #64748b); }
+.pr-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .5rem 0; border-top: 1px solid var(--slate-100, #f1f5f9); }
+.pr-grupo strong { flex: 1 1 160px; }

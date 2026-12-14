@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { esFallaDeRed } from '../utils/api-error';
 import { EvaluacionPresencialService, AsistenciaBody } from './evaluacion-presencial.service';
 import { EvidencesService } from './evidences.service';
+import { EvidenciaGrupoService } from './evidencia-grupo.service';
 import { CoursesService, RegistroSesion } from './courses.service';
 import { Intento } from './intentos';
 import { AuthService } from './auth.service';
@@ -14,6 +15,8 @@ import { nuevoId } from '../utils/ids';
 export type Pendiente =
   | { id: string; tipo: 'asistencia'; processId: string; nombre: string; creado: string; body: AsistenciaBody }
   | { id: string; tipo: 'foto'; processId: string; nombre: string; creado: string; archivo: Blob; archivoNombre: string; descripcion: string }
+  /** Foto de la evaluación de un grupo (processId = id del grupo). */
+  | { id: string; tipo: 'foto_grupo'; processId: string; nombre: string; creado: string; archivo: Blob; archivoNombre: string; descripcion: string }
   /** Pase de lista de una sesión de grupo (processId = id de la sesión). */
   | { id: string; tipo: 'sesion'; processId: string; nombre: string; creado: string; registros: RegistroSesion[] };
 /** Quién lo capturó: en un equipo compartido, cada quien envía solo lo suyo. */
@@ -37,6 +40,7 @@ export class ColaSinConexionService {
   private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly presencial = inject(EvaluacionPresencialService);
   private readonly evidencias = inject(EvidencesService);
+  private readonly evidenciaGrupo = inject(EvidenciaGrupoService);
   private readonly cursos = inject(CoursesService);
   private readonly auth = inject(AuthService);
 
@@ -75,6 +79,10 @@ export class ColaSinConexionService {
           await this.presencial.asistencia(p.processId, p.body);
         } else if (p.tipo === 'sesion') {
           await this.cursos.guardarAsistenciaSesion(p.processId, p.registros);
+        } else if (p.tipo === 'foto_grupo') {
+          const archivo = new File([p.archivo], p.archivoNombre, { type: p.archivo.type || 'image/jpeg' });
+          const r = await this.evidenciaGrupo.subir(p.processId, archivo, 'foto_evaluacion', p.descripcion, Intento.fijo(p.id));
+          if (!r.ok) throw new Error(r.error ?? 'No se pudo subir la foto.');
         } else {
           const archivo = new File([p.archivo], p.archivoNombre, { type: p.archivo.type || 'image/jpeg' });
           const r = await this.evidencias.upload(p.processId, archivo, 'foto_evaluacion', p.descripcion, undefined, Intento.fijo(p.id));

@@ -91,6 +91,14 @@ export class EvidencesService {
     if (dto.evidence_type === 'foto_evaluacion' && user.role !== 'EVALUADOR') {
       throw new ForbiddenException('Las fotos de la evaluación las sube el evaluador del expediente.');
     }
+    // La evidencia histórica también es del evaluador: el candidato no la sube.
+    if (dto.evidence_type === 'historica' && user.role === 'CANDIDATO') {
+      throw new ForbiddenException('La evidencia histórica la registra el evaluador.');
+    }
+    // En un grupo, las fotos de la evaluación se suben una vez para todo el grupo.
+    if (dto.evidence_type === 'foto_evaluacion' && process.group_id) {
+      throw new ConflictException('Este expediente es de un grupo: sube las fotos en "Evidencia de la evaluación" del grupo.');
+    }
     if (dto.guia_id) {
       const { data: guia } = await this.supabase.admin
         .from('guias_observacion').select('estandar_id').eq('id', dto.guia_id).maybeSingle();

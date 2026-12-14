@@ -32,6 +32,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { SolicitudesModule } from './solicitudes/solicitudes.module';
 import { CertificationProcessModule } from './certification-process/certification-process.module';
 import { EvidencesModule } from './evidences/evidences.module';
+import { EvidenciaGrupoModule } from './evidencia-grupo/evidencia-grupo.module';
 import { DiagnosticQuestionsModule } from './diagnostic-questions/diagnostic-questions.module';
 import { EvaluacionPresencialModule } from './evaluacion-presencial/evaluacion-presencial.module';
 import { CalendarioModule } from './calendario/calendario.module';
@@ -76,6 +77,7 @@ import { CalendarioModule } from './calendario/calendario.module';
     SolicitudesModule,
     CertificationProcessModule,
     EvidencesModule,
+    EvidenciaGrupoModule,
     DiagnosticQuestionsModule,
   ],
   controllers: [AppController, ErroresClienteController],

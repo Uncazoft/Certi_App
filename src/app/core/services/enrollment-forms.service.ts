@@ -20,15 +20,6 @@ export interface FormStatus {
   ficha_registro: { form_type: string; status: string; submitted_at: string | null } | null;
 }
 
-export interface EnrollmentFormWithParticipant extends EnrollmentForm {
-  enrollments?: {
-    id: string;
-    status: string;
-    participants?: { id: string; full_name: string; email: string; national_id: string | null } | null;
-    groups?: { id: string; name: string; courses?: { id: string; name: string; code: string } | null } | null;
-  } | null;
-}
-
 @Injectable({ providedIn: 'root' })
 export class EnrollmentFormsService {
   private readonly api  = inject(ApiService);
@@ -84,27 +75,6 @@ export class EnrollmentFormsService {
       );
     } catch {
       return null;
-    }
-  }
-
-  /** Obtener todos los formularios enviados con datos de participante (admin) */
-  async getAllWithParticipant(): Promise<EnrollmentFormWithParticipant[]> {
-    try {
-      return await firstValueFrom(
-        this.api.get<EnrollmentFormWithParticipant[]>('/enrollment-forms/all', this.token()),
-      );
-    } catch {
-      return [];
-    }
-  }
-
-  /** Eliminar un formulario (solo SUPER_ADMIN) */
-  async remove(id: string): Promise<boolean> {
-    try {
-      await firstValueFrom(this.api.delete(`/enrollment-forms/${id}`, this.token()));
-      return true;
-    } catch {
-      return false;
     }
   }
 }

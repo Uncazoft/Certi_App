@@ -11,6 +11,7 @@ import { ParticipantsService } from '../participants/participants.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ADMIN_ROLES, requireAdmin } from '../common/roles';
+import { DOCUMENTOS_REQUERIDOS, documentosDeUsuario, documentosFaltantes } from './documentos-requeridos';
 
 type JwtUser = { id: string; role: string; email: string };
 type ParticipantRow = { id: string; user_id: string | null };
@@ -156,6 +157,16 @@ export class DocumentsService {
   // ════════════════════════════════════════════════════════════════════════════
   //  LIST / GET
   // ════════════════════════════════════════════════════════════════════════════
+
+  /** Obligatorios que faltan: por subir (bloquea enviar la ficha) y por validar (bloquea entrar a un grupo). */
+  async requeridos(userId: string) {
+    const docs = await documentosDeUsuario(this.supabase.admin, userId);
+    return {
+      requeridos: [...DOCUMENTOS_REQUERIDOS],
+      falta_subir: documentosFaltantes(docs, 'subidos'),
+      falta_validar: documentosFaltantes(docs, 'validados'),
+    };
+  }
 
   async list(user: JwtUser, participantId?: string) {
     let q = this.supabase.admin

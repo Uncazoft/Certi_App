@@ -1,4 +1,5 @@
 import {
+  Optional,
   Injectable,
   NotFoundException,
   ForbiddenException,
@@ -16,6 +17,7 @@ import { ReviewCertificateRequestDto } from './dto/review-certificate-request.dt
 import { PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
 import { isNextTramite } from '../certification-process/process-rules';
 import { ADMIN_ROLES, requireAdmin } from '../common/roles';
+import { CertificationsService } from '../certifications/certifications.service';
 
 
 /**
@@ -33,6 +35,7 @@ export class CertificatesService {
     private readonly config: ConfigService,
     private readonly processes: CertificationProcessService,
     private readonly stages: StagesService,
+    @Optional() private readonly certifications?: CertificationsService,
   ) {}
 
 
@@ -264,6 +267,13 @@ export class CertificatesService {
     }
 
     await this.stages.markStage(process.id, 'TRAMITE_CERTIFICADO', 'completed', user, 'Certificado entregado.');
+
+    // Si quien se certificó es evaluador, ya puede evaluar este estándar.
+    const { data: participante } = await this.supabase.admin
+      .from('participants').select('user_id').eq('id', process.participant_id).maybeSingle();
+    if (participante?.user_id && process.estandar_id) {
+      await this.certifications?.acreditarPorCertificado(participante.user_id, process.estandar_id, certificate).catch(() => false);
+    }
 
     await this.auditLogs.log({
       user_id: user.id, action: 'CERTIFICATE_ISSUED', entity: 'certificates', entityid: certificate.id,

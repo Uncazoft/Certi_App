@@ -1,4 +1,6 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { EvidenciaGrupoComponent } from '../../shared/evidencia-grupo/evidencia-grupo.component';
+import { AuthService } from '../../core/services/auth.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProcessWorkspaceComponent } from '../../shared/process-workspace/process-workspace.component';
@@ -92,7 +94,7 @@ function fechaCorta(f: string | null | undefined): string {
 @Component({
   selector: 'app-grupos-admin',
   standalone: true,
-  imports: [PaginadorComponent, EstadoComponent, CommonModule, FormsModule, ProcessWorkspaceComponent, ParticipantesGrupoComponent, AvanceGrupoComponent, SesionesGrupoComponent],
+  imports: [PaginadorComponent, EstadoComponent, CommonModule, FormsModule, ProcessWorkspaceComponent, ParticipantesGrupoComponent, AvanceGrupoComponent, SesionesGrupoComponent, EvidenciaGrupoComponent],
   templateUrl: './grupos-admin.component.html',
   styleUrl: './grupos-admin.component.css',
 })
@@ -237,7 +239,9 @@ export class GruposAdminComponent implements OnInit {
   // ─── Espacio del grupo ────────────────────────────────────────────────
 
   abiertoKey = signal<string | null>(null);
-  tab = signal<'participantes' | 'avance' | 'sesiones' | 'ajustes'>('participantes');
+  tab = signal<'participantes' | 'avance' | 'sesiones' | 'evidencia' | 'ajustes'>('participantes');
+  /** La evidencia de la evaluación la ve el Admin (el super admin no). */
+  readonly veEvidencia = inject(AuthService).userRole() === 'ADMIN';
   abierto = computed(() => this.grupos().find(g => g.key === this.abiertoKey()) ?? null);
   form = signal<FormGrupo>({ ...FORM_VACIO });
 

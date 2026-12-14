@@ -54,13 +54,14 @@
 
     <label class="qr-field">
       <span>Teléfono de contacto</span>
-      <input type="tel" formControlName="telefono" autocomplete="tel" placeholder="(55) 0000 0000">
+      <input type="tel" formControlName="telefono" autocomplete="tel" inputmode="numeric"
+        placeholder="10 dígitos, ej. 5512345678" (input)="soloDigitos($event)">
+      @if (invalid('telefono')) { <span class="qr-error">El teléfono debe tener 10 números.</span> }
     </label>
 
     <label class="qr-field">
-      <span>Institución o Empresa *</span>
+      <span>Institución o Empresa (opcional)</span>
       <input type="text" formControlName="organizacion" autocomplete="organization" placeholder="Nombre de tu organización">
-      @if (invalid('organizacion')) { <span class="qr-error">Escribe de qué institución vienen.</span> }
     </label>
 
     <label class="qr-field">
@@ -69,22 +70,43 @@
       @if (invalid('participantes')) { <span class="qr-error">Escribe cuántas personas son.</span> }
     </label>
 
-    <label class="qr-field qr-wide">
-      <span>Estándar de interés *</span>
-      <select formControlName="estandar">
-        <option value="" disabled>Selecciona un estándar</option>
-        <option [value]="sinEstandar">{{ sinEstandar }}</option>
-        @for (e of estandares(); track e.id) {
-        <option [value]="e.codigo + ' - ' + e.nombre">{{ e.codigo }} - {{ e.nombre }}</option>
+    <div class="qr-field qr-wide">
+      <label for="qr-estandar">Estándar de interés *</label>
+      <div class="qr-combo">
+        <input id="qr-estandar" type="text" role="combobox" autocomplete="off"
+          aria-autocomplete="list" aria-controls="qr-estandar-lista" [attr.aria-expanded]="listaAbierta()"
+          [attr.aria-activedescendant]="listaAbierta() ? 'qr-op-' + activo() : null"
+          placeholder="Busca por código o nombre, ej. EC1268 o «atención»"
+          [value]="busqueda()" (input)="escribir($any($event.target).value)"
+          (focus)="listaAbierta.set(true)" (blur)="salirBuscador()" (keydown)="teclaBuscador($event)">
+        @if (listaAbierta()) {
+        <ul id="qr-estandar-lista" class="qr-combo-lista" role="listbox" aria-label="Estándares">
+          <li id="qr-op-0" role="option" class="qr-combo-op qr-combo-op--nose" [class.activo]="activo() === 0"
+            [attr.aria-selected]="activo() === 0" (mousedown)="$event.preventDefault()" (click)="elegir(sinEstandar)">
+            {{ sinEstandar }}
+          </li>
+          @for (e of resultados(); track e.id; let k = $index) {
+          <li [id]="'qr-op-' + (k + 1)" role="option" class="qr-combo-op" [class.activo]="activo() === k + 1"
+            [attr.aria-selected]="activo() === k + 1" (mousedown)="$event.preventDefault()" (click)="elegir(etiqueta(e))">
+            <span class="qr-combo-codigo">{{ e.codigo }}</span>
+            <span class="qr-combo-nombre">{{ e.nombre }}</span>
+          </li>
+          } @empty {
+          <li class="qr-combo-vacio" role="presentation">No encontramos estándares con «{{ busqueda() }}».</li>
+          }
+          @if (ocultos() > 0) {
+          <li class="qr-combo-mas" role="presentation">y {{ ocultos() }} más: escribe para afinar la búsqueda.</li>
+          }
+        </ul>
         }
-      </select>
-      @if (invalid('estandar')) { <span class="qr-error">Selecciona un estándar o «{{ sinEstandar }}».</span> }
-    </label>
+      </div>
+      @if (invalid('estandar')) { <span class="qr-error">Elige un estándar de la lista o «{{ sinEstandar }}».</span> }
+    </div>
   </div>
 
   <label class="qr-field">
     <span>Comentarios o requerimientos adicionales</span>
-    <textarea rows="3" formControlName="mensaje" placeholder="Cuéntanos fechas estimadas, modalidad preferida o dudas específicas…"></textarea>
+    <textarea class="qr-mensaje" rows="4" maxlength="2000" formControlName="mensaje" placeholder="Cuéntanos fechas estimadas, modalidad preferida o dudas específicas…"></textarea>
   </label>
 
   <!-- Campo trampa para bots: oculto para las personas. -->

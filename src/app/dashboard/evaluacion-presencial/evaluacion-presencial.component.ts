@@ -1,10 +1,11 @@
 import { Component, computed, inject, OnInit, output, PLATFORM_ID, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import {
-  CandidatoDia, DiaPresencial, EstadoAsistencia, EvaluacionPresencialService, FirmaGuardadaService, RegistroAsistencia,
+  CandidatoDia, GrupoDia, DiaPresencial, EstadoAsistencia, EvaluacionPresencialService, FirmaGuardadaService, RegistroAsistencia,
 } from '../../core/services/evaluacion-presencial.service';
 import { ColaSinConexionService } from '../../core/services/cola-sin-conexion.service';
 import { EvidencesService } from '../../core/services/evidences.service';
+import { EvidenciaGrupoService } from '../../core/services/evidencia-grupo.service';
 import { apiErrorMessage, esFallaDeRed } from '../../core/utils/api-error';
 import { idb } from '../../core/utils/almacen-local';
 import { AuthService } from '../../core/services/auth.service';
@@ -44,6 +45,7 @@ const horaActual = () => { const d = new Date(); return `${String(d.getHours()).
 export class EvaluacionPresencialComponent implements OnInit {
   private readonly svc = inject(EvaluacionPresencialService);
   private readonly evidencias = inject(EvidencesService);
+  private readonly evidenciaGrupo = inject(EvidenciaGrupoService);
   readonly cola = inject(ColaSinConexionService);
   readonly firmaSvc = inject(FirmaGuardadaService);
   private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
@@ -82,7 +84,7 @@ export class EvaluacionPresencialComponent implements OnInit {
     const m = new Map<string, { asistencia: number; fotos: number }>();
     for (const p of this.cola.pendientes()) {
       const v = m.get(p.processId) ?? { asistencia: 0, fotos: 0 };
-      if (p.tipo === 'foto') v.fotos++; else v.asistencia++;
+      if (p.tipo === 'foto' || p.tipo === 'foto_grupo') v.fotos++; else v.asistencia++;
       m.set(p.processId, v);
     }
     return m;
@@ -207,6 +209,38 @@ export class EvaluacionPresencialComponent implements OnInit {
       this.aviso.set({ ok: true, texto: guardadas
         ? `${guardadas} ${guardadas === 1 ? 'foto guardada' : 'fotos guardadas'} en el dispositivo; se subirán al volver la señal.`
         : `${ok} ${ok === 1 ? 'foto subida' : 'fotos subidas'} al expediente de ${c.candidato ?? c.folio}.` });
+    }
+  }
+  /** Fotos de la evaluación de un grupo: una sola subida para todo el grupo. */
+  async subirFotoGrupo(g: GrupoDia, ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const archivos = Array.from(input.files ?? []);
+    input.value = '';
+    if (!archivos.length) return;
+    this.marcarSubida(g.id, true);
+    let ok = 0, guardadas = 0;
+    const descripcion = `Evaluación presencial ${this.fecha()}`;
+    for (const f of archivos) {
+      if (this.sinConexion() && !this.cola.enLinea()) {
+        await this.cola.agregar({ tipo: 'foto_grupo', processId: g.id, nombre: g.nombre, archivo: f, archivoNombre: f.name || 'foto.jpg', descripcion });
+        guardadas++;
+        continue;
+      }
+      const r = await this.evidenciaGrupo.subir(g.id, f, 'foto_evaluacion', descripcion);
+      if (r.ok) ok++;
+      else if (this.sinConexion() && /conexión/i.test(r.error ?? '')) {
+        await this.cola.agregar({ tipo: 'foto_grupo', processId: g.id, nombre: g.nombre, archivo: f, archivoNombre: f.name || 'foto.jpg', descripcion });
+        guardadas++;
+      } else {
+        this.aviso.set({ ok: false, texto: `${g.nombre}: ${r.error}` });
+      }
+    }
+    this.marcarSubida(g.id, false);
+    if (ok) this.datos.update(d => d && ({ ...d, grupos: (d.grupos ?? []).map(x => x.id === g.id ? { ...x, fotos: x.fotos + ok } : x) }));
+    if (ok || guardadas) {
+      this.aviso.set({ ok: true, texto: guardadas
+        ? `${guardadas} ${guardadas === 1 ? 'foto guardada' : 'fotos guardadas'} en el dispositivo; se subirán al volver la señal.`
+        : `${ok} ${ok === 1 ? 'foto subida' : 'fotos subidas'} a la evidencia del grupo ${g.nombre}.` });
     }
   }
   estaSubiendo(id: string) { return this.subiendo().has(id); }

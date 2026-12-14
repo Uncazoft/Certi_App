@@ -8,13 +8,15 @@ import { PdfPreviewDialogService } from '../../shared/pdf-preview-dialog/pdf-pre
 import { EstandaresService, Estandar } from '../../core/services/estandares.service';
 import { buildCategories, categoryOf, groupEstandares, resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
 import { FichaRegistroPageComponent } from '../ficha-registro-page/ficha-registro-page.component';
+import { DocumentsService } from '../../core/services/documents.service';
+import { AvisoDocumentosComponent } from '../../shared/aviso-documentos/aviso-documentos.component';
 
 type TabView = 'estandares' | 'mis-fichas';
 
 @Component({
   selector: 'app-mis-fichas',
   standalone: true,
-  imports: [CommonModule, FormsModule, FichaRegistroPageComponent],
+  imports: [CommonModule, FormsModule, FichaRegistroPageComponent, AvisoDocumentosComponent],
   templateUrl: './mis-fichas.component.html',
   styleUrl: './mis-fichas.component.css',
 })
@@ -24,6 +26,15 @@ export class MisFichasComponent implements OnInit {
   private readonly estandaresSvc = inject(EstandaresService);
   private readonly pdfSvc = inject(PdfService);
   private readonly pdfPreview = inject(PdfPreviewDialogService);
+
+  private readonly docsSvc = inject(DocumentsService);
+
+  /** Pide abrir "Mis documentos" (desde el aviso de documentos obligatorios). */
+  irDocumentos = output<void>();
+  /** Sin INE, CURP o foto subidos no se abre el formulario de la ficha (el servidor tampoco la acepta). */
+  faltanDocumentos = signal(false);
+  /** Se intentó abrir una ficha sin los documentos: se resalta el aviso. */
+  avisoResaltado = signal(false);
 
   /** Emite cuando se guarda una ficha nueva exitosamente */
   fichaGuardada = output<void>();
@@ -68,7 +79,7 @@ export class MisFichasComponent implements OnInit {
   });
 
   async ngOnInit() {
-    await this.loadData();
+    await Promise.all([this.loadData(), this.revisarDocumentos()]);
     const initialId = this.initialEstandarId();
     if (initialId) {
       const e = this.estandares().find(x => x.id === initialId);
@@ -99,7 +110,20 @@ export class MisFichasComponent implements OnInit {
     return (this.fichasByEstandarId().get(e.id) ?? this.fichas()[0])?.form_data ?? null;
   });
 
+  async revisarDocumentos() {
+    try { this.faltanDocumentos.set((await this.docsSvc.requeridos()).falta_subir.length > 0); }
+    catch { this.faltanDocumentos.set(false); }
+  }
+
   onSelectEstandar(e: Estandar) {
+    // Una ficha nueva (o una rechazada por corregir) pide antes los documentos obligatorios.
+    const ficha = this.fichasByEstandarId().get(e.id);
+    if (this.faltanDocumentos() && (!ficha || ficha.status === 'rechazada')) {
+      this.avisoResaltado.set(true);
+      setTimeout(() => document.querySelector('.mf-aviso-docs')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      setTimeout(() => this.avisoResaltado.set(false), 1600);
+      return;
+    }
     this.chosenEstandar.set(e);
     this.viewMode.set('form');
   }
