@@ -2,8 +2,6 @@
 
 const fechaLarga = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
 const fechaCorta = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
-const diaSemana = new Intl.DateTimeFormat('es-MX', { weekday: 'short' });
-const hora = new Intl.DateTimeFormat('es-MX', { hour: 'numeric', minute: '2-digit' });
 
 /** Una fecha sin hora ("2026-11-12") se toma como del día local, no en UTC. */
 function aFecha(f: string | null | undefined): Date | null {
@@ -23,14 +21,6 @@ export function fechaLargaEs(f: string | null | undefined): string {
 export function fechaCortaEs(f: string | null | undefined): string {
   const d = aFecha(f);
   return d ? fechaCorta.format(d) : (f ?? '');
-}
-
-/** Para la agenda: { dia: 'Mié', numero: '12', hora: '10:00' | null } */
-export function partesAgenda(f: string | null | undefined): { dia: string; numero: string; hora: string | null } {
-  const d = aFecha(f);
-  if (!d) return { dia: '', numero: '', hora: null };
-  const conHora = !!f && !/^\d{4}-\d{2}-\d{2}$/.test(f) && !/T00:00(:00)?/.test(f);
-  return { dia: capital(diaSemana.format(d).replace('.', '')), numero: String(d.getDate()), hora: conHora ? hora.format(d) : null };
 }
 
 /** Tiempo transcurrido, solo informativo (no es un plazo): "hace 3 h", "ayer", "hace 6 días". */

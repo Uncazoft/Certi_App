@@ -172,56 +172,7 @@
     }
   </section>
 
-  <!-- ═══ GRID SECUNDARIO: Agenda semanal y Esperando a otros ═══ -->
-  <div class="ie-grid">
-
-    <!-- ═══ Esta semana ═══ -->
-    <section class="ie-card" aria-labelledby="ie-agenda-h">
-      <div class="ie-card-head">
-        <div class="ie-head-title">
-          <h2 id="ie-agenda-h">Agenda esta semana</h2>
-          <span class="ie-head-sub">Evaluaciones y sesiones agendadas para los próximos 7 días</span>
-        </div>
-        @if (datos().agenda.length) {
-          <span class="ie-count muted">{{ datos().agenda.length }}</span>
-        }
-      </div>
-
-      @if (datos().agenda.length) {
-      <ul class="ie-agenda">
-        @for (a of datos().agenda; track a.process_id) {
-        <li>
-          <button type="button" class="ie-agenda-item" (click)="abrirAgenda(a)" [attr.aria-label]="'Evaluación de ' + (a.candidato ?? a.folio) + ', ' + fecha(a.fecha)">
-            <span class="ie-agenda-fecha" aria-hidden="true">
-              <span>{{ partes(a.fecha).dia }}</span>
-              <strong>{{ partes(a.fecha).numero }}</strong>
-            </span>
-            <span class="ie-agenda-info">
-              <strong class="ie-agenda-candidato">{{ a.candidato ?? a.folio }}</strong>
-              <span class="ie-agenda-detalles">
-                @if (a.horario || partes(a.fecha).hora) {
-                  <span class="ie-agenda-hora">🕒 {{ a.horario || partes(a.fecha).hora }}</span> ·
-                }
-                <span class="ie-agenda-lugar">📍 {{ a.lugar || 'Lugar por confirmar' }}</span>
-              </span>
-            </span>
-            <span class="ie-agenda-chevron">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="M9 18l6-6-6-6" />
-              </svg>
-            </span>
-          </button>
-        </li>
-        }
-      </ul>
-      } @else {
-      <div class="ie-vacio-box sm">
-        <p class="ie-vacio">Sin evaluaciones agendadas en los próximos 7 días.</p>
-      </div>
-      }
-    </section>
-
-    <!-- ═══ Esperando a otros ═══ -->
+  <!-- ═══ Esperando a otros (la agenda está en el calendario, al pie del Inicio) ═══ -->
     <section class="ie-card" aria-labelledby="ie-espera-h">
       <div class="ie-card-head">
         <div class="ie-head-title">
@@ -307,5 +258,4 @@
       }
     </section>
 
-  </div>
 </div>

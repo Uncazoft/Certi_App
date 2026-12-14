@@ -1,78 +1,93 @@
-<div class="ca-wrap">
-  <header class="ca-hero">
-    <div>
-      <span class="ca-eyebrow">{{ eyebrow() }} · Calendario</span>
-      <h2>Calendario de evaluaciones</h2>
-      <p>Evaluaciones, presentaciones de resultados, sesiones y actividades acordadas en los planes. Se actualiza solo cuando cambia una fecha.</p>
+<section class="ca-card" [class.cargando]="cargando()" aria-labelledby="ca-titulo">
+  <header class="ca-top">
+    <div class="ca-marca">
+      <span class="ca-icono" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <rect x="3" y="4" width="18" height="17" rx="3" /><path d="M16 2v4M8 2v4M3 10h18" /><path d="M8 14h2M14 14h2M8 18h2" />
+        </svg>
+      </span>
+      <div>
+        <h2 id="ca-titulo">{{ esAdmin() ? 'Agenda de evaluaciones' : 'Tu agenda' }}</h2>
+        <p>{{ totalMes() }} {{ totalMes() === 1 ? 'evaluación' : 'evaluaciones' }} en {{ titulo() }}</p>
+      </div>
     </div>
-  </header>
-
-  @if (aviso()) { <p class="ca-aviso" role="status"><span>{{ aviso() }}</span><button type="button" (click)="aviso.set('')" aria-label="Cerrar">✕</button></p> }
-
-  <div class="ca-barra">
     <div class="ca-nav">
-      <button type="button" class="ca-flecha" (click)="moverMes(-1)" aria-label="Mes anterior">‹</button>
-      <h3>{{ titulo() }}</h3>
-      <button type="button" class="ca-flecha" (click)="moverMes(1)" aria-label="Mes siguiente">›</button>
-      <button type="button" class="ca-hoy" (click)="irAHoy()">Hoy</button>
-      <span class="ca-total">{{ totalMes() }} {{ totalMes() === 1 ? 'evaluación' : 'evaluaciones' }} este mes</span>
-    </div>
-    <div class="ca-filtros">
-      @for (t of tipos; track t.id) {
-      <button type="button" class="ca-tipo" [attr.data-tipo]="t.id" [class.apagado]="!visibles().has(t.id)" [attr.aria-pressed]="visibles().has(t.id)" (click)="alternarTipo(t.id)">
-        <i aria-hidden="true"></i>{{ t.etiqueta }}
-      </button>
-      }
       @if (esAdmin() && evaluadores().length > 1) {
       <select [value]="evaluador()" (change)="evaluador.set($any($event.target).value)" aria-label="Evaluador">
         <option value="">Todos los evaluadores</option>
         @for (ev of evaluadores(); track ev) { <option [value]="ev">{{ ev }}</option> }
       </select>
       }
+      <button type="button" class="ca-hoy" (click)="irAHoy()">Hoy</button>
+      <div class="ca-mesnav">
+        <button type="button" class="ca-flecha" (click)="moverMes(-1)" aria-label="Mes anterior">‹</button>
+        <h3>{{ titulo() }}</h3>
+        <button type="button" class="ca-flecha" (click)="moverMes(1)" aria-label="Mes siguiente">›</button>
+      </div>
     </div>
-  </div>
+  </header>
 
+  @if (aviso()) { <p class="ca-aviso" role="status"><span>{{ aviso() }}</span><button type="button" (click)="aviso.set('')" aria-label="Cerrar">✕</button></p> }
   @if (error()) {
   <p class="ca-aviso error" role="alert"><span>{{ error() }}</span><button type="button" (click)="cargar()">Reintentar</button></p>
   }
 
-  <div class="ca-cuerpo" [class.cargando]="cargando()">
-    <div class="ca-mes" role="grid" [attr.aria-label]="titulo()">
-      <div class="ca-semana ca-encabezado" role="row">
-        @for (d of diasSemana; track d) { <span role="columnheader">{{ d }}</span> }
-      </div>
-      @for (s of semanas(); track $index) {
-      <div class="ca-semana" role="row">
-        @for (d of s; track d.fecha) {
-        <button type="button" role="gridcell" class="ca-dia" [class.fuera]="!d.delMes" [class.hoy]="d.hoy" [class.sel]="d.fecha === seleccionado()"
-          [attr.aria-label]="fechaLarga(d.fecha) + ': ' + d.eventos.length + ' eventos'" (click)="seleccionado.set(d.fecha)">
-          <span class="ca-num">{{ d.numero }}</span>
-          @for (e of d.eventos.slice(0, 3); track e.id) {
-          <span class="ca-ev" [attr.data-tipo]="e.tipo" [class.tentativo]="e.plan === 'propuesto'">{{ e.horario ? e.horario.slice(0, 5) + ' ' : '' }}{{ corto(e) }}</span>
+  <div class="ca-cuerpo">
+    <!-- Mes compacto: un punto por evento; el detalle va a la derecha. -->
+    <div class="ca-lado">
+      <div class="ca-mes" role="grid" [attr.aria-label]="titulo()">
+        <div class="ca-semana ca-encabezado" role="row">
+          @for (d of diasSemana; track d) { <span role="columnheader" [attr.aria-label]="d">{{ d.charAt(0) }}</span> }
+        </div>
+        @for (s of semanas(); track $index) {
+        <div class="ca-semana" role="row">
+          @for (d of s; track d.fecha) {
+          <button type="button" role="gridcell" class="ca-dia" [class.fuera]="!d.delMes" [class.hoy]="d.hoy" [class.sel]="d.fecha === seleccionado()" [class.con]="d.eventos.length"
+            [attr.aria-label]="fechaLarga(d.fecha) + ': ' + d.eventos.length + ' eventos'" (click)="seleccionado.set(d.fecha)">
+            <span class="ca-num">{{ d.numero }}</span>
+            <span class="ca-puntos" aria-hidden="true">@for (e of d.eventos.slice(0, 3); track e.id) { <i [attr.data-tipo]="e.tipo"></i> }</span>
+          </button>
           }
-          @if (d.eventos.length > 3) { <span class="ca-mas">+{{ d.eventos.length - 3 }} más</span> }
-          @if (d.eventos.length) { <span class="ca-puntos" aria-hidden="true">@for (e of d.eventos.slice(0, 4); track e.id) { <i [attr.data-tipo]="e.tipo"></i> }</span> }
+        </div>
+        }
+      </div>
+
+      <div class="ca-filtros" role="group" aria-label="Mostrar en el calendario">
+        @for (t of tipos; track t.id) {
+        <button type="button" class="ca-tipo" [attr.data-tipo]="t.id" [class.apagado]="!visibles().has(t.id)" [attr.aria-pressed]="visibles().has(t.id)" (click)="alternarTipo(t.id)">
+          <i aria-hidden="true"></i>{{ t.etiqueta }}
         </button>
         }
       </div>
-      }
     </div>
 
-    <aside class="ca-detalle" aria-live="polite">
-      <h3>{{ fechaLarga(seleccionado()) }}</h3>
+    <!-- Agenda: el día elegido y lo que viene. -->
+    <div class="ca-agenda" aria-live="polite">
+      <div class="ca-dia-sel">
+        <span class="ca-fecha-grande" aria-hidden="true">
+          <b>{{ diaNum(seleccionado()) }}</b><small>{{ mesCorto(seleccionado()) }}</small>
+        </span>
+        <div>
+          <h3>{{ fechaLarga(seleccionado()) }}</h3>
+          <p>{{ seleccionado() === hoy ? 'Hoy' : delDia().length ? delDia().length + (delDia().length === 1 ? ' actividad' : ' actividades') : 'Día libre' }}</p>
+        </div>
+      </div>
+
       @if (delDia().length) {
-      <ul>
+      <ul class="ca-lista">
         @for (e of delDia(); track e.id) {
         <li [attr.data-tipo]="e.tipo">
           <button type="button" (click)="abrir(e)">
-            <strong>{{ e.titulo }}</strong>
-            <span>
-              @if (e.horario) { 🕒 {{ e.horario }} }
-              @if (e.lugar) { · 📍 {{ e.lugar }} }
-              @if (esAdmin() && e.evaluador) { · {{ e.evaluador }} }
+            <span class="ca-hora">{{ e.horario ? e.horario.slice(0, 5) : 'Todo el día' }}</span>
+            <span class="ca-info">
+              <strong>{{ e.titulo }}</strong>
+              <span>
+                @if (e.lugar) { 📍 {{ e.lugar }} }
+                @if (esAdmin() && e.evaluador) { · {{ e.evaluador }} }
+              </span>
+              @if (e.detalle) { <span class="ca-det">{{ e.detalle }}</span> }
+              @if (e.plan === 'propuesto') { <em>Plan aún no aceptado: la fecha puede cambiar</em> }
             </span>
-            @if (e.detalle) { <span class="ca-det">{{ e.detalle }}</span> }
-            @if (e.plan === 'propuesto') { <em>Plan aún no aceptado: la fecha puede cambiar</em> }
           </button>
           <a class="ca-google" [href]="google(e)" target="_blank" rel="noopener">Agregar a Google Calendar ↗</a>
         </li>
@@ -82,19 +97,24 @@
       <p class="ca-vacio">Nada agendado este día.</p>
       }
 
-      @if (proximos().length) {
       <h4>Lo que viene</h4>
+      @if (proximos().length) {
       <ul class="ca-proximos">
         @for (e of proximos(); track e.id) {
         <li [attr.data-tipo]="e.tipo">
           <button type="button" (click)="seleccionado.set(e.fecha); abrir(e)">
-            <span class="ca-prox-fecha">{{ fechaLarga(e.fecha) }}</span>
-            <strong>{{ e.titulo }}</strong>
+            <span class="ca-ficha" aria-hidden="true"><b>{{ diaNum(e.fecha) }}</b><small>{{ mesCorto(e.fecha) }}</small></span>
+            <span class="ca-info">
+              <strong>{{ e.titulo }}</strong>
+              <span class="ca-prox-fecha">{{ fechaLarga(e.fecha) }}{{ e.horario ? ' · ' + e.horario.slice(0, 5) : '' }}</span>
+            </span>
           </button>
         </li>
         }
       </ul>
+      } @else {
+      <p class="ca-vacio">Sin fechas próximas. Cuando se agende una evaluación o una sesión, aparecerá aquí.</p>
       }
-    </aside>
+    </div>
   </div>
-</div>
+</section>

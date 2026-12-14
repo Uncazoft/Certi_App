@@ -12,6 +12,7 @@ const TIPOS: { id: TipoEvento; etiqueta: string }[] = [
   { id: 'actividad', etiqueta: 'Otras actividades del plan' },
   { id: 'sesion', etiqueta: 'Sesiones de grupo' },
 ];
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -35,8 +36,6 @@ export class CalendarioComponent implements OnInit {
   tabExpediente = input('mis-procesos');
   /** La administración ve a todos los evaluadores y puede filtrar. */
   esAdmin = input(false);
-  /** Quién lo ve (texto sobre el título). */
-  eyebrow = input('Panel del Evaluador');
   ir = output<DestinoInicio>();
 
   readonly tipos = TIPOS;
@@ -78,8 +77,8 @@ export class CalendarioComponent implements OnInit {
   });
 
   delDia = computed(() => this.filtrados().filter(e => e.fecha === this.seleccionado()));
-  /** Lo que viene (desde hoy), para la vista de lista en teléfono. */
-  proximos = computed(() => this.filtrados().filter(e => e.fecha >= this.hoy).slice(0, 12));
+  /** Lo que viene (desde hoy), al pie de la agenda. */
+  proximos = computed(() => this.filtrados().filter(e => e.fecha >= this.hoy).slice(0, 6));
   totalMes = computed(() => {
     const m = this.mes();
     const pref = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
@@ -134,5 +133,6 @@ export class CalendarioComponent implements OnInit {
     const [a, m, d] = f.split('-').map(Number);
     return new Date(a, m - 1, d).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   }
-  corto(e: EventoCalendario) { return e.tipo === 'evaluacion' ? (e.candidato ?? e.folio) : e.titulo; }
+  diaNum(f: string) { return Number(f.slice(8, 10)); }
+  mesCorto(f: string) { return MESES[Number(f.slice(5, 7)) - 1]; }
 }

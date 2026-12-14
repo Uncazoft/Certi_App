@@ -774,6 +774,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   setTab(tab: string) {
+    // El calendario está al final del Inicio: los enlaces "Calendario" bajan hasta él.
+    if (tab === 'calendario') {
+      this.setTab('inicio');
+      setTimeout(() => document.getElementById('calendario')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      return;
+    }
     if (this.role === 'SUPER_ADMIN') {
       if (SUB_SISTEMA[tab]) { this.subSistema.set(SUB_SISTEMA[tab]); tab = 'sistema'; }
       // Lo operativo es del Admin: el Super Admin ya no tiene esas pestañas.
@@ -915,14 +921,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'ficha-registro', label: 'Ficha de Registro' },
     { id: 'mi-certificacion', label: 'Mis Grupos' },
     { id: 'mis-cursos', label: 'Mis cursos' },
-    { id: 'calendario', label: 'Mi calendario' },
     { id: 'perfil', label: 'Mi perfil' },
     ];
     if (role === 'EVALUADOR') return [...base,
     { id: 'mis-procesos', label: 'Mis Procesos' },
     { id: 'evidencias', label: 'Evidencias por revisar' },
     { id: 'presencial', label: 'Evaluación presencial' },
-    { id: 'calendario', label: 'Calendario' },
     { id: 'mi-certificacion', label: 'Mi certificación' },
     { id: 'perfil', label: 'Mi perfil' },
     ];
@@ -932,7 +936,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'solicitudes', label: 'Solicitudes de Ficha' },
     { id: 'solicitudes-certificacion', label: 'Grupos' },
     { id: 'capacitacion', label: 'Capacitación' },
-    { id: 'calendario', label: 'Calendario' },
     { id: 'dictamen', label: 'Ratificación de juicios' },
     { id: 'certificados', label: 'Certificados' },
     { id: 'formularios', label: 'Formularios' },
@@ -943,7 +946,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'sistema', label: 'Sistema' },
     { id: 'usuarios', label: 'Todos los usuarios' },
     { id: 'estandares', label: 'Estándares' },
-    { id: 'calendario', label: 'Calendario' },
     { id: 'reportes', label: 'Reportes' },
     { id: 'landing', label: 'Landing Page' },
     ];

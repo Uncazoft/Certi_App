@@ -1,8 +1,8 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { AgendaItem, CredencialAlerta, ExpedienteInicio, InicioEvaluador, InicioService } from '../../core/services/inicio.service';
+import { CredencialAlerta, ExpedienteInicio, InicioEvaluador, InicioService } from '../../core/services/inicio.service';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { DestinoInicio } from './inicio-candidato.component';
-import { fechaLargaEs, partesAgenda } from './inicio-formato';
+import { fechaLargaEs } from './inicio-formato';
 import { resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
 
 /** Cuántas filas de "Te toca" se ven antes de "Ver todos". */
@@ -120,14 +120,10 @@ export class InicioEvaluadorComponent {
   abrir(e: ExpedienteInicio, etapa?: string) {
     this.ir.emit({ tab: 'mis-procesos', exp: e.id, ...(etapa ? { etapa } : {}) });
   }
-  abrirAgenda(a: AgendaItem) {
-    this.ir.emit({ tab: 'mis-procesos', exp: a.process_id });
-  }
 
   otrasAcciones(e: ExpedienteInicio): string {
     return e.misPasos.slice(1).map(p => p.accion.charAt(0).toLowerCase() + p.accion.slice(1)).join(', ');
   }
-  partes(f: string | null) { return partesAgenda(f); }
   fecha(f: string | null) { return fechaLargaEs(f); }
   /** Las acciones del candidato están en segunda persona ("Firma tu carta"); para el evaluador, en tercera. */
   enTercera(accion: string): string {
