@@ -196,87 +196,158 @@
             <p class="mf-cat-section-desc">{{ group.meta.description }}</p>
           </div>
         </div>
+
+        @if (hiddenCount(group) > 0 && !searchQuery().trim()) {
+        <button type="button" class="mf-expand-link" (click)="toggleCategory(group.name)"
+          [attr.aria-expanded]="isExpanded(group.name)">
+          @if (isExpanded(group.name)) {
+          <span>Mostrar menos</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M18 15L12 9L6 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          } @else {
+          <span>Desplegar todas ({{ group.count }})</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          }
+        </button>
+        }
       </div>
 
       <!-- Grid de Cartas de Estándares de esta Categoría -->
       <div class="ec-grid">
-        @for (e of group.estandares; track e.id) {
-        <article class="ec-card" (click)="onSelectEstandar(e)" tabindex="0" (keydown.enter)="onSelectEstandar(e)">
-          <!-- Borde/Acento superior interactivo -->
-          <div class="ec-card-accent-bar"></div>
+        @for (e of initialEstandares(group); track e.id) {
+        <ng-container *ngTemplateOutlet="estandarCard; context: { $implicit: e }" />
+        }
 
-          <div class="ec-card-top">
-            <div class="ec-badge-code">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polygon
-                  points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-              </svg>
-              <span>{{ e.codigo }}</span>
-            </div>
-            <div class="ec-card-top-right">
-              @if (fichasByEstandarId().has(e.id)) {
-              <span class="ec-registered-badge">
-                <span class="ec-status-live-dot"></span>
-                Registrado
-              </span>
-              } @else {
-              <span class="ec-badge-conocer">Oficial CONOCER</span>
-              }
-            </div>
-          </div>
-
-          <h3 class="ec-card-title">{{ e.nombre }}</h3>
-
-          <!-- Estado de registro del candidato para este estándar -->
-          <div class="ec-card-status">
-            @if (fichasByEstandarId().get(e.id); as ficha) {
-            <div class="ec-ficha-indicator" [class]="'status-' + ficha.status">
-              <span class="status-dot"></span>
-              <span class="status-text">
-                {{ fichaStatusLabel(ficha.status) }}
-              </span>
-            </div>
-            @if (ficha.status === 'rechazada' && ficha.motivo_rechazo) {
-            <p class="ec-ficha-motivo">Por corregir: {{ ficha.motivo_rechazo }}</p>
-            }
-            <button type="button" class="ec-btn-pdf ui-btn ui-btn--secondary ui-btn--sm" (click)="verPdf(ficha, $event)"
-              [disabled]="downloadingId() === ficha.id" title="Descargar PDF de mi ficha">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="12" y1="18" x2="12" y2="12" />
-                <line x1="9" y1="15" x2="15" y2="15" />
-              </svg>
-              {{ downloadingId() === ficha.id ? 'Cargando…' : 'PDF' }}
-            </button>
-            } @else {
-            <span class="ec-ready-hint">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              Disponible para registro
-            </span>
-            }
-          </div>
-
-          <!-- Botón / footer de la carta -->
-          <div class="ec-card-action">
-            <span class="ec-action-text">
-              {{ fichasByEstandarId().get(e.id)?.status === 'rechazada' ? 'Corregir y reenviar' : (fichasByEstandarId().has(e.id) ? 'Llenar nueva ficha' : 'Llenar Ficha de Registro') }}
-            </span>
-            <span class="ec-action-icon">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" />
-              </svg>
-            </span>
-          </div>
-        </article>
+        @if (extraEstandares(group).length > 0) {
+        <button type="button" class="ec-more-card" [class.is-open]="isExpanded(group.name)"
+          (click)="toggleCategory(group.name)" [attr.aria-expanded]="isExpanded(group.name)">
+          @if (isExpanded(group.name)) {
+          <span class="ec-more-badge ec-more-badge--open">{{ group.count }}</span>
+          <strong class="ec-more-title">Mostrando todas en {{ group.name }}</strong>
+          <span class="ec-more-sub">Puedes ocultar las tarjetas adicionales cuando gustes</span>
+          <span class="ec-more-action">
+            Mostrar menos
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M18 15L12 9L6 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          } @else {
+          <span class="ec-more-badge">+{{ hiddenCount(group) }}</span>
+          <strong class="ec-more-title">Ver todos los estándares de {{ group.name }}</strong>
+          <span class="ec-more-sub">Desplegar los {{ group.count }} disponibles en esta categoría</span>
+          <span class="ec-more-action">
+            Desplegar todas
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          }
+        </button>
         }
       </div>
+
+      <!-- Tarjetas adicionales con transición suave al desplegar y ocultar -->
+      @if (extraEstandares(group).length > 0) {
+      <div class="ec-extra-collapse" [class.is-open]="isExpanded(group.name)"
+        [attr.aria-hidden]="!isExpanded(group.name)" [attr.inert]="!isExpanded(group.name) ? '' : null">
+        <div class="ec-extra-inner">
+          <div class="ec-grid ec-grid--extra">
+            @for (e of extraEstandares(group); track e.id) {
+            <ng-container *ngTemplateOutlet="estandarCard; context: { $implicit: e }" />
+            }
+          </div>
+          <div class="mf-cat-footer">
+            <button type="button" class="mf-collapse-btn" (click)="toggleCategory(group.name)">
+              Mostrar solo 5 de {{ group.name }}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <path d="M18 15L12 9L6 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      }
     </section>
     }
   </div>
+
+  <!-- Plantilla reutilizable para cada carta de estándar -->
+  <ng-template #estandarCard let-e>
+    <article class="ec-card" (click)="onSelectEstandar(e)" tabindex="0" (keydown.enter)="onSelectEstandar(e)">
+      <!-- Borde/Acento superior interactivo -->
+      <div class="ec-card-accent-bar"></div>
+
+      <div class="ec-card-top">
+        <div class="ec-badge-code">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polygon
+              points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+          <span>{{ e.codigo }}</span>
+        </div>
+        <div class="ec-card-top-right">
+          @if (fichasByEstandarId().has(e.id)) {
+          <span class="ec-registered-badge">
+            <span class="ec-status-live-dot"></span>
+            Registrado
+          </span>
+          } @else {
+          <span class="ec-badge-conocer">Oficial CONOCER</span>
+          }
+        </div>
+      </div>
+
+      <h3 class="ec-card-title">{{ e.nombre }}</h3>
+
+      <!-- Estado de registro del candidato para este estándar -->
+      <div class="ec-card-status">
+        @if (fichasByEstandarId().get(e.id); as ficha) {
+        <div class="ec-ficha-indicator" [class]="'status-' + ficha.status">
+          <span class="status-dot"></span>
+          <span class="status-text">
+            {{ fichaStatusLabel(ficha.status) }}
+          </span>
+        </div>
+        @if (ficha.status === 'rechazada' && ficha.motivo_rechazo) {
+        <p class="ec-ficha-motivo">Por corregir: {{ ficha.motivo_rechazo }}</p>
+        }
+        <button type="button" class="ec-btn-pdf ui-btn ui-btn--secondary ui-btn--sm" (click)="verPdf(ficha, $event)"
+          [disabled]="downloadingId() === ficha.id" title="Descargar PDF de mi ficha">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="12" y1="18" x2="12" y2="12" />
+            <line x1="9" y1="15" x2="15" y2="15" />
+          </svg>
+          {{ downloadingId() === ficha.id ? 'Cargando…' : 'PDF' }}
+        </button>
+        } @else {
+        <span class="ec-ready-hint">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          Disponible para registro
+        </span>
+        }
+      </div>
+
+      <!-- Botón / footer de la carta -->
+      <div class="ec-card-action">
+        <span class="ec-action-text">
+          {{ fichasByEstandarId().get(e.id)?.status === 'rechazada' ? 'Corregir y reenviar' : (fichasByEstandarId().has(e.id) ? 'Llenar nueva ficha' : 'Llenar Ficha de Registro') }}
+        </span>
+        <span class="ec-action-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="5" y1="12" x2="19" y2="12" />
+            <polyline points="12 5 19 12 12 19" />
+          </svg>
+        </span>
+      </div>
+    </article>
+  </ng-template>
   }
   }
 

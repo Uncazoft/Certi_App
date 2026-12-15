@@ -1,38 +1,54 @@
 <!-- REGISTRO CANDIDATO -->
 <div class="auth-page">
-  <div class="auth-bg-shapes">
+  <div class="auth-bg-shapes" aria-hidden="true">
     <div class="auth-shape s1"></div>
     <div class="auth-shape s2"></div>
+    <div class="auth-shape s3"></div>
+    <div class="auth-grid-pattern"></div>
   </div>
 
-  <div class="reg-wrapper">
-    <!-- Sidebar de pasos -->
-    <aside class="reg-sidebar">
-      <a routerLink="/" class="auth-logo">
-        <img src="/marca/baikal-horizontal-blanco.png" alt="Baikal Estrategia" class="marca-h" style="height:32px">
-      </a>
-      <div class="reg-type-badge">👤 Nuevo candidato</div>
-      <p class="reg-sub">Crea tu cuenta para iniciar tu proceso de certificación</p>
+  <div class="reg-glow-wrap">
+    <div class="reg-glow-border" aria-hidden="true"></div>
+    <div class="reg-card">
+    <!-- Panel institucional izquierdo (colores característicos + logo, sin pasos 1 y 2) -->
+    <aside class="reg-brand">
+      <div class="reg-brand-grid" aria-hidden="true"></div>
+      <div class="reg-brand-top">
+        <a routerLink="/" class="auth-logo">
+          <img src="/marca/baikal-horizontal-blanco.png" alt="Baikal Estrategia" class="marca-h" style="height:34px">
+        </a>
+        <a routerLink="/" class="reg-home-link">← Volver al inicio</a>
+      </div>
 
-      <nav class="steps-nav">
-        <div class="step-nav-item active">
-          <div class="step-nav-num">1</div>
-          <div>
-            <strong>Datos personales</strong>
-            <span>Nombre, correo y contraseña</span>
-          </div>
-        </div>
-        <div class="step-nav-item" style="opacity:0.3">
-          <div class="step-nav-num">2</div>
-          <div>
-            <strong>Acceso</strong>
-            <span>Tu cuenta estará lista</span>
-          </div>
-        </div>
-      </nav>
+      <div class="reg-brand-body">
+        <span class="reg-type-badge">Nuevo candidato</span>
+        <h2>Impulsa tu trayectoria profesional</h2>
+        <p class="reg-sub">Crea tu cuenta para iniciar tu proceso de certificación oficial y dar seguimiento en línea.</p>
+      </div>
+
+      <ul class="reg-highlights">
+        <li>
+          <span class="reg-hl-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span>Validez oficial ante SEP · CONOCER</span>
+        </li>
+        <li>
+          <span class="reg-hl-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span>Expediente y seguimiento 100% digital</span>
+        </li>
+        <li>
+          <span class="reg-hl-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span>Acompañamiento de evaluadores certificados</span>
+        </li>
+      </ul>
     </aside>
 
-    <!-- Área del formulario -->
+    <!-- Área del formulario (clara y luminosa) -->
     <div class="reg-form-area">
       <div class="step-content">
         <div class="step-header">
@@ -66,74 +82,78 @@
             }
           </div>
 
-          <!-- Email -->
-          <div class="form-group">
-            <label class="form-label" for="reg-email">Correo electrónico *</label>
-            <div class="input-wrap">
-              <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 8L10.89 13.26C11.2187 13.4793 11.6049 13.5963 12 13.5963C12.3951 13.5963 12.7813 13.4793 13.11 13.26L21 8M5 19H19C20.1046 19 21 18.1046 21 17V7C21 5.89543 20.1046 5 19 5H5C3.89543 5 3 5.89543 3 7V17C3 18.1046 3.89543 19 5 19Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <input inputmode="email" enterkeyhint="next" id="reg-email" type="email" formControlName="email" class="form-input"
-                     placeholder="correo@ejemplo.com" autocomplete="email">
+          <div class="form-row">
+            <!-- Email -->
+            <div class="form-group">
+              <label class="form-label" for="reg-email">Correo electrónico *</label>
+              <div class="input-wrap">
+                <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 8L10.89 13.26C11.2187 13.4793 11.6049 13.5963 12 13.5963C12.3951 13.5963 12.7813 13.4793 13.11 13.26L21 8M5 19H19C20.1046 19 21 18.1046 21 17V7C21 5.89543 20.1046 5 19 5H5C3.89543 5 3 5.89543 3 7V17C3 18.1046 3.89543 19 5 19Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input inputmode="email" enterkeyhint="next" id="reg-email" type="email" formControlName="email" class="form-input"
+                       placeholder="correo@ejemplo.com" autocomplete="email">
+              </div>
+              @if (f['email'].invalid && f['email'].touched) {
+                <span class="form-error">Ingresa un correo válido.</span>
+              }
             </div>
-            @if (f['email'].invalid && f['email'].touched) {
-              <span class="form-error">Ingresa un correo válido.</span>
-            }
+
+            <!-- Teléfono -->
+            <div class="form-group">
+              <label class="form-label" for="reg-phone">Teléfono (10 dígitos)</label>
+              <div class="input-wrap">
+                <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 10.81 19.79 19.79 0 01.0 2.18 2 2 0 012 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.92z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input autocomplete="tel" enterkeyhint="next" id="reg-phone" type="tel" formControlName="phone" class="form-input"
+                       placeholder="5512345678" maxlength="10" inputmode="numeric">
+              </div>
+              @if (f['phone'].invalid && f['phone'].touched) {
+                <span class="form-error">El teléfono debe tener exactamente 10 dígitos numéricos.</span>
+              }
+            </div>
           </div>
 
-          <!-- Teléfono -->
-          <div class="form-group">
-            <label class="form-label" for="reg-phone">Teléfono (10 dígitos)</label>
-            <div class="input-wrap">
-              <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 10.81 19.79 19.79 0 01.0 2.18 2 2 0 012 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.92z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <input autocomplete="tel" enterkeyhint="next" id="reg-phone" type="tel" formControlName="phone" class="form-input"
-                     placeholder="5512345678" maxlength="10" inputmode="numeric">
+          <div class="form-row">
+            <!-- Contraseña -->
+            <div class="form-group">
+              <label class="form-label" for="reg-password">Contraseña *</label>
+              <div class="input-wrap">
+                <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input enterkeyhint="next" id="reg-password" [type]="showPassword() ? 'text' : 'password'"
+                       formControlName="password" class="form-input form-input--pw"
+                       placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+                <button type="button" class="input-toggle" (click)="togglePassword()" aria-label="Mostrar u ocultar contraseña">
+                  @if (showPassword()) {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  } @else {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+                  }
+                </button>
+              </div>
+              @if (f['password'].invalid && f['password'].touched) {
+                <span class="form-error">La contraseña debe tener al menos 8 caracteres.</span>
+              }
             </div>
-            @if (f['phone'].invalid && f['phone'].touched) {
-              <span class="form-error">El teléfono debe tener exactamente 10 dígitos numéricos.</span>
-            }
-          </div>
 
-          <!-- Contraseña -->
-          <div class="form-group">
-            <label class="form-label" for="reg-password">Contraseña *</label>
-            <div class="input-wrap">
-              <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <input enterkeyhint="next" id="reg-password" [type]="showPassword() ? 'text' : 'password'"
-                     formControlName="password" class="form-input"
-                     placeholder="Mínimo 8 caracteres" autocomplete="new-password">
-              <button type="button" class="input-toggle" (click)="togglePassword()">
-                @if (showPassword()) {
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                } @else {
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-                }
-              </button>
+            <!-- Confirmar contraseña -->
+            <div class="form-group">
+              <label class="form-label" for="reg-confirm">Confirmar contraseña *</label>
+              <div class="input-wrap">
+                <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input enterkeyhint="go" id="reg-confirm" [type]="showConfirm() ? 'text' : 'password'"
+                       formControlName="confirmarPassword" class="form-input form-input--pw"
+                       placeholder="Repite tu contraseña" autocomplete="new-password">
+                <button type="button" class="input-toggle" (click)="toggleConfirm()" aria-label="Mostrar u ocultar confirmación">
+                  @if (showConfirm()) {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  } @else {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+                  }
+                </button>
+              </div>
+              @if (f['confirmarPassword'].invalid && f['confirmarPassword'].touched) {
+                <span class="form-error">Confirma tu contraseña.</span>
+              } @else if (passwordMismatch) {
+                <span class="form-error">Las contraseñas no coinciden.</span>
+              }
             </div>
-            @if (f['password'].invalid && f['password'].touched) {
-              <span class="form-error">La contraseña debe tener al menos 8 caracteres.</span>
-            }
-          </div>
-
-          <!-- Confirmar contraseña -->
-          <div class="form-group">
-            <label class="form-label" for="reg-confirm">Confirmar contraseña *</label>
-            <div class="input-wrap">
-              <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <input enterkeyhint="go" id="reg-confirm" [type]="showConfirm() ? 'text' : 'password'"
-                     formControlName="confirmarPassword" class="form-input"
-                     placeholder="Repite tu contraseña" autocomplete="new-password">
-              <button type="button" class="input-toggle" (click)="toggleConfirm()">
-                @if (showConfirm()) {
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                } @else {
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-                }
-              </button>
-            </div>
-            @if (f['confirmarPassword'].invalid && f['confirmarPassword'].touched) {
-              <span class="form-error">Confirma tu contraseña.</span>
-            } @else if (passwordMismatch) {
-              <span class="form-error">Las contraseñas no coinciden.</span>
-            }
           </div>
 
           <!-- Error global -->
@@ -146,12 +166,13 @@
 
           <!-- Acciones -->
           <div class="step-actions">
-            <a routerLink="/login" class="btn-step-back">← Ya tengo cuenta</a>
+            <a routerLink="/login" class="btn-step-back">¿Ya tienes cuenta? <strong>Inicia sesión</strong></a>
             <button type="submit" class="btn-step-next" [disabled]="loading()">
               @if (loading()) {
                 <span class="spinner"></span> Registrando...
               } @else {
-                Crear cuenta →
+                Crear cuenta
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               }
             </button>
           </div>
@@ -165,5 +186,6 @@
         <a href="#" class="auth-link">Política de privacidad</a>.
       </p>
     </div>
+  </div>
   </div>
 </div>

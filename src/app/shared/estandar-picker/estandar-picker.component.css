@@ -17,10 +17,11 @@
   border-radius: var(--radius-card);
   padding: 0.7rem 0.9rem;
   color: var(--slate-500);
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .ep-search-box:focus-within {
   border-color: var(--teal-400);
+  box-shadow: var(--focus-ring);
 }
 .ep-search-input {
   flex: 1;
@@ -30,6 +31,11 @@
   font-family: inherit;
   color: var(--slate-900);
   background: transparent;
+}
+.ep-search-input:focus,
+.ep-search-input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .ep-results {
   margin-top: 0.75rem;

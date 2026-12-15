@@ -6,12 +6,15 @@ import { FichaRegistroService, FichaRegistro, FichaRegistroStatus } from '../../
 import { PdfService } from '../../core/services/pdf.service';
 import { PdfPreviewDialogService } from '../../shared/pdf-preview-dialog/pdf-preview-dialog.service';
 import { EstandaresService, Estandar } from '../../core/services/estandares.service';
-import { buildCategories, categoryOf, groupEstandares, resolveCategoryMeta, CategoryMeta } from '../../shared/estandar-categories';
+import { buildCategories, categoryOf, groupEstandares, resolveCategoryMeta, CategoryMeta, CategoryGroup } from '../../shared/estandar-categories';
 import { FichaRegistroPageComponent } from '../ficha-registro-page/ficha-registro-page.component';
 import { DocumentsService } from '../../core/services/documents.service';
 import { AvisoDocumentosComponent } from '../../shared/aviso-documentos/aviso-documentos.component';
 
 type TabView = 'estandares' | 'mis-fichas';
+
+/** Cantidad inicial de tarjetas visibles por categoría antes de desplegar todas. */
+const INITIAL_VISIBLE_PER_CATEGORY = 5;
 
 @Component({
   selector: 'app-mis-fichas',
@@ -56,6 +59,8 @@ export class MisFichasComponent implements OnInit {
   downloadingId = signal<string | null>(null);
   searchQuery = signal<string>('');
   selectedCategory = signal<string>('TODAS');
+  /** Categorías desplegadas para mostrar todos sus estándares. */
+  expandedCategories = signal<ReadonlySet<string>>(new Set());
 
   // Categorías presentes en los estándares cargados con sus conteos
   categories = computed(() => buildCategories(this.estandares()));
@@ -157,6 +162,36 @@ export class MisFichasComponent implements OnInit {
     }
   }
 
+  isExpanded(groupName: string): boolean {
+    return this.searchQuery().trim().length > 0 || this.expandedCategories().has(groupName);
+  }
+
+  initialEstandares(group: CategoryGroup): Estandar[] {
+    return this.searchQuery().trim().length > 0
+      ? group.estandares
+      : group.estandares.slice(0, INITIAL_VISIBLE_PER_CATEGORY);
+  }
+
+  extraEstandares(group: CategoryGroup): Estandar[] {
+    return this.searchQuery().trim().length > 0
+      ? []
+      : group.estandares.slice(INITIAL_VISIBLE_PER_CATEGORY);
+  }
+
+  hiddenCount(group: CategoryGroup): number {
+    return Math.max(0, group.estandares.length - INITIAL_VISIBLE_PER_CATEGORY);
+  }
+
+  toggleCategory(groupName: string): void {
+    const next = new Set(this.expandedCategories());
+    if (next.has(groupName)) {
+      next.delete(groupName);
+    } else {
+      next.add(groupName);
+    }
+    this.expandedCategories.set(next);
+  }
+
   selectCategory(cat: string) {
     this.selectedCategory.set(cat);
   }
@@ -164,6 +199,7 @@ export class MisFichasComponent implements OnInit {
   resetFilters() {
     this.searchQuery.set('');
     this.selectedCategory.set('TODAS');
+    this.expandedCategories.set(new Set());
   }
 
   fichaCategoryName(f: FichaRegistro): string {

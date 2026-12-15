@@ -1,3 +1,6 @@
+<!-- Capa ambiental fija que se anima suavemente al cambiar el tono del fondo -->
+<div class="page-ambient-bg" aria-hidden="true"></div>
+
 <!-- ===== NAVEGACIÓN ===== -->
 <nav class="navbar" [class.scrolled]="isScrolled">
   <div class="nav-container">
@@ -43,7 +46,7 @@
 </nav>
 
 <!-- ===== HERO: propuesta + buscador ===== -->
-<section class="hero" id="hero">
+<section class="hero" id="hero" data-bg-theme="hero">
   <div class="hero-bg-shapes">
     <div class="shape shape-1"></div>
     <div class="shape shape-2"></div>
@@ -146,16 +149,16 @@
 </section>
 
 <!-- ===== CATEGORÍAS (estándares para cada etapa profesional) ===== -->
-<section class="section section-light" id="categorias">
+<section class="section section-light" id="categorias" data-bg-theme="light">
   <div class="container">
-    <div class="section-header">
+    <div class="section-header" data-reveal>
       <span class="section-tag">{{ content.certificaciones.tag }}</span>
       <h2 class="section-title">{{ content.certificaciones.title }}</h2>
       <p class="section-description">{{ content.certificaciones.description }}</p>
     </div>
 
     @if (categories().length > 0) {
-    <div class="cats-grid">
+    <div class="cats-grid" data-reveal="stagger">
       @for (cat of categories(); track cat.name) {
       <button type="button" class="cat-tile" [style.--accent]="cat.meta.color" (click)="goToCatalog({ categoria: cat.name })">
         <span class="cat-tile-top">
@@ -174,7 +177,7 @@
       }
     </div>
     } @else {
-    <div class="cats-grid">
+    <div class="cats-grid" data-reveal="stagger">
       @for (item of content.certificaciones.items; track item.title) {
       <button type="button" class="cat-tile" [style.--accent]="itemColor(item.title, item.color)" (click)="goToCatalog({ q: item.title })">
         <span class="cat-tile-top">
@@ -200,9 +203,9 @@
 
 <!-- ===== CERTIFICACIONES DESTACADAS (muestra; el catálogo completo está en /certificaciones) ===== -->
 @if (featured().length > 0) {
-<section class="section section-white section-divided" id="destacadas">
+<section class="section section-white section-divided" id="destacadas" data-bg-theme="white">
   <div class="container">
-    <div class="row-header">
+    <div class="row-header" data-reveal>
       <div class="row-header-text">
         <span class="section-tag">Catálogo Oficial</span>
         <h2 class="section-title">Certificaciones destacadas</h2>
@@ -220,7 +223,7 @@
     <p class="featured-notice" role="status">{{ featuredNotice() }}</p>
     }
 
-    <div class="product-grid">
+    <div class="product-grid" data-reveal="stagger">
       @for (e of featured(); track e.id) {
       <article class="product-card" [style.--accent]="metaOf(e).color">
         <div class="product-card-band">
@@ -267,15 +270,15 @@
 }
 
 <!-- ===== CÓMO FUNCIONA ===== -->
-<section class="section section-light" id="proceso">
+<section class="section section-light" id="proceso" data-bg-theme="light">
   <div class="container">
-    <div class="section-header">
+    <div class="section-header" data-reveal>
       <span class="section-tag">{{ content.proceso.tag }}</span>
       <h2 class="section-title">{{ content.proceso.title }}</h2>
       <p class="section-description">{{ content.proceso.description }}</p>
     </div>
 
-    <ol class="steps-row">
+    <ol class="steps-row" data-reveal="stagger">
       <li class="step-card" *ngFor="let step of content.proceso.steps; let i = index; let last = last">
         <div class="step-card-top">
           <span class="step-number">{{ stepNumber(i) }}</span>
@@ -287,7 +290,7 @@
       </li>
     </ol>
 
-    <div class="proceso-cta-bar">
+    <div class="proceso-cta-bar" data-reveal>
       <div class="proceso-cta-text">
         <strong>¿Tienes dudas sobre qué estándar elegir?</strong>
         <span>Explora nuestro catálogo completo o crea tu cuenta para recibir orientación personalizada.</span>
@@ -306,10 +309,10 @@
 </section>
 
 <!-- ===== PARA EMPRESAS ===== -->
-<section class="section section-white section-divided" id="empresas">
+<section class="section section-white section-divided" id="empresas" data-bg-theme="white">
   <div class="container">
     <div class="split-layout">
-      <div class="split-content">
+      <div class="split-content" data-reveal>
         <span class="section-tag">{{ content.empresas.tag }}</span>
         <h2 class="section-title">{{ content.empresas.title }}</h2>
         <p class="section-description left">{{ content.empresas.description }}</p>
@@ -334,7 +337,7 @@
         </div>
       </div>
 
-      <div class="empresas-stats">
+      <div class="empresas-stats" data-reveal="stagger">
         <div class="emp-stat" *ngFor="let stat of content.empresas.stats; let idx = index">
           <span class="emp-stat-index">0{{ idx + 1 }}</span>
           <span class="emp-number">{{ stat.number }}</span>
@@ -345,47 +348,16 @@
   </div>
 </section>
 
-<!-- ===== NOSOTROS ===== -->
-<section class="section section-navy" id="nosotros">
-  <div class="container">
-    <div class="split-layout">
-      <div class="split-content">
-        <span class="section-tag-light">{{ content.nosotros.tag }}</span>
-        <h2 class="section-title-light">{{ content.nosotros.title }}</h2>
-        <p class="section-description-light">{{ content.nosotros.description }}</p>
-
-        <div class="nosotros-highlight">
-          <div class="nosotros-highlight-icon">🏛️</div>
-          <div>
-            <strong>Respaldo y Validez Nacional</strong>
-            <p>Todos nuestros procesos de evaluación se rigen bajo los lineamientos oficiales del Sistema Nacional de Competencias.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="nosotros-values">
-        <div class="value-card" *ngFor="let v of content.nosotros.values">
-          <div class="value-icon">{{ v.icon }}</div>
-          <div class="value-body">
-            <h3>{{ v.title }}</h3>
-            <p>{{ v.description }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ===== TESTIMONIOS ===== -->
-<section class="section section-light" id="testimonios">
+<section class="section section-light" id="testimonios" data-bg-theme="light">
   <div class="container">
-    <div class="section-header">
+    <div class="section-header" data-reveal>
       <span class="section-tag">{{ content.testimonios.tag }}</span>
       <h2 class="section-title">{{ content.testimonios.title }}</h2>
       <p class="section-description">Experiencias de profesionales y organizaciones que certificaron sus competencias con nosotros.</p>
     </div>
 
-    <div class="testimonials-grid">
+    <div class="testimonials-grid" data-reveal="stagger">
       <article class="testimonial-card" *ngFor="let t of content.testimonios.items">
         <div class="testimonial-top">
           <div class="testimonial-stars" aria-label="5 de 5 estrellas">★★★★★</div>
@@ -404,12 +376,43 @@
   </div>
 </section>
 
+<!-- ===== NOSOTROS ===== -->
+<section class="section section-navy" id="nosotros" data-bg-theme="navy">
+  <div class="container">
+    <div class="split-layout">
+      <div class="split-content" data-reveal>
+        <span class="section-tag-light">{{ content.nosotros.tag }}</span>
+        <h2 class="section-title-light">{{ content.nosotros.title }}</h2>
+        <p class="section-description-light">{{ content.nosotros.description }}</p>
+
+        <div class="nosotros-highlight">
+          <div class="nosotros-highlight-icon">🏛️</div>
+          <div>
+            <strong>Respaldo y Validez Nacional</strong>
+            <p>Todos nuestros procesos de evaluación se rigen bajo los lineamientos oficiales del Sistema Nacional de Competencias.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="nosotros-values" data-reveal="stagger">
+        <div class="value-card" *ngFor="let v of content.nosotros.values">
+          <div class="value-icon">{{ v.icon }}</div>
+          <div class="value-body">
+            <h3>{{ v.title }}</h3>
+            <p>{{ v.description }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ===== CONTACTO / CTA FINAL + COTIZACIÓN ===== -->
-<section class="section section-navy-deep" id="contacto">
+<section class="section section-navy-deep" id="contacto" data-bg-theme="deep">
   <div class="container">
     <div class="contact-layout">
       <!-- Columna izquierda: Información de contacto y llamadas a la acción -->
-      <div class="contact-left">
+      <div class="contact-left" data-reveal>
         <span class="section-tag-light">Atención y Contacto</span>
         <h2 class="contact-title">{{ content.contacto.title }}</h2>
         <p class="contact-description">{{ content.contacto.description }}</p>
@@ -456,7 +459,7 @@
       </div>
 
       <!-- Columna derecha: Módulo de solicitud de cotización -->
-      <div class="contact-right" id="cotizacion">
+      <div class="contact-right" id="cotizacion" data-reveal>
         <app-quote-request-form></app-quote-request-form>
       </div>
     </div>
@@ -464,7 +467,7 @@
 </section>
 
 <!-- ===== FOOTER ===== -->
-<footer class="footer">
+<footer class="footer" data-bg-theme="deep">
   <div class="container">
     <div class="footer-top">
       <div class="footer-brand">

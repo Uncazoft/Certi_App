@@ -140,11 +140,14 @@
   background: #fff; border: 1px solid var(--slate-300); border-radius: var(--radius-md);
   padding: 0.55rem 0.85rem; min-width: 240px; flex: 1 1 240px;
   color: var(--slate-400);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
+.users-search:focus-within { border-color: var(--teal-500); box-shadow: var(--focus-ring); }
 .users-search input {
   border: none; outline: none; background: transparent; font-family: inherit;
   font-size: var(--fs-body-sm); color: var(--slate-800); width: 100%;
 }
+.users-search input:focus, .users-search input:focus-visible { outline: none; box-shadow: none; }
 .users-role-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .role-filter-chip {
   background: #fff; border: 1px solid var(--slate-300); border-radius: var(--radius-pill);

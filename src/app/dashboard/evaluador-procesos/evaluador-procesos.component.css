@@ -445,6 +445,7 @@
 .ep-buscar { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.75rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: #fff; color: var(--color-text-muted); flex: 1; min-width: 240px; max-width: 420px; }
 .ep-buscar:focus-within { border-color: var(--teal-500); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
 .ep-buscar input { border: none; outline: none; background: transparent; padding: 0.55rem 0; width: 100%; font-size: var(--fs-body-sm); color: var(--color-text); }
+.ep-buscar input:focus, .ep-buscar input:focus-visible { outline: none; box-shadow: none; }
 .ep-filtros { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .ep-filtro { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--slate-200); background: #fff; font-size: var(--fs-caption); font-weight: 700; color: var(--color-text-secondary); cursor: pointer; }
 .ep-filtro.activo { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }

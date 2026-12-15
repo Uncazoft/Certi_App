@@ -22,8 +22,11 @@
   display: flex; align-items: center; gap: 0.5rem; background: #fff;
   border: 1px solid var(--slate-300); border-radius: var(--radius-md); padding: 0.55rem 0.85rem;
   max-width: 380px; margin-bottom: 1.1rem; color: var(--slate-400);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
+.est-search-wrap:focus-within { border-color: var(--teal-500); box-shadow: var(--focus-ring); }
 .est-search { border: none; outline: none; background: transparent; font-size: var(--fs-body-sm); color: var(--slate-800); width: 100%; font-family: inherit; }
+.est-search:focus, .est-search:focus-visible { outline: none; box-shadow: none; }
 
 .est-loading { display: flex; align-items: center; gap: 0.6rem; padding: 2rem; color: var(--slate-500); font-size: var(--fs-body); }
 .est-spinner { width: 20px; height: 20px; border: 2.5px solid var(--slate-300); border-top-color: var(--teal-600); border-radius: 50%; animation: est-spin 0.7s linear infinite; }
@@ -337,3 +340,24 @@
 /* Liga del cuestionario en línea */
 .est-form-hint { display: block; margin-top: .3rem; font-size: var(--fs-label, .78rem); color: var(--slate-500, #64748b); line-height: 1.4; }
 .est-form-error { display: block; margin-top: .25rem; font-size: var(--fs-label, .78rem); color: var(--red-700, #b91c1c); font-weight: 600; }
+
+/* Leyenda indicativa sobre la tabla de estándares */
+.est-click-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.75rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--teal-50, #eff6ff);
+  border: 1px solid var(--teal-100, #dbeafe);
+  color: var(--navy-800, #132d47);
+  font-size: var(--fs-label, 0.8rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.est-click-hint svg {
+  color: var(--teal-600, #2563eb);
+  flex-shrink: 0;
+}

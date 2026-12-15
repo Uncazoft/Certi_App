@@ -1,3 +1,6 @@
+<!-- Capa ambiental fija sincronizada con la página de inicio -->
+<div class="page-ambient-bg" aria-hidden="true"></div>
+
 <!-- ===== NAVEGACIÓN UNIFICADA ===== -->
 <nav class="navbar scrolled">
   <div class="nav-container">
@@ -43,6 +46,7 @@
 </nav>
 
 <header class="cp-hero">
+  <div class="cp-hero-grid" aria-hidden="true"></div>
   <div class="cp-container">
     <span class="cp-tag">Catálogo Oficial CONOCER</span>
     <h1 class="cp-title">Todas las certificaciones</h1>
@@ -111,43 +115,114 @@
     </div>
     } @else {
     @for (group of groupedEstandares(); track group.name) {
-    <section class="cat-group" [style.--cat-accent]="group.meta.color">
-      <div class="cat-group-header">
-        <span class="cat-group-icon">{{ group.meta.emoji }}</span>
-        <h2 class="cat-group-title">{{ group.name }}</h2>
-        <span class="cat-group-count">{{ group.count }} {{ group.count === 1 ? 'certificación' : 'certificaciones' }}</span>
+    <section class="cat-group" [style.--cat-accent]="group.meta.color" data-reveal>
+      <div class="cat-group-top">
+        <div class="cat-group-header">
+          <span class="cat-group-icon">{{ group.meta.emoji }}</span>
+          <h2 class="cat-group-title">{{ group.name }}</h2>
+          <span class="cat-group-count">{{ group.count }} {{ group.count === 1 ? 'certificación' : 'certificaciones' }}</span>
+        </div>
+
+        @if (hiddenCount(group) > 0 && !searchQuery().trim()) {
+        <button type="button" class="cat-expand-link" (click)="toggleCategory(group.name)"
+          [attr.aria-expanded]="isExpanded(group.name)">
+          @if (isExpanded(group.name)) {
+          <span>Mostrar menos</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M18 15L12 9L6 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          } @else {
+          <span>Desplegar todas ({{ group.count }})</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          }
+        </button>
+        }
       </div>
       <p class="cat-group-desc">{{ group.meta.description }}</p>
 
       <div class="cat-grid">
-        @for (e of group.estandares; track e.id) {
-        <article class="cat-card">
-          <div class="cat-card-band">
-            <span class="cat-card-icon">{{ group.meta.emoji }}</span>
-            <span class="cat-card-code">{{ e.codigo }}</span>
-          </div>
-          <div class="cat-card-body">
-            <span class="cat-card-category">{{ group.name }}</span>
-            <h3 class="cat-card-title">{{ e.nombre }}</h3>
-            <span class="cat-card-official">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M9 12L11 14L15 10M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              Estándar oficial CONOCER
-            </span>
-            <button type="button" class="cat-card-info" (click)="infoEstandar.set(e)">Más información →</button>
-          </div>
-          <button type="button" class="cat-card-cta" (click)="onSelectEstandar(e)">
-            Registrarme
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        @for (e of initialEstandares(group); track e.id) {
+        <ng-container *ngTemplateOutlet="catCard; context: { $implicit: e, group: group }" />
+        }
+
+        @if (extraEstandares(group).length > 0) {
+        <button type="button" class="cat-more-card" [class.is-open]="isExpanded(group.name)"
+          (click)="toggleCategory(group.name)" [attr.aria-expanded]="isExpanded(group.name)">
+          @if (isExpanded(group.name)) {
+          <span class="cat-more-badge">{{ group.count }}</span>
+          <strong class="cat-more-title">Mostrando todas en {{ group.name }}</strong>
+          <span class="cat-more-sub">Puedes ocultar las tarjetas adicionales cuando gustes</span>
+          <span class="cat-more-action">
+            Mostrar menos
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M18 15L12 9L6 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-          </button>
-        </article>
+          </span>
+          } @else {
+          <span class="cat-more-badge">+{{ hiddenCount(group) }}</span>
+          <strong class="cat-more-title">Ver todas las certificaciones de {{ group.name }}</strong>
+          <span class="cat-more-sub">Desplegar las {{ group.count }} disponibles en esta categoría</span>
+          <span class="cat-more-action">
+            Desplegar todas
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          }
+        </button>
         }
       </div>
+
+      @if (extraEstandares(group).length > 0) {
+      <div class="cat-extra-collapse" [class.is-open]="isExpanded(group.name)"
+        [attr.aria-hidden]="!isExpanded(group.name)" [attr.inert]="!isExpanded(group.name) ? '' : null">
+        <div class="cat-extra-inner">
+          <div class="cat-grid cat-grid--extra">
+            @for (e of extraEstandares(group); track e.id) {
+            <ng-container *ngTemplateOutlet="catCard; context: { $implicit: e, group: group }" />
+            }
+          </div>
+          <div class="cat-group-footer">
+            <button type="button" class="cat-collapse-btn" (click)="toggleCategory(group.name)">
+              Mostrar solo 5 de {{ group.name }}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <path d="M18 15L12 9L6 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      }
     </section>
     }
+
+    <ng-template #catCard let-e let-group="group">
+      <article class="cat-card">
+        <div class="cat-card-band">
+          <span class="cat-card-icon">{{ group.meta.emoji }}</span>
+          <span class="cat-card-code">{{ e.codigo }}</span>
+        </div>
+        <div class="cat-card-body">
+          <span class="cat-card-category">{{ group.name }}</span>
+          <h3 class="cat-card-title">{{ e.nombre }}</h3>
+          <span class="cat-card-official">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+              <path d="M9 12L11 14L15 10M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Estándar oficial CONOCER
+          </span>
+          <button type="button" class="cat-card-info" (click)="infoEstandar.set(e)">Más información →</button>
+        </div>
+        <button type="button" class="cat-card-cta" (click)="onSelectEstandar(e)">
+          Registrarme
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </article>
+    </ng-template>
     }
   </div>
 </main>

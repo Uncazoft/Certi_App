@@ -1,5 +1,5 @@
-import { Component, OnInit, HostListener, ViewChild, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, AfterViewInit, OnDestroy, ElementRef, HostListener, ViewChild, PLATFORM_ID, inject, signal } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { QuoteRequestFormComponent } from './quote-request-form.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -19,9 +19,12 @@ const FEATURED_COUNT = 6;
   standalone: true,
   imports: [CommonModule, EstandarSignupModalComponent, EstandarInfoModalComponent, QuoteRequestFormComponent, AliadosComponent],
   templateUrl: './home.html',
-  styleUrl: './home.css'
+  styleUrl: './home.css',
+  host: { '[attr.data-theme]': 'activeTheme()' }
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+  private el: ElementRef<HTMLElement> = inject(ElementRef);
+  private platformId = inject(PLATFORM_ID);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private landingSvc = inject(LandingContentService);
@@ -33,6 +36,10 @@ export class HomeComponent implements OnInit {
 
   isScrolled = false;
   mobileMenuOpen = false;
+  /** Tono activo del fondo según la sección visible en pantalla. */
+  activeTheme = signal<'hero' | 'light' | 'white' | 'navy' | 'deep'>('hero');
+
+  private scrollRafId: number | null = null;
 
   /** Contenido del landing — editable desde el panel de Super Admin (WordPress-style, low-code). */
   content: LandingContent = DEFAULT_LANDING_CONTENT;
@@ -83,6 +90,69 @@ export class HomeComponent implements OnInit {
       }
     }
     this.featured.set(picked);
+    // Actualiza visibilidad y tema cuando llegan los bloques dinámicos desde la API.
+    if (isPlatformBrowser(this.platformId)) {
+      setTimeout(() => this.updateScrollEffects(), 40);
+    }
+  }
+
+  ngAfterViewInit(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    this.el.nativeElement.classList.add('js-reveal');
+    requestAnimationFrame(() => this.updateScrollEffects());
+  }
+
+  ngOnDestroy(): void {
+    if (this.scrollRafId !== null) {
+      cancelAnimationFrame(this.scrollRafId);
+      this.scrollRafId = null;
+    }
+  }
+
+  private scheduleScrollEffects(): void {
+    if (!isPlatformBrowser(this.platformId) || this.scrollRafId !== null) return;
+    this.scrollRafId = requestAnimationFrame(() => {
+      this.scrollRafId = null;
+      this.updateScrollEffects();
+    });
+  }
+
+  private updateScrollEffects(): void {
+    const root = this.el.nativeElement;
+    const vh = window.innerHeight || 800;
+
+    // 1. Determina qué sección ocupa el centro vertical de la pantalla y anima el fondo
+    const triggerY = vh * 0.45;
+    const sections = Array.from(root.querySelectorAll<HTMLElement>('[data-bg-theme]'));
+    let chosen: HTMLElement | null = null;
+    for (const sec of sections) {
+      const rect = sec.getBoundingClientRect();
+      if (rect.top <= triggerY && rect.bottom >= triggerY) {
+        chosen = sec;
+        break;
+      }
+    }
+    if (!chosen && sections.length > 0) {
+      chosen = sections.reduce((best, sec) => {
+        const distBest = Math.abs(best.getBoundingClientRect().top - triggerY);
+        const distSec = Math.abs(sec.getBoundingClientRect().top - triggerY);
+        return distSec < distBest ? sec : best;
+      });
+    }
+    const nextTheme = chosen?.dataset['bgTheme'] as 'hero' | 'light' | 'white' | 'navy' | 'deep' | undefined;
+    if (nextTheme && nextTheme !== this.activeTheme()) {
+      this.activeTheme.set(nextTheme);
+      root.setAttribute('data-theme', nextTheme);
+    }
+
+    // 2. Revela suavemente los bloques que van entrando al viewport
+    const revealLine = vh * 0.9;
+    root.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-visible)').forEach((node) => {
+      const rect = node.getBoundingClientRect();
+      if (rect.top <= revealLine && rect.bottom >= 0) {
+        node.classList.add('is-visible');
+      }
+    });
   }
 
   onSelectEstandar(e: Estandar) {
@@ -122,7 +192,15 @@ export class HomeComponent implements OnInit {
   }
 
   @HostListener('window:scroll', [])
-  onWindowScroll() { this.isScrolled = window.scrollY > 50; }
+  onWindowScroll() {
+    this.isScrolled = window.scrollY > 50;
+    this.scheduleScrollEffects();
+  }
+
+  @HostListener('window:resize', [])
+  onWindowResize() {
+    this.scheduleScrollEffects();
+  }
 
   toggleMobileMenu() { this.mobileMenuOpen = !this.mobileMenuOpen; }
   closeMobileMenu() { this.mobileMenuOpen = false; }
