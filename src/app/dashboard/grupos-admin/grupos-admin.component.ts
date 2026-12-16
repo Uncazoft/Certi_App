@@ -91,10 +91,11 @@ function fechaCorta(f: string | null | undefined): string {
  * candidatos a un grupo existente, y se entra al espacio de cada grupo
  * (Participantes y Ajustes).
  */
+import { GrupoVistaComponent } from '../evaluador-procesos/grupo-vista/grupo-vista.component';
 @Component({
   selector: 'app-grupos-admin',
   standalone: true,
-  imports: [PaginadorComponent, EstadoComponent, CommonModule, FormsModule, ProcessWorkspaceComponent, ParticipantesGrupoComponent, AvanceGrupoComponent, SesionesGrupoComponent, EvidenciaGrupoComponent],
+  imports: [PaginadorComponent, EstadoComponent, CommonModule, FormsModule, ProcessWorkspaceComponent, ParticipantesGrupoComponent, AvanceGrupoComponent, SesionesGrupoComponent, EvidenciaGrupoComponent, GrupoVistaComponent],
   templateUrl: './grupos-admin.component.html',
   styleUrl: './grupos-admin.component.css',
 })
@@ -118,6 +119,8 @@ export class GruposAdminComponent implements OnInit {
   search = signal('');
   verArchivados = signal(false);
   openProcessId = signal<string | null>(null);
+  /** Vista de todo el grupo (etapas abiertas, plan), abierta desde un expediente. */
+  grupoVistaId = signal<string | null>(null);
   cancellingId = signal<string | null>(null);
   deletingKey = signal<string | null>(null);
   actionFeedback = signal('');

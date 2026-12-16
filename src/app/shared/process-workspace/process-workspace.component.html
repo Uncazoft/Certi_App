@@ -481,7 +481,7 @@
       @if (modoGrupo() && !stage.candidate_access) {
       <div class="pw-locked soft">Esta etapa está cerrada para el grupo. Ábrela cuando los candidatos deban realizar su parte.</div>
       } @else if (canActEvaluador() && !stage.candidate_access && !modoGrupo()) {
-      <div class="pw-locked soft">El candidato todavía no ve esta etapa.@if (configEnGrupo()) { Se abre desde la vista del grupo. } @else { Dale permiso cuando deba realizar su parte. }</div>
+      <div class="pw-locked soft">El candidato todavía no ve esta etapa.@if (configEnGrupo()) { Se abre desde la vista del grupo. <button type="button" class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" (click)="verGrupo.emit(process()!.group!.id)">Ir a la vista del grupo →</button> } @else { Dale permiso cuando deba realizar su parte. }</div>
       }
 
       <!-- ── 1) Derechos y obligaciones ── -->
@@ -818,7 +818,7 @@
         </div>
         }
         } @else {
-        <p class="pw-muted">@if (isCandidato()) { Tu evaluador aún no define el plan de evaluación. } @else if (configEnGrupo()) { Aún no se envía el plan. Se arma y se envía a todo el grupo desde <strong>Ver grupo</strong>. } @else { Aún no se define el plan de evaluación. }</p>
+        <p class="pw-muted">@if (isCandidato()) { Tu evaluador aún no define el plan de evaluación. } @else if (configEnGrupo()) { Aún no se envía el plan. Se arma y se envía a todo el grupo desde la vista del grupo. <button type="button" class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" (click)="verGrupo.emit(process()!.group!.id)">Ir a la vista del grupo →</button> } @else { Aún no se define el plan de evaluación. }</p>
         }
 
         <!-- Qué se va a evaluar (estructura del IEC) -->

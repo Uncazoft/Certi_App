@@ -166,6 +166,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   modo = input<'individual' | 'grupo'>('individual');
   /** Vista del grupo: el evaluador abre el expediente de un candidato en una etapa. */
   abrirCandidato = output<{ processId: string; etapa: string }>();
+  /** Expediente de un grupo: lo común (etapas abiertas, plan) se cambia en la vista del grupo. */
+  verGrupo = output<string>();
   modoGrupo = computed(() => this.modo() === 'grupo');
   /** Expediente individual de un candidato con grupo: lo común lo decide la vista del grupo. */
   configEnGrupo = computed(() => !this.modoGrupo() && !!this.process()?.group);

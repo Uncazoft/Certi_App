@@ -1,7 +1,9 @@
 <div class="ga-wrap">
 
   @if (openProcessId()) {
-    <app-process-workspace [processId]="openProcessId()!" (closed)="onProcessWorkspaceClosed()"></app-process-workspace>
+    <app-process-workspace [processId]="openProcessId()!" (closed)="onProcessWorkspaceClosed()" (verGrupo)="openProcessId.set(null); grupoVistaId.set($event)"></app-process-workspace>
+  } @else if (grupoVistaId()) {
+    <app-grupo-vista [groupId]="grupoVistaId()!" (cerrar)="grupoVistaId.set(null); load()"></app-grupo-vista>
   } @else {
 
   <header class="adm-hero">

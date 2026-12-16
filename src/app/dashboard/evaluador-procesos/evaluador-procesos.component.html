@@ -1,7 +1,7 @@
 <div class="ep-wrap">
 
   @if (selectedId()) {
-  <app-process-workspace [processId]="selectedId()!" (closed)="onClosed()"></app-process-workspace>
+  <app-process-workspace [processId]="selectedId()!" (closed)="onClosed()" (verGrupo)="selectedId.set(null); grupoAbierto.set($event)"></app-process-workspace>
   } @else if (grupoAbierto()) {
   <app-grupo-vista [groupId]="grupoAbierto()!" (cerrar)="cerrarGrupo()"></app-grupo-vista>
   } @else {
