@@ -434,11 +434,6 @@
   }
 }
 
-@media (max-width: 600px) {
-  .adm-subsummary-grid {
-    grid-template-columns: 1fr;
-  }
-}
 
 /* ── Búsqueda y filtros ── */
 .ep-barra { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }

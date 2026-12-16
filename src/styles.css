@@ -899,6 +899,13 @@ textarea.ng-invalid.ng-touched:focus {
   border-left-color: #4f46e5;
 }
 
+/* Celular: 2×2 en vez de una tarjeta por renglón (4 números ocupaban casi toda la pantalla). */
+@media (max-width: 600px) {
+  .adm-subsummary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .adm-subcard { padding: 0.75rem 0.85rem; }
+  .adm-subcard-val { font-size: 1.3rem; }
+}
+
 .adm-subcard--rose {
   border-left-color: var(--red-500);
 }

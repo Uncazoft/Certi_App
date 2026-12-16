@@ -299,7 +299,9 @@
 .pw-products { display: flex; flex-direction: column; gap: 0.65rem; }
 .pw-product { border: 1px solid var(--slate-200); border-radius: var(--radius-card); padding: 0.85rem 1rem; }
 .pw-product.ok { border-color: #6ee7b7; background: #f0fdf4; }
-.pw-product-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.pw-product-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }
+/* En celular el estado baja a su renglón: antes apretaba el nombre del producto a una columna angosta. */
+.pw-product-head > div { flex: 1 1 12rem; min-width: 0; }
 .pw-file { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; font-size: var(--fs-label); }
 .pw-file-name { background: none; border: none; padding: 0; font: inherit; color: var(--teal-600); font-weight: 600; cursor: pointer; text-align: left; }
 .pw-file-name:hover { text-decoration: underline; }

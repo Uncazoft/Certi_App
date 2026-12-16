@@ -274,6 +274,17 @@
   font-weight: 700;
 }
 
+/* Celular: los nombres de las fases chocaban entre sí ("EvaluaciónResultadosCertificado"). */
+@media (max-width: 480px) {
+  .ic-avance-nombre { font-size: 0.66rem; letter-spacing: -0.01em; }
+}
+/* Celular chico: solo se lee la fase actual; las demás siguen para lectores de pantalla. */
+@media (max-width: 360px) {
+  .ic-avance li:not([data-estado="actual"]) .ic-avance-nombre {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+}
+
 /* Datos del proceso: evaluación, evaluador, expediente */
 .ic-datos {
   display: grid;

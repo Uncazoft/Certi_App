@@ -1821,7 +1821,7 @@ a.contact-card-item:hover {
 }
 
 /* ─── RESPONSIVE ─── */
-@media (max-width: 1120px) {
+@media (max-width: 1320px) {
   .nav-link {
     padding: 0.42rem 0.65rem;
     font-size: 0.8rem;
@@ -1850,7 +1850,8 @@ a.contact-card-item:hover {
   }
 }
 
-@media (max-width: 940px) {
+/* Tablets en horizontal (1024–1194 px): el menú completo ya no cabe y "Registrarse" quedaba fuera de pantalla. */
+@media (max-width: 1240px) {
   .hamburger {
     display: flex;
   }
@@ -1868,6 +1869,10 @@ a.contact-card-item:hover {
     align-items: stretch;
     padding: 1.25rem 1.5rem;
     gap: 0.75rem;
+    /* Celular en horizontal: el menú es más alto que la pantalla y "Registrarse" quedaba inalcanzable. */
+    max-height: calc(100dvh - 4.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .nav-links.open {
     display: flex;

@@ -281,6 +281,9 @@
   width: 100%;
   max-width: 420px;
   box-shadow: var(--shadow-sm);
+  /* Celular en horizontal: si no cabe, se desplaza en vez de cortar los botones. */
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
 }
 
 .camera-modal-header {

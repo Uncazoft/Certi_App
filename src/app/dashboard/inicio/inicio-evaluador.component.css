@@ -511,9 +511,6 @@
 }
 
 @media (max-width: 600px) {
-  .adm-subsummary-grid {
-    grid-template-columns: 1fr;
-  }
   .ie-card {
     padding: 1rem;
   }

@@ -18,6 +18,9 @@
   text-align: center;
   box-shadow: var(--shadow-sm);
   animation: cd-pop 0.15s ease-out;
+  /* Celular en horizontal: si no cabe, se desplaza en vez de cortar los botones. */
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
 }
 
 @keyframes cd-pop {
