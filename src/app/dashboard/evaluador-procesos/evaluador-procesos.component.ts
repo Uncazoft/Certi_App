@@ -93,6 +93,9 @@ export class EvaluadorProcesosComponent implements OnInit {
   async ngOnInit() {
     const exp = this.panel.expedienteEnUrl();
     if (exp) { this.selectedId.set(exp); }
+    // Vista del grupo en la URL (?grupo=…): Ctrl+R vuelve a ella.
+    const grupo = this.panel.param('grupo');
+    if (grupo) this.grupoAbierto.set(grupo);
     await this.load();
   }
 
@@ -121,8 +124,9 @@ export class EvaluadorProcesosComponent implements OnInit {
 
   nombre(p: CertificationProcess) { return p.participants?.full_name ?? p.folio; }
 
-  verGrupo(g: GrupoAgregado) { if (g.groupId) this.grupoAbierto.set(g.groupId); }
-  cerrarGrupo() { this.grupoAbierto.set(null); this.load(); }
+  verGrupo(g: GrupoAgregado) { if (g.groupId) this.abrirGrupo(g.groupId); }
+  abrirGrupo(id: string) { this.selectedId.set(null); this.grupoAbierto.set(id); this.panel.fijarParams({ grupo: id }); }
+  cerrarGrupo() { this.grupoAbierto.set(null); this.panel.fijarParams({ grupo: null, etapa: null }); this.load(); }
 
   /** Si la bandeja falla, la lista sigue funcionando sin los contadores. */
   private async cargarPorRevisar() {

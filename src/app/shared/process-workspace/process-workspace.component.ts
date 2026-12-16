@@ -625,7 +625,9 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     // La etapa pedida en la URL solo vale si es de este mismo expediente.
     const dentroDelPanel = !this.enVentana() && !this.embebido();
     const mismoExp = !dentroDelPanel || this.panel.param('exp') === this.processId();
-    const etapaUrl = this.etapaInicial() ?? (mismoExp ? this.panel.param('etapa') : null);
+    // La vista del grupo no lleva ?exp: su etapa en la URL vale mientras no haya un expediente abierto.
+    const etapaDeUrl = mismoExp || (this.modoGrupo() && !this.panel.param('exp'));
+    const etapaUrl = this.etapaInicial() ?? (etapaDeUrl ? this.panel.param('etapa') : null);
     if (dentroDelPanel) {
       this.panel.abrirExpediente();
       // En la URL, para que una recarga vuelva a este expediente (la vista del grupo no se guarda ahí).
@@ -641,6 +643,14 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       if (this.firmaSvc.habilitada() && !this.firmaSvc.firma()) { this.irAFirma(); return; }
     }
     if (current) await this.select(current);
+  }
+
+  /** Botón Recargar: trae lo último del expediente (o del grupo) sin salir de la etapa abierta. */
+  async recargar() {
+    if (!(await this.confirmarSalida())) return;
+    await this.load();
+    const s = this.selected();
+    if (s) await this.loadPanel(s);
   }
 
   async load() {
@@ -810,7 +820,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   async select(stage: ProcessStage) {
     if (!(await this.confirmarSalida())) return;
     this.selected.set(stage.stage_code);
-    if (!this.modoGrupo() && !this.embebido()) this.panel.fijarParams({ etapa: stage.stage_code });
+    if (!this.embebido()) this.panel.fijarParams({ etapa: stage.stage_code });
     // Vista del grupo: al cambiar de etapa se vuelve a la lista de todos.
     if (this.modoGrupo()) this.candidatoFlip.set(null);
     this.feedback.set('');

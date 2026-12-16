@@ -795,7 +795,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     void this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
       // Cambiar de pestaña cierra el expediente abierto: se quita de la URL.
-      queryParams: { tab: tab === 'inicio' ? null : tab, exp: null, etapa: null }, queryParamsHandling: 'merge',
+      queryParams: { tab: tab === 'inicio' ? null : tab, exp: null, etapa: null, grupo: null }, queryParamsHandling: 'merge',
     });
   }
 
@@ -864,7 +864,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (d.ficha) { this.onOpenSolicitudFromNotification(d.ficha); return; }
     if (d.usuario) { this.setTab(d.tab); void this.openUserDetailById(d.usuario); return; }
     if (!d.exp) { this.setTab(d.tab); return; }
-    this.panel.fijarParams({ tab: d.tab === 'inicio' ? null : d.tab, exp: d.exp, etapa: d.etapa ?? null });
+    this.panel.fijarParams({ tab: d.tab === 'inicio' ? null : d.tab, exp: d.exp, etapa: d.etapa ?? null, grupo: null });
     if (this.activeTab() === d.tab) {
       // Ya estaba en esa pestaña (p. ej. desde la campana): se vuelve a crear
       // para que lea el expediente nuevo de la URL.

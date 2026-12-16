@@ -131,6 +131,8 @@ export class GruposAdminComponent implements OnInit {
   async ngOnInit() {
     const exp = this.panel.expedienteEnUrl();
     if (exp) { this.openProcessId.set(exp); }
+    const grupo = this.panel.param('grupo');
+    if (grupo) this.grupoVistaId.set(grupo);
     await this.load();
   }
 
@@ -379,6 +381,9 @@ export class GruposAdminComponent implements OnInit {
   openProceso(p: CertificationProcess) {
     this.openProcessId.set(p.id);
   }
+
+  abrirVistaGrupo(id: string) { this.openProcessId.set(null); this.grupoVistaId.set(id); this.panel.fijarParams({ grupo: id }); }
+  cerrarVistaGrupo() { this.grupoVistaId.set(null); this.panel.fijarParams({ grupo: null, etapa: null }); this.load(); }
 
   onProcessWorkspaceClosed() {
     this.openProcessId.set(null);
