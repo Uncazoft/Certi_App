@@ -836,7 +836,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
           this.diagObservations.set(String(d['observations'] ?? ''));
           const data = (d['data'] as Record<string, unknown>) ?? {};
           this.diagDecision.set((data['decision'] as any) ?? '');
-          this.diagEvaluatorSignature.set((data['evaluator_signature'] as string) ?? null);
+          // Sin firma guardada se conserva la que ya puso el recuadro (firma registrada del evaluador).
+          this.diagEvaluatorSignature.set((data['evaluator_signature'] as string) ?? this.diagEvaluatorSignature());
           this.diagLugar.set((data['lugar'] as string) ?? '');
           const grades = (data['abierta_grades'] as { question_id: string; correct: boolean }[] | undefined) ?? [];
           this.diagAbiertaGrades.set(Object.fromEntries(grades.map(g => [g.question_id, g.correct])));
@@ -1158,7 +1159,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.presentLugar.set(c['presentacion']?.lugar ?? '');
     this.presentFecha.set(c['presentacion']?.fecha ?? '');
     this.presentHorario.set(c['presentacion']?.horario ?? '');
-    this.planEvaluatorSignature.set(c['evaluator_signature'] ?? null);
+    // Sin firma guardada se conserva la que ya puso el recuadro: antes la borraba y el plan "no estaba firmado".
+    this.planEvaluatorSignature.set(c['evaluator_signature'] ?? this.planEvaluatorSignature());
     // La versión va en la clave: un borrador hecho sobre un plan que ya cambió no se aplica.
     if (this.canActEvaluador()) void this.planBorrador.iniciar(`plan:${this.processId()}:v${this.planVersion()}`);
   }
