@@ -19,7 +19,7 @@ const ETAPAS_ABRIR = [
   { code: 'DIAGNOSTICO', titulo: 'Diagnóstico' },
   { code: 'CARTA_COMPROMISO', titulo: 'Carta de interés' },
   { code: 'PREPARACION_EVALUACION', titulo: 'Plan de evaluación' },
-  { code: 'RECOPILACION_EVIDENCIAS', titulo: 'Recopilación de evidencias' },
+  { code: 'RECOPILACION_EVIDENCIAS', titulo: 'Examen y evidencias' },
   { code: 'PRESENTACION_RESULTADOS', titulo: 'Presentación de resultados' },
 ];
 const ACTORES: { id: ActorTurno; etiqueta: string }[] = [

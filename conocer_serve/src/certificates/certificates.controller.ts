@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Patch,
-  Body, Param, Query, Request, UseGuards,
+  Body, Param, Query, Request, Res, UseGuards,
   HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
 import { CertificatesService } from './certificates.service';
@@ -11,6 +11,9 @@ import { RevokeCertificateDto } from './dto/revoke-certificate.dto';
 import { PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
 import { Limitador } from '../common/limitador';
 import { ConfiguracionService } from '../configuracion/configuracion.service';
+import { PdfService } from '../pdf/pdf.service';
+import { certificadoTemplate } from '../pdf/formatos.template';
+import type { Response } from 'express';
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
@@ -24,6 +27,7 @@ export class CertificatesController {
   constructor(
     private readonly svc: CertificatesService,
     private readonly configuracion: ConfiguracionService,
+    private readonly pdf: PdfService,
   ) {}
 
   // ── Pública, sin autenticación: usada por la página /verificar ──
@@ -33,6 +37,20 @@ export class CertificatesController {
     // Pública: limita consultas por IP para que no se pueda probar folios en masa.
     limiteVerificacion.registrar(req.ip ?? 'desconocida');
     return this.svc.verifyPublic(ref);
+  }
+
+  // ── Pública: PDF del certificado vigente (lo mismo que ya muestra /verificar) ──
+  @Get('certificates/pdf/:ref')
+  async pdfCertificado(@Param('ref') ref: string, @Request() req: { ip?: string }, @Res() res: Response) {
+    await this.configuracion.exigirModulo('verificacionPublica', 'La verificación pública de certificados no está disponible por el momento.');
+    limiteVerificacion.registrar(req.ip ?? 'desconocida');
+    const d = await this.svc.datosPdf(ref);
+    const buffer = await this.pdf.generate(certificadoTemplate(d));
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `inline; filename="certificado-${d.folio}.pdf"`,
+      'Content-Length': buffer.length,
+    }).end(buffer);
   }
 
   @UseGuards(JwtAuthGuard)

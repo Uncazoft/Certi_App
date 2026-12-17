@@ -51,6 +51,7 @@
               <div><span class="verify-label">Vigente hasta</span><span class="verify-value">{{ result()?.expires_at | date:'dd/MM/yyyy' }}</span></div>
             }
           </div>
+          <a class="verify-pdf" [href]="pdfUrl(result()!.folio!)" target="_blank" rel="noopener">Ver PDF ↗</a>
         </div>
       } @else if (result()?.error) {
         <div class="verify-result invalid" role="alert">

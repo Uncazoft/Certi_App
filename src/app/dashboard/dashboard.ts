@@ -102,6 +102,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly coursesSvc = inject(CoursesService);
   private readonly docsSvc = inject(DocumentsService);
   private readonly certificatesSvc = inject(CertificatesService);
+  pdfCertificadoUrl = (folio: string) => this.certificatesSvc.pdfUrl(folio);
   private readonly confirmSvc = inject(ConfirmDialogService);
   private readonly pendingEstandarSvc = inject(PendingEstandarService);
 

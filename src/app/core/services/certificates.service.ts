@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
@@ -147,6 +148,9 @@ export class CertificatesService {
     try { await firstValueFrom(this.api.patch(`/certificates/${id}/revoke`, { reason }, this.token())); return true; }
     catch { return false; }
   }
+
+  /** PDF del certificado vigente (público, igual que la verificación): se abre en otra pestaña. */
+  pdfUrl(ref: string): string { return `${environment.apiUrl}/certificates/pdf/${encodeURIComponent(ref)}`; }
 
   /** Pública, no requiere sesión. */
   async verify(ref: string): Promise<CertificateVerification> {

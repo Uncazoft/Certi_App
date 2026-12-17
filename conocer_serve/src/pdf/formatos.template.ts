@@ -551,3 +551,45 @@ export function encuestaTemplate(d: EncuestaData): any {
     ],
   };
 }
+
+// ─── Constancia de certificación (la que verifica /verificar) ──────────────
+
+export interface CertificadoPdfData {
+  nombre: string; estandarCodigo: string; estandarNombre: string; folio: string;
+  folioConocer: string | null; emitido: string; vigencia: string | null; qr: string | null; url: string;
+}
+
+/** Hace constar el resultado del proceso; el certificado oficial lo emite CONOCER y se consulta en el RENAP. */
+export function certificadoTemplate(d: CertificadoPdfData): any {
+  return {
+    ...baseDoc,
+    pageOrientation: 'landscape',
+    pageMargins: [60, 40, 60, 40],
+    content: [
+      membrete(),
+      { text: 'CONSTANCIA DE CERTIFICACIÓN', fontSize: 22, bold: true, alignment: 'center', color: '#0f172a', margin: [0, 14, 0, 0] },
+      { text: 'Se hace constar que', fontSize: 12, alignment: 'center', color: '#334155', margin: [0, 18, 0, 6] },
+      { text: d.nombre, fontSize: 24, bold: true, alignment: 'center', color: '#0a2a5c' },
+      { text: 'concluyó su proceso de evaluación y certificación en el Estándar de Competencia', fontSize: 12, alignment: 'center', color: '#334155', margin: [0, 14, 0, 6] },
+      { text: `${d.estandarCodigo} · ${d.estandarNombre}`, fontSize: 16, bold: true, alignment: 'center', color: '#0f172a' },
+      {
+        margin: [0, 26, 0, 0],
+        columns: [
+          {
+            width: '*',
+            stack: [
+              { text: `Folio: ${d.folio}`, bold: true },
+              ...(d.folioConocer ? [{ text: `Folio del certificado CONOCER: ${d.folioConocer}`, margin: [0, 4, 0, 0] }] : []),
+              { text: `Emitida el ${fechaLarga(d.emitido)}`, margin: [0, 4, 0, 0] },
+              ...(d.vigencia ? [{ text: `Vigente hasta el ${fechaLarga(d.vigencia)}`, margin: [0, 4, 0, 0] }] : []),
+              { text: ECE_NOMBRE, bold: true, margin: [0, 12, 0, 0] },
+              { text: `Verifícala en ${d.url}`, fontSize: 8, color: '#475569', margin: [0, 10, 0, 0] },
+              { text: 'Constancia interna del proceso. El certificado oficial lo emite el CONOCER y se consulta en el RENAP.', fontSize: 8, italics: true, color: '#475569', margin: [0, 4, 0, 0] },
+            ],
+          },
+          ...(d.qr?.startsWith('data:image') ? [{ width: 110, image: d.qr, fit: [110, 110] }] : []),
+        ],
+      },
+    ],
+  };
+}

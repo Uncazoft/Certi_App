@@ -13,6 +13,7 @@ import { CertificatesService, CertificateVerification } from '../../core/service
 export class VerifyCertificateComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly svc = inject(CertificatesService);
+  pdfUrl = (ref: string) => this.svc.pdfUrl(ref);
 
   reference = signal('');
   loading = signal(false);

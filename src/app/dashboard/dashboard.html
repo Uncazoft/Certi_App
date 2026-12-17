@@ -718,6 +718,9 @@
               <span class="ui-badge" [class.ui-badge--success]="c.status === 'vigente'" [class.ui-badge--warning]="!(c.status === 'vigente')">
                 {{ c.status === 'vigente' ? 'Vigente' : (c.status === 'vencido' ? 'Vencido' : 'Revocado') }}
               </span>
+              @if (c.status === 'vigente') {
+              <a class="ui-btn ui-btn--secondary ui-btn--sm cert-card-pdf" [href]="pdfCertificadoUrl(c.folio)" target="_blank" rel="noopener">Ver PDF ↗</a>
+              }
             </div>
           </div>
           }

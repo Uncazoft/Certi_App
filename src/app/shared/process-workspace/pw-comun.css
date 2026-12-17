@@ -50,3 +50,16 @@
 .pw-prereq strong { color: var(--color-text); }
 .pw-prereq .ui-btn { margin-top: 0.25rem; }
 .pw-prereq-list { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }
+
+/* Pasos numerados de una etapa (Emisión de juicio: instrumento → pre-calificación → juicio). */
+.pw-paso { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--slate-200); }
+.pw-paso-head { display: flex; align-items: flex-start; gap: 0.75rem; margin: 0 0 0.9rem; }
+.pw-paso-n {
+  width: 28px; height: 28px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; font-size: var(--fs-label); font-weight: 800; color: #fff; background: var(--navy-900);
+}
+.pw-paso-n.ok { background: var(--green-600, #059669); }
+.pw-paso-t { margin: 0.15rem 0 0; font-size: var(--fs-body-lg); font-weight: 800; color: var(--slate-900); letter-spacing: -0.01em; }
+.pw-paso-d { margin: 0.15rem 0 0; font-size: var(--fs-body-sm); color: var(--slate-500); }
+.pw-paso.bloqueado .pw-paso-n { background: var(--slate-300); }
+.pw-paso.bloqueado .pw-paso-t { color: var(--slate-400); }

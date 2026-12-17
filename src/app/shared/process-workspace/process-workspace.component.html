@@ -145,6 +145,12 @@
                 </span>
                 }
               </button>
+              @if (stage.stage_code === 'RECOPILACION_EVIDENCIAS' && !modoGrupo() && stageState(stage) !== 'locked') {
+              <ol class="pw-substeps">
+                <li><button type="button" class="pw-substep" (click)="irASub(stage, 'pw-sec-examen')">{{ numeroDe(stage) }}.1 Examen</button></li>
+                <li><button type="button" class="pw-substep" (click)="irASub(stage, 'pw-sec-evidencias')">{{ numeroDe(stage) }}.2 Subir evidencias</button></li>
+              </ol>
+              }
             </li>
             }
           </ol>
@@ -339,7 +345,8 @@
         <div class="pw-alert ok">
           <span class="pw-alert-label">🎓 Constancia interna</span>
           <span>{{ myCertificate()!.status }} — folio <strong>{{ myCertificate()!.folio }}</strong>. El certificado oficial lo emite CONOCER.
-            <a href="/verificar/{{ myCertificate()!.folio }}" target="_blank">Ver verificación pública →</a></span>
+            <a href="/verificar/{{ myCertificate()!.folio }}" target="_blank">Ver verificación pública →</a>
+            @if (myCertificate()!.status === 'vigente') { · <a [href]="certificadoPdfUrl(myCertificate()!.folio)" target="_blank" rel="noopener">Ver PDF ↗</a> }</span>
         </div>
         }
 
@@ -435,7 +442,7 @@
 }
 
 <ng-template #panelEtapa>
-    <section class="pw-panel">
+    <section class="pw-panel" [attr.data-etapa]="selectedStage()?.stage_code">
       @if (selectedStage(); as stage) {
       @if (!embebido()) {
       <header class="pw-panel-head">
@@ -861,9 +868,27 @@
         </div>
       }
 
-      <!-- ── 5) Recopilación de evidencias ── -->
+      <!-- ── 5) Examen y evidencias ── -->
       @if (!modoGrupo() && (stage.stage_code === 'RECOPILACION_EVIDENCIAS' || stage.stage_code === 'INSTRUMENTO_EVALUACION')) {
-        <h4 class="pw-subtitle">Productos ({{ productsDelivered() }} de {{ products().length }} entregados)</h4>
+        <!-- 5.1 Examen: solo ligas a los formularios en línea que el administrador registra en cada cuestionario del estándar. -->
+        <h4 class="pw-subtitle pw-sec" id="pw-sec-examen">{{ numeroDe(stage) }}.1 Examen</h4>
+        <div class="pw-examenes">
+          @for (g of guiasDeTipo('cuestionario'); track g.id) {
+            @if (g.url_formulario) {
+            <a class="pw-examen" [href]="g.url_formulario" target="_blank" rel="noopener">
+              <span class="pw-examen-ico" aria-hidden="true">🧠</span>
+              <span class="pw-examen-txt"><strong>{{ g.titulo }}</strong><small>{{ isCandidato() ? 'Contestar examen' : 'Ver examen' }} · se abre en otra pestaña</small></span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            }
+          }
+          @if (!examenesEnLinea().length) {
+          <p class="pw-muted">{{ isCandidato() ? 'Tu examen todavía no está disponible en línea. Tu evaluador te indicará cómo presentarlo.' : 'El estándar no tiene examen en línea: el administrador agrega la liga en cada cuestionario (Estándares → instrumentos).' }}</p>
+          }
+        </div>
+
+        <h4 class="pw-subtitle pw-sec" id="pw-sec-evidencias">{{ numeroDe(stage) }}.2 Subir evidencias</h4>
+        <p class="pw-muted small">Productos ({{ productsDelivered() }} de {{ products().length }} entregados){{ isCandidato() ? '' : ' · los sube el candidato' }}</p>
         @if (!products().length) {
         <p class="pw-muted">Este estándar no pide productos (o el administrador aún no los configura).</p>
         }
@@ -908,28 +933,6 @@
           }
         </div>
 
-        <!-- Solo el evaluador: el candidato no sube evidencia histórica ni fotos de la evaluación. -->
-        @if (canActEvaluador() && stage.status !== 'completed') {
-        <h4 class="pw-subtitle">{{ process()!.group_id ? 'Agregar evidencia histórica' : 'Agregar evidencia histórica o foto de la evaluación' }}</h4>
-        @if (process()!.group_id && isEvaluador()) {
-        <p class="pw-muted">Las fotos de la evaluación de este grupo se suben una sola vez en <strong>Ver grupo → Evidencia de la evaluación</strong>.</p>
-        }
-        <div class="pw-grid2">
-          <label class="pw-field">Tipo
-            <select [ngModel]="otherEvidenceType()" (ngModelChange)="otherEvidenceType.set($event)">
-              <option value="historica">Evidencia histórica</option>
-              @if (isEvaluador() && !process()!.group_id) { <option value="foto_evaluacion">Foto tomada en la evaluación</option> }
-            </select>
-          </label>
-          <label class="pw-field">Descripción <input type="text" [ngModel]="otherEvidenceDesc()" (ngModelChange)="otherEvidenceDesc.set($event)"></label>
-        </div>
-        <div class="pw-upload">
-          <input type="file" [accept]="acceptDe('evidencia')" (change)="onOtherEvidenceSelected($event)">
-          <button class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" [disabled]="busy()" (click)="doUploadOtherEvidence()">Subir evidencia</button>
-          <span class="ui-file-hint">{{ ayudaDe('evidencia') }}</span>
-        </div>
-        }
-
         @if (otherEvidences().length) {
         <h4 class="pw-subtitle">Otras evidencias</h4>
         @for (ev of otherEvidences(); track ev.id) {
@@ -969,37 +972,54 @@
       @if (!modoGrupo() && (stage.stage_code === 'EMISION_JUICIO' || stage.stage_code === 'CEDULA_EVALUACION')) {
         <!-- Instrumento de evaluación (IEC): se aplica antes de emitir el juicio -->
         @if (canActEvaluador()) {
-        <h4 class="pw-subtitle">Instrumento de evaluación (IEC)</h4>
+        <header class="pw-paso-head">
+          <span class="pw-paso-n" [class.ok]="liveScore().total > 0 && liveScore().answered === liveScore().total">1</span>
+          <div>
+            <h4 class="pw-paso-t">Aplica el instrumento de evaluación (IEC)</h4>
+            <p class="pw-paso-d">Califica cada reactivo con Cumple o No cumple; se guarda al momento.</p>
+          </div>
+        </header>
         @if (!instrument().length) {
           <p class="pw-muted">{{ instrumentoAviso() || 'El estándar no tiene instrumento configurado. El administrador lo captura en Estándares.' }}</p>
         } @else {
-        <div class="pw-score">
-          <div class="pw-score-main">
-            <span class="pw-score-num">{{ liveScore().obtained }}</span>
-            <span class="pw-muted">de {{ liveScore().max }} pts</span>
+        <div class="pw-score" [attr.data-tono]="scoreEstado().tono">
+          <div class="pw-score-ring" role="img" [attr.aria-label]="scoreEstado().pct + '% del puntaje'">
+            <svg viewBox="0 0 36 36" aria-hidden="true">
+              <circle class="pw-ring-track" cx="18" cy="18" r="15.915" />
+              <circle class="pw-ring-val" cx="18" cy="18" r="15.915" [attr.stroke-dasharray]="liveScore().pct + ' 100'" />
+            </svg>
+            <span>{{ scoreEstado().pct }}<small>%</small></span>
           </div>
-          <div class="pw-score-bar">
-            <span [style.width.%]="liveScore().pct"></span>
-            @if (liveScore().minimo != null && liveScore().max > 0) {
-            <i class="pw-score-min" [style.left.%]="(liveScore().minimo! / liveScore().max) * 100" title="Puntaje mínimo"></i>
-            }
+          <div class="pw-score-body">
+            <span class="pw-score-eyebrow">Puntaje del instrumento</span>
+            <div class="pw-score-main">
+              <span class="pw-score-num">{{ liveScore().obtained }}</span>
+              <span class="pw-score-de">/ {{ liveScore().max }} pts</span>
+              <span class="pw-score-estado">{{ scoreEstado().texto }}</span>
+            </div>
+            <div class="pw-score-bar">
+              <span [style.width.%]="liveScore().pct"></span>
+              @if (liveScore().minimo != null && liveScore().max > 0) {
+              <i class="pw-score-min" [style.left.%]="(liveScore().minimo! / liveScore().max) * 100" [title]="'Puntaje mínimo: ' + liveScore().minimo"></i>
+              }
+            </div>
           </div>
-          <div class="pw-score-stats">
-            <span>Contestados <strong>{{ liveScore().answered }}/{{ liveScore().total }}</strong></span>
-            <span>Criterios <strong>{{ liveScore().cubiertos }}/{{ liveScore().criterios }}</strong></span>
-            <span>Mínimo <strong>{{ liveScore().minimo ?? '—' }}</strong></span>
-            @if (liveScore().penalty > 0) { <span class="bad">AHV −{{ liveScore().penalty }}</span> }
-          </div>
+          <dl class="pw-score-kpis">
+            <div><dt>Reactivos</dt><dd>{{ liveScore().answered }}<small>/{{ liveScore().total }}</small></dd></div>
+            <div><dt>Criterios</dt><dd>{{ liveScore().cubiertos }}<small>/{{ liveScore().criterios }}</small></dd></div>
+            <div><dt>Mínimo</dt><dd>{{ liveScore().minimo ?? '—' }}</dd></div>
+            @if (liveScore().penalty > 0) { <div class="bad"><dt>Actitudes</dt><dd>−{{ liveScore().penalty }}</dd></div> }
+          </dl>
         </div>
 
         <!-- Pestañas: una sección del instrumento a la vez -->
         <div class="pw-iec-tabs" role="tablist" aria-label="Secciones del instrumento">
-          @for (group of instrumentGroups(); track group.key) {
+          @for (group of instrumentGroups(); track group.key; let gi = $index) {
           <button type="button" role="tab" class="pw-iec-tab" [attr.data-tipo]="group.tipo"
             [class.active]="activeGroup()?.key === group.key" [attr.aria-selected]="activeGroup()?.key === group.key"
             [class.complete]="groupStats(group).contestados === groupStats(group).total"
             (click)="selectGroup(group)">
-            <span class="pw-iec-tab-tipo">{{ tipoIcon(group.tipo) }} {{ tipoLabel[group.tipo].split(' · ')[0] }}</span>
+            <span class="pw-iec-tab-tipo"><b class="pw-iec-tab-n">{{ gi + 1 }}</b>{{ tipoLabel[group.tipo].split(' · ')[0] }}</span>
             <span class="pw-iec-tab-titulo">{{ group.titulo }}</span>
             <span class="pw-iec-tab-meta">
               @if (groupStats(group).contestados === groupStats(group).total) { ✓ } {{ groupStats(group).contestados }}/{{ groupStats(group).total }}
@@ -1028,10 +1048,11 @@
           @if (group.instrucciones) { <p class="pw-muted small pw-instrument-instr">{{ group.instrucciones }}</p> }
 
           <div class="pw-rows">
-            @for (r of visibleRows(); track r.id) {
+            @for (r of visibleRows(); track r.id; let ri = $index) {
             <div class="pw-row" [class.ahv]="r.reactivos?.es_actitud_valor"
               [attr.data-answer]="r.respuesta === null ? 'none' : (r.respuesta ? 'yes' : 'no')">
               <div class="pw-row-main">
+                <span class="pw-row-n" aria-hidden="true">{{ ri + 1 }}</span>
                 <div class="pw-row-text">
                   <span class="pw-row-desc">{{ r.reactivos?.descripcion }}</span>
                   <span class="pw-row-meta">
@@ -1040,11 +1061,13 @@
                   </span>
                 </div>
                 <div class="pw-row-actions">
-                  <button type="button" class="pw-chk yes" [class.on]="r.respuesta === true" [disabled]="stage.status === 'completed'"
-                    title="Cumple" (click)="setReactivoRespuesta(r, true)">✓</button>
-                  <button type="button" class="pw-chk no" [class.on]="r.respuesta === false" [disabled]="stage.status === 'completed'"
-                    title="No cumple" (click)="setReactivoRespuesta(r, false)">✕</button>
-                  <button type="button" class="pw-chk obs" [class.on]="isObsOpen(r)" title="Observaciones" (click)="toggleObs(r)">✎</button>
+                  <div class="pw-seg" role="group" aria-label="Calificación del reactivo">
+                    <button type="button" class="pw-chk yes" [class.on]="r.respuesta === true" [attr.aria-pressed]="r.respuesta === true" [disabled]="stage.status === 'completed'"
+                      title="Cumple" (click)="setReactivoRespuesta(r, true)"><span aria-hidden="true">✓</span><em>Cumple</em></button>
+                    <button type="button" class="pw-chk no" [class.on]="r.respuesta === false" [attr.aria-pressed]="r.respuesta === false" [disabled]="stage.status === 'completed'"
+                      title="No cumple" (click)="setReactivoRespuesta(r, false)"><span aria-hidden="true">✕</span><em>No cumple</em></button>
+                  </div>
+                  <button type="button" class="pw-chk obs" [class.on]="isObsOpen(r)" [class.con-nota]="!!r.observaciones" title="Observaciones" aria-label="Observaciones" (click)="toggleObs(r)">✎</button>
                   <span class="pw-row-pts" [attr.data-answer]="r.respuesta === null ? 'none' : (r.respuesta ? 'yes' : 'no')">
                     {{ r.respuesta === null ? '—' : reactivoPuntos(r) }}
                   </span>

@@ -26,6 +26,7 @@
   display: flex; flex-direction: column; align-items: center; gap: 0.65rem; text-align: center;
   background: #fff; border: 1px solid var(--slate-200); border-radius: var(--radius-card); padding: 1.25rem 1rem;
 }
+.cert-card-pdf { margin-top: 0.5rem; text-decoration: none; }
 .cert-qr { width: 96px; height: 96px; border-radius: var(--radius-sm); }
 .cert-card-course { font-size: var(--fs-body); font-weight: 800; color: var(--slate-900); }
 .cert-card-folio { font-size: var(--fs-caption); color: var(--slate-500); font-family: 'SF Mono','Fira Code',monospace; }

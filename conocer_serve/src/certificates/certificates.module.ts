@@ -1,3 +1,4 @@
+import { PdfModule } from '../pdf/pdf.module';
 import { Module } from '@nestjs/common';
 import { CertificatesController } from './certificates.controller';
 import { CertificatesService } from './certificates.service';
@@ -7,7 +8,7 @@ import { CertificationProcessModule } from '../certification-process/certificati
 import { CertificationsModule } from '../certifications/certifications.module';
 
 @Module({
-  imports: [SupabaseModule, AuditLogsModule, CertificationProcessModule, CertificationsModule],
+  imports: [SupabaseModule, AuditLogsModule, CertificationProcessModule, CertificationsModule, PdfModule],
   controllers: [CertificatesController],
   providers: [CertificatesService],
   exports: [CertificatesService],

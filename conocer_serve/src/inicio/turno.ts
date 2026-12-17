@@ -86,7 +86,7 @@ export const NOMBRE_ETAPA: Record<string, string> = {
   DIAGNOSTICO: 'Diagnóstico',
   CARTA_COMPROMISO: 'Carta de solicitud de interés',
   PREPARACION_EVALUACION: 'Preparación de la evaluación',
-  RECOPILACION_EVIDENCIAS: 'Recopilación de evidencias',
+  RECOPILACION_EVIDENCIAS: 'Examen y evidencias',
   EMISION_JUICIO: 'Emisión de juicio',
   PRESENTACION_RESULTADOS: 'Presentación de resultados',
   RATIFICACION_DICTAMEN: 'Ratificación del juicio',

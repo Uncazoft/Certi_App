@@ -354,6 +354,34 @@ export class CertificatesService {
   //  VERIFICACIÓN PÚBLICA (sin autenticación) — folio o token
   // ════════════════════════════════════════════════════════════════════════════
 
+  /** Datos del PDF de un certificado vigente, por folio o código de verificación (lo mismo que muestra /verificar). */
+  async datosPdf(ref: string) {
+    const cleanRef = (ref ?? '').trim().replace(/[^a-zA-Z0-9-]/g, '').slice(0, 128);
+    if (!cleanRef) throw new NotFoundException('Certificado no encontrado.');
+    const { data } = await this.supabase.admin
+      .from('certificates')
+      .select('folio, status, issued_at, expires_at, qr_data_url, verification_token, certificate_request_id, participants ( full_name ), courses ( name, code )')
+      .or(`folio.eq.${cleanRef},verification_token.eq.${cleanRef}`)
+      .maybeSingle<Record<string, any>>();
+    const vencido = data?.expires_at ? new Date(data.expires_at) < new Date() : false;
+    if (!data || data.status !== 'vigente' || vencido) throw new NotFoundException('Este certificado no está vigente.');
+    const { data: tramite } = data.certificate_request_id
+      ? await this.supabase.admin.from('certificate_requests').select('folio_oficial').eq('id', data.certificate_request_id).maybeSingle()
+      : { data: null };
+    const frontendUrl = (this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:4200').split(',')[0].trim();
+    return {
+      nombre: data.participants?.full_name ?? '',
+      estandarCodigo: data.courses?.code ?? '',
+      estandarNombre: data.courses?.name ?? '',
+      folio: data.folio,
+      folioConocer: tramite?.folio_oficial ?? null,
+      emitido: data.issued_at,
+      vigencia: data.expires_at,
+      qr: data.qr_data_url,
+      url: `${frontendUrl}/verificar/${data.verification_token}`,
+    };
+  }
+
   async verifyPublic(ref: string) {
     const cleanRef = (ref ?? '').trim().replace(/[^a-zA-Z0-9-]/g, '').slice(0, 128);
 

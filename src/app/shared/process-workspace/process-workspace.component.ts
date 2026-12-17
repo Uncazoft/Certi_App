@@ -55,8 +55,8 @@ export const STAGE_INFO: Record<string, StageInfo> = {
     description: 'Manifiesta tu interés; tu firma respalda tu plan, instrumento y cédula de evaluación.' },
   PREPARACION_EVALUACION: { label: 'Preparación de la evaluación', short: 'Preparación', actor: 'evaluador',
     description: 'Plan de evaluación: lo que se evaluará, fechas, requerimientos y acuerdos.' },
-  RECOPILACION_EVIDENCIAS: { label: 'Recopilación de evidencias', short: 'Evidencias', actor: 'ambos',
-    description: 'Entrega tus productos y el evaluador aplica el instrumento de evaluación.' },
+  RECOPILACION_EVIDENCIAS: { label: 'Examen y evidencias', short: 'Examen', actor: 'ambos',
+    description: 'Contesta tu examen en línea y entrega tus productos (evidencias).' },
   EMISION_JUICIO: { label: 'Emisión de juicio', short: 'Juicio', actor: 'evaluador',
     description: 'Se genera la cédula de evaluación y se emite el juicio de competencia.' },
   PRESENTACION_RESULTADOS: { label: 'Presentación de resultados', short: 'Resultados', actor: 'ambos',
@@ -143,7 +143,7 @@ import { acceptDe, ayudaDe, validarArchivo } from '../../core/utils/politica-arc
   // Las etapas de etapas/ leen el expediente a través de este contexto.
   providers: [{ provide: WorkspaceContext, useExisting: forwardRef(() => ProcessWorkspaceComponent) }],
   templateUrl: './process-workspace.component.html',
-  styleUrls: ['./pw-comun.css', './process-workspace.component.css'],
+  styleUrls: ['./pw-comun.css', './process-workspace.component.css', './pw-instrumento.css'],
 })
 export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceContext {
   protected readonly acceptDe = acceptDe;
@@ -258,6 +258,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   private readonly evidencesSvc = inject(EvidencesService);
   private readonly estandaresSvc = inject(EstandaresService);
   private readonly certificatesSvc = inject(CertificatesService);
+  certificadoPdfUrl = (folio: string) => this.certificatesSvc.pdfUrl(folio);
   private readonly pdfSvc = inject(PdfService);
   private readonly pdfPreview = inject(PdfPreviewDialogService);
   private readonly confirmSvc = inject(ConfirmDialogService);
@@ -340,9 +341,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   evidences = signal<Evidence[]>([]);
   productFiles: Record<string, File | null> = {};
   /** Evidencia sin producto asociado: histórica o foto tomada durante la evaluación. */
-  otherEvidenceFile: File | null = null;
-  otherEvidenceType = signal<'historica' | 'foto_evaluacion'>('historica');
-  otherEvidenceDesc = signal('');
   uploadingProduct = signal<string | null>(null);
   instrument = signal<ReactivoRow[]>([]);
   /** Por qué no se pudo preparar el instrumento (plan sin acordar, estándar sin reactivos…). */
@@ -502,6 +500,13 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   }
 
   /** Abre una etapa desde la barra lateral; en móvil cierra el cajón. */
+  /** Subapartado de una etapa (5.1 Examen, 5.2 Subir evidencias): abre la etapa y baja a esa sección. */
+  async irASub(stage: ProcessStage, seccion: string) {
+    if (this.selected() !== stage.stage_code) await this.irA(stage);
+    else if (typeof window !== 'undefined' && window.innerWidth <= 860) this.navOpen.set(false);
+    setTimeout(() => document.getElementById(seccion)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+  }
+
   async irA(stage: ProcessStage | null) {
     if (!stage) return;
     await this.select(stage);
@@ -587,6 +592,17 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       minimo: minimo != null ? Number(minimo) : null, criterios: criterios.size, cubiertos,
       pct: max > 0 ? Math.max(0, Math.min(100, (obtained / max) * 100)) : 0,
     };
+  });
+
+  /** Encabezado del puntaje: porcentaje redondo y dónde va respecto al mínimo (el juicio lo emite el evaluador). */
+  scoreEstado = computed(() => {
+    const s = this.liveScore();
+    const pct = Math.round(s.pct);
+    if (!s.answered) return { pct, tono: 'neutro', texto: 'Sin calificar' };
+    if (s.minimo == null) return { pct, tono: 'neutro', texto: 'Sin mínimo definido' };
+    return s.obtained >= s.minimo
+      ? { pct, tono: 'ok', texto: 'Arriba del mínimo' }
+      : { pct, tono: 'bajo', texto: 'Debajo del mínimo' };
   });
 
   productsDelivered = computed(() => this.products().filter(p => p.entregado).length);
@@ -878,7 +894,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       }
       case 'RECOPILACION_EVIDENCIAS':
       case 'INSTRUMENTO_EVALUACION': {
-        const [products, evidences, plan] = await Promise.all([this.stagesSvc.getRequiredProducts(id), this.evidencesSvc.list(id), this.stagesSvc.getPlan(id)]);
+        const [products, evidences, plan] = await Promise.all([this.stagesSvc.getRequiredProducts(id), this.evidencesSvc.list(id), this.stagesSvc.getPlan(id), this.loadGuias()]);
         this.products.set(products);
         this.evidences.set(evidences);
         this.plan.set(plan);
@@ -957,6 +973,9 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     const full = await this.estandaresSvc.getOne(estandarId);
     this.guias.set(full?.guias ?? []);
   }
+
+  /** 5.1 Examen: cuestionarios con liga a su formulario en línea. */
+  examenesEnLinea = computed(() => this.guiasDeTipo('cuestionario').filter(g => !!g.url_formulario));
 
   guiasDeTipo(tipo: InstrumentoTipo): GuiaObservacion[] {
     return this.guias().filter(g => (g.tipo ?? 'guia_observacion') === tipo);
@@ -1320,25 +1339,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       await this.loadPanel('RECOPILACION_EVIDENCIAS');
     } else {
       this.feedback.set(res.error ?? 'No se pudo eliminar el archivo.');
-    }
-  }
-
-  onOtherEvidenceSelected(e: Event) {
-    this.otherEvidenceFile = this.archivoEvidencia(e);
-  }
-
-  async doUploadOtherEvidence() {
-    if (!this.otherEvidenceFile) { this.feedback.set('Selecciona el archivo.'); return; }
-    this.busy.set(true);
-    const res = await this.evidencesSvc.upload(this.processId(), this.otherEvidenceFile, this.otherEvidenceType(), this.otherEvidenceDesc() || undefined);
-    this.busy.set(false);
-    if (res.ok) {
-      this.otherEvidenceFile = null;
-      this.otherEvidenceDesc.set('');
-      this.feedback.set('✅ Evidencia agregada al expediente.');
-      await this.loadPanel('RECOPILACION_EVIDENCIAS');
-    } else {
-      this.feedback.set(res.error ?? 'No se pudo subir la evidencia.');
     }
   }
 

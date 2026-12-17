@@ -504,8 +504,10 @@
   }
   .lp-card-top {
     display: flex;
-    margin-bottom: 2rem;
+    justify-content: center;
+    margin-bottom: 1.5rem;
   }
+  .lp-logo-k { height: 56px; width: auto; display: block; }
   .lp-logo-text-sm {
     font-size: var(--fs-body);
     font-weight: 800;
