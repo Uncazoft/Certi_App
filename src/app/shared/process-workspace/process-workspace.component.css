@@ -1299,10 +1299,14 @@
   color: var(--teal-700, #1d4ed8); text-decoration: underline; }
 
 /* Etapa 5: subapartados en la lista (5.1 Examen, 5.2 Subir evidencias) y tarjetas del examen. */
-.pw-substeps { list-style: none; margin: -0.2rem 0 0.3rem; padding: 0 0 0 calc(var(--space-3) + 2.1rem); }
+.pw-substeps { list-style: none; margin: 0.1rem 0 0.35rem; padding: 0 0 0 2.35rem; display: flex; flex-direction: column; gap: 0.1rem; }
 .pw-substeps li::before { display: none; }
-.pw-substep { background: none; border: none; padding: 0.3rem 0.4rem; font: inherit; font-size: 0.8rem; color: var(--slate-600); cursor: pointer; border-radius: 6px; text-align: left; }
-.pw-substep:hover { color: var(--teal-800); background: var(--teal-50); text-decoration: underline; }
+.pw-substep { display: flex; flex-direction: column; gap: 0.05rem; width: 100%; background: none; border: none; border-left: 2px solid var(--slate-200); padding: 0.35rem 0.6rem; font: inherit; text-align: left; cursor: pointer; border-radius: 0 6px 6px 0; }
+.pw-substep-t { font-size: 0.8rem; font-weight: 600; color: var(--color-text-body); }
+.pw-substep small { font-size: 0.7rem; color: var(--slate-500); line-height: 1.3; }
+.pw-substep:hover .pw-substep-t { color: var(--teal-800); text-decoration: underline; }
+.pw-substep.selected { border-left-color: var(--teal-600); background: var(--teal-50); }
+.pw-substep.selected .pw-substep-t { color: var(--teal-800); font-weight: 800; }
 .pw-sec { scroll-margin-top: 1rem; }
 .pw-examenes { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
 .pw-examen { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid var(--slate-200); border-radius: 10px; background: var(--color-surface); color: var(--color-text); text-decoration: none; }

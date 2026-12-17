@@ -86,8 +86,13 @@
   }
   @if (!gruposVisibles().length) {
   <div class="ep-empty">
+    @if (hayFiltro()) {
     <h3>Ningún candidato coincide</h3>
     <p>Prueba con otro nombre, folio o filtro.</p>
+    } @else {
+    <h3>Todo al día</h3>
+    <p>Tus candidatos ya terminaron su proceso. Los encuentras en «Concluidos».</p>
+    }
   </div>
   }
   <div class="ep-groups">

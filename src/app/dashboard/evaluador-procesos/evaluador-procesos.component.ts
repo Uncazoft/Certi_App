@@ -25,6 +25,9 @@ interface GrupoAgregado {
   procesos: CertificationProcess[];
 }
 
+/** El candidato ya terminó todo el proceso. */
+const TERMINADOS = ['CIERRE', 'AUN_NO_COMPETENTE', 'CANCELADO'];
+
 type FiltroProcesos = 'todos' | 'revisar' | 'evaluacion' | 'dictamen' | 'concluidos';
 
 function normalizar(s: string): string {
@@ -145,7 +148,8 @@ export class EvaluadorProcesosComponent implements OnInit {
     if (f === 'dictamen' && !['DICTAMEN', 'RESULTADOS'].includes(p.status)) return false;
     if (f === 'concluidos' && !['EMISION', 'CIERRE', 'TRAMITE', 'AUN_NO_COMPETENTE'].includes(p.status)) return false;
     const q = normalizar(this.busqueda());
-    if (!q) return true;
+    // "Todos" muestra solo el trabajo vivo: quien ya terminó el proceso se ve en "Concluidos" o buscándolo.
+    if (!q) return f !== 'todos' || !TERMINADOS.includes(p.status);
     return normalizar([p.participants?.full_name, p.participants?.email, p.folio, p.estandares?.codigo, p.estandares?.nombre, p.groups?.name].join(' ')).includes(q);
   }
 

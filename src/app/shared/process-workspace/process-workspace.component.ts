@@ -499,16 +499,21 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.fasesAbiertas.update(a => { const n = new Set(a); n.has(id) ? n.delete(id) : n.add(id); return n; });
   }
 
-  /** Abre una etapa desde la barra lateral; en móvil cierra el cajón. */
+  /** Apartado de la etapa 5 elegido en la lista (5.1 Examen / 5.2 Subir evidencias). */
+  subEtapa = signal<string | null>(null);
+
   /** Subapartado de una etapa (5.1 Examen, 5.2 Subir evidencias): abre la etapa y baja a esa sección. */
   async irASub(stage: ProcessStage, seccion: string) {
     if (this.selected() !== stage.stage_code) await this.irA(stage);
     else if (typeof window !== 'undefined' && window.innerWidth <= 860) this.navOpen.set(false);
+    this.subEtapa.set(seccion);
     setTimeout(() => document.getElementById(seccion)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
   }
 
+  /** Abre una etapa desde la barra lateral; en móvil cierra el cajón. */
   async irA(stage: ProcessStage | null) {
     if (!stage) return;
+    this.subEtapa.set(null);
     await this.select(stage);
     if (typeof window !== 'undefined' && window.innerWidth <= 860) this.navOpen.set(false);
     if (typeof window !== 'undefined') document.querySelector('.pw-content')?.scrollIntoView({ block: 'start', behavior: 'smooth' });

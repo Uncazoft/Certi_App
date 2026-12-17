@@ -145,10 +145,16 @@
                 </span>
                 }
               </button>
-              @if (stage.stage_code === 'RECOPILACION_EVIDENCIAS' && !modoGrupo() && stageState(stage) !== 'locked') {
-              <ol class="pw-substeps">
-                <li><button type="button" class="pw-substep" (click)="irASub(stage, 'pw-sec-examen')">{{ numeroDe(stage) }}.1 Examen</button></li>
-                <li><button type="button" class="pw-substep" (click)="irASub(stage, 'pw-sec-evidencias')">{{ numeroDe(stage) }}.2 Subir evidencias</button></li>
+              @if (stage.stage_code === 'RECOPILACION_EVIDENCIAS') {
+              <ol class="pw-substeps" aria-label="Apartados de la etapa {{ numeroDe(stage) }}">
+                <li><button type="button" class="pw-substep" [class.selected]="selected() === stage.stage_code && subEtapa() === 'pw-sec-examen'" (click)="irASub(stage, 'pw-sec-examen')">
+                  <span class="pw-substep-t">{{ numeroDe(stage) }}.1 Examen</span>
+                  <small>Liga al examen en línea; se abre en otra pestaña.</small>
+                </button></li>
+                <li><button type="button" class="pw-substep" [class.selected]="selected() === stage.stage_code && subEtapa() === 'pw-sec-evidencias'" (click)="irASub(stage, 'pw-sec-evidencias')">
+                  <span class="pw-substep-t">{{ numeroDe(stage) }}.2 Subir evidencias</span>
+                  <small>Solo el candidato sube sus productos.</small>
+                </button></li>
               </ol>
               }
             </li>
@@ -1158,6 +1164,24 @@
 
       <!-- ── Encuesta del proceso de certificación ── -->
       @if (stage.stage_code === 'ENCUESTA_PROCESO_CERTIFICACION' && !modoGrupo()) { <app-etapa-encuesta [stage]="stage" /> }
+
+      <!-- ── Vista del grupo, etapa 5: el examen en línea (5.1) y, abajo, quién ya subió evidencias (5.2) ── -->
+      @if (modoGrupo() && stage.stage_code === 'RECOPILACION_EVIDENCIAS' && !candidatoFlip()) {
+        <h4 class="pw-subtitle pw-sec" id="pw-sec-examen">{{ numeroDe(stage) }}.1 Examen</h4>
+        <div class="pw-examenes">
+          @for (g of examenesEnLinea(); track g.id) {
+          <a class="pw-examen" [href]="g.url_formulario" target="_blank" rel="noopener">
+            <span class="pw-examen-ico" aria-hidden="true">🧠</span>
+            <span class="pw-examen-txt"><strong>{{ g.titulo }}</strong><small>Ver examen · se abre en otra pestaña</small></span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          } @empty {
+          <p class="pw-muted">El estándar no tiene examen en línea: el administrador agrega la liga en cada cuestionario (Estándares → instrumentos).</p>
+          }
+        </div>
+        <h4 class="pw-subtitle pw-sec" id="pw-sec-evidencias">{{ numeroDe(stage) }}.2 Subir evidencias</h4>
+        <p class="pw-muted small">Las sube cada candidato desde su expediente. Abre su tarjeta para revisarlas.</p>
+      }
 
       <!-- ── Vista del grupo: avance de cada candidato en esta etapa ── -->
       @if (modoGrupo()) {
