@@ -45,6 +45,22 @@
     </div>
     <label class="pw-field">Comentarios <textarea rows="2" [ngModel]="candidateComments()" (ngModelChange)="candidateComments.set($event)"></textarea></label>
   </div>
+  <h4 class="pw-subtitle">Firma tus documentos de evaluación</h4>
+  <p class="pw-muted small">Revisa cada documento y fírmalo por separado.</p>
+  <div class="pw-firma-doc">
+    <div class="pw-firma-doc-head">
+      <strong>Instrumento de Evaluación</strong>
+      <button type="button" class="pw-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="ctx.doViewFormato('instrumento')">Ver documento (PDF)</button>
+    </div>
+    <app-signature-pad label="Tu firma del Instrumento de Evaluación" (changed)="firmaInstrumento.set($event)"></app-signature-pad>
+  </div>
+  <div class="pw-firma-doc">
+    <div class="pw-firma-doc-head">
+      <strong>Cédula de Evaluación</strong>
+      <button type="button" class="pw-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="ctx.doViewFormato('cedula')">Ver documento (PDF)</button>
+    </div>
+    <app-signature-pad label="Tu firma de la Cédula de Evaluación" (changed)="firmaCedula.set($event)"></app-signature-pad>
+  </div>
   <h4 class="pw-subtitle">{{ ctx.survey()?.name ?? 'Encuesta de satisfacción' }}</h4>
   <app-encuesta-form />
   <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doRespondResults()">Enviar mi respuesta</button>

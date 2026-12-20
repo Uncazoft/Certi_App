@@ -23,6 +23,7 @@ import { StageCandidateAccessDto } from './dto/stage-candidate-access.dto';
 import { AvisoGrupoDto } from './dto/aviso-grupo.dto';
 import { RespondResultsDto } from './dto/respond-results.dto';
 import { RespondPlanDto } from './dto/respond-plan.dto';
+import { FirmarDocumentoDto } from './dto/firmar-documento.dto';
 import { CorrectSurveyDto } from './dto/correct-survey.dto';
 import { PaperSignatureDto } from './dto/paper-signature.dto';
 import { ReactivoRespuestaDto } from './dto/bulk-reactivos.dto';
@@ -30,7 +31,12 @@ import { CorregirReactivoDto, FirmaCandidatoDto, RespuestasBateriaDto } from './
 
 interface Req extends Request {
   user: { id: string; role: string; email: string };
+  ip?: string;
+  headers: Request['headers'] & { 'user-agent'?: string };
 }
+
+/** IP y navegador/dispositivo desde donde firmó el candidato. */
+const origenDe = (req: Req) => ({ ip: req.ip ?? null, dispositivo: req.headers['user-agent'] ?? null });
 
 @Controller('certification-process/:id')
 @UseGuards(JwtAuthGuard)
@@ -136,7 +142,17 @@ export class StagesController {
   /** El candidato acepta el plan o pide cambios. */
   @Post('plan/respond')
   respondPlan(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RespondPlanDto, @Request() req: Req) {
-    return this.svc.respondPlan(id, dto, req.user);
+    return this.svc.respondPlan(id, dto, req.user, origenDe(req));
+  }
+
+  /** Documentos acordados que el candidato todavía no firma (expedientes anteriores al cambio). */
+  @Get('firmas-pendientes')
+  firmasPendientes(@Param('id', ParseUUIDPipe) id: string, @Request() req: Req) {
+    return this.svc.firmasPendientes(id, req.user);
+  }
+  @Post('firmar-documento')
+  firmarDocumento(@Param('id', ParseUUIDPipe) id: string, @Body() dto: FirmarDocumentoDto, @Request() req: Req) {
+    return this.svc.firmarDocumento(id, dto.documento, dto.firma, req.user, origenDe(req));
   }
   @Post('plan/review')
   reviewPlan(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReviewPlanDto, @Request() req: Req) {
@@ -249,7 +265,7 @@ export class StagesController {
   /** El candidato manifiesta su conformidad con la cédula y responde la encuesta. */
   @Post('results-presentation/respond')
   respondResults(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RespondResultsDto, @Request() req: Req) {
-    return this.svc.respondResults(id, dto, req.user);
+    return this.svc.respondResults(id, dto, req.user, origenDe(req));
   }
 
   // ── 12/13) Encuestas ──

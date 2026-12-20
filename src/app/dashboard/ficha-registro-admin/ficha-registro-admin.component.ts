@@ -21,6 +21,7 @@ const STATUS_FILTERS: { value: FichaRegistroStatus | 'TODAS'; label: string }[] 
  * Vista admin "Solicitudes de Ficha" — todas las fichas de registro
  * enviadas, con su estado y categoría de estándar.
  */
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 @Component({
   selector: 'app-ficha-registro-admin',
   standalone: true,
@@ -29,6 +30,7 @@ const STATUS_FILTERS: { value: FichaRegistroStatus | 'TODAS'; label: string }[] 
   styleUrl: './ficha-registro-admin.component.css',
 })
 export class FichaRegistroAdminComponent implements OnInit {
+  private readonly dialogo = inject(ConfirmDialogService);
   readonly pag = paginar(() => this.filtered());
   private readonly svc = inject(FichaRegistroService);
   private readonly estandaresSvc = inject(EstandaresService);
@@ -157,7 +159,7 @@ export class FichaRegistroAdminComponent implements OnInit {
     if (status === f.status) return;
     let motivo: string | undefined;
     if (status === 'rechazada') {
-      motivo = window.prompt('¿Qué debe corregir el candidato?')?.trim();
+      motivo = (await this.dialogo.pedirTexto({ title: 'Rechazar ficha', message: '¿Qué debe corregir el candidato?', requerido: true, confirmText: 'Rechazar' })) ?? undefined;
       if (!motivo) {
         if (select) select.value = f.status;
         return;

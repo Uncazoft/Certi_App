@@ -382,16 +382,25 @@
 }
 
 .input-toggle {
+  /* Centrado en el campo aunque en pantallas táctiles el botón crezca a 44px (área de toque). */
   position: absolute;
-  right: 0.8rem;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  width: 2.5rem;
+  height: 2.5rem;
   color: var(--slate-400);
   background: transparent;
   border: none;
+  border-radius: 8px;
   cursor: pointer;
-  padding: 0.2rem;
+  padding: 0;
   display: flex;
+  align-items: center;
+  justify-content: center;
   transition: color 0.2s;
 }
+.input-toggle svg { display: block; flex-shrink: 0; }
 
 .input-toggle:hover {
   color: var(--navy-900);

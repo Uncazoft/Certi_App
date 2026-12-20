@@ -40,6 +40,7 @@ interface Vista { id: string; url: string | null; tipo: 'imagen' | 'pdf' | 'otro
  * expediente. Vista previa en la misma fila, notas rápidas y validación por
  * expediente completo.
  */
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 @Component({
   selector: 'app-bandeja-evidencias',
   standalone: true,
@@ -48,6 +49,7 @@ interface Vista { id: string; url: string | null; tipo: 'imagen' | 'pdf' | 'otro
   styleUrl: './bandeja-evidencias.component.css',
 })
 export class BandejaEvidenciasComponent implements OnInit {
+  private readonly dialogo = inject(ConfirmDialogService);
   readonly pag = paginar(() => this.grupos());
   private readonly svc = inject(EvidencesService);
   private readonly sanitizer = inject(DomSanitizer);
@@ -206,7 +208,7 @@ export class BandejaEvidenciasComponent implements OnInit {
     const clave = 'exp:' + g.process_id;
     const casos = g.items.filter(i => !i.bloqueada);
     if (!casos.length || this.ocupado(clave)) return;
-    if (!confirm(`¿Validar las ${casos.length} evidencias de ${g.candidato ?? g.folio}? Revisa que las hayas visto antes.`)) return;
+    if (!(await this.dialogo.ask({ title: 'Validar evidencias', message: `¿Validar las ${casos.length} evidencias de ${g.candidato ?? g.folio}? Revisa que las hayas visto antes.`, unPaso: true, confirmText: 'Validar todas' }))) return;
     this.marcar(clave, true);
     let ok = 0;
     const fallos: string[] = [];

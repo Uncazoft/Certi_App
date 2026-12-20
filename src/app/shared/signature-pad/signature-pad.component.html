@@ -14,7 +14,7 @@
 <div class="sp-wrap">
   <div class="sp-hint">{{ label() }} — dibuja con el mouse o el dedo</div>
   <div class="sp-canvas-wrap">
-    <canvas #sigCanvas class="sp-canvas" (mousedown)="initCanvas()" (touchstart)="initCanvas()"></canvas>
+    <canvas #sigCanvas class="sp-canvas" (pointerdown)="initCanvas($event)"></canvas>
   </div>
   <div class="sp-actions">
     @if (signatureData()) {

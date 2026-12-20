@@ -10,6 +10,7 @@ import {
  * texto y listas con botones de agregar/quitar — sin necesidad de tocar código.
  * Guarda todo como un único JSON en el backend (GET/PUT /landing).
  */
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 @Component({
   selector: 'app-landing-editor',
   standalone: true,
@@ -18,6 +19,7 @@ import {
   styleUrl: './landing-editor.component.css',
 })
 export class LandingEditorComponent implements OnInit {
+  private readonly dialogo = inject(ConfirmDialogService);
   private readonly svc = inject(LandingContentService);
 
   loading = signal(true);
@@ -41,8 +43,8 @@ export class LandingEditorComponent implements OnInit {
     this.saving.set(false);
   }
 
-  resetToDefaults() {
-    if (!confirm('¿Restablecer todos los campos a los valores originales? Esto no se guarda hasta que presiones "Guardar cambios".')) return;
+  async resetToDefaults() {
+    if (!(await this.dialogo.ask({ title: 'Restablecer landing', message: 'Todos los campos vuelven a los valores originales. No se guarda hasta que presiones "Guardar cambios".', unPaso: true, confirmText: 'Restablecer' }))) return;
     this.content.set(structuredClone(DEFAULT_LANDING_CONTENT));
   }
 

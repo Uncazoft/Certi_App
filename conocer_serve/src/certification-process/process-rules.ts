@@ -56,6 +56,17 @@ export function esSituacionEmergente(criterio: string | null | undefined): boole
   return /^R\d/i.test((criterio ?? '').trim());
 }
 
+/** Firma dibujada en el recuadro: PNG en base64 y de tamaño razonable (no una imagen cualquiera). */
+export function esFirmaDibujada(firma: unknown): firma is string {
+  return typeof firma === 'string' && firma.length < 400_000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(firma);
+}
+
+/** Documentos que el candidato firma por separado, cada uno con su propio trazo. */
+export type DocumentoFirmado = 'plan' | 'instrumento' | 'cedula';
+
+/** Una firma del candidato: el trazo y cuándo y desde dónde lo hizo (respaldo de que firmó ese documento). */
+export interface FirmaCandidato { trazo: string; firmado_at: string; ip: string | null; dispositivo: string | null }
+
 /** Fecha y firma que piden los formatos de encuesta. Devuelve el error, o null si son válidas. */
 export function errorFirmaEncuesta(firma: string | undefined, fecha: string | undefined, hoy: string): string | null {
   if (!firma?.startsWith('data:image')) return 'Firma la encuesta antes de enviarla.';

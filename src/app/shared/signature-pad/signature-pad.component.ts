@@ -106,49 +106,53 @@ export class SignaturePadComponent implements OnInit {
   signatureData = signal<string | null>(null);
   canvasReady = signal(false);
 
-  initCanvas() {
+  /** Prepara el lienzo (al primer toque) y, si viene de ese toque, empieza el trazo ahí mismo. */
+  initCanvas(inicio?: PointerEvent) {
     const canvas = this.sigCanvas?.nativeElement;
-    if (!canvas || this.canvasReady()) return;
+    if (!canvas) return;
+    if (!this.canvasReady()) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      this.ctx = canvas.getContext('2d');
+      if (!this.ctx) return;
+      this.ctx.scale(dpr, dpr);
+      this.ctx.strokeStyle = '#1a1a2e';
+      this.ctx.lineWidth = 2.5;
+      this.ctx.lineCap = 'round';
+      this.ctx.lineJoin = 'round';
+      this.canvasReady.set(true);
 
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    this.ctx = canvas.getContext('2d');
-    if (!this.ctx) return;
-    this.ctx.scale(dpr, dpr);
-    this.ctx.strokeStyle = '#1a1a2e';
-    this.ctx.lineWidth = 2.5;
-    this.ctx.lineCap = 'round';
-    this.ctx.lineJoin = 'round';
-    this.canvasReady.set(true);
+      // Eventos de puntero: dedo, mouse o lápiz con el mismo código.
+      canvas.addEventListener('pointerdown', (e) => this.empezar(e));
+      canvas.addEventListener('pointermove', (e) => {
+        if (!this.drawing) return;
+        e.preventDefault();
+        const p = this.pos(e); this.ctx!.lineTo(p.x, p.y); this.ctx!.stroke();
+      });
+      const terminar = () => { if (this.drawing) { this.drawing = false; this.capture(); } };
+      canvas.addEventListener('pointerup', terminar);
+      canvas.addEventListener('pointercancel', terminar);
+      // El primer toque llegó antes de existir los listeners: se dibuja desde aquí.
+      if (inicio) this.empezar(inicio);
+    }
+  }
 
-    const getPos = (e: MouseEvent | Touch) => {
-      const r = canvas.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top };
-    };
+  private pos(e: PointerEvent) {
+    const r = this.sigCanvas.nativeElement.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
 
-    canvas.addEventListener('mousedown', (e) => {
-      e.preventDefault(); this.drawing = true;
-      const p = getPos(e); this.ctx!.beginPath(); this.ctx!.moveTo(p.x, p.y);
-    });
-    canvas.addEventListener('mousemove', (e) => {
-      if (!this.drawing) return;
-      const p = getPos(e); this.ctx!.lineTo(p.x, p.y); this.ctx!.stroke();
-    });
-    canvas.addEventListener('mouseup', () => { this.drawing = false; this.capture(); });
-    canvas.addEventListener('mouseleave', () => { this.drawing = false; });
-
-    canvas.addEventListener('touchstart', (e) => {
-      e.preventDefault(); this.drawing = true;
-      const p = getPos(e.touches[0]); this.ctx!.beginPath(); this.ctx!.moveTo(p.x, p.y);
-    }, { passive: false });
-    canvas.addEventListener('touchmove', (e) => {
-      e.preventDefault();
-      if (!this.drawing) return;
-      const p = getPos(e.touches[0]); this.ctx!.lineTo(p.x, p.y); this.ctx!.stroke();
-    }, { passive: false });
-    canvas.addEventListener('touchend', () => { this.drawing = false; this.capture(); });
+  private empezar(e: PointerEvent) {
+    if (!this.ctx || this.drawing) return;
+    e.preventDefault();
+    this.drawing = true;
+    this.sigCanvas.nativeElement.setPointerCapture?.(e.pointerId);
+    const p = this.pos(e);
+    this.ctx.beginPath(); this.ctx.moveTo(p.x, p.y);
+    // Un toque sin mover deja un punto (p. ej. el punto de una "i").
+    this.ctx.lineTo(p.x + 0.1, p.y + 0.1); this.ctx.stroke();
   }
 
   private capture() {

@@ -5,6 +5,7 @@ import { EstadoComponent } from '../../shared/estado/estado.component';
 import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.component';
 
 /** Certificados emitidos (admin / super admin): consulta y revocación. */
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 @Component({
   selector: 'app-certificados-admin',
   standalone: true,
@@ -13,6 +14,7 @@ import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.co
   styleUrl: './certificados-admin.component.css',
 })
 export class CertificadosAdminComponent implements OnInit {
+  private readonly dialogo = inject(ConfirmDialogService);
   readonly pag = paginar(() => this.filtrados());
   private readonly svc = inject(CertificatesService);
 
@@ -48,7 +50,7 @@ export class CertificadosAdminComponent implements OnInit {
   }
 
   async revocar(cert: Certificate) {
-    const reason = prompt(`¿Motivo de revocación del certificado ${cert.folio}?`);
+    const reason = await this.dialogo.pedirTexto({ title: 'Revocar certificado', message: `Motivo de revocación del certificado ${cert.folio}.`, requerido: true, confirmText: 'Revocar' });
     if (reason === null) return;
     this.revokingId.set(cert.id);
     const ok = await this.svc.revoke(cert.id, reason || undefined);

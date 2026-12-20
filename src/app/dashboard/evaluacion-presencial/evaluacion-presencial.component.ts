@@ -35,6 +35,7 @@ const horaActual = () => { const d = new Date(); return `${String(d.getHours()).
  * Si la opción está encendida, funciona sin señal: guarda en el dispositivo
  * y envía al volver la conexión.
  */
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 @Component({
   selector: 'app-evaluacion-presencial',
   standalone: true,
@@ -43,6 +44,7 @@ const horaActual = () => { const d = new Date(); return `${String(d.getHours()).
   styleUrl: './evaluacion-presencial.component.css',
 })
 export class EvaluacionPresencialComponent implements OnInit {
+  private readonly dialogo = inject(ConfirmDialogService);
   private readonly svc = inject(EvaluacionPresencialService);
   private readonly evidencias = inject(EvidencesService);
   private readonly evidenciaGrupo = inject(EvidenciaGrupoService);
@@ -158,7 +160,7 @@ export class EvaluacionPresencialComponent implements OnInit {
   /** Para grupos grandes: todos los que aún no tienen registro, como presentes. */
   async marcarRestantesPresentes() {
     const restantes = (this.datos()?.candidatos ?? []).filter(c => !c.asistencia);
-    if (!restantes.length || !confirm(`¿Marcar como presentes a los ${restantes.length} que faltan por registrar?`)) return;
+    if (!restantes.length || !(await this.dialogo.ask({ title: 'Pasar lista', message: `¿Marcar como presentes a los ${restantes.length} que faltan por registrar?`, unPaso: true, confirmText: 'Marcar presentes' }))) return;
     for (const c of restantes) await this.marcar(c, 'presente');
     this.aviso.set({ ok: true, texto: `${restantes.length} marcados como presentes.` });
   }
@@ -264,7 +266,7 @@ export class EvaluacionPresencialComponent implements OnInit {
     } catch (e) { this.aviso.set({ ok: false, texto: apiErrorMessage(e) }); }
   }
   async borrarFirma() {
-    if (!confirm('¿Borrar tu firma guardada? Tendrás que dibujarla cada vez.')) return;
+    if (!(await this.dialogo.ask({ title: 'Borrar firma guardada', message: 'Tendrás que dibujar tu firma cada vez.', confirmText: 'Sí, borrar' }))) return;
     try { await this.firmaSvc.borrar(); this.aviso.set({ ok: true, texto: 'Firma guardada eliminada.' }); }
     catch (e) { this.aviso.set({ ok: false, texto: apiErrorMessage(e) }); }
   }

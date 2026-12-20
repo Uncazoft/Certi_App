@@ -14,6 +14,7 @@ const TIPOS: { id: TipoEvidenciaGrupo; etiqueta: string }[] = [
  * a cabo y de que el evaluador estuvo ahí. El evaluador del grupo sube; él y
  * el Admin la ven. Los candidatos nunca la ven.
  */
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 @Component({
   selector: 'app-evidencia-grupo',
   standalone: true,
@@ -21,6 +22,7 @@ const TIPOS: { id: TipoEvidenciaGrupo; etiqueta: string }[] = [
   styleUrl: './evidencia-grupo.component.css',
 })
 export class EvidenciaGrupoComponent implements OnInit {
+  private readonly dialogo = inject(ConfirmDialogService);
   groupId = input.required<string>();
   /** Cuántas evidencias tiene el grupo (cada vez que se recarga la lista). */
   total = output<number>();
@@ -85,7 +87,7 @@ export class EvidenciaGrupoComponent implements OnInit {
     if (this.esAdmin()) {
       if (this.borrando() !== e.id) { this.borrando.set(e.id); this.motivo.set(''); return; }
       if (this.motivo().trim().length < 5) { this.aviso.set({ ok: false, texto: 'Escribe el motivo (al menos 5 caracteres).' }); return; }
-    } else if (!confirm(`¿Eliminar "${e.file_name}"? No se puede deshacer.`)) {
+    } else if (!(await this.dialogo.ask({ title: 'Eliminar evidencia', message: `¿Eliminar "${e.file_name}"?` }))) {
       return;
     }
     const r = await this.svc.eliminar(this.groupId(), e.id, this.esAdmin() ? this.motivo().trim() : undefined);

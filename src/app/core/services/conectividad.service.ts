@@ -42,6 +42,14 @@ export function esperaConJitter(intento: number, azar = Math.random()): number {
 export class ConectividadService {
   private readonly navegador = isPlatformBrowser(inject(PLATFORM_ID));
   readonly estado = signal<EstadoRed>('conectado');
+  /**
+   * Una consulta de pantalla falló (error del servidor o tiempo agotado) aunque la
+   * conexión siga bien: lo que se ve puede estar incompleto. Muchos servicios devuelven
+   * "vacío" al fallar; con esto el usuario no confunde "no se pudo cargar" con "no hay datos".
+   */
+  readonly lecturaFallida = signal(false);
+  reportarLecturaFallida() { this.lecturaFallida.set(true); }
+  descartarLecturaFallida() { this.lecturaFallida.set(false); }
   /** Cuándo será la próxima comprobación automática (para "Reintentando en N s"). */
   readonly proximoIntento = signal<number | null>(null);
   /**

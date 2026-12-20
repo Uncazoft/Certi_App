@@ -32,6 +32,7 @@ import { PaginadorComponent, paginar } from '../../shared/paginador/paginador.co
   styleUrl: './estandares.component.css',
 })
 export class EstandaresComponent implements OnInit {
+  private readonly dialogo = inject(ConfirmDialogService);
   readonly pag = paginar(() => this.filteredEstandares());
   protected readonly acceptDe = acceptDe;
   protected readonly ayudaDe = ayudaDe;
@@ -237,7 +238,7 @@ export class EstandaresComponent implements OnInit {
     if (!e) return;
     const nextVersion = (e.version ?? 1) + 1;
     const suggestion = e.codigo.replace(/\.\d+$/, '') + '.' + String(nextVersion).padStart(2, '0');
-    const nuevoCodigo = prompt(`Nuevo código para la versión ${nextVersion} (puedes editarlo):`, suggestion);
+    const nuevoCodigo = await this.dialogo.pedirTexto({ title: `Versión ${nextVersion}`, message: 'Nuevo código para la versión (puedes editarlo).', valorInicial: suggestion, requerido: true, confirmText: 'Crear versión' });
     if (nuevoCodigo === null) return;
     this.loading.set(true);
     const result = await this.svc.update(e.id, { codigo: nuevoCodigo.trim(), version: nextVersion });

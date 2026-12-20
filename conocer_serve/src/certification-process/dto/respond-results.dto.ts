@@ -21,4 +21,14 @@ export class RespondResultsDto {
   @IsOptional()
   @IsString()
   survey_firma?: string;
+
+  /** Firma del Instrumento de Evaluación, dibujada aquí. */
+  @IsString()
+  @MaxLength(400000)
+  firma_instrumento: string;
+
+  /** Firma de la Cédula de Evaluación, dibujada aquí (aparte de la del instrumento). */
+  @IsString()
+  @MaxLength(400000)
+  firma_cedula: string;
 }

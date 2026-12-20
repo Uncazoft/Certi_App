@@ -31,6 +31,7 @@ import {
   styleUrl: './user-detail-modal.component.css',
 })
 export class UserDetailModalComponent implements OnInit {
+  private readonly dialogo = inject(ConfirmDialogService);
   private readonly participantsSvc = inject(ParticipantsService);
   private readonly docsSvc = inject(DocumentsService);
   private readonly evaluatorDocsSvc = inject(EvaluatorDocumentsService);
@@ -106,7 +107,7 @@ export class UserDetailModalComponent implements OnInit {
     let motivo: string | undefined;
     if (status === 'rejected') {
       // El evaluador corrige a partir de este motivo.
-      motivo = window.prompt('¿Qué debe corregir el evaluador?')?.trim();
+      motivo = (await this.dialogo.pedirTexto({ title: 'Rechazar documento', message: '¿Qué debe corregir el evaluador?', requerido: true, confirmText: 'Rechazar' })) ?? undefined;
       if (!motivo) return;
     }
     this.docActionBusyId.set(d.id);
@@ -166,7 +167,7 @@ export class UserDetailModalComponent implements OnInit {
     const pregunta = d.type === 'FOTOGRAFIA'
       ? '¿Por qué no cumple la fotografía? (claridad, fondo blanco, etc.)'
       : `¿Qué debe corregir en "${this.docTypeLabel(d.type)}"?`;
-    const observaciones = window.prompt(pregunta)?.trim();
+    const observaciones = (await this.dialogo.pedirTexto({ title: 'Rechazar documento', message: pregunta, requerido: true, confirmText: 'Rechazar' })) ?? undefined;
     if (!observaciones) return;
     this.docActionBusyId.set(d.id);
     await this.docsSvc.updateStatus(d.id, 'rejected', observaciones);

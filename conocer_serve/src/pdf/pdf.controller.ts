@@ -42,6 +42,9 @@ interface ProcesoPdf {
   users: { full_name: string } | null;
 }
 
+/** Trazo de la firma propia de un documento (nunca la de otro documento). */
+const trazoDe = (f: { trazo?: string } | null | undefined): string | null => f?.trazo ?? null;
+
 @Controller('pdf')
 export class PdfController {
   constructor(
@@ -285,7 +288,7 @@ export class PdfController {
   @UseGuards(JwtAuthGuard)
   async getCartaDiagnostico(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
     const { process } = await this.procesoPdf(processId, req);
-    const { diagnostic, fecha, firmaCandidato } = await this.diagnosticoYCarta(processId);
+    const { diagnostic, fecha } = await this.diagnosticoYCarta(processId);
     if (!diagnostic?.result) throw new NotFoundException('El diagnóstico todavía no concluye.');
     await this.enviar(res, cartaDiagnosticoTemplate({
       estandarCodigo: process.estandares?.codigo ?? '',
@@ -295,7 +298,7 @@ export class PdfController {
       nivelCarta: nivelPorResultado(diagnostic.result)?.carta ?? null,
       decision: diagnostic.data?.decision ?? null,
       nombre: process.participants?.full_name ?? '',
-      firma: diagnostic.data?.candidate_signature ?? firmaCandidato,
+      firma: diagnostic.data?.candidate_signature ?? null,
     }), 'carta-diagnostico');
   }
 
@@ -359,7 +362,7 @@ export class PdfController {
     const { data: plan } = await this.supabase.admin
       .from('evaluation_plans').select('*').eq('process_id', processId).maybeSingle();
     if (!plan || (esCandidato && plan.status === 'borrador')) throw new NotFoundException('Todavía no hay un plan de evaluación.');
-    const { diagnostic, firmaCandidato } = await this.diagnosticoYCarta(processId);
+    const { diagnostic } = await this.diagnosticoYCarta(processId);
     const nivel = nivelPorResultado(diagnostic?.result);
     const c = (plan.criteria ?? {}) as Record<string, any>;
     await this.enviar(res, planEvaluacionTemplate({
@@ -377,7 +380,7 @@ export class PdfController {
       evaluacion: c.evaluacion ?? { lugar: plan.location, fecha: plan.planned_start },
       presentacion: c.presentacion ?? {},
       firmaEvaluador: c.evaluator_signature ?? null,
-      firmaCandidato,
+      firmaCandidato: trazoDe(c.firma_candidato),
       aceptado: plan.status === 'aprobado',
     }), 'plan-evaluacion');
   }
@@ -393,7 +396,6 @@ export class PdfController {
       this.supabase.admin.from('results_presentations').select('participant_accepted, observations').eq('process_id', processId).maybeSingle(),
     ]);
     if (!cedula) throw new NotFoundException('La cédula de evaluación todavía no se genera.');
-    const { firmaCandidato } = await this.diagnosticoYCarta(processId);
     const d = (cedula.data ?? {}) as Record<string, any>;
     const areas = (d.areas_oportunidad ?? []) as { codigo: string; retroalimentacion: string }[];
     await this.enviar(res, cedulaEvaluacionTemplate({
@@ -413,7 +415,7 @@ export class PdfController {
       aceptado: results?.participant_accepted ?? null,
       comentarios: results?.observations ?? null,
       firmaEvaluador: d.evaluator_signature ?? null,
-      firmaCandidato,
+      firmaCandidato: trazoDe(d.firma_candidato_cedula),
     }), 'cedula-evaluacion');
   }
 
@@ -460,10 +462,9 @@ export class PdfController {
     const { data: juicio } = await this.supabase.admin
       .from('process_judgments').select('result').eq('process_id', processId).maybeSingle();
 
-    const [{ data: cedula }, { data: plan }, { firmaCandidato }] = await Promise.all([
+    const [{ data: cedula }, { data: plan }] = await Promise.all([
       this.supabase.admin.from('evaluation_cedulas').select('data').eq('process_id', processId).maybeSingle(),
       this.supabase.admin.from('evaluation_plans').select('planned_start, planned_end, criteria').eq('process_id', processId).maybeSingle(),
-      this.diagnosticoYCarta(processId),
     ]);
     await this.enviar(res, instrumentoEvaluacionTemplate({
       evaluador: process.users?.full_name ?? '',
@@ -473,7 +474,7 @@ export class PdfController {
       fecha: cedula?.data?.fecha_documento ?? plan?.planned_end ?? plan?.planned_start ?? new Date().toISOString(),
       grupos: [...grupos.values()].sort((a, b) => a.orden - b.orden),
       firmaEvaluador: cedula?.data?.evaluator_signature ?? plan?.criteria?.evaluator_signature ?? null,
-      firmaCandidato,
+      firmaCandidato: trazoDe(cedula?.data?.firma_candidato_instrumento),
       resumen: {
         cumplidos, ahv, total: redondear(calcularJuicio(calculo, minimo).obtenido), minimo: minimo === null ? null : Number(minimo),
         juicio: juicio?.result ?? null,

@@ -93,7 +93,7 @@ const PLAN = {
 async function hastaPlanAcordado(c: Ctx) {
   await hastaCartaFirmada(c);
   await c.stages.savePlan(c.id, PLAN, evaluador);
-  await c.stages.respondPlan(c.id, { accepted: true }, candidato);
+  await c.stages.respondPlan(c.id, { accepted: true, firma: FIRMA }, candidato);
 }
 
 async function evaluar(c: Ctx, respuestas: (boolean | null)[]) {
@@ -116,7 +116,7 @@ async function hastaResultadosRespondidos(c: Ctx, result: 'competente' | 'aun_no
   await c.stages.emitPrecalificacion(c.id, evaluador);
   await c.stages.emitJudgment(c.id, { result, evaluator_signature: FIRMA }, evaluador);
   await c.stages.presentResults(c.id, {}, evaluador);
-  await c.stages.respondResults(c.id, { accepted: true, survey: encuesta(8), survey_firma: FIRMA, survey_fecha: hoy }, candidato);
+  await c.stages.respondResults(c.id, { accepted: true, survey: encuesta(8), survey_firma: FIRMA, survey_fecha: hoy, firma_instrumento: FIRMA, firma_cedula: FIRMA }, candidato);
 }
 
 const estado = (c: Ctx) => c.db.one('certification_processes', { id: c.id })!.status;
@@ -313,7 +313,7 @@ describe('Simulación del proceso de certificación', () => {
 
       // El evaluador nuevo retoma: el candidato ya no vuelve a firmar la carta.
       await c.stages.savePlan(c.id, PLAN, otroEvaluador);
-      await c.stages.respondPlan(c.id, { accepted: true }, candidato);
+      await c.stages.respondPlan(c.id, { accepted: true, firma: FIRMA }, candidato);
       expect(estado(c)).toBe('EVALUACION');
     });
 

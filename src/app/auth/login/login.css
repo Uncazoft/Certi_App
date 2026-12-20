@@ -210,8 +210,13 @@
     transparent 150deg,
     transparent 360deg
   );
-  animation: borderSpin 4s linear infinite;
+  /* Aparece cuando la tarjeta ya es opaca: si no, al cargar se ve el degradado completo detrás de ella. */
+  animation: borderSpin 4s linear infinite, glowIn 0.35s ease 0.45s both;
   z-index: 0;
+}
+@keyframes glowIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 /* Halo exterior difuminado */
@@ -403,16 +408,25 @@
 .lp-input-wrap:focus-within .lp-input-icon { color: var(--teal-400); }
 
 .lp-eye-btn {
+  /* Centrado en el campo aunque en pantallas táctiles el botón crezca a 44px (área de toque). */
   position: absolute;
-  right: 0.875rem;
+  top: 50%;
+  right: 0.4rem;
+  transform: translateY(-50%);
+  width: 2.5rem;
+  height: 2.5rem;
   color: rgba(203, 213, 225, 0.6);
   background: transparent;
   border: none;
+  border-radius: 8px;
   cursor: pointer;
   padding: 0;
   display: flex;
+  align-items: center;
+  justify-content: center;
   transition: color 0.2s;
 }
+.lp-eye-btn svg { display: block; flex-shrink: 0; }
 .lp-eye-btn:hover { color: #ffffff; }
 
 .lp-field-error {
@@ -531,3 +545,4 @@
   border-radius: var(--radius-md);
   margin-bottom: 1.25rem;
 }
+.lp-input-wrap:has(.lp-eye-btn) .lp-input { padding-right: 3rem; }

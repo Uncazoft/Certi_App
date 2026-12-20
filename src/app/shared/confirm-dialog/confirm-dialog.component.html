@@ -1,8 +1,37 @@
 @if (svc.state(); as s) {
 <div class="cd-backdrop" (click)="svc.cancel()">
-  <div class="cd-box" [class.cd-box-danger]="s.step === 2" (click)="$event.stopPropagation()">
+  <div class="cd-box" [class.cd-box-danger]="s.tipo === 'confirmar' && s.step === 2" (click)="$event.stopPropagation()">
 
-    @if (s.step === 1) {
+    @if (s.tipo === 'texto') {
+      <h3 class="cd-title" id="cd-titulo">{{ s.title }}</h3>
+      <p class="cd-message">{{ s.message }}</p>
+      <textarea class="cd-input" rows="3" [placeholder]="s.placeholder ?? ''" [value]="svc.texto()"
+        (input)="svc.texto.set($any($event.target).value)" aria-labelledby="cd-titulo" autofocus></textarea>
+      <div class="cd-actions">
+        <button type="button" class="cd-btn cd-btn-cancel ui-btn ui-btn--secondary" (click)="svc.cancel()">Cancelar</button>
+        <button type="button" class="cd-btn ui-btn ui-btn--primary" [disabled]="s.requerido && !svc.texto().trim()" (click)="svc.confirm()">{{ s.confirmText ?? 'Aceptar' }}</button>
+      </div>
+    } @else if (s.tipo === 'aviso') {
+      <div class="cd-icon" [class.cd-icon-info]="s.tono !== 'error'" [class.cd-icon-danger]="s.tono === 'error'">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+      </div>
+      <h3 class="cd-title">{{ s.title }}</h3>
+      <p class="cd-message">{{ s.message }}</p>
+      @if (s.copiable) {
+      <div class="cd-copiable">
+        <code>{{ s.copiable }}</code>
+        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="copiar(s.copiable)">{{ copiado() ? '✓ Copiada' : 'Copiar' }}</button>
+      </div>
+      }
+      <div class="cd-actions">
+        <button type="button" class="cd-btn ui-btn ui-btn--primary" [disabled]="s.confirmarCopia && !copiado()" (click)="svc.confirm()">
+          {{ s.confirmarCopia ? 'Ya la guardé' : 'Entendido' }}
+        </button>
+      </div>
+      @if (s.confirmarCopia && !copiado()) { <p class="cd-hint">Cópiala para poder cerrar este aviso.</p> }
+    } @else if (s.step === 1) {
       <!-- Paso 1: mensaje de la acción -->
       <div class="cd-icon cd-icon-warn">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -15,7 +44,11 @@
       <p class="cd-message">{{ s.message }}</p>
       <div class="cd-actions">
         <button type="button" class="cd-btn cd-btn-cancel ui-btn ui-btn--secondary" (click)="svc.cancel()">{{ s.cancelText ?? 'Cancelar' }}</button>
+        @if (s.unPaso) {
+        <button type="button" class="cd-btn ui-btn ui-btn--primary" (click)="svc.confirm()">{{ s.confirmText ?? 'Aceptar' }}</button>
+        } @else {
         <button type="button" class="cd-btn cd-btn-continue ui-btn ui-btn--warning" (click)="svc.advance()">Continuar</button>
+        }
       </div>
     } @else {
       <!-- Paso 2: confirmación final, tono de advertencia -->

@@ -1,5 +1,7 @@
 import { Component, DestroyRef, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { ConectividadService } from '../../core/services/conectividad.service';
 
 /**
@@ -27,6 +29,14 @@ import { ConectividadService } from '../../core/services/conectividad.service';
         <button type="button" class="er-btn" (click)="red.reintentarAhora()">Reintentar ahora</button>
       }
     </div>
+    } @else if (red.lecturaFallida()) {
+    <!-- La conexión está bien, pero una consulta de esta pantalla falló: puede verse vacía sin estarlo. -->
+    <div class="er" data-estado="lectura" role="alert">
+      <span class="er-punto" aria-hidden="true"></span>
+      <span class="er-texto"><strong>No se pudo cargar parte de la información.</strong> Lo que ves podría estar incompleto.</span>
+      <button type="button" class="er-btn" (click)="recargar()">Reintentar</button>
+      <button type="button" class="er-cerrar" aria-label="Cerrar aviso" (click)="red.descartarLecturaFallida()">✕</button>
+    </div>
     }
   `,
   styles: [`
@@ -44,10 +54,18 @@ import { ConectividadService } from '../../core/services/conectividad.service';
     .er-btn { flex-shrink: 0; min-height: 36px; padding: 0 0.75rem; border: 1px solid rgba(255,255,255,0.35); border-radius: 8px;
       background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
     .er-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+    .er[data-estado="lectura"] { background: #7c2d12; }
+    .er[data-estado="lectura"] .er-punto { background: #fdba74; }
+    .er-cerrar { flex-shrink: 0; width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: inherit; font-size: 0.9rem; cursor: pointer; opacity: 0.8; }
+    .er-cerrar:hover { opacity: 1; background: rgba(255,255,255,0.12); }
   `],
 })
 export class EstadoRedComponent {
   protected readonly red = inject(ConectividadService);
+  private readonly router = inject(Router);
+
+  /** Vuelve a pedir la información de la pantalla (la URL conserva expediente, etapa y grupo). */
+  protected recargar() { location.reload(); }
   private readonly ahora = signal(Date.now());
   /** Segundos que faltan para la próxima comprobación automática. */
   protected readonly segundos = computed(() => {
@@ -57,6 +75,9 @@ export class EstadoRedComponent {
 
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
+    // Al cambiar de pantalla el aviso ya no aplica.
+    const nav = this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => this.red.descartarLecturaFallida());
+    inject(DestroyRef).onDestroy(() => nav.unsubscribe());
     const reloj = setInterval(() => this.ahora.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
   }

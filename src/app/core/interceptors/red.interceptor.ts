@@ -75,12 +75,17 @@ export const redInterceptor: HttpInterceptorFn = (req, next) => {
           },
         });
         red.reportarFallo(0, 'TIEMPO_AGOTADO');
+        if (lectura && !enSegundoPlano(req)) red.reportarLecturaFallida();
         return throwError(() => agotado);
       }
       if (err instanceof HttpErrorResponse) {
         red.reportarFallo(err.status, err.error?.codigo);
         // Cualquier respuesta del servidor (aunque sea un error de negocio) prueba que hay conexión.
         if (err.status > 0 && err.status < 500) red.reportarExito();
+        // Consulta de pantalla sin respuesta útil (no un 404/403 de negocio): avisar que puede faltar información.
+        if (lectura && !enSegundoPlano(req) && (err.status === 0 || err.status >= 500) && err.error?.codigo !== 'MANTENIMIENTO') {
+          red.reportarLecturaFallida();
+        }
       }
       return throwError(() => err);
     }),

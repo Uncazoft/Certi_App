@@ -1,9 +1,6 @@
 import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 
-/**
- * El candidato acepta o pide cambios al plan. No firma de nuevo: la firma de su
- * Carta de Solicitud de Interés respalda el Plan, el Instrumento y la Cédula.
- */
+/** El candidato acepta el plan (y lo firma él mismo, en este momento) o pide cambios. */
 export class RespondPlanDto {
   @IsBoolean()
   accepted: boolean;
@@ -12,4 +9,10 @@ export class RespondPlanDto {
   @IsString()
   @MaxLength(5000)
   comentarios?: string;
+
+  /** Firma dibujada al aceptar: se exige solo si acepta. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(400000)
+  firma?: string;
 }

@@ -2,8 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
-import { apiErrorMessage } from '../utils/api-error';
-import { IntentosService } from './intentos';
+import { apiErrorMessage } from '../utils/api-error';
+
+import { IntentosService } from './intentos';
+
 import { HttpContext } from '@angular/common/http';
 
 export interface Readiness { ready: boolean; missing: string[] }
@@ -156,6 +158,9 @@ export interface ResumenGrupo {
 /** Lo que regresan plan y diagnóstico en modo grupo. */
 export interface ResultadoGrupo { nombre: string; aplicados: number; pendientes: { nombre: string; motivo: string }[] }
 
+/** Documentos que el candidato firma uno por uno, con su propio trazo. */
+export type DocumentoFirmaPropia = 'plan' | 'instrumento' | 'cedula';
+
 @Injectable({ providedIn: 'root' })
 export class StagesService {
   private readonly api = inject(ApiService);
@@ -241,8 +246,13 @@ export class StagesService {
   savePlan(id: string, dto: { planned_start?: string; planned_end?: string; location?: string; modality?: string; observations?: string; criteria?: Record<string, unknown>; submit?: boolean; version?: number }) {
     return this.post(`${this.base(id)}/plan`, dto);
   }
-  /** El candidato acepta el plan ("Estoy de acuerdo") o pide cambios. */
-  respondPlan(id: string, accepted: boolean, comentarios?: string) { return this.post(`${this.base(id)}/plan/respond`, { accepted, comentarios }); }
+  /** El candidato acepta el plan ("Estoy de acuerdo", firmándolo en ese momento) o pide cambios. */
+  respondPlan(id: string, accepted: boolean, comentarios?: string, firma?: string) { return this.post(`${this.base(id)}/plan/respond`, { accepted, comentarios, firma }); }
+  /** Documentos acordados que el candidato aún no firma con su propio trazo. */
+  firmasPendientes(id: string) { return this.get<DocumentoFirmaPropia[]>(`${this.base(id)}/firmas-pendientes`, []); }
+  firmarDocumento(id: string, documento: DocumentoFirmaPropia, firma: string) {
+    return this.post<{ ok: boolean; pendientes: DocumentoFirmaPropia[] }>(`${this.base(id)}/firmar-documento`, { documento, firma });
+  }
   reviewPlan(id: string, approve: boolean, observations?: string) { return this.post(`${this.base(id)}/plan/review`, { approve, observations }); }
 
   // 5) Preparación de la evaluación
@@ -303,8 +313,9 @@ export class StagesService {
     return this.post(`${this.base(id)}/results-presentation`, { participant_accepted, observations });
   }
   /** El candidato manifiesta su conformidad con la cédula y responde la encuesta. */
-  respondResults(id: string, accepted: boolean, comments: string | undefined, survey: Record<string, unknown>, survey_fecha: string, survey_firma: string) {
-    return this.post(`${this.base(id)}/results-presentation/respond`, { accepted, comments, survey, survey_fecha, survey_firma });
+  respondResults(id: string, accepted: boolean, comments: string | undefined, survey: Record<string, unknown>, survey_fecha: string, survey_firma: string,
+    firma_instrumento: string, firma_cedula: string) {
+    return this.post(`${this.base(id)}/results-presentation/respond`, { accepted, comments, survey, survey_fecha, survey_firma, firma_instrumento, firma_cedula });
   }
 
   // 12/13) Encuestas

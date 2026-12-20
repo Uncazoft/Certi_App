@@ -274,3 +274,24 @@ describe('P5 · código de petición en los errores', () => {
     expect(apiErrorMessage(r.error)).toContain(`(código ${id.slice(0, 8)})`);
   });
 });
+
+describe('Consulta de pantalla fallida (el servicio devolvería "vacío")', () => {
+  it('un error del servidor al leer avisa que puede faltar información; un 404, un guardado o una consulta de fondo no', async () => {
+    const { http, ctrl } = montar([redInterceptor]);
+    const red = TestBed.inject(ConectividadService);
+
+    capturar(http.get(URL));
+    ctrl.expectOne(URL).flush({ message: 'No existe.' }, { status: 404, statusText: 'Not Found' });
+    capturar(http.post(URL, {}));
+    ctrl.expectOne(URL).flush({}, { status: 500, statusText: 'x' });
+    capturar(http.get(URL, { context: new HttpContext().set(SIN_INDICADOR, true) }));
+    ctrl.expectOne(URL).flush({}, { status: 500, statusText: 'x' });
+    expect(red.lecturaFallida()).toBe(false);
+
+    capturar(http.get(URL));
+    ctrl.expectOne(URL).flush({}, { status: 500, statusText: 'x' });
+    expect(red.lecturaFallida()).toBe(true);
+    red.descartarLecturaFallida();
+    expect(red.lecturaFallida()).toBe(false);
+  });
+});

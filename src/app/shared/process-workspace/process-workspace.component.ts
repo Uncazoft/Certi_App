@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { AvanceGrupo, AvanceCandidato } from '../../core/services/certification-process.service';
 import { CertificationProcessService, CertificationProcessDetail, ProcessStage } from '../../core/services/certification-process.service';
-import { StagesService, Readiness, ReactivoRow, DiagnosticQuestion, DiagnosticAnswer, RequiredProduct, CedulaCalculada, InstrumentoTipo, PlanActividad, PlanRequerimiento, ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato, DerechosEstado, Precalificacion, BateriaAplicada, ArchivosCandidato, ResumenGrupo, ResultadoGrupo } from '../../core/services/stages.service';
+import { StagesService, Readiness, ReactivoRow, DiagnosticQuestion, DiagnosticAnswer, RequiredProduct, CedulaCalculada, InstrumentoTipo, PlanActividad, PlanRequerimiento, ReactivoModalidad, SurveyDefinition, SurveyResponse, Dictamen, PdfFormato, DerechosEstado, Precalificacion, BateriaAplicada, ArchivosCandidato, ResumenGrupo, ResultadoGrupo, DocumentoFirmaPropia } from '../../core/services/stages.service';
 import { EvidencesService, Evidence } from '../../core/services/evidences.service';
 import { EstandaresService, GuiaObservacion } from '../../core/services/estandares.service';
 import { CertificatesService, CertificateRequest } from '../../core/services/certificates.service';
@@ -52,7 +52,7 @@ export const STAGE_INFO: Record<string, StageInfo> = {
   DIAGNOSTICO: { label: 'Diagnóstico', short: 'Diagnóstico', actor: 'ambos',
     description: 'Examen diagnóstico oficial del estándar: identifica qué tan preparado estás.' },
   CARTA_COMPROMISO: { label: 'Carta de solicitud de interés', short: 'Carta', actor: 'candidato',
-    description: 'Manifiesta tu interés; tu firma respalda tu plan, instrumento y cédula de evaluación.' },
+    description: 'Manifiesta tu interés en certificarte y firma tu carta.' },
   PREPARACION_EVALUACION: { label: 'Preparación de la evaluación', short: 'Preparación', actor: 'evaluador',
     description: 'Plan de evaluación: lo que se evaluará, fechas, requerimientos y acuerdos.' },
   RECOPILACION_EVIDENCIAS: { label: 'Examen y evidencias', short: 'Examen', actor: 'ambos',
@@ -324,6 +324,14 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   } as Record<string, WritableSignal<unknown>>);
   planEvaluatorSignature = signal<string | null>(null);
   planComentarios = signal('');
+  /** Firma del candidato al aceptar el plan: se dibuja en ese momento, solo para este documento. */
+  planFirmaCandidato = signal<string | null>(null);
+  planLeido = signal(false);
+
+  /** Documentos acordados que el candidato aún no firma (expedientes anteriores a la firma por documento). */
+  firmasPendientes = signal<DocumentoFirmaPropia[]>([]);
+  firmaPendiente: Partial<Record<DocumentoFirmaPropia, string | null>> = {};
+  readonly nombreDocumento: Record<DocumentoFirmaPropia, string> = { plan: 'Plan de evaluación', instrumento: 'Instrumento de Evaluación', cedula: 'Cédula de Evaluación' };
   /** Un administrador reabre un plan ya acordado para cambiar sus fechas. */
   planReprogramando = signal(false);
   readonly actividadSecciones: { tipo: PlanActividad['tipo']; titulo: string }[] = [
@@ -703,6 +711,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     if (this.isCandidato()) {
       // Sin la ruta, el stepper sigue funcionando con el permiso de cada etapa.
       this.inicioSvc.ruta(this.processId()).then(r => this.ruta.set(r.ruta), () => this.ruta.set(null));
+      this.stagesSvc.firmasPendientes(this.processId()).then(p => this.firmasPendientes.set(p));
       const mine = await this.certificatesSvc.listMine();
       const match = mine.find(c => c.process_id === this.processId());
       this.myCertificate.set(match ? { folio: match.folio, status: match.status } : null);
@@ -1281,8 +1290,16 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   async doRespondPlan(accepted: boolean) {
     if (!accepted && !this.planComentarios().trim()) { this.feedback.set('Indica qué te gustaría cambiar del plan.'); return; }
-    await this.run(() => this.stagesSvc.respondPlan(this.processId(), accepted, this.planComentarios() || undefined),
+    if (accepted && (!this.planLeido() || !this.planFirmaCandidato())) { this.feedback.set('Marca que leíste el plan y fírmalo en el recuadro.'); return; }
+    await this.run(() => this.stagesSvc.respondPlan(this.processId(), accepted, this.planComentarios() || undefined, accepted ? this.planFirmaCandidato()! : undefined),
       accepted ? '✅ Plan de evaluación acordado.' : 'Tu evaluador recibirá tus comentarios.');
+  }
+
+  async doFirmarPendiente(doc: DocumentoFirmaPropia) {
+    const firma = this.firmaPendiente[doc];
+    if (!firma) { this.feedback.set(`Dibuja tu firma del ${this.nombreDocumento[doc].toLowerCase()}.`); return; }
+    const ok = await this.run(() => this.stagesSvc.firmarDocumento(this.processId(), doc, firma), `✅ ${this.nombreDocumento[doc]} firmado.`);
+    if (ok) { delete this.firmaPendiente[doc]; this.firmasPendientes.set(await this.stagesSvc.firmasPendientes(this.processId())); }
   }
 
   // ─── 5) Recopilación de evidencias: productos ────────────────────────────

@@ -333,6 +333,24 @@
 
       <div class="pw-column">
 
+        <!-- Documentos ya acordados que el candidato todavía no firma con su propio trazo -->
+        @if (isCandidato() && firmasPendientes().length) {
+        <div class="pw-firmas-pend" role="region" aria-label="Documentos por firmar">
+          <p class="pw-firmas-pend-t">Te falta firmar {{ firmasPendientes().length === 1 ? 'un documento' : firmasPendientes().length + ' documentos' }}</p>
+          <p class="pw-muted small">Cada documento se firma por separado. Revísalo antes de firmar.</p>
+          @for (doc of firmasPendientes(); track doc) {
+          <div class="pw-firma-doc">
+            <div class="pw-firma-doc-head">
+              <strong>{{ nombreDocumento[doc] }}</strong>
+              <button type="button" class="pw-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="doViewFormato(doc)">Ver documento (PDF)</button>
+            </div>
+            <app-signature-pad [label]="'Tu firma — ' + nombreDocumento[doc]" (changed)="firmaPendiente[doc] = $event"></app-signature-pad>
+            <button type="button" class="pw-btn primary ui-btn ui-btn--primary ui-btn--sm" [disabled]="busy()" (click)="doFirmarPendiente(doc)">Firmar {{ nombreDocumento[doc] }}</button>
+          </div>
+          }
+        </div>
+        }
+
         <!-- Avisos: una línea cada uno, con el color de su tipo -->
         @if (isCandidato()) {
         <div class="pw-alert info" role="status">
@@ -823,11 +841,13 @@
         }
         } @else if (isCandidato() && planStatus() === 'propuesto') {
         <div class="pw-agree">
-          <p>Se me proporcionó información suficiente y detallada respecto a los desempeños, productos y conocimientos a demostrar durante la evaluación, así como los lugares, fechas y horarios en que se realizará. Mi firma de la carta de solicitud de interés respalda este plan.</p>
+          <p>Se me proporcionó información suficiente y detallada respecto a los desempeños, productos y conocimientos a demostrar durante la evaluación, así como los lugares, fechas y horarios en que se realizará.</p>
+          <label class="pw-check"><input type="checkbox" [ngModel]="planLeido()" (ngModelChange)="planLeido.set($event)"> Leí el plan de evaluación completo y estoy de acuerdo.</label>
+          <app-signature-pad label="Tu firma del plan de evaluación" (changed)="planFirmaCandidato.set($event)"></app-signature-pad>
           <label class="pw-field">Comentarios (si pides cambios) <textarea rows="2" [ngModel]="planComentarios()" (ngModelChange)="planComentarios.set($event)"></textarea></label>
           <div class="pw-actions">
             <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doRespondPlan(false)">Pedir cambios</button>
-            <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doRespondPlan(true)">Estoy de acuerdo</button>
+            <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy() || !planLeido() || !planFirmaCandidato()" (click)="doRespondPlan(true)">Firmar y aceptar el plan</button>
           </div>
         </div>
         }

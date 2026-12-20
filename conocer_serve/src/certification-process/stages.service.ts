@@ -28,7 +28,7 @@ import { CorrectSurveyDto } from './dto/correct-survey.dto';
 import { PaperSignatureDto } from './dto/paper-signature.dto';
 import { CorregirReactivoDto, FirmaCandidatoDto, RespuestasBateriaDto } from './dto/precalificacion.dto';
 import { ReactivoRespuestaDto } from './dto/bulk-reactivos.dto';
-import { aplicarCorreccion, calcularAciertos, calcularJuicio, criterioDe, errorFirmaEncuesta, PreguntaBateria } from './process-rules';
+import { aplicarCorreccion, calcularAciertos, calcularJuicio, criterioDe, DocumentoFirmado, errorFirmaEncuesta, esFirmaDibujada, FirmaCandidato, PreguntaBateria } from './process-rules';
 import { DERECHOS_DOCUMENTO, DERECHOS_VERSION } from './derechos';
 import { ADMIN_ROLES } from '../common/roles';
 
@@ -84,6 +84,19 @@ const PROCESS_SURVEY_CODE = 'ENCUESTA_PROCESO_CERTIFICACION';
 /** Fecha de hoy (YYYY-MM-DD) en la zona horaria de la ECE. */
 function hoyMexico(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+}
+
+/** De dónde firmó el candidato (se guarda junto a cada firma como respaldo). */
+export interface OrigenFirma { ip?: string | null; dispositivo?: string | null }
+
+function firmaDe(trazo: string, origen: OrigenFirma): FirmaCandidato {
+  return { trazo, firmado_at: new Date().toISOString(), ip: origen.ip ?? null, dispositivo: origen.dispositivo?.slice(0, 300) ?? null };
+}
+
+/** El plan que guarda el evaluador nunca lleva la firma del candidato: si lo cambia, el candidato lo vuelve a firmar. */
+function sinFirmaCandidato(criteria: Record<string, unknown> | undefined): Record<string, unknown> {
+  const { firma_candidato: _f, ...resto } = criteria ?? {};
+  return resto;
 }
 
 @Injectable()
@@ -804,7 +817,7 @@ export class StagesService {
         throw new ConflictException('En el diagnóstico decidiste tomar un curso-taller; tu evaluador debe actualizar esa decisión antes de firmar.');
       }
       if (!dto.signature_path?.startsWith('data:image')) {
-        throw new ConflictException('Dibuja tu firma: respalda tu Plan, Instrumento y Cédula de evaluación.');
+        throw new ConflictException('Dibuja tu firma para firmar la carta.');
       }
     }
 
@@ -960,7 +973,7 @@ export class StagesService {
         location: dto.location ?? null,
         modality: dto.modality ?? null,
         // _version sube en cada guardado (concurrencia optimista).
-        criteria: { ...(dto.criteria ?? {}), ...(reprogramaciones.length ? { reprogramaciones } : {}), _version: Number(planActual?.criteria?._version ?? 0) + 1 },
+        criteria: { ...sinFirmaCandidato(dto.criteria), ...(reprogramaciones.length ? { reprogramaciones } : {}), _version: Number(planActual?.criteria?._version ?? 0) + 1 },
         evaluator_id: process.evaluator_id,
         // El evaluador propone; queda acordado cuando el candidato lo acepta.
         status: dto.submit ? 'propuesto' : 'borrador',
@@ -1026,7 +1039,46 @@ export class StagesService {
   }
 
   /** "Estoy de acuerdo": la firma de la carta de interés respalda este plan. */
-  async respondPlan(processId: string, dto: RespondPlanDto, user: JwtUser) {
+  /** Documentos ya acordados que el candidato todavía no firma con su propio trazo. */
+  async firmasPendientes(processId: string, user: JwtUser): Promise<DocumentoFirmado[]> {
+    const process = await this.processes.getProcessForActor(processId, user);
+    if (user.role !== 'CANDIDATO') return [];
+    await this.requireCandidateOwner(process, user);
+    const [{ data: plan }, { data: cedula }, { data: resultados }] = await Promise.all([
+      this.supabase.admin.from('evaluation_plans').select('status, criteria').eq('process_id', processId).maybeSingle(),
+      this.supabase.admin.from('evaluation_cedulas').select('data').eq('process_id', processId).maybeSingle(),
+      this.supabase.admin.from('results_presentations').select('participant_accepted').eq('process_id', processId).maybeSingle(),
+    ]);
+    const pendientes: DocumentoFirmado[] = [];
+    if (plan?.status === 'aprobado' && !plan.criteria?.firma_candidato && !plan.criteria?.firma_papel) pendientes.push('plan');
+    const respondio = resultados?.participant_accepted !== null && resultados?.participant_accepted !== undefined;
+    if (respondio && cedula && !cedula.data?.firma_candidato_instrumento) pendientes.push('instrumento');
+    if (respondio && cedula && !cedula.data?.firma_candidato_cedula) pendientes.push('cedula');
+    return pendientes;
+  }
+
+  /** El candidato firma un documento ya acordado que quedó sin su firma. No cambia nada más del documento. */
+  async firmarDocumento(processId: string, documento: DocumentoFirmado, firma: string, user: JwtUser, origen: OrigenFirma = {}) {
+    if (!esFirmaDibujada(firma)) throw new ConflictException('Dibuja tu firma en el recuadro.');
+    const pendientes = await this.firmasPendientes(processId, user);
+    if (!pendientes.includes(documento)) throw new ConflictException('Este documento no tiene una firma pendiente.');
+    const trazo = firmaDe(firma, origen);
+    if (documento === 'plan') {
+      const { data: plan } = await this.supabase.admin.from('evaluation_plans').select('criteria').eq('process_id', processId).single();
+      const { error } = await this.supabase.admin.from('evaluation_plans')
+        .update({ criteria: { ...(plan?.criteria ?? {}), firma_candidato: trazo } }).eq('process_id', processId);
+      if (error) throw new ConflictException(error.message);
+    } else {
+      const { data: cedula } = await this.supabase.admin.from('evaluation_cedulas').select('data').eq('process_id', processId).single();
+      const campo = documento === 'instrumento' ? 'firma_candidato_instrumento' : 'firma_candidato_cedula';
+      const { error } = await this.supabase.admin.from('evaluation_cedulas')
+        .update({ data: { ...(cedula?.data ?? {}), [campo]: trazo } }).eq('process_id', processId);
+      if (error) throw new ConflictException(error.message);
+    }
+    return { ok: true, pendientes: pendientes.filter((d) => d !== documento) };
+  }
+
+  async respondPlan(processId: string, dto: RespondPlanDto, user: JwtUser, origen: OrigenFirma = {}) {
     const process = await this.processes.getOpenProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
     await this.processes.assertStageUnlockedForCandidate(processId, 'PREPARACION_EVALUACION', user);
@@ -1041,12 +1093,15 @@ export class StagesService {
     if (dto.accepted && !carta?.signed) {
       throw new ConflictException('Primero firma tu carta de solicitud de interés.');
     }
+    if (dto.accepted && !esFirmaDibujada(dto.firma)) {
+      throw new ConflictException('Firma el plan de evaluación en el recuadro para aceptarlo.');
+    }
 
     const now = new Date().toISOString();
     const { data, error } = await this.supabase.admin
       .from('evaluation_plans')
       .update(dto.accepted
-        ? { status: 'aprobado', approved_at: now, approved_by: user.id }
+        ? { status: 'aprobado', approved_at: now, approved_by: user.id, criteria: { ...(plan.criteria ?? {}), firma_candidato: firmaDe(dto.firma!, origen) } }
         : { status: 'borrador', observations: [plan.observations, dto.comentarios ? `Comentarios del candidato: ${dto.comentarios}` : 'El candidato pidió cambios.'].filter(Boolean).join('\n') })
       .eq('process_id', processId)
       .select('*')
@@ -1834,7 +1889,7 @@ export class StagesService {
   }
 
   /** El candidato revisa su cédula, dice si está de acuerdo, comenta y responde la encuesta. */
-  async respondResults(processId: string, dto: RespondResultsDto, user: JwtUser) {
+  async respondResults(processId: string, dto: RespondResultsDto, user: JwtUser, origen: OrigenFirma = {}) {
     const process = await this.processes.getOpenProcessForActor(processId, user);
     await this.requireCandidateOwner(process, user);
     await this.processes.assertStageUnlockedForCandidate(processId, 'PRESENTACION_RESULTADOS', user);
@@ -1856,6 +1911,16 @@ export class StagesService {
     }
     const errorFirma = surveyDef ? errorFirmaEncuesta(dto.survey_firma, dto.survey_fecha, hoyMexico()) : null;
     if (errorFirma) throw new ConflictException(errorFirma);
+    if (!esFirmaDibujada(dto.firma_instrumento)) throw new ConflictException('Firma el Instrumento de Evaluación en su recuadro.');
+    if (!esFirmaDibujada(dto.firma_cedula)) throw new ConflictException('Firma la Cédula de Evaluación en su recuadro.');
+    // Cada documento lleva su propio trazo; la cédula ya no cambia después del juicio, ahí se guardan ambos.
+    const { data: cedulaActual } = await this.supabase.admin
+      .from('evaluation_cedulas').select('data').eq('process_id', processId).maybeSingle();
+    if (!cedulaActual) throw new ConflictException('La cédula de evaluación todavía no se genera.');
+    const { error: firmaErr } = await this.supabase.admin.from('evaluation_cedulas')
+      .update({ data: { ...(cedulaActual.data ?? {}), firma_candidato_instrumento: firmaDe(dto.firma_instrumento, origen), firma_candidato_cedula: firmaDe(dto.firma_cedula, origen) } })
+      .eq('process_id', processId);
+    if (firmaErr) throw new ConflictException(firmaErr.message);
 
     const { data, error } = await this.supabase.admin
       .from('results_presentations')
