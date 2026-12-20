@@ -149,6 +149,14 @@
   <section class="ia-card ia-card--full" aria-labelledby="ia-prox-h">
     <div class="ia-card-head">
       <div class="ia-head-title-wrap">
+        <span class="ia-head-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+        </span>
         <div>
           <h2 id="ia-prox-h">Próximas evaluaciones · 7 días</h2>
           <p class="ia-card-sub">Evaluaciones y presentaciones de resultados agendadas, para confirmar sede, horario y evaluador.</p>
@@ -255,7 +263,7 @@
     </section>
 
     <!-- ═══ Actividad reciente ═══ -->
-    <section class="ia-card" [class.ia-card--full]="!esSuper()" aria-labelledby="ia-actividad-h">
+    <section class="ia-card ia-card--full" aria-labelledby="ia-actividad-h">
       <div class="ia-card-head">
         <div class="ia-head-title-wrap">
           <span class="ia-head-icon" aria-hidden="true">
@@ -274,7 +282,7 @@
         }
       </div>
       @if (datos().actividad.length) {
-      <ul class="ia-actividad" [class.ia-actividad--cols]="!esSuper()">
+      <ul class="ia-actividad ia-actividad--cols">
         @for (a of actividad(); track a.id) {
         <li [class.nueva]="!a.read">
           <span class="ia-act-dot" [class.unread]="!a.read" aria-hidden="true"></span>

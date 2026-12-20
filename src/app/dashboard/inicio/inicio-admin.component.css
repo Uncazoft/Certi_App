@@ -2,8 +2,12 @@
 .ia {
   display: flex;
   flex-direction: column;
-  gap: 1.35rem;
+  gap: 1.1rem;
   max-width: 1200px;
+}
+
+.ia > app-carga-evaluadores {
+  display: block;
 }
 
 .ia > .adm-hero,
@@ -17,16 +21,22 @@
 }
 
 /* Detalles adicionales de las tarjetas KPI ejecutivas */
+.adm-subsummary-grid .adm-subcard {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.adm-subsummary-grid .adm-subcard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px -12px rgba(15, 23, 42, 0.2);
+}
+
 .ia-kpi-btn {
   text-align: left;
   font-family: inherit;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .ia-kpi-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px -12px rgba(15, 23, 42, 0.22);
   border-color: var(--teal-300);
 }
 
@@ -365,12 +375,20 @@
   border-color: var(--teal-200);
 }
 
-/* Grid de 2 columnas para las tarjetas secundarias */
+/* Grid de 2 columnas para las tarjetas secundarias (misma altura por fila, sin huecos) */
 .ia-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
-  align-items: start;
+  gap: 1.1rem;
+  align-items: stretch;
+}
+
+.ia-grid > .ia-card {
+  height: 100%;
+}
+
+.ia-grid > .ia-card .ia-vacio {
+  margin: auto 0;
 }
 
 /* Procesos por fase: barras horizontales con el color de cada fase */
