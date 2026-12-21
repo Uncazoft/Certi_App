@@ -1,3 +1,4 @@
+import { dispositionPdf, nombreArchivoPdf } from '../pdf/nombre-archivo';
 import {
   Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query, Request, Res, UseGuards,
 } from '@nestjs/common';
@@ -139,7 +140,7 @@ export class CapacitacionController {
     });
     res.set({
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `inline; filename="constancia-${d.folio}.pdf"`,
+      'Content-Disposition': dispositionPdf(nombreArchivoPdf('Constancia de participación', d.curso, d.nombre)),
       'Content-Length': buffer.length,
     }).end(buffer);
   }

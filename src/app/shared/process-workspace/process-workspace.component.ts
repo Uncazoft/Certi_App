@@ -1,3 +1,4 @@
+import { nombrePdf } from '../../core/utils/nombre-pdf';
 import { Component, HostListener, WritableSignal, effect, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
 import { EvidenciaGrupoService } from '../../core/services/evidencia-grupo.service';
 import { EvidenciaGrupoComponent } from '../evidencia-grupo/evidencia-grupo.component';
@@ -328,10 +329,10 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   planFirmaCandidato = signal<string | null>(null);
   planLeido = signal(false);
 
-  /** Documentos acordados que el candidato aún no firma (expedientes anteriores a la firma por documento). */
+  /** Documentos que el candidato aún no firma con su propio trazo (cada uno se firma aparte). */
   firmasPendientes = signal<DocumentoFirmaPropia[]>([]);
   firmaPendiente: Partial<Record<DocumentoFirmaPropia, string | null>> = {};
-  readonly nombreDocumento: Record<DocumentoFirmaPropia, string> = { plan: 'Plan de evaluación', instrumento: 'Instrumento de Evaluación', cedula: 'Cédula de Evaluación' };
+  readonly nombreDocumento: Record<DocumentoFirmaPropia, string> = { carta_diagnostico: 'Carta de diagnóstico', plan: 'Plan de evaluación', instrumento: 'Instrumento de Evaluación', cedula: 'Cédula de Evaluación' };
   /** Un administrador reabre un plan ya acordado para cambiar sus fechas. */
   planReprogramando = signal(false);
   readonly actividadSecciones: { tipo: PlanActividad['tipo']; titulo: string }[] = [
@@ -1165,26 +1166,31 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     if (!token) return;
     try {
       const url = await this.pdfSvc.getDiagnosticoBlobUrl(this.processId(), token);
-      const name = this.process()?.participant?.full_name ?? this.processId();
       this.pdfPreview.open({
         title: 'Evaluación Diagnóstica',
         blobUrl: url,
-        fileName: `diagnostico_${name.replace(/\s+/g, '-').toLowerCase()}`,
+        fileName: this.nombreArchivoPdf('Evaluación Diagnóstica'),
       });
     } catch {
       this.feedback.set('No se pudo generar el PDF del diagnóstico.');
     }
   }
 
+  /** "Documento - Código Estándar - Candidato": el nombre con que se descarga el PDF. */
+  private nombreArchivoPdf(documento: string): string {
+    const p = this.process();
+    const estandar = [p?.estandar?.codigo, p?.estandar?.nombre].filter(Boolean).join(' ');
+    return nombrePdf(documento, estandar, p?.participant?.full_name);
+  }
+
   /** Abre en vista previa un formato de la ECE generado por el backend. */
   async doViewFormato(formato: PdfFormato) {
     try {
       const url = await this.pdfSvc.getFormatoBlobUrl(formato, this.processId(), this.auth.getToken());
-      const name = this.process()?.participant?.full_name ?? this.processId();
       this.pdfPreview.open({
         title: PDF_TITULOS[formato],
         blobUrl: url,
-        fileName: `${formato}_${name.replace(/\s+/g, '-').toLowerCase()}`,
+        fileName: this.nombreArchivoPdf(PDF_TITULOS[formato]),
       });
     } catch {
       this.feedback.set(`No se pudo generar: ${PDF_TITULOS[formato]}.`);
@@ -1601,8 +1607,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   async doViewFicha(fichaId: string) {
     try {
       const url = await this.pdfSvc.getFichaRegistroBlobUrlByFichaId(fichaId, this.auth.getToken());
-      const name = this.process()?.participant?.full_name ?? this.processId();
-      this.pdfPreview.open({ title: 'Ficha de registro', blobUrl: url, fileName: `ficha_${name.replace(/\s+/g, '-').toLowerCase()}` });
+      this.pdfPreview.open({ title: 'Ficha de registro', blobUrl: url, fileName: this.nombreArchivoPdf('Ficha de Registro') });
     } catch {
       this.feedback.set('No se pudo generar la ficha de registro.');
     }

@@ -127,7 +127,7 @@
 .est-diag-option-editor { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.5rem; }
 .est-diag-option-row { display: flex; align-items: center; gap: 0.5rem; }
 .est-diag-option-row input[type="text"] {
-  flex: 1; background: var(--slate-50); border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm);
+  flex: 1; background: var(--field-bg); border: var(--field-border); border-radius: var(--field-radius);
   padding: 0.45rem 0.7rem; font-size: var(--fs-body-sm); font-family: inherit; outline: none;
 }
 .est-diag-option-row input[type="text"]:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
@@ -151,11 +151,12 @@
 .est-form-row .est-form-group { flex: 1; }
 .est-form-group { display: flex; flex-direction: column; gap: 0.3rem; }
 .est-form-group label { font-size: var(--fs-label); font-weight: 700; color: var(--slate-600); }
-.est-form-group input, .est-form-group textarea {
-  background: var(--slate-50); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0.55rem 0.75rem;
+.est-form-group input, .est-form-group select, .est-form-group textarea {
+  background: var(--field-bg); border: var(--field-border); border-radius: var(--field-radius); padding: 0.55rem 0.75rem;
   font-size: var(--fs-body-sm); color: var(--slate-800); font-family: inherit; outline: none; resize: vertical;
+  width: 100%; min-height: var(--field-min-height);
 }
-.est-form-group input:focus, .est-form-group textarea:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
+.est-form-group input:focus, .est-form-group select:focus, .est-form-group textarea:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 .est-checkbox-row { display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-body-sm); color: var(--slate-700); font-weight: 600; }
 
 @media (max-width: 640px) {
@@ -231,7 +232,7 @@
 .est-import-title { font-size: var(--fs-body); color: var(--slate-900); }
 .est-import-meta { margin-left: auto; font-size: var(--fs-caption); color: var(--slate-500); white-space: nowrap; }
 .est-import-producto { display: flex; flex-direction: column; gap: 0.25rem; font-size: var(--fs-caption); color: var(--slate-600); margin-top: 0.55rem; }
-.est-import-producto input { padding: 0.45rem 0.65rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: var(--fs-body-sm); }
+.est-import-producto input { padding: 0.45rem 0.65rem; border: var(--field-border); border-radius: var(--field-radius); font: inherit; font-size: var(--fs-body-sm); }
 .est-import-codes { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.55rem; }
 .est-import-codes span { font-size: var(--fs-caption); font-family: monospace; background: var(--slate-100); border-radius: var(--radius-xs); padding: 0.15rem 0.45rem; color: var(--slate-700); }
 .est-import-codes span em { font-style: normal; color: var(--slate-400); margin-left: 0.15rem; }
@@ -247,9 +248,9 @@
 .est-bat { margin-top: 0.85rem; padding: 0.75rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); }
 .est-bat-q { margin-top: 0.65rem; padding-top: 0.6rem; border-top: 1px solid var(--slate-100); }
 .est-bat-q-head { display: flex; align-items: flex-start; gap: 0.45rem; font-weight: 700; font-size: var(--fs-body-sm); }
-.est-bat-q-head textarea { flex: 1; min-width: 0; font: inherit; font-weight: 500; padding: 0.35rem 0.5rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); }
+.est-bat-q-head textarea { flex: 1; min-width: 0; font: inherit; font-weight: 500; padding: 0.35rem 0.5rem; border: var(--field-border); border-radius: var(--field-radius); }
 .est-bat-op { display: flex; align-items: center; gap: 0.4rem; margin: 0.3rem 0 0 1.2rem; font-size: var(--fs-label); }
-.est-bat-op input[type='text'] { flex: 1; min-width: 0; font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); }
+.est-bat-op input[type='text'] { flex: 1; min-width: 0; font: inherit; padding: 0.3rem 0.5rem; border: var(--field-border); border-radius: var(--field-radius); }
 .est-bat-del { border: 0; background: transparent; color: var(--red-700); font-size: var(--fs-h3); line-height: 1; cursor: pointer; padding: 0.2rem 0.3rem; }
 .est-bat-link { border: 0; background: transparent; color: var(--teal-700); font: inherit; font-size: var(--fs-label); font-weight: 700; cursor: pointer; padding: 0.35rem 0; }
 

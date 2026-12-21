@@ -175,8 +175,8 @@
 .wiz-field textarea,
 .wiz-field select {
   padding: .55rem .85rem;
-  border: 1.5px solid var(--color-border-input);
-  border-radius: var(--radius-sm);
+  border: var(--field-border);
+  border-radius: var(--field-radius);
   font-size: var(--fs-body-sm);
   color: var(--slate-800);
   background: #fafafa;

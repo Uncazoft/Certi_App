@@ -1,6 +1,6 @@
 :host { container-type: inline-size; display: flex; flex-direction: column; gap: 0.75rem; padding: 0.9rem 1.25rem 1rem; }
 .pg-filtros { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.pg-input { padding: 0.5rem 0.65rem; min-height: 40px; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); background: #fff; font: inherit; font-size: var(--fs-body-sm); }
+.pg-input { padding: 0.5rem 0.65rem; min-height: 40px; border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); font: inherit; font-size: var(--fs-body-sm); }
 .pg-input:focus { outline: none; border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 .pg-texto { flex: 1 1 200px; }
 .pg-limpiar { background: none; border: none; color: var(--teal-700); font-weight: 700; cursor: pointer; font-size: var(--fs-body-sm); }

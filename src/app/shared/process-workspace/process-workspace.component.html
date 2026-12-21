@@ -342,7 +342,7 @@
           <div class="pw-firma-doc">
             <div class="pw-firma-doc-head">
               <strong>{{ nombreDocumento[doc] }}</strong>
-              <button type="button" class="pw-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="doViewFormato(doc)">Ver documento (PDF)</button>
+              <button type="button" class="pw-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="doViewFormato(doc === 'carta_diagnostico' ? 'carta-diagnostico' : doc)">Ver documento (PDF)</button>
             </div>
             <app-signature-pad [label]="'Tu firma — ' + nombreDocumento[doc]" (changed)="firmaPendiente[doc] = $event"></app-signature-pad>
             <button type="button" class="pw-btn primary ui-btn ui-btn--primary ui-btn--sm" [disabled]="busy()" (click)="doFirmarPendiente(doc)">Firmar {{ nombreDocumento[doc] }}</button>

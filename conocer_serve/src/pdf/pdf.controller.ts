@@ -4,6 +4,7 @@
 //   (dueño de la ficha o admin)
 // ============================================================
 
+import { dispositionPdf, nombreArchivoPdf } from './nombre-archivo';
 import {
   Controller,
   Get,
@@ -120,16 +121,12 @@ export class PdfController {
       fechaRegistro,
     });
 
-    const safeName = fullName
-      .normalize('NFD')
-      .replace(/[^\x00-\x7F]/g, '')
-      .replace(/\s+/g, '-')
-      .toLowerCase();
+    const nombreArchivo = nombreArchivoPdf('Ficha de Registro', `${ficha.estandar_codigo ?? ''} ${ficha.estandar_nombre ?? ''}`, fullName);
 
     res.status(HttpStatus.OK)
       .set({
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="${safeName}.pdf"`,
+        'Content-Disposition': dispositionPdf(nombreArchivo),
         'Content-Length': pdfBuffer.length,
       })
       .end(pdfBuffer);
@@ -223,16 +220,13 @@ export class PdfController {
       photoUrl,
     });
 
-    const safeName = (process.participants?.full_name ?? 'diagnostico')
-      .normalize('NFD')
-      .replace(/[^\x00-\x7F]/g, '')
-      .replace(/\s+/g, '-')
-      .toLowerCase();
+    const nombreArchivo = nombreArchivoPdf('Evaluación Diagnóstica',
+      `${process.estandares?.codigo ?? ''} ${process.estandares?.nombre ?? ''}`, process.participants?.full_name);
 
     res.status(HttpStatus.OK)
       .set({
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="diagnostico-${safeName}.pdf"`,
+        'Content-Disposition': dispositionPdf(nombreArchivo),
         'Content-Length': pdfBuffer.length,
       })
       .end(pdfBuffer);
@@ -273,12 +267,16 @@ export class PdfController {
     if (!data?.presented_at) throw new ForbiddenException('Tu evaluador aún no te presenta tus resultados.');
   }
 
-  private async enviar(res: Response, doc: Record<string, any>, nombre: string) {
-    const buffer = await this.pdfSvc.generate(doc);
+  /** Genera y envía el PDF; se llama "Documento - Estándar - Candidato" al descargarlo. */
+  private async enviar(res: Response, doc: Record<string, any>, documento: string, process?: ProcesoPdf) {
+    const nombre = nombreArchivoPdf(documento,
+      process ? `${process.estandares?.codigo ?? ''} ${process.estandares?.nombre ?? ''}` : null,
+      process?.participants?.full_name);
+    const buffer = await this.pdfSvc.generate({ ...doc, info: { ...(doc.info ?? {}), title: nombre } });
     res.status(HttpStatus.OK)
       .set({
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="${nombre}.pdf"`,
+        'Content-Disposition': dispositionPdf(nombre),
         'Content-Length': buffer.length,
       })
       .end(buffer);
@@ -298,8 +296,9 @@ export class PdfController {
       nivelCarta: nivelPorResultado(diagnostic.result)?.carta ?? null,
       decision: diagnostic.data?.decision ?? null,
       nombre: process.participants?.full_name ?? '',
-      firma: diagnostic.data?.candidate_signature ?? null,
-    }), 'carta-diagnostico');
+      // Su propia firma: no se toma la del examen diagnóstico.
+      firma: trazoDe(diagnostic.data?.firma_candidato_carta),
+    }), 'Carta de diagnóstico', process);
   }
 
   /** Encuesta contestada. Opina sobre el evaluador: solo la ven el candidato y la administración. */
@@ -326,19 +325,19 @@ export class PdfController {
       fecha: respuesta.fecha_respuesta,
       firma: respuesta.firma,
       preguntas: preguntas.map((q) => ({ texto: q.label, respuesta: respuesta.responses?.[q.key] ?? null })),
-    }), nombre);
+    }), nombre, process);
   }
 
   @Get('encuesta-evaluacion/:processId')
   @UseGuards(JwtAuthGuard)
   getEncuestaEvaluacion(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
-    return this.enviarEncuesta(processId, 'ENCUESTA_SATISFACCION', 'encuesta-evaluacion', req, res);
+    return this.enviarEncuesta(processId, 'ENCUESTA_SATISFACCION', 'Encuesta del proceso de evaluación', req, res);
   }
 
   @Get('encuesta-certificacion/:processId')
   @UseGuards(JwtAuthGuard)
   getEncuestaCertificacion(@Param('processId', ParseUUIDPipe) processId: string, @Req() req: AuthReq, @Res() res: Response) {
-    return this.enviarEncuesta(processId, 'ENCUESTA_PROCESO_CERTIFICACION', 'encuesta-certificacion', req, res);
+    return this.enviarEncuesta(processId, 'ENCUESTA_PROCESO_CERTIFICACION', 'Encuesta del proceso de certificación', req, res);
   }
 
   @Get('carta-interes/:processId')
@@ -352,7 +351,7 @@ export class PdfController {
       fecha,
       nombre: process.participants?.full_name ?? '',
       firma: firmaCandidato,
-    }), 'carta-solicitud-interes');
+    }), 'Carta de Solicitud de Interés', process);
   }
 
   @Get('plan/:processId')
@@ -382,7 +381,7 @@ export class PdfController {
       firmaEvaluador: c.evaluator_signature ?? null,
       firmaCandidato: trazoDe(c.firma_candidato),
       aceptado: plan.status === 'aprobado',
-    }), 'plan-evaluacion');
+    }), 'Plan de Evaluación', process);
   }
 
   @Get('cedula/:processId')
@@ -416,7 +415,7 @@ export class PdfController {
       comentarios: results?.observations ?? null,
       firmaEvaluador: d.evaluator_signature ?? null,
       firmaCandidato: trazoDe(d.firma_candidato_cedula),
-    }), 'cedula-evaluacion');
+    }), 'Cédula de Evaluación', process);
   }
 
   @Get('instrumento/:processId')
@@ -479,7 +478,7 @@ export class PdfController {
         cumplidos, ahv, total: redondear(calcularJuicio(calculo, minimo).obtenido), minimo: minimo === null ? null : Number(minimo),
         juicio: juicio?.result ?? null,
       },
-    }), 'instrumento-evaluacion');
+    }), 'Instrumento de Evaluación', process);
   }
 
   @Get('constancia-participacion/:processId')
@@ -499,6 +498,6 @@ export class PdfController {
       folio: folio?.folio ?? '',
       fecha: juicio.issued_at,
       evaluador: process.users?.full_name ?? '',
-    }), 'constancia-participacion');
+    }), 'Constancia de participación', process);
   }
 }

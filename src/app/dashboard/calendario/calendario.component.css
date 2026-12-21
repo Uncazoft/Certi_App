@@ -16,7 +16,7 @@
 .ca-flecha { width: 30px; height: 30px; border-radius: 50%; border: none; background: none; font-size: 1.15rem; line-height: 1; cursor: pointer; color: var(--navy-900); }
 .ca-flecha:hover, .ca-hoy:hover { background: var(--slate-100); }
 .ca-hoy { padding: 0.45rem 0.9rem; border-radius: 999px; border: 1px solid var(--slate-200); background: #fff; font-weight: 700; font-size: var(--fs-caption); color: var(--navy-900); cursor: pointer; }
-.ca-nav select { padding: 0.4rem 0.55rem; border: 1px solid var(--slate-200); border-radius: 999px; background: #fff; font-size: var(--fs-caption); }
+.ca-nav select { padding: 0.4rem 0.55rem; border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); font-size: var(--fs-caption); }
 
 .ca-aviso { display: flex; justify-content: space-between; gap: 0.75rem; margin: 0.75rem 1.25rem 0; padding: 0.65rem 0.9rem; border-radius: var(--radius-md); background: var(--teal-50); border-left: 4px solid var(--teal-600); color: var(--teal-800); font-size: var(--fs-body-sm); }
 .ca-aviso.error { background: var(--amber-50); border-left-color: var(--amber-600); color: var(--amber-800); }

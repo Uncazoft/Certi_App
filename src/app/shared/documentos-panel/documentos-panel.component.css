@@ -7,8 +7,8 @@
   background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-card);
 }
 .doc-upload-row select {
-  min-height: 40px; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); background: #fff;
-  border: 1px solid var(--color-border-input); color: var(--slate-700); font-size: var(--fs-body-sm); font-family: inherit;
+  min-height: 40px; padding: 0.5rem 0.75rem; border-radius: var(--field-radius); background: var(--field-bg);
+  border: var(--field-border); color: var(--slate-700); font-size: var(--fs-body-sm); font-family: inherit;
 }
 .doc-upload-row input[type="file"]:not(.sr-only) { flex: 1; min-width: 180px; font-size: var(--fs-label); }
 .doc-file-picker {

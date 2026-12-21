@@ -163,8 +163,8 @@ const FASE_TITULO: Record<string, string> = {
     .ce-controles { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
     .ce-controles select {
       padding: 0.4rem 0.65rem;
-      border: 1px solid var(--slate-200);
-      border-radius: var(--radius-md);
+      border: var(--field-border);
+      border-radius: var(--field-radius);
       background: #f8fafc;
       color: var(--navy-900);
       font-size: var(--fs-body-sm);

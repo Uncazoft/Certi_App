@@ -2,7 +2,7 @@
 .uc h3 { margin: 0; font-size: var(--fs-body); font-weight: 800; color: var(--navy-900); }
 .uc-ayuda { margin: 0; font-size: var(--fs-body-sm); color: var(--slate-500); }
 .uc-form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.uc-input { flex: 1 1 180px; padding: 0.55rem 0.75rem; min-height: 44px; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: 1.05rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.uc-input { flex: 1 1 180px; padding: 0.55rem 0.75rem; min-height: 44px; border: var(--field-border); border-radius: var(--field-radius); font: inherit; font-size: 1.05rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .uc-input:focus { outline: none; border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 .uc-error { margin: 0; font-size: var(--fs-body-sm); color: var(--amber-800); font-weight: 600; }
 .uc-grupo { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.8rem 0.9rem; border-radius: var(--radius-md); background: var(--teal-50); border-left: 4px solid var(--teal-600); }

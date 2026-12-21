@@ -154,13 +154,13 @@
 
 .fa-status-select {
   padding: 0.4rem 0.7rem;
-  border-radius: var(--radius-sm);
-  border: 1.5px solid var(--color-border-input);
+  border-radius: var(--field-radius);
+  border: var(--field-border);
   font-size: var(--fs-label);
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
-  background: var(--slate-50);
+  background: var(--field-bg);
 }
 .fa-status-select.status-enviada   { color: var(--amber-700); border-color: currentColor; background: var(--amber-50); }
 .fa-status-select.status-validada  { color: var(--green-700); border-color: currentColor; background: var(--green-50); }

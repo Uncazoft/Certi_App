@@ -46,8 +46,8 @@
 .pw-sidetab.on { color: var(--color-text); border-bottom-color: var(--teal-600); }
 .pw-search { position: relative; margin: var(--space-3) var(--space-3) var(--space-2); }
 .pw-search input {
-  width: 100%; padding: 0.5rem 2rem 0.5rem 0.75rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm);
-  font: inherit; font-size: var(--fs-body-sm); background: var(--color-surface);
+  width: 100%; padding: 0.5rem 2rem 0.5rem 0.75rem; border: var(--field-border); border-radius: var(--field-radius);
+  font: inherit; font-size: var(--fs-body-sm); background: var(--field-bg);
 }
 .pw-search svg { position: absolute; right: 0.7rem; top: 50%; transform: translateY(-50%); color: var(--color-text-muted); pointer-events: none; }
 .pw-overall { display: flex; justify-content: space-between; gap: var(--space-2); padding: 0 var(--space-3) var(--space-2); font-size: var(--fs-caption); color: var(--color-text-muted); }
@@ -245,11 +245,11 @@
 }
 .pw-diag-question-prompt { font-size: var(--fs-body-sm); font-weight: 700; color: var(--slate-900); margin: 0 0 0.5rem; white-space: pre-line; }
 .pw-diag-radio { display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-body-sm); margin-bottom: 0.35rem; }
-.pw-diag-question textarea { width: 100%; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0.5rem 0.7rem; font-size: var(--fs-body-sm); font-family: inherit; }
+.pw-diag-question textarea { width: 100%; border: var(--field-border); border-radius: var(--field-radius); padding: 0.5rem 0.7rem; font-size: var(--fs-body-sm); font-family: inherit; }
 
 .pw-diag-match-terms { font-size: var(--fs-label); color: var(--slate-700); white-space: pre-line; margin-bottom: 0.6rem; line-height: 1.6; }
 .pw-diag-match-row { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; font-size: var(--fs-label); }
-.pw-diag-match-row select { border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0.35rem 0.5rem; font-size: var(--fs-label); }
+.pw-diag-match-row select { border: var(--field-border); border-radius: var(--field-radius); padding: 0.35rem 0.5rem; font-size: var(--fs-label); }
 
 .pw-diag-signature { margin: 0.75rem 0; max-width: 320px; }
 
@@ -332,9 +332,9 @@
 .pw-plan-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .pw-plan-section { margin: 0.7rem 0 0.3rem; font-size: var(--fs-label); font-weight: 800; color: var(--teal-700); text-transform: uppercase; letter-spacing: 0.02em; }
 .pw-plan-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.35rem 0; border-bottom: 1px solid var(--slate-100); font-size: var(--fs-body-sm); color: var(--slate-700); }
-.pw-plan-row input { flex-shrink: 0; padding: 0.3rem 0.45rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: var(--fs-label); }
+.pw-plan-row input { flex-shrink: 0; padding: 0.3rem 0.45rem; border: var(--field-border); border-radius: var(--field-radius); font: inherit; font-size: var(--fs-label); }
 .pw-plan-req { display: grid; grid-template-columns: 70px 1fr auto; gap: 0.5rem; margin-bottom: 0.5rem; }
-.pw-plan-req input { min-width: 0; padding: 0.35rem 0.5rem; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: var(--fs-body-sm); }
+.pw-plan-req input { min-width: 0; padding: 0.35rem 0.5rem; border: var(--field-border); border-radius: var(--field-radius); font: inherit; font-size: var(--fs-body-sm); }
 .pw-yn.on-neutral { background: var(--teal-600); border-color: var(--teal-600); color: #fff; }
 @media (max-width: 600px) {
   .pw-plan-row { flex-direction: column; align-items: flex-start; }
@@ -673,9 +673,9 @@
 
 .pw-search input {
   padding: 0.55rem 2.1rem 0.55rem 0.85rem;
-  border: 1.5px solid var(--slate-200);
-  border-radius: 10px;
-  background: var(--slate-50);
+  border: var(--field-border);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   font-size: 0.84rem;
   color: var(--slate-900);
   outline: none;
@@ -1222,7 +1222,7 @@
 .pw-config-dl dt { font-size: var(--fs-caption); color: var(--color-text-secondary); }
 .pw-config-dl dd { margin: 0.1rem 0 0; font-weight: 700; color: var(--color-text); font-size: var(--fs-body-sm); }
 .pw-config-nota { margin: 0; font-size: var(--fs-caption); color: var(--color-text-secondary); }
-.pw-config textarea { width: 100%; padding: 0.55rem 0.65rem; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm); font: inherit; font-size: var(--fs-body-sm); resize: vertical; }
+.pw-config textarea { width: 100%; padding: 0.55rem 0.65rem; border: var(--field-border); border-radius: var(--field-radius); font: inherit; font-size: var(--fs-body-sm); resize: vertical; }
 .pw-config-sec .ui-btn { align-self: flex-start; }
 
 /* ── Vista del grupo: interruptor por etapa y avance del grupo ── */

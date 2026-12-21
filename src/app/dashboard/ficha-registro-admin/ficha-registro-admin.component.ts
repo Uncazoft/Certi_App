@@ -1,3 +1,4 @@
+import { nombrePdf } from '../../core/utils/nombre-pdf';
 import { Component, inject, signal, computed, effect, input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/services/auth.service';
@@ -142,11 +143,10 @@ export class FichaRegistroAdminComponent implements OnInit {
     this.downloadingId.set(f.id);
     try {
       const url = await this.pdfSvc.getFichaRegistroBlobUrlByFichaId(f.id, token);
-      const name = f.users?.full_name ?? f.id;
       this.pdfPreview.open({
         title: `Ficha de Registro — ${f.users?.full_name ?? f.estandar_codigo}`,
         blobUrl: url,
-        fileName: `ficha-registro_${name.replace(/\s+/g, '-').toLowerCase()}`,
+        fileName: nombrePdf('Ficha de Registro', `${f.estandar_codigo ?? ''} ${f.estandar_nombre ?? ''}`, f.users?.full_name),
       });
     } catch {
       // silencioso: el admin puede reintentar

@@ -1,3 +1,4 @@
+import { nombrePdf } from '../../core/utils/nombre-pdf';
 import { Component, inject, signal, computed, OnInit, output, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -153,7 +154,7 @@ export class MisFichasComponent implements OnInit {
       this.pdfPreview.open({
         title: `Ficha de Registro — ${f.estandar_codigo}`,
         blobUrl: url,
-        fileName: `ficha-registro_${f.estandar_codigo.replace(/\s+/g, '-').toLowerCase()}`,
+        fileName: nombrePdf('Ficha de Registro', `${f.estandar_codigo ?? ''} ${f.estandar_nombre ?? ''}`),
       });
     } catch {
       // reintento disponible

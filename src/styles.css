@@ -188,6 +188,12 @@ button {
   --touch-target: 44px;
   /* Campos: borde de 3.2:1 sobre blanco (pizarra 300 daba 1.5:1). */
   --color-border-input: #8592a6;
+  /* Un solo aspecto para todos los campos (texto, select, área de texto). */
+  --field-border: 1.5px solid var(--color-border-input);
+  --field-radius: var(--radius-sm);
+  --field-bg: #fff;
+  --field-padding: 0.55rem 0.75rem;
+  --field-min-height: 40px;
   --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.22);
 }
 
@@ -359,6 +365,22 @@ button {
   color: var(--slate-500);
   opacity: 1;
 }
+
+/* Aspecto base de todo campo (especificidad cero): el que no define el suyo
+   se ve igual que los demás, en vez del control gris del navegador. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea) {
+  font: inherit;
+  color: var(--color-text, #0f172a);
+  background-color: var(--field-bg);
+  border: var(--field-border);
+  border-radius: var(--field-radius);
+  padding: var(--field-padding);
+  min-height: var(--field-min-height);
+  box-sizing: border-box;
+  max-width: 100%;
+}
+:where(textarea) { min-height: 0; }
+:where(select) { cursor: pointer; }
 
 /* Foco de respaldo para los campos que no definen el suyo (especificidad cero). */
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):focus {

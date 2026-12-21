@@ -17,7 +17,7 @@
 .cf-campo em { font-style: normal; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--color-text-muted); }
 .cf-campo textarea, .cf-campo input {
   width: 100%; font: inherit; font-size: var(--fs-body-sm); padding: 0.5rem 0.65rem; resize: vertical;
-  border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text);
+  border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); color: var(--color-text);
 }
 .cf-campo textarea:focus, .cf-campo input:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 

@@ -8,6 +8,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { imagenFirma } from './firma-imagen';
 
 
 // Mismos logos que ya usa la Ficha de Registro — así todos los PDF del
@@ -67,8 +68,9 @@ interface DiagnosticAnswer {
 }
 
 function makeSignature(dataUrl: string | undefined | null, width: number, height: number): any {
-  return dataUrl && typeof dataUrl === 'string' && dataUrl.startsWith('data:')
-    ? { image: dataUrl, width, height, margin: [0, 1, 0, 1] }
+  const img = imagenFirma(dataUrl, width, height);
+  return img
+    ? { ...img, margin: [0, 1 + img.margin[1], 0, 1] }
     : { canvas: [{ type: 'rect', x: 0, y: 0, w: width, h: height, lineWidth: 0.5, lineColor: '#999' }], margin: [0, 1, 0, 1] };
 }
 

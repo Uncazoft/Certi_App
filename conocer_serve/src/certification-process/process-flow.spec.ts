@@ -13,6 +13,7 @@ import { ReportsService } from '../reports/reports.service';
  * los servicios reales sobre una base en memoria, con cada rol actuando en su turno.
  */
 const FIRMA = 'data:image/png;base64,AAAA';
+const FIRMA_CARTA = 'data:image/png;base64,BBBB';
 const admin = { id: 'u-admin', role: 'ADMIN', email: 'admin@test' };
 const superAdmin = { id: 'u-root', role: 'SUPER_ADMIN', email: 'root@test' };
 const evaluador = { id: 'u-eval', role: 'EVALUADOR', email: 'eval@test' };
@@ -76,6 +77,8 @@ async function diagnosticoConcluido(c: Ctx, result = 'Excelente', decision = 'pa
   await liberar(c, 'DIAGNOSTICO');
   await c.stages.signPresencialDiagnostic(c.id, { signature: FIRMA }, candidato);
   await c.stages.saveDiagnostic(c.id, { result, data: { decision, evaluator_signature: FIRMA } }, evaluador);
+  // La carta de diagnóstico lleva su propia firma (no la del examen).
+  await c.stages.firmarDocumento(c.id, 'carta_diagnostico', FIRMA_CARTA, candidato);
 }
 
 async function hastaCartaFirmada(c: Ctx) {
@@ -234,8 +237,30 @@ describe('Simulación del proceso de certificación', () => {
       await liberar(c, 'CARTA_COMPROMISO');
       await expect(c.stages.signCommitment(c.id, { signed: true, signature_path: FIRMA }, candidato)).rejects.toThrow(/curso-taller/);
       await c.stages.saveDiagnostic(c.id, { result: 'Se recomienda capacitación', data: { decision: 'participar' } }, evaluador);
+      // Cambió la decisión: la carta de diagnóstico dice otra cosa y se vuelve a firmar.
+      expect(await c.stages.firmasPendientes(c.id, candidato)).toContain('carta_diagnostico');
+      await expect(c.stages.signCommitment(c.id, { signed: true, signature_path: FIRMA }, candidato)).rejects.toThrow(/carta de diagnóstico/);
+      await c.stages.firmarDocumento(c.id, 'carta_diagnostico', FIRMA_CARTA, candidato);
       await c.stages.signCommitment(c.id, { signed: true, signature_path: FIRMA }, candidato);
       expect(c.db.one('commitment_letters', { process_id: c.id })!.signed).toBe(true);
+    });
+
+    it('la carta de diagnóstico se firma aparte: no toma la firma del examen', async () => {
+      const c = montar();
+      await c.stages.acceptRights(c.id, { accepted: true }, candidato);
+      await c.stages.startDiagnostic(c.id, { modality: 'presencial' }, evaluador);
+      await liberar(c, 'DIAGNOSTICO');
+      await c.stages.signPresencialDiagnostic(c.id, { signature: FIRMA }, candidato);
+      await c.stages.saveDiagnostic(c.id, { result: 'Excelente', data: { decision: 'participar', evaluator_signature: FIRMA } }, evaluador);
+      expect(await c.stages.firmasPendientes(c.id, candidato)).toEqual(['carta_diagnostico']);
+      await liberar(c, 'CARTA_COMPROMISO');
+      await expect(c.stages.signCommitment(c.id, { signed: true, signature_path: FIRMA }, candidato)).rejects.toThrow(/carta de diagnóstico/);
+      // El evaluador no puede poner esa firma por el candidato.
+      await c.stages.saveDiagnostic(c.id, { result: 'Excelente', data: { decision: 'participar', firma_candidato_carta: { trazo: FIRMA } } }, evaluador).catch(() => undefined);
+      expect(c.db.one('diagnostics', { process_id: c.id })!.data.firma_candidato_carta).toBeUndefined();
+      await c.stages.firmarDocumento(c.id, 'carta_diagnostico', FIRMA_CARTA, candidato);
+      expect(c.db.one('diagnostics', { process_id: c.id })!.data.firma_candidato_carta.trazo).toBe(FIRMA_CARTA);
+      expect(await c.stages.firmasPendientes(c.id, candidato)).toEqual([]);
     });
 
     it('el plan acordado no lo cambia el evaluador; el administrador reprograma con historial', async () => {

@@ -62,7 +62,7 @@ export function esFirmaDibujada(firma: unknown): firma is string {
 }
 
 /** Documentos que el candidato firma por separado, cada uno con su propio trazo. */
-export type DocumentoFirmado = 'plan' | 'instrumento' | 'cedula';
+export type DocumentoFirmado = 'carta_diagnostico' | 'plan' | 'instrumento' | 'cedula';
 
 /** Una firma del candidato: el trazo y cuándo y desde dónde lo hizo (respaldo de que firmó ese documento). */
 export interface FirmaCandidato { trazo: string; firmado_at: string; ip: string | null; dispositivo: string | null }

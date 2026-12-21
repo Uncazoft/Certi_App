@@ -77,7 +77,7 @@
 
 
 /* Modo "texto" y "aviso". */
-.cd-input { width: 100%; box-sizing: border-box; margin: 0.25rem 0 1rem; padding: 0.65rem 0.75rem; border: 1.5px solid var(--slate-300); border-radius: 10px; font: inherit; resize: vertical; text-align: left; }
+.cd-input { width: 100%; box-sizing: border-box; margin: 0.25rem 0 1rem; padding: 0.65rem 0.75rem; border: var(--field-border); border-radius: var(--field-radius); font: inherit; resize: vertical; text-align: left; }
 .cd-input:focus { outline: none; border-color: var(--teal-500, #3b82f6); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
 .cd-icon-info { background: var(--teal-50, #eff6ff); color: var(--teal-700, #1d4ed8); }
 .cd-copiable { display: flex; align-items: center; justify-content: center; gap: 0.6rem; flex-wrap: wrap; margin: 0.25rem 0 1rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--slate-100); }

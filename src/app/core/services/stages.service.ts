@@ -159,7 +159,7 @@ export interface ResumenGrupo {
 export interface ResultadoGrupo { nombre: string; aplicados: number; pendientes: { nombre: string; motivo: string }[] }
 
 /** Documentos que el candidato firma uno por uno, con su propio trazo. */
-export type DocumentoFirmaPropia = 'plan' | 'instrumento' | 'cedula';
+export type DocumentoFirmaPropia = 'carta_diagnostico' | 'plan' | 'instrumento' | 'cedula';
 
 @Injectable({ providedIn: 'root' })
 export class StagesService {

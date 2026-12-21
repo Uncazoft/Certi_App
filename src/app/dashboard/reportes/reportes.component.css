@@ -635,9 +635,9 @@
 .rp-search-box input {
   width: 100%;
   padding: 0.5rem 0.8rem 0.5rem 2.25rem;
-  border: 1px solid var(--slate-300);
-  border-radius: var(--radius-sm);
-  background: #ffffff;
+  border: var(--field-border);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   font: inherit;
   font-size: var(--fs-body-sm);
   color: var(--slate-900);

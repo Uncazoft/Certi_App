@@ -107,14 +107,14 @@
 .cert-add-form h4 { font-size: var(--fs-body-sm); font-weight: 800; color: var(--slate-700); margin: 0; }
 .cert-add-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .cert-add-row select, .cert-add-row input {
-  flex: 1; min-width: 160px; background: #fff; border: 1px solid var(--color-border-input);
-  border-radius: var(--radius-sm); padding: 0.55rem 0.75rem; font-size: var(--fs-body-sm);
+  flex: 1; min-width: 160px; background: var(--field-bg); border: var(--field-border);
+  border-radius: var(--field-radius); padding: 0.55rem 0.75rem; font-size: var(--fs-body-sm);
   color: var(--slate-700); font-family: inherit; outline: none;
 }
 .cert-add-row select:focus, .cert-add-row input:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
 
 .institution-input {
-  background: #fff; border: 1px solid var(--color-border-input); border-radius: var(--radius-sm);
+  background: var(--field-bg); border: var(--field-border); border-radius: var(--field-radius);
   padding: 0.35rem 0.6rem; font-size: var(--fs-label); color: var(--slate-700);
   font-family: inherit; outline: none; width: 140px; max-width: 100%;
 }
@@ -164,7 +164,7 @@
 .delete-user-field { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 1rem; }
 .delete-user-field label { font-size: var(--fs-label); font-weight: 700; color: var(--slate-600); }
 .delete-user-field input {
-  background: var(--slate-50); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm);
+  background: var(--field-bg); border: var(--field-border); border-radius: var(--field-radius);
   padding: 0.6rem 0.85rem; font-size: var(--fs-body-sm); color: var(--slate-800);
   font-family: inherit; outline: none;
 }

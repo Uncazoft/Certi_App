@@ -1,6 +1,7 @@
 import { Component, inject, computed } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { PdfPreviewDialogService } from './pdf-preview-dialog.service';
+import { nombrePdf } from '../../core/utils/nombre-pdf';
 
 /**
  * Modal global de previsualización de PDF. Se monta UNA sola vez en el root
@@ -20,7 +21,9 @@ export class PdfPreviewDialogComponent {
 
   readonly safeUrl = computed(() => {
     const s = this.svc.state();
-    return s ? this.sanitizer.bypassSecurityTrustResourceUrl(s.blobUrl) : null;
+    // Sin la barra del visor: su botón de descarga guarda el PDF con el código
+    // del blob ("3f9a…pdf"). Se descarga con "Descargar PDF", que le pone nombre.
+    return s ? this.sanitizer.bypassSecurityTrustResourceUrl(`${s.blobUrl}#toolbar=0&navpanes=0`) : null;
   });
 
   download() {
@@ -28,7 +31,7 @@ export class PdfPreviewDialogComponent {
     if (!s) return;
     const a = document.createElement('a');
     a.href = s.blobUrl;
-    a.download = `${s.fileName}.pdf`;
+    a.download = `${nombrePdf(s.fileName)}.pdf`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

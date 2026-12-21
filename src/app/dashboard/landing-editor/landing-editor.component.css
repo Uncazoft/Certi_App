@@ -234,13 +234,13 @@
 .le-field input[type="email"],
 .le-field input[type="color"],
 .le-field textarea {
-  border: 1px solid var(--slate-300);
-  border-radius: var(--radius-sm);
+  border: var(--field-border);
+  border-radius: var(--field-radius);
   padding: 0.55rem 0.75rem;
   font-size: var(--fs-body-sm);
   font-family: inherit;
   color: var(--slate-900);
-  background: #ffffff;
+  background: var(--field-bg);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -282,12 +282,12 @@
 
 .le-array-item input {
   flex: 1;
-  border: 1px solid var(--slate-300);
-  border-radius: var(--radius-sm);
+  border: var(--field-border);
+  border-radius: var(--field-radius);
   padding: 0.5rem 0.7rem;
   font-size: var(--fs-body-sm);
   color: var(--slate-900);
-  background: #ffffff;
+  background: var(--field-bg);
 }
 
 .le-array-item input.le-input-num {

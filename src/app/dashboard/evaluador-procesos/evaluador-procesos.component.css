@@ -466,7 +466,7 @@
 .ep-lote-bloque > span { font-size: var(--fs-caption); color: var(--color-text-muted); }
 .ep-lote-plan { grid-column: 1 / -1; }
 .ep-lote-fila { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.ep-lote-fila select { padding: 0.4rem 0.55rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: #fff; font-size: var(--fs-body-sm); max-width: 100%; }
+.ep-lote-fila select { padding: 0.4rem 0.55rem; border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); font-size: var(--fs-body-sm); max-width: 100%; }
 .ep-radio { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--fs-body-sm); color: var(--color-text-secondary); cursor: pointer; }
 .ep-radio input { accent-color: var(--teal-600); }
 .ep-lote-estado { margin: 0; font-size: var(--fs-body-sm); color: var(--teal-800); font-weight: 700; }

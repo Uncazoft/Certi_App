@@ -322,6 +322,20 @@ export class AuthService {
     }
   }
 
+  /** El usuario actual corrige sus propios datos (nombre, teléfono, institución) y se refresca la sesión. */
+  async actualizarMisDatos(data: { full_name: string; phone: string | null; institution_name: string | null }): Promise<{ ok: boolean; error?: string }> {
+    const token = this.getToken();
+    const me = this.currentUser();
+    if (!token || !me) return { ok: false, error: 'No hay sesión activa.' };
+    try {
+      await firstValueFrom(this.api.patch(`/users/${me.id}`, data, token));
+      await this.refreshProfile();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: apiErrorMessage(err) };
+    }
+  }
+
   /** Sube (o reemplaza) la foto de perfil del usuario actual y refresca la sesión. */
   /**
    * `faceCheck`, si se pasa, es el resultado (ya calculado en el navegador

@@ -6,6 +6,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { imagenFirma } from './firma-imagen';
 
 // ── Logos del encabezado ────────────────────────────────────────
 // Coloca aquí los archivos de imagen para que aparezcan en el PDF:
@@ -114,10 +115,12 @@ export function fichaRegistroTemplate(data: Record<string, any>): any {
   // en el árbol de contenido (muta estado de layout sobre el propio objeto),
   // así que la firma se usa dos veces en el documento y cada uso necesita
   // su propia instancia — por eso es una función, no una constante.
-  const makeFirmaContent = (width: number, height: number): any =>
-    d.firma && typeof d.firma === 'string' && d.firma.startsWith('data:')
-      ? { image: d.firma, width, height, margin: [0, 1, 0, 1] }
+  const makeFirmaContent = (width: number, height: number): any => {
+    const img = imagenFirma(typeof d.firma === 'string' ? d.firma : null, width, height);
+    return img
+      ? { ...img, margin: [0, 1 + img.margin[1], 0, 1] }
       : { canvas: [{ type: 'rect', x: 0, y: 0, w: width, h: height, lineWidth: 0.5, lineColor: '#999' }], margin: [0, 1, 0, 1] };
+  };
 
   return {
     pageSize: 'LETTER',

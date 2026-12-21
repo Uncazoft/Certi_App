@@ -1,3 +1,4 @@
+import { nombrePdf } from '../../core/utils/nombre-pdf';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import {
   CapacitacionService, CursoCapacitacion, DetalleCurso, GrupoCapacitacion, ItemCurso, ModalidadCurso,
@@ -272,7 +273,7 @@ export class CapacitacionAdminComponent implements OnInit {
   async verConstancia(p: ParticipanteCapacitacion) {
     try {
       const url = await this.pdf.getFormatoBlobUrl('constancia', p.enrollment_id, this.auth.getToken());
-      this.pdfPreview.open({ title: 'Constancia de participación', blobUrl: url, fileName: `constancia-${p.constancia?.folio ?? p.enrollment_id}` });
+      this.pdfPreview.open({ title: 'Constancia de participación', blobUrl: url, fileName: nombrePdf('Constancia de participación', this.detalle()?.curso?.name, p.nombre) });
     } catch { this.aviso.set('No se pudo generar la constancia.'); }
   }
 

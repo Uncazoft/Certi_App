@@ -94,7 +94,7 @@
 .fg-label { display: block; font-size: var(--fs-label); font-weight: 700; color: var(--slate-700); margin-bottom: 0.4rem; }
 .fg-opt { font-weight: 400; color: var(--slate-400); }
 .fg-input {
-  width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--color-border-input); border-radius: var(--radius-sm);
+  width: 100%; padding: 0.6rem 0.8rem; border: var(--field-border); border-radius: var(--field-radius);
   font-size: var(--fs-body-sm); font-family: inherit; outline: none;
 }
 .fg-input:focus { border-color: var(--color-focus); box-shadow: var(--focus-ring); }

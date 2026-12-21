@@ -295,11 +295,11 @@
 .pwd-input-wrap input {
   width: 100%;
   padding: 0.6rem 2.75rem 0.6rem 0.875rem;
-  border: 1px solid var(--color-border-input);
-  border-radius: var(--radius-sm);
+  border: var(--field-border);
+  border-radius: var(--field-radius);
   font-size: var(--fs-body);
   color: var(--slate-800);
-  background: #fff;
+  background: var(--field-bg);
   transition: border-color 0.2s, box-shadow 0.2s;
   box-sizing: border-box;
 }

@@ -13,7 +13,7 @@
 .au-filtros label span { font-size: var(--fs-caption); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--teal-700); }
 .au-filtros select, .au-filtros input {
   width: 100%; min-width: 0; font: inherit; font-size: var(--fs-body-sm); padding: 0.45rem 0.6rem;
-  border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text);
+  border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); color: var(--color-text);
 }
 .au-filtros-acciones { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .au-conteo { margin: 0 0 var(--space-2); font-size: var(--fs-caption); color: var(--color-text-muted); }

@@ -3,7 +3,7 @@ import type { DocumentoFirmado } from '../process-rules';
 
 /** El candidato firma un documento que quedó sin su firma (expedientes anteriores al cambio). */
 export class FirmarDocumentoDto {
-  @IsIn(['plan', 'instrumento', 'cedula'])
+  @IsIn(['carta_diagnostico', 'plan', 'instrumento', 'cedula'])
   documento: DocumentoFirmado;
 
   @IsString()

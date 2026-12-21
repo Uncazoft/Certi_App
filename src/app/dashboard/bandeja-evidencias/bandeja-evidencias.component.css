@@ -127,7 +127,7 @@
 .be-buscar input { border: none; outline: none; padding: 0.5rem 0; font-size: var(--fs-body-sm); width: 100%; background: transparent; color: var(--color-text); }
 .be-buscar input:focus, .be-buscar input:focus-visible { outline: none; box-shadow: none; }
 .be-buscar:focus-within { border-color: var(--teal-500); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
-.be-filtros select { padding: 0.5rem 0.6rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: #fff; font-size: var(--fs-body-sm); color: var(--color-text); max-width: 240px; }
+.be-filtros select { padding: 0.5rem 0.6rem; border: var(--field-border); border-radius: var(--field-radius); background: var(--field-bg); font-size: var(--fs-body-sm); color: var(--color-text); max-width: 240px; }
 .be-limpiar { border: none; background: none; color: var(--teal-700); font-weight: 700; font-size: var(--fs-body-sm); cursor: pointer; text-decoration: underline; }
 
 .be-aviso { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; margin: 0; padding: 0.65rem 0.9rem; border-radius: var(--radius-md); background: var(--teal-50); border-left: 4px solid var(--teal-600); color: var(--teal-800); font-size: var(--fs-body-sm); }
@@ -187,7 +187,7 @@
 .be-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .be-chips button { border: 1px dashed var(--slate-300); background: #fff; border-radius: 999px; padding: 0.25rem 0.6rem; font-size: 0.75rem; color: var(--color-text-secondary); cursor: pointer; }
 .be-chips button:hover { border-style: solid; border-color: var(--teal-500); color: var(--teal-800); }
-.be-nota textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 0.5rem 0.6rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); font: inherit; font-size: var(--fs-body-sm); background: #fff; }
+.be-nota textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 0.5rem 0.6rem; border: var(--field-border); border-radius: var(--field-radius); font: inherit; font-size: var(--fs-body-sm); background: var(--field-bg); }
 .be-nota-acciones { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
 
 @media (max-width: 900px) {

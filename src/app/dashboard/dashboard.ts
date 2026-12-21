@@ -354,6 +354,54 @@ export class DashboardComponent implements OnInit, OnDestroy {
   showNewPwd = signal(false);
   showConfirmPwd = signal(false);
 
+  // ─── Mis datos (Admin y Super Admin los corrigen desde su perfil) ─────────
+  get esAdministracion(): boolean { return this.role === 'ADMIN' || this.role === 'SUPER_ADMIN'; }
+  editandoDatos = signal(false);
+  datosNombre = signal('');
+  datosTelefono = signal('');
+  datosInstitucion = signal('');
+  datosGuardando = signal(false);
+  datosError = signal('');
+  datosOk = signal('');
+
+  editarDatos() {
+    const u = this.user;
+    this.datosNombre.set(u?.full_name ?? '');
+    this.datosTelefono.set(u?.phone ?? '');
+    this.datosInstitucion.set(u?.institution_name ?? '');
+    this.datosError.set('');
+    this.datosOk.set('');
+    this.editandoDatos.set(true);
+  }
+
+  cancelarDatos() {
+    this.editandoDatos.set(false);
+    this.datosError.set('');
+  }
+
+  /** Solo dígitos, como en el resto de la app (máx. 10). */
+  soloDigitosTelefono(valor: string, input?: HTMLInputElement) {
+    const limpio = valor.replace(/\D/g, '').slice(0, 10);
+    if (input && input.value !== limpio) input.value = limpio;
+    this.datosTelefono.set(limpio);
+  }
+
+  async guardarDatos() {
+    const nombre = this.datosNombre().trim().replace(/\s+/g, ' ');
+    const telefono = this.datosTelefono().trim();
+    const institucion = this.datosInstitucion().trim();
+    this.datosError.set('');
+    this.datosOk.set('');
+    if (nombre.length < 3) { this.datosError.set('Escribe tu nombre completo (al menos 3 caracteres).'); return; }
+    if (telefono && telefono.length !== 10) { this.datosError.set('El teléfono debe tener 10 dígitos.'); return; }
+    this.datosGuardando.set(true);
+    const r = await this.auth.actualizarMisDatos({ full_name: nombre, phone: telefono || null, institution_name: institucion || null });
+    this.datosGuardando.set(false);
+    if (!r.ok) { this.datosError.set(r.error ?? 'No se pudieron guardar tus datos.'); return; }
+    this.editandoDatos.set(false);
+    this.datosOk.set('Tus datos se actualizaron.');
+  }
+
   ngOnInit() {
     // Al recargar se vuelve a la pestaña que estaba abierta (?tab= en la URL).
     let tab = this.route.snapshot.queryParamMap.get('tab');
@@ -958,6 +1006,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'dictamen', label: 'Ratificación de juicios' },
     { id: 'certificados', label: 'Certificados' },
     { id: 'reportes', label: 'Reportes' },
+    { id: 'perfil', label: 'Mi perfil' },
     ];
     // Supervisión: lo operativo (fichas, grupos, capacitación, ratificación y certificados) es del Admin.
     if (role === 'SUPER_ADMIN') return [...base,
@@ -966,6 +1015,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'estandares', label: 'Estándares' },
     { id: 'reportes', label: 'Reportes' },
     { id: 'landing', label: 'Landing Page' },
+    { id: 'perfil', label: 'Mi perfil' },
     ];
     return base;
   }

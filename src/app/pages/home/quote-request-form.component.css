@@ -208,13 +208,13 @@
 .qr-field textarea,
 .qr-field select {
   padding: 0.6rem 0.75rem;
-  border: 1.5px solid var(--slate-200);
-  border-radius: 9px;
+  border: var(--field-border);
+  border-radius: var(--field-radius);
   font: inherit;
   font-size: 0.88rem;
   font-weight: 500;
   color: var(--slate-900);
-  background: var(--slate-50);
+  background: var(--field-bg);
   min-width: 0;
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }

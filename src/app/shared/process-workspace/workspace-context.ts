@@ -1,7 +1,7 @@
 import { Signal, WritableSignal } from '@angular/core';
 import { CertificationProcessDetail } from '../../core/services/certification-process.service';
 import {
-  CedulaCalculada, Dictamen, DerechosEstado, PdfFormato, Precalificacion, Readiness, SurveyDefinition, SurveyResponse,
+  CedulaCalculada, Dictamen, DerechosEstado, DocumentoFirmaPropia, PdfFormato, Precalificacion, Readiness, SurveyDefinition, SurveyResponse,
 } from '../../core/services/stages.service';
 import { CertificateRequest } from '../../core/services/certificates.service';
 import { QualifiedEvaluator } from '../../core/services/certifications.service';
@@ -26,6 +26,9 @@ export abstract class WorkspaceContext {
   abstract etapaCompleta(code: string): boolean;
   /** Abre la etapa con ese código. */
   abstract irAEtapa(code: string): void;
+
+  /** Documentos que el candidato todavía no firma con su propio trazo. */
+  abstract readonly firmasPendientes: Signal<DocumentoFirmaPropia[]>;
 
   abstract readonly rights: Signal<DerechosEstado | null>;
   abstract readonly diagnostic: Signal<Record<string, unknown> | null>;

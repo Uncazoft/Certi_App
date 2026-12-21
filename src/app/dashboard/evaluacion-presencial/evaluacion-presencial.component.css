@@ -17,7 +17,7 @@
 .pr-dia span { margin-left: 0.25rem; padding: 0 0.4rem; border-radius: 999px; background: var(--slate-100); font-size: 0.72rem; }
 .pr-dia.activo { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
 .pr-dia.activo span { background: rgba(255, 255, 255, 0.2); }
-.pr-dia-otra input { padding: 0.45rem 0.6rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); font: inherit; font-size: var(--fs-body-sm); background: #fff; }
+.pr-dia-otra input { padding: 0.45rem 0.6rem; border: var(--field-border); border-radius: var(--field-radius); font: inherit; font-size: var(--fs-body-sm); background: var(--field-bg); }
 
 .pr-aviso { display: flex; justify-content: space-between; gap: 0.75rem; margin: 0; padding: 0.65rem 0.9rem; border-radius: var(--radius-md); background: var(--teal-50); border-left: 4px solid var(--teal-600); color: var(--teal-800); font-size: var(--fs-body-sm); }
 .pr-aviso.error { background: var(--amber-50); border-left-color: var(--amber-600); color: var(--amber-800); }
@@ -57,7 +57,7 @@
 .pr-nota { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; padding: 0.6rem; border-radius: var(--radius-md); background: var(--slate-50); }
 .pr-nota label { display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--fs-caption); font-weight: 700; color: var(--color-text-secondary); }
 .pr-nota label.crece { flex: 1; min-width: 160px; }
-.pr-nota input { padding: 0.45rem 0.55rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); font: inherit; font-size: var(--fs-body-sm); background: #fff; }
+.pr-nota input { padding: 0.45rem 0.55rem; border: var(--field-border); border-radius: var(--field-radius); font: inherit; font-size: var(--fs-body-sm); background: var(--field-bg); }
 
 .pr-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: auto; padding-top: 0.6rem; border-top: 1px solid var(--slate-100); }
 .pr-foto { position: relative; overflow: hidden; cursor: pointer; }

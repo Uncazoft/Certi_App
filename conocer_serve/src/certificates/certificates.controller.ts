@@ -1,3 +1,4 @@
+import { dispositionPdf, nombreArchivoPdf } from '../pdf/nombre-archivo';
 import {
   Controller, Get, Post, Patch,
   Body, Param, Query, Request, Res, UseGuards,
@@ -45,10 +46,11 @@ export class CertificatesController {
     await this.configuracion.exigirModulo('verificacionPublica', 'La verificación pública de certificados no está disponible por el momento.');
     limiteVerificacion.registrar(req.ip ?? 'desconocida');
     const d = await this.svc.datosPdf(ref);
-    const buffer = await this.pdf.generate(certificadoTemplate(d));
+    const nombre = nombreArchivoPdf('Certificado', `${d.estandarCodigo} ${d.estandarNombre}`, d.nombre);
+    const buffer = await this.pdf.generate({ ...certificadoTemplate(d), info: { title: nombre } });
     res.set({
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `inline; filename="certificado-${d.folio}.pdf"`,
+      'Content-Disposition': dispositionPdf(nombre),
       'Content-Length': buffer.length,
     }).end(buffer);
   }

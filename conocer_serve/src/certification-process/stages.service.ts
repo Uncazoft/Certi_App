@@ -76,7 +76,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Llaves de `diagnostics.data` que escribe el candidato/sistema y el evaluador no puede sobrescribir. */
 const PROTECTED_DIAGNOSTIC_KEYS = [
-  'modality', 'answers', 'auto_score', 'max_auto_score', 'candidate_signature', 'firma_papel', 'submitted_at',
+  'modality', 'answers', 'auto_score', 'max_auto_score', 'candidate_signature', 'firma_candidato_carta', 'firma_papel', 'submitted_at',
 ];
 
 const PROCESS_SURVEY_CODE = 'ENCUESTA_PROCESO_CERTIFICACION';
@@ -96,6 +96,12 @@ function firmaDe(trazo: string, origen: OrigenFirma): FirmaCandidato {
 /** El plan que guarda el evaluador nunca lleva la firma del candidato: si lo cambia, el candidato lo vuelve a firmar. */
 function sinFirmaCandidato(criteria: Record<string, unknown> | undefined): Record<string, unknown> {
   const { firma_candidato: _f, ...resto } = criteria ?? {};
+  return resto;
+}
+
+/** Quita la firma del candidato de la carta de diagnóstico. */
+function sinFirmaCarta(data: Record<string, unknown> | undefined): Record<string, unknown> {
+  const { firma_candidato_carta: _f, ...resto } = data ?? {};
   return resto;
 }
 
@@ -752,13 +758,17 @@ export class StagesService {
       }
     }
 
+    // Si cambia la decisión, la carta de diagnóstico dice otra cosa: el candidato la vuelve a firmar.
+    const cambiaDecision = concluido && evaluatorData['decision'] !== existing.data['decision'];
     const { data, error } = await this.supabase.admin
       .from('diagnostics')
       .upsert({
         process_id: processId,
         result: dto.result,
         observations: dto.observations ?? null,
-        data: { ...existing.data, ...evaluatorData },
+        data: cambiaDecision
+          ? { ...sinFirmaCarta(existing.data), ...evaluatorData }
+          : { ...existing.data, ...evaluatorData },
         // La carta de interés lleva la fecha en que se aplicó el diagnóstico.
         applied_at: concluido ? existing.applied_at : new Date().toISOString(),
         applied_by: user.id,
@@ -815,6 +825,9 @@ export class StagesService {
       }
       if (diagnostic.data?.decision === 'curso_taller') {
         throw new ConflictException('En el diagnóstico decidiste tomar un curso-taller; tu evaluador debe actualizar esa decisión antes de firmar.');
+      }
+      if (!diagnostic.data?.firma_candidato_carta) {
+        throw new ConflictException('Primero firma tu carta de diagnóstico.');
       }
       if (!dto.signature_path?.startsWith('data:image')) {
         throw new ConflictException('Dibuja tu firma para firmar la carta.');
@@ -1038,18 +1051,20 @@ export class StagesService {
     return { copiados: ok, fallidos: resultados.length - ok, resultados };
   }
 
-  /** "Estoy de acuerdo": la firma de la carta de interés respalda este plan. */
   /** Documentos ya acordados que el candidato todavía no firma con su propio trazo. */
   async firmasPendientes(processId: string, user: JwtUser): Promise<DocumentoFirmado[]> {
     const process = await this.processes.getProcessForActor(processId, user);
     if (user.role !== 'CANDIDATO') return [];
     await this.requireCandidateOwner(process, user);
-    const [{ data: plan }, { data: cedula }, { data: resultados }] = await Promise.all([
+    const [{ data: diagnostico }, { data: plan }, { data: cedula }, { data: resultados }] = await Promise.all([
+      this.supabase.admin.from('diagnostics').select('result, data').eq('process_id', processId).maybeSingle(),
       this.supabase.admin.from('evaluation_plans').select('status, criteria').eq('process_id', processId).maybeSingle(),
       this.supabase.admin.from('evaluation_cedulas').select('data').eq('process_id', processId).maybeSingle(),
       this.supabase.admin.from('results_presentations').select('participant_accepted').eq('process_id', processId).maybeSingle(),
     ]);
     const pendientes: DocumentoFirmado[] = [];
+    // La carta de diagnóstico lleva su propia firma: ya no se toma la del examen.
+    if (diagnostico?.result && !diagnostico.data?.firma_candidato_carta) pendientes.push('carta_diagnostico');
     if (plan?.status === 'aprobado' && !plan.criteria?.firma_candidato && !plan.criteria?.firma_papel) pendientes.push('plan');
     const respondio = resultados?.participant_accepted !== null && resultados?.participant_accepted !== undefined;
     if (respondio && cedula && !cedula.data?.firma_candidato_instrumento) pendientes.push('instrumento');
@@ -1063,7 +1078,12 @@ export class StagesService {
     const pendientes = await this.firmasPendientes(processId, user);
     if (!pendientes.includes(documento)) throw new ConflictException('Este documento no tiene una firma pendiente.');
     const trazo = firmaDe(firma, origen);
-    if (documento === 'plan') {
+    if (documento === 'carta_diagnostico') {
+      const { data: diag } = await this.supabase.admin.from('diagnostics').select('data').eq('process_id', processId).single();
+      const { error } = await this.supabase.admin.from('diagnostics')
+        .update({ data: { ...(diag?.data ?? {}), firma_candidato_carta: trazo } }).eq('process_id', processId);
+      if (error) throw new ConflictException(error.message);
+    } else if (documento === 'plan') {
       const { data: plan } = await this.supabase.admin.from('evaluation_plans').select('criteria').eq('process_id', processId).single();
       const { error } = await this.supabase.admin.from('evaluation_plans')
         .update({ criteria: { ...(plan?.criteria ?? {}), firma_candidato: trazo } }).eq('process_id', processId);

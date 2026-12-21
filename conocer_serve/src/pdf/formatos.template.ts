@@ -2,12 +2,12 @@
 // pdf/formatos.template.ts (backend Node.js)
 // Formatos de la ECE: Carta de diagnóstico, Carta de Solicitud de Interés,
 // Plan de Evaluación, Cédula de Evaluación e Instrumento de Evaluación.
-// Un solo trazo de firma del candidato (el de la carta) respalda Plan,
-// Instrumento y Cédula, como dice el texto de la propia carta.
+// Cada formato lleva su propia firma del candidato, dibujada para ese documento.
 // ============================================================
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { imagenFirma } from './firma-imagen';
 
 const ASSETS_DIR = path.join(__dirname, 'assets');
 const LOGO_LEFT_PATH = path.join(ASSETS_DIR, 'logo-redconocer.png');
@@ -43,9 +43,7 @@ function membrete(): any {
 }
 
 function firma(dataUrl: string | null | undefined, nombre: string, rol: string): any {
-  const trazo = dataUrl?.startsWith('data:image')
-    ? { image: dataUrl, fit: [150, 55], alignment: 'center' }
-    : { text: ' ', margin: [0, 26, 0, 26] };
+  const trazo = imagenFirma(dataUrl, 150, 55) ?? { text: ' ', margin: [0, 26, 0, 26] };
   return {
     stack: [
       trazo,
@@ -406,7 +404,7 @@ export interface InstrumentoData {
 /** El IEC lleva firmas en cada página: van en el pie para que se repitan solas. */
 export function instrumentoEvaluacionTemplate(d: InstrumentoData): any {
   const trazo = (dataUrl: string | null) =>
-    dataUrl?.startsWith('data:image') ? { image: dataUrl, fit: [90, 28], alignment: 'center' } : { text: ' ', margin: [0, 12, 0, 12] };
+    imagenFirma(dataUrl, 90, 28) ?? { text: ' ', margin: [0, 12, 0, 12] };
   return {
     ...baseDoc,
     pageMargins: [40, 36, 40, 86],
