@@ -51,6 +51,8 @@ export class CertificatesController {
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': dispositionPdf(nombre),
+      // Lleva el nombre de una persona: que no salga en buscadores.
+      'X-Robots-Tag': 'noindex',
       'Content-Length': buffer.length,
     }).end(buffer);
   }

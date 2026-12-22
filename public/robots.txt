@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://baikalestrategia.com/sitemap.xml

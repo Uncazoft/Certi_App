@@ -5,6 +5,7 @@ import { PdfPreviewDialogComponent } from './shared/pdf-preview-dialog/pdf-previ
 import { CargaGlobalComponent } from './shared/carga-global/carga-global.component';
 import { EstadoRedComponent } from './shared/estado-red/estado-red.component';
 import { NuevaVersionComponent } from './shared/nueva-version/nueva-version.component';
+import { SeoService } from './core/services/seo.service';
 import { InstalacionService } from './core/services/instalacion.service';
 import { ConfiguracionService } from './core/services/configuracion.service';
 
@@ -19,6 +20,7 @@ export class App {
   title = 'LAndingpage';
 
   constructor() {
+    inject(SeoService).iniciar();
     // Desde el arranque: el aviso de "se puede instalar" llega una sola vez al cargar.
     inject(InstalacionService);
     // Nombre de la app para iPhone (marca elegida por el super admin).
