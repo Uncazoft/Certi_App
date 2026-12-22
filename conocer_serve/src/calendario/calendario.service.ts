@@ -34,6 +34,8 @@ export interface EventoCalendario {
 /** Zona horaria de los centros de evaluación (para "mañana"). */
 const ZONA = process.env.ZONA_HORARIA || 'America/Mexico_City';
 const CERRADOS = ['CANCELADO', 'CIERRE'];
+/** QA-0184: con el juicio emitido, la fecha de evaluación del plan ya no es un evento por venir. */
+const YA_EVALUADOS = ['DICTAMEN', 'RESULTADOS', 'AUN_NO_COMPETENTE', 'TRAMITE', 'EMISION'];
 const LOTE = 150;
 /** Cada cuánto se revisan los recordatorios automáticos. */
 const CADA_MS = 30 * 60_000;
@@ -211,13 +213,13 @@ export class CalendarioService implements OnModuleInit, OnModuleDestroy {
     const quien = base.candidato ?? base.folio;
     const r: EventoCalendario[] = [];
     const fEval = soloFecha(c.evaluacion?.fecha) ?? soloFecha(pl.planned_start);
-    if (fEval) {
+    if (fEval && !YA_EVALUADOS.includes(p.status)) {
       r.push({ ...base, id: `${pl.process_id}-evaluacion`, tipo: 'evaluacion', fecha: fEval,
         horario: c.evaluacion?.horario || null, lugar: c.evaluacion?.lugar || pl.location || null,
         titulo: `Evaluación ${base.estandar ?? ''} · ${quien}`.replace('  ', ' '), detalle: pl.modality ? `Modalidad: ${pl.modality}` : null });
     }
     const fPres = soloFecha(c.presentacion?.fecha);
-    if (fPres) {
+    if (fPres && !pl.presentado) {
       r.push({ ...base, id: `${pl.process_id}-presentacion`, tipo: 'presentacion', fecha: fPres,
         horario: c.presentacion?.horario || null, lugar: c.presentacion?.lugar || null,
         titulo: `Presentación de resultados · ${quien}`, detalle: null });
@@ -298,7 +300,12 @@ export class CalendarioService implements OnModuleInit, OnModuleDestroy {
       const { data, error } = await this.supabase.admin.from('evaluation_plans')
         .select('process_id, status, planned_start, location, modality, criteria').in('process_id', ids.slice(i, i + LOTE));
       if (error) throw new ConflictException(error.message);
-      r.push(...(data ?? []));
+      // QA-0194: una presentación ya hecha deja de ser un evento por venir (el TNC no cambia de estado).
+      const { data: hechas, error: errP } = await this.supabase.admin.from('results_presentations')
+        .select('process_id').in('process_id', ids.slice(i, i + LOTE)).not('presented_at', 'is', null);
+      if (errP) throw new ConflictException(errP.message);
+      const presentados = new Set((hechas ?? []).map((h) => h.process_id));
+      r.push(...(data ?? []).map((pl) => ({ ...pl, presentado: presentados.has(pl.process_id) })));
     }
     return r;
   }

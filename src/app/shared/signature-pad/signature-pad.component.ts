@@ -7,6 +7,9 @@ import { CommonModule } from '@angular/common';
  * ficha-registro-page.component.ts, extraído para reusarlo también en el
  * expediente de certificación). Emite el dataURL PNG cada vez que cambia.
  */
+/** Trazo mínimo para aceptar una firma (px de recorrido). */
+const TRAZO_MINIMO = 60;
+
 @Component({
   selector: 'app-signature-pad',
   standalone: true,
@@ -103,6 +106,10 @@ export class SignaturePadComponent implements OnInit {
   @ViewChild('sigCanvas') sigCanvas!: ElementRef<HTMLCanvasElement>;
   private ctx: CanvasRenderingContext2D | null = null;
   private drawing = false;
+  /** QA-0063: largo total del trazo (px); un toque accidental no cuenta como firma. */
+  private trazo = 0;
+  private ultimo: { x: number; y: number } | null = null;
+  trazoCorto = signal(false);
   signatureData = signal<string | null>(null);
   canvasReady = signal(false);
 
@@ -130,6 +137,8 @@ export class SignaturePadComponent implements OnInit {
         if (!this.drawing) return;
         e.preventDefault();
         const p = this.pos(e); this.ctx!.lineTo(p.x, p.y); this.ctx!.stroke();
+        if (this.ultimo) this.trazo += Math.hypot(p.x - this.ultimo.x, p.y - this.ultimo.y);
+        this.ultimo = p;
       });
       const terminar = () => { if (this.drawing) { this.drawing = false; this.capture(); } };
       canvas.addEventListener('pointerup', terminar);
@@ -150,6 +159,7 @@ export class SignaturePadComponent implements OnInit {
     this.drawing = true;
     this.sigCanvas.nativeElement.setPointerCapture?.(e.pointerId);
     const p = this.pos(e);
+    this.ultimo = p;
     this.ctx.beginPath(); this.ctx.moveTo(p.x, p.y);
     // Un toque sin mover deja un punto (p. ej. el punto de una "i").
     this.ctx.lineTo(p.x + 0.1, p.y + 0.1); this.ctx.stroke();
@@ -158,6 +168,9 @@ export class SignaturePadComponent implements OnInit {
   private capture() {
     const canvas = this.sigCanvas?.nativeElement;
     if (!canvas) return;
+    const corto = this.trazo < TRAZO_MINIMO;
+    this.trazoCorto.set(corto);
+    if (corto) { this.signatureData.set(null); this.changed.emit(null); return; }
     const dataUrl = canvas.toDataURL('image/png');
     this.usandoGuardada.set(false);
     this.guardandoComoMia.set('');
@@ -171,6 +184,8 @@ export class SignaturePadComponent implements OnInit {
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
     this.ctx.clearRect(0, 0, rect.width * dpr, rect.height * dpr);
+    this.trazo = 0;
+    this.trazoCorto.set(false);
     this.signatureData.set(null);
     this.usandoGuardada.set(false);
     this.guardandoComoMia.set('');

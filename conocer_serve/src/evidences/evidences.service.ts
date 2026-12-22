@@ -222,6 +222,9 @@ export class EvidencesService {
     if (!ADMIN_ROLES.includes(user.role) && !(user.role === 'EVALUADOR' && process.evaluator_id === user.id)) {
       throw new ForbiddenException('Solo el evaluador asignado o un administrador puede validar evidencias.');
     }
+    if (dto.status !== 'validada' && !dto.notes?.trim()) {
+      throw new BadRequestException('Escribe el motivo: el candidato lo necesita para corregir su evidencia.');
+    }
     if (!ADMIN_ROLES.includes(user.role) && evidence.evidence_type !== 'documento_firmado') {
       const { data: etapa } = await this.supabase.admin
         .from('certification_process_stages').select('status')
@@ -233,7 +236,7 @@ export class EvidencesService {
 
     const { data: updated, error: updErr } = await this.supabase.admin
       .from('evidences')
-      .update({ status: dto.status, notes: dto.notes ?? evidence.notes })
+      .update({ status: dto.status, notes: dto.notes?.trim() || evidence.notes })
       .eq('id', id)
       .select('*')
       .single();

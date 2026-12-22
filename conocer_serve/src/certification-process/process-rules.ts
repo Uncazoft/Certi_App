@@ -67,6 +67,40 @@ export type DocumentoFirmado = 'carta_diagnostico' | 'plan' | 'instrumento' | 'c
 /** Una firma del candidato: el trazo y cuándo y desde dónde lo hizo (respaldo de que firmó ese documento). */
 export interface FirmaCandidato { trazo: string; firmado_at: string; ip: string | null; dispositivo: string | null }
 
+/** Suma días hábiles (lun–vie) a una fecha YYYY-MM-DD. */
+export function sumarDiasHabiles(fecha: string, dias: number): string {
+  const d = new Date(fecha + 'T00:00:00Z');
+  while (dias > 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) dias--;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * QA-0104/0028/0029: fechas del plan coherentes. La fecha final no va antes de la
+ * evaluación y los resultados se presentan entre la evaluación y 5 días hábiles después.
+ */
+export function errorFechasPlan(evaluacion?: string, final?: string, presentacion?: string): string | null {
+  if (!evaluacion) return null;
+  const ev = evaluacion.slice(0, 10);
+  if (final && final.slice(0, 10) < ev) return 'La fecha final no puede ser anterior a la fecha de evaluación.';
+  if (presentacion) {
+    const p = presentacion.slice(0, 10);
+    if (p < ev) return 'La presentación de resultados no puede ser antes de la evaluación.';
+    if (p > sumarDiasHabiles(ev, 5)) return 'La presentación de resultados no puede ser mayor a cinco días hábiles posterior a la evaluación.';
+  }
+  return null;
+}
+
+/** QA-0195: el juicio se emite el día de la evaluación acordada en el plan o después. */
+export function errorJuicioAntesDeEvaluacion(evaluacion: string | null | undefined, hoy: string): string | null {
+  const ev = evaluacion?.slice(0, 10);
+  if (!ev || ev <= hoy) return null;
+  const [a, m, d] = ev.split('-');
+  return `La evaluación está acordada para el ${d}/${m}/${a}; el juicio se emite a partir de ese día.`;
+}
+
 /** Fecha y firma que piden los formatos de encuesta. Devuelve el error, o null si son válidas. */
 export function errorFirmaEncuesta(firma: string | undefined, fecha: string | undefined, hoy: string): string | null {
   if (!firma?.startsWith('data:image')) return 'Firma la encuesta antes de enviarla.';

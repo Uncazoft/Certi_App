@@ -27,6 +27,13 @@
 } @else if (ctx.resultsPresentation()?.['participant_accepted'] == null) {
 <p class="pw-muted">El expediente llega aquí cuando el candidato recibe sus resultados.</p>
 } @else if (ctx.isAdmin()) {
+@if (ctx.resultsPresentation()?.['participant_accepted'] === false) {
+<!-- QA-0144: la inconformidad se ve donde se decide, no solo en la bandeja. -->
+<div class="pw-readiness-warning">
+  <strong>El candidato no está de acuerdo con su juicio.</strong>
+  <p>{{ motivoInconformidad() || 'No dejó motivo.' }}</p>
+</div>
+}
 <p>Revisa el expediente y confirma que el evaluador trabajó en apego a la normatividad del CONOCER y a lo solicitado en el Estándar de Competencia.</p>
 <div class="pw-actions">
   <button class="pw-btn ui-btn ui-btn--secondary" (click)="ctx.doViewDiagnosticoPdf()">Diagnóstico</button>

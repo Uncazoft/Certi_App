@@ -45,7 +45,7 @@ export interface ExpedienteInicio {
 }
 
 export interface FichaInicio {
-  id: string; estandar_codigo: string | null; estandar_nombre: string | null;
+  id: string; estandar_id?: string; estandar_codigo: string | null; estandar_nombre: string | null;
   status: string; motivo_rechazo: string | null; submitted_at: string | null; created_at: string;
 }
 export interface CertificadoInicio {

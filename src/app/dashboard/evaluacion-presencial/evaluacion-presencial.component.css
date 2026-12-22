@@ -14,7 +14,7 @@
 
 .pr-dias { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
 .pr-dia { padding: 0.55rem 0.95rem; border-radius: 999px; border: 1px solid var(--slate-200); background: #fff; font-weight: 700; font-size: var(--fs-body-sm); color: var(--color-text-secondary); cursor: pointer; text-transform: capitalize; }
-.pr-dia span { margin-left: 0.25rem; padding: 0 0.4rem; border-radius: 999px; background: var(--slate-100); font-size: 0.72rem; }
+.pr-dia span { margin-left: 0.25rem; padding: 0 0.4rem; border-radius: 999px; background: var(--slate-100); font-size: var(--fs-caption); }
 .pr-dia.activo { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
 .pr-dia.activo span { background: rgba(255, 255, 255, 0.2); }
 .pr-dia-otra input { padding: 0.45rem 0.6rem; border: var(--field-border); border-radius: var(--field-radius); font: inherit; font-size: var(--fs-body-sm); background: var(--field-bg); }

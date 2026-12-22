@@ -15,7 +15,8 @@
         Explorar Estándares
       </button>
       @if (tieneProceso()) {
-      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="ir.emit({ tab: 'mi-certificacion' })">
+      <!-- Secundario: la acción principal de la pantalla es la del paso del proceso, abajo. -->
+      <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm adm-btn-glass" (click)="ir.emit({ tab: 'mi-certificacion' })">
         Mis Grupos
       </button>
       }
@@ -138,9 +139,9 @@
     </div>
     @if (certificadoDe(e); as c) {
     <div class="ic-paso logro">
-      <span class="ic-paso-label">Certificado Oficial Emitido</span>
+      <span class="ic-paso-label">Constancia interna emitida</span>
       <h2 class="ic-paso-titulo">¡Eres competente!</h2>
-      <p class="ic-paso-detalle">Folio {{ c.folio }} · emitido el {{ fechaEmision(c.issued_at) }}</p>
+      <p class="ic-paso-detalle">Folio {{ c.folio }} · emitida el {{ fechaEmision(c.issued_at) }}. El certificado oficial lo emite CONOCER.</p>
       <div class="ic-paso-acciones">
         <a class="ui-btn ui-btn--primary" [href]="'/verificar/' + c.verification_token" target="_blank" rel="noopener">Ver verificación <span aria-hidden="true">↗</span></a>
         <button type="button" class="ui-btn ui-btn--secondary" (click)="abrir(e)">Ver mi expediente</button>
@@ -150,7 +151,11 @@
     <div class="ic-paso espera">
       <span class="ic-paso-label">Proceso concluido</span>
       <h2 class="ic-paso-titulo">{{ e.status === 'AUN_NO_COMPETENTE' ? 'Todavía no competente' : 'Tu proceso terminó' }}</h2>
+      @if (e.status === 'AUN_NO_COMPETENTE') {
+      <p class="ic-paso-detalle">Revisa en tu expediente las recomendaciones de tu evaluador. Cuando estés listo puedes volver a evaluarte: pide a tu centro el código de un nuevo grupo y escríbelo abajo.</p>
+      } @else {
       <p class="ic-paso-detalle">Puedes consultar tu expediente y tus resultados cuando quieras.</p>
+      }
       <button type="button" class="ui-btn ui-btn--secondary ic-paso-btn" (click)="abrir(e)">Ver mi expediente</button>
     </div>
     }
@@ -166,7 +171,7 @@
         @case ('observada') {
           <h2 class="ic-paso-titulo">Corrige tu ficha de registro</h2>
           <p class="ic-paso-detalle">{{ fichaGuia()?.motivo_rechazo || 'La administración dejó observaciones en tu ficha.' }}</p>
-          <button type="button" class="ui-btn ui-btn--primary ic-paso-btn" (click)="ir.emit({ tab: 'ficha-registro' })">Corregir mi ficha <span aria-hidden="true">→</span></button>
+          <button type="button" class="ui-btn ui-btn--primary ic-paso-btn" (click)="ir.emit({ tab: 'ficha-registro', estandar: fichaGuia()?.estandar_id })">Corregir mi ficha <span aria-hidden="true">→</span></button>
         }
         @case ('actual') {
           <h2 class="ic-paso-titulo">Estamos revisando tu ficha</h2>
@@ -179,14 +184,14 @@
         }
         @default {
           <h2 class="ic-paso-titulo">Llena tu ficha de registro</h2>
-          <p class="ic-paso-detalle">Elige el estándar en el que te quieres certificar y captura tus datos. Es el primer paso.</p>
+          <p class="ic-paso-detalle">Primero sube tus documentos obligatorios (INE, CURP y fotografía); luego elige el estándar en el que te quieres certificar y captura tus datos.</p>
           <button type="button" class="ui-btn ui-btn--primary ic-paso-btn" (click)="ir.emit({ tab: 'ficha-registro' })">Llenar mi ficha <span aria-hidden="true">→</span></button>
         }
       }
     </div>
 
     <ol class="ic-guia" aria-label="Cómo empieza tu certificación">
-      <li [attr.data-estado]="pasoGuia(1)"><span class="ic-guia-num" aria-hidden="true">1</span><div><strong>Llena tu ficha</strong><span>Tus datos y el estándar que eliges.</span></div></li>
+      <li [attr.data-estado]="pasoGuia(1)"><span class="ic-guia-num" aria-hidden="true">1</span><div><strong>Documentos y ficha</strong><span>Sube INE, CURP y foto; luego tus datos y el estándar.</span></div></li>
       <li [attr.data-estado]="pasoGuia(2)"><span class="ic-guia-num" aria-hidden="true">2</span><div><strong>La validamos</strong><span>La administración revisa tu ficha.</span></div></li>
       <li [attr.data-estado]="pasoGuia(3)"><span class="ic-guia-num" aria-hidden="true">3</span><div><strong>Te asignamos grupo</strong><span>Y un evaluador para tu proceso.</span></div></li>
     </ol>

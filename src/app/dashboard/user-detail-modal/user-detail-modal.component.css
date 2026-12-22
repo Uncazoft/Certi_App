@@ -27,6 +27,9 @@
 .udm-info-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.9rem;
 }
+/* Correos largos: sin min-width:0 el texto se encima con la columna vecina. */
+.udm-info-grid > div { min-width: 0; overflow-wrap: anywhere;
+}
 .udm-label { display: block; font-size: var(--fs-caption); font-weight: 700; color: var(--slate-400); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.15rem; }
 .udm-info-grid span span { font-size: var(--fs-body); color: var(--slate-900); font-weight: 600; }
 
@@ -66,3 +69,4 @@
 .udm-doc-actions { display: flex; align-items: center; gap: 0.5rem; }
 
 .udm-doc-error { margin: 0; font-size: var(--fs-label); font-weight: 600; color: var(--red-700); }
+.udm-doc-reemplazado { opacity: .6; }

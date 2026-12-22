@@ -1,3 +1,4 @@
+import { tncConcluidos } from '../certification-process/tnc-concluido';
 import {
   Injectable,
   NotFoundException,
@@ -361,9 +362,14 @@ export class SolicitudesService {
 
     const applicationIds = (activeApplications ?? []).map((a: { id: string }) => a.id);
     const { data: processes } = applicationIds.length
-      ? await this.supabase.admin.from('certification_processes').select('application_id').in('application_id', applicationIds)
-      : { data: [] as { application_id: string }[] };
-    const withProcess = new Set((processes ?? []).map((p: { application_id: string }) => p.application_id));
+      ? await this.supabase.admin.from('certification_processes').select('id, application_id, status').in('application_id', applicationIds)
+      : { data: [] as { id: string; application_id: string; status: string }[] };
+    // QA-0188: un "todavía no competente" ratificado ya concluyó; no ocupa al candidato.
+    const concluidos = await tncConcluidos(this.supabase.admin,
+      (processes ?? []).filter((p: { status: string }) => p.status === 'AUN_NO_COMPETENTE').map((p: { id: string }) => p.id));
+    const withProcess = new Set((processes ?? [])
+      .filter((p: { id: string }) => !concluidos.has(p.id))
+      .map((p: { application_id: string }) => p.application_id));
 
     // Solo bloquea a un candidato si YA tiene un proceso de certificación para
     // este estándar. Una solicitud con curso pero sin proceso (un intento de
@@ -381,10 +387,16 @@ export class SolicitudesService {
 
     // Un mismo candidato puede tener varios grupos, pero de estándares
     // distintos — este filtro está siempre acotado a `estandarId`.
-    return fichas.filter((f: { user_id: string }) => {
-      const pid = participantIdByUser.get(f.user_id);
-      return !pid || !busyParticipantIds.has(pid);
-    });
+    // Quien ya tuvo un proceso concluido "todavía no competente" vuelve como reevaluación (no se preselecciona).
+    const reevaluan = new Set((activeApplications ?? [])
+      .filter((a: { id: string }) => (processes ?? []).some((p: { id: string; application_id: string }) => p.application_id === a.id && concluidos.has(p.id)))
+      .map((a: { participant_id: string }) => a.participant_id));
+    return fichas
+      .filter((f: { user_id: string }) => {
+        const pid = participantIdByUser.get(f.user_id);
+        return !pid || !busyParticipantIds.has(pid);
+      })
+      .map((f: { user_id: string }) => ({ ...f, reevaluacion: reevaluan.has(participantIdByUser.get(f.user_id) ?? '') }));
   }
 
   /**
@@ -424,13 +436,20 @@ export class SolicitudesService {
 
     const participant = await this.participants.resolveOrCreateParticipantForUser(ficha.user_id);
 
-    const { data: existing } = await this.supabase.admin
+    const { data: previas, error: previasErr } = await this.supabase.admin
       .from('course_applications')
-      .select('id, status, course_id, group_id')
+      .select('id, status, course_id, group_id, certification_processes ( id, status )')
       .eq('participant_id', participant.id)
       .eq('estandar_id', ficha.estandar_id)
-      .not('status', 'in', '(rechazada,cancelada)')
-      .maybeSingle();
+      .not('status', 'in', '(rechazada,cancelada)');
+    if (previasErr) throw new ConflictException('No se pudo revisar las solicitudes del candidato.');
+    // QA-0188: una solicitud cuyo proceso concluyó "todavía no competente" no se reutiliza;
+    // volver a evaluarse abre una solicitud y un proceso nuevos.
+    type Previa = { certification_processes?: { id: string; status: string } | { id: string; status: string }[] | null };
+    const procs = (a: Previa) => [a.certification_processes].flat().filter((x): x is { id: string; status: string } => !!x);
+    const concluidos = await tncConcluidos(this.supabase.admin,
+      (previas ?? []).flatMap(procs).filter((x) => x.status === 'AUN_NO_COMPETENTE').map((x) => x.id));
+    const existing = (previas ?? []).find((a) => !procs(a).some((x) => concluidos.has(x.id))) ?? null;
 
     if (existing) {
       if (existing.course_id) {

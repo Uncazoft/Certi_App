@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { QualifiedEvaluator } from './certifications.service';
-import { apiErrorMessage } from '../utils/api-error';
+import { apiErrorMessage } from '../utils/api-error';
 import { IntentosService } from './intentos';
 
 export type ProcessStatus =
@@ -132,6 +132,7 @@ export interface AvanceCandidato {
   diagnostico: { estado: 'pendiente' | 'enviado' | 'calificado'; modalidad: string | null; resultado: string | null };
   carta_firmada: boolean;
   plan: string | null;
+  plan_cambios?: { comentarios: string | null } | null;
   evidencias: { total: number; pendientes: number; validadas: number; rechazadas: number; productos_entregados: number };
   instrumento: { evaluados: number; total: number };
   juicio: string | null;

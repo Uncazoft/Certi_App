@@ -23,7 +23,7 @@
 .pw-veredicto[data-res="aun_no_competente"] { --c: var(--amber-500); --c-suave: var(--amber-50); --c-texto: var(--amber-800); }
 .pw-veredicto-ico { width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--c); color: #fff; font-size: 1.3rem; font-weight: 800; }
 .pw-veredicto-txt { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 0.15rem; }
-.pw-veredicto-label { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--c-texto); }
+.pw-veredicto-label { font-size: var(--fs-caption); font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--c-texto); }
 .pw-veredicto-txt > strong { font-size: 1.35rem; font-weight: 800; color: var(--slate-900); letter-spacing: -0.01em; }
 .pw-veredicto-datos { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: var(--fs-label); color: var(--slate-600); font-variant-numeric: tabular-nums; }
 .pw-veredicto-datos b { color: var(--slate-900); }
@@ -36,13 +36,13 @@
   padding: 0.85rem 1rem; border-radius: 0; border-bottom: 1px solid color-mix(in srgb, var(--red-500) 25%, transparent);
 }
 .pw-suggest.ok { border-bottom-color: color-mix(in srgb, var(--green-500) 30%, transparent); }
-.pw-suggest-label { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; opacity: 0.8; }
+.pw-suggest-label { font-size: var(--fs-caption); font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; opacity: 0.8; }
 .pw-suggest > strong { font-size: var(--fs-body-lg); font-weight: 800; }
 .pw-suggest-extra { flex-basis: 100%; font-size: var(--fs-label); }
 .pw-cedula-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 0; }
 .pw-cedula-stats > div { padding: 0.8rem 1rem; border-right: 1px solid var(--slate-100); }
 .pw-cedula-stats > div:last-child { border-right: none; }
-.pw-cedula-stats .pw-meta-label { font-size: 0.66rem; letter-spacing: 0.05em; }
+.pw-cedula-stats .pw-meta-label { font-size: var(--fs-caption); letter-spacing: 0.05em; }
 .pw-cedula-stats strong { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pw-areas { border-top: 1px solid var(--slate-100); }
 .pw-areas summary { padding: 0.7rem 1rem; font-size: var(--fs-label); font-weight: 700; color: var(--slate-700); cursor: pointer; }

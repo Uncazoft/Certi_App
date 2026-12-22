@@ -438,6 +438,7 @@
                   <input type="checkbox" [checked]="isFichaSelected(f.id)" (change)="toggleFicha(f.id, $any($event.target).checked)">
                   <span class="fg-candidato-nombre">{{ f.users?.full_name ?? '—' }}</span>
                   <span class="fg-candidato-email">{{ f.users?.email ?? '' }}</span>
+                  @if (f.reevaluacion) { <span class="fg-candidato-reeval">Reevaluación</span> }
                 </label>
               }
             </div>
@@ -506,7 +507,7 @@
           }
 
           @if (formarGrupoFeedback()) {
-            <p class="fg-feedback">{{ formarGrupoFeedback() }}</p>
+            <p class="fg-feedback fg-feedback--formar" role="alert">{{ formarGrupoFeedback() }}</p>
           }
 
           @if (formarGrupoResults(); as results) {

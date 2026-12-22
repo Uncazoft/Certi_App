@@ -253,7 +253,7 @@ const FASE_TITULO: Record<string, string> = {
     .ce-datos .dato-alerta { color: var(--amber-700); }
     .ce-datos .dato-alerta strong { color: var(--amber-800); }
     .ce-cred { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: flex-end; }
-    .ce-chip { padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: var(--amber-50); color: var(--amber-800); border: 1px solid #fde68a; white-space: nowrap; }
+    .ce-chip { padding: 0.18rem 0.55rem; border-radius: 999px; font-size: var(--fs-caption); font-weight: 800; background: var(--amber-50); color: var(--amber-800); border: 1px solid #fde68a; white-space: nowrap; }
     .ce-chip.mal { background: var(--red-50); color: var(--red-700); border-color: var(--red-200, #fecaca); }
     .ce-chip.ok { background: #eff6ff; color: var(--teal-700); border-color: var(--teal-200); }
     .ce-leyenda {

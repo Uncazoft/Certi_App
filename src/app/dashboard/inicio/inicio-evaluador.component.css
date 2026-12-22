@@ -389,13 +389,17 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-2);
-  padding: 0.65rem 0;
+  min-height: 44px;
+  padding: var(--space-2) 0;
   cursor: pointer;
   font-size: var(--fs-body-sm);
   color: var(--navy-900);
   font-weight: 600;
   list-style: none;
 }
+
+/* La flecha (::before) también es hijo flex: el texto ocupa el resto para quedar junto a ella y no centrado. */
+.ie-espera summary > span { flex: 1; min-width: 0; }
 
 .ie-espera summary::-webkit-details-marker {
   display: none;

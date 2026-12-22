@@ -12,6 +12,27 @@ import { Estandar } from '../../core/services/estandares.service';
 import { parseCurp, MEXICAN_STATES } from '../../core/utils/curp.util';
 import { UbicacionesService, ResultadoCodigoPostal, entidadDelCatalogo } from '../../core/services/ubicaciones.service';
 import { Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
+import { AbstractControl, ValidationErrors } from '@angular/forms';
+
+// Una CURP con letra en la posición 17 y año alto autocompleta fechas como 2090.
+function fechaPasada(c: AbstractControl): ValidationErrors | null {
+  const v = String(c.value ?? '');
+  if (!v) return null;
+  const hoy = new Date().toISOString().slice(0, 10);
+  return v > hoy || v < '1900-01-01' ? { fechaInvalida: true } : null;
+}
+
+const TIPOS_DISCAPACIDAD = ['discapacidadMotriz', 'discapacidadVisual', 'discapacidadAuditiva',
+  'discapacidadLenguaje', 'discapacidadIntelectual', 'discapacidadOtras'];
+
+// "Sí" en certificaciones o discapacidad exige decir cuáles.
+function condicionalesCompletos(g: AbstractControl): ValidationErrors | null {
+  const v = g.value ?? {};
+  const errores: ValidationErrors = {};
+  if (v.cuentaCertificacion === 'Sí' && !String(v.cualesCertificaciones ?? '').trim()) errores['faltaCertificaciones'] = true;
+  if (v.tieneDiscapacidad === 'Sí' && !TIPOS_DISCAPACIDAD.some(k => v[k])) errores['faltaTipoDiscapacidad'] = true;
+  return Object.keys(errores).length ? errores : null;
+}
 
 /**
  * Ficha de Registro del candidato para UN estándar de competencia en
@@ -270,7 +291,7 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
       curp: ['', [Validators.required, Validators.minLength(18), Validators.maxLength(18),
       Validators.pattern(/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z\d]\d$/i)]],
       genero: ['', Validators.required],
-      fechaNacimiento: ['', Validators.required],
+      fechaNacimiento: ['', [Validators.required, fechaPasada]],
       // Domicilio
       calle: ['', Validators.required],
       numero: ['', Validators.required],
@@ -305,7 +326,7 @@ export class FichaRegistroPageComponent implements OnInit, OnDestroy {
       cualesCertificaciones: [''],
       // Términos y condiciones
       terminosAceptados: [false, Validators.requiredTrue],
-    });
+    }, { validators: condicionalesCompletos });
   }
 
   // ─── Secciones ─────────────────────────────────────────────────────────

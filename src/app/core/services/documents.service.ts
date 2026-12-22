@@ -37,6 +37,8 @@ export interface DocumentosRequeridos {
   falta_subir: string[];
   /** Sin validar por la administración: impiden entrar a un grupo. */
   falta_validar: string[];
+  /** De los que faltan, los rechazados por la administración y su motivo. */
+  rechazados?: { type: string; motivo: string | null }[];
 }
 
 @Injectable({ providedIn: 'root' })

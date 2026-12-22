@@ -28,7 +28,7 @@ import { CorrectSurveyDto } from './dto/correct-survey.dto';
 import { PaperSignatureDto } from './dto/paper-signature.dto';
 import { CorregirReactivoDto, FirmaCandidatoDto, RespuestasBateriaDto } from './dto/precalificacion.dto';
 import { ReactivoRespuestaDto } from './dto/bulk-reactivos.dto';
-import { aplicarCorreccion, calcularAciertos, calcularJuicio, criterioDe, DocumentoFirmado, errorFirmaEncuesta, esFirmaDibujada, FirmaCandidato, PreguntaBateria } from './process-rules';
+import { aplicarCorreccion, calcularAciertos, calcularJuicio, criterioDe, DocumentoFirmado, errorFechasPlan, errorFirmaEncuesta, errorJuicioAntesDeEvaluacion, esFirmaDibujada, FirmaCandidato, PreguntaBateria } from './process-rules';
 import { DERECHOS_DOCUMENTO, DERECHOS_VERSION } from './derechos';
 import { ADMIN_ROLES } from '../common/roles';
 
@@ -95,7 +95,8 @@ function firmaDe(trazo: string, origen: OrigenFirma): FirmaCandidato {
 
 /** El plan que guarda el evaluador nunca lleva la firma del candidato: si lo cambia, el candidato lo vuelve a firmar. */
 function sinFirmaCandidato(criteria: Record<string, unknown> | undefined): Record<string, unknown> {
-  const { firma_candidato: _f, ...resto } = criteria ?? {};
+  // cambios_solicitados tampoco: lo escribe solo el candidato al pedir cambios.
+  const { firma_candidato: _f, cambios_solicitados: _c, ...resto } = criteria ?? {};
   return resto;
 }
 
@@ -104,6 +105,9 @@ function sinFirmaCarta(data: Record<string, unknown> | undefined): Record<string
   const { firma_candidato_carta: _f, ...resto } = data ?? {};
   return resto;
 }
+
+/** Evidencias que no cuentan para cerrar la recopilación (etapa 5). */
+export const NO_PRODUCTO = ['diagnostico', 'documento_firmado'];
 
 @Injectable()
 export class StagesService {
@@ -648,6 +652,20 @@ export class StagesService {
       .from('diagnostic_questions').select('*').eq('estandar_id', process.estandar_id);
     const byId = new Map((questions ?? []).map((q: any) => [q.id, q]));
 
+    const answerById = new Map(dto.answers.map((a) => [a.question_id, a]));
+    const sinResponder = (questions ?? []).filter((q: any) => {
+      const a = answerById.get(q.id);
+      if (q.type === 'opcion_multiple') return !a?.selected_option_id;
+      if (q.type === 'unir_reactivos') {
+        const hechos = new Set((a?.matches ?? []).filter((m) => m.selected_left_id).map((m) => m.right_id));
+        return (q.options ?? []).some((o: { id: string }) => !hechos.has(o.id));
+      }
+      return !a?.text?.trim();
+    });
+    if (sinResponder.length) {
+      throw new BadRequestException('Responde todas las preguntas del diagnóstico antes de enviarlo.');
+    }
+
     let autoScore = 0;
     let maxAutoScore = 0;
     for (const q of questions ?? []) {
@@ -782,8 +800,9 @@ export class StagesService {
       await this.notifications.notifyAdmins({
         type: 'PROCESO',
         title: 'Candidato para curso-taller',
-        message: `El candidato del expediente ${process.folio} eligió tomar un curso-taller. Inscríbelo en una capacitación de su estándar.`,
-        payload: { tab: 'capacitacion', process_id: processId },
+        // QA-0113: el módulo de cursos puede estar apagado; el aviso dice qué hacer en cualquier caso.
+        message: `El candidato del expediente ${process.folio} eligió tomar un curso-taller antes de evaluarse. Coordina su capacitación con él; al concluirla, su evaluador registra en el diagnóstico que decide participar y el proceso continúa.`,
+        payload: { process_id: processId },
       });
     }
 
@@ -889,6 +908,8 @@ export class StagesService {
         throw new ConflictException({ codigo: 'CONFLICTO_VERSION', message: 'Alguien más guardó este plan mientras lo editabas. Recarga para ver sus cambios y vuelve a aplicar los tuyos.' });
       }
     }
+    const errorFechas = errorFechasPlan(dto.planned_start, dto.planned_end, (dto.criteria as any)?.presentacion?.fecha);
+    if (dto.submit && errorFechas) throw new BadRequestException(errorFechas);
     const { version: _v, ...dtoSinVersion } = dto;
     dto = dtoSinVersion;
     const grupo = await this.grupoDe(process);
@@ -897,7 +918,7 @@ export class StagesService {
     // Modo grupo: un solo plan para todos; cada candidato lo acepta por su cuenta.
     // A quien todavía no puede recibirlo se le guarda como borrador y se le
     // envía solo al firmar su carta (signCommitment).
-    const { reprogramaciones: _r, ...criteria } = (dto.criteria ?? {}) as Record<string, unknown>;
+    const { reprogramaciones: _r, ...criteria } = sinFirmaCandidato(dto.criteria);
     await this.guardarConfigGrupo(grupo, {
       plan: {
         planned_start: dto.planned_start ?? null, planned_end: dto.planned_end ?? null, location: dto.location ?? null,
@@ -986,7 +1007,11 @@ export class StagesService {
         location: dto.location ?? null,
         modality: dto.modality ?? null,
         // _version sube en cada guardado (concurrencia optimista).
-        criteria: { ...sinFirmaCandidato(dto.criteria), ...(reprogramaciones.length ? { reprogramaciones } : {}), _version: Number(planActual?.criteria?._version ?? 0) + 1 },
+        criteria: {
+          ...sinFirmaCandidato(dto.criteria), ...(reprogramaciones.length ? { reprogramaciones } : {}),
+          // La petición de cambios sigue visible mientras el evaluador edita; se va al reenviar el plan.
+          ...(!dto.submit && planActual?.criteria?.cambios_solicitados ? { cambios_solicitados: planActual.criteria.cambios_solicitados } : {}),
+          _version: Number(planActual?.criteria?._version ?? 0) + 1 },
         evaluator_id: process.evaluator_id,
         // El evaluador propone; queda acordado cuando el candidato lo acepta.
         status: dto.submit ? 'propuesto' : 'borrador',
@@ -1064,7 +1089,9 @@ export class StagesService {
     ]);
     const pendientes: DocumentoFirmado[] = [];
     // La carta de diagnóstico lleva su propia firma: ya no se toma la del examen.
-    if (diagnostico?.result && !diagnostico.data?.firma_candidato_carta) pendientes.push('carta_diagnostico');
+    // Con juicio emitido o expediente cerrado ya no se pide (expedientes anteriores a la firma propia).
+    const yaJuzgado = ['DICTAMEN', 'RESULTADOS', 'AUN_NO_COMPETENTE', 'TRAMITE', 'EMISION', 'CIERRE', 'CANCELADO'].includes(process.status);
+    if (diagnostico?.result && !diagnostico.data?.firma_candidato_carta && !yaJuzgado) pendientes.push('carta_diagnostico');
     if (plan?.status === 'aprobado' && !plan.criteria?.firma_candidato && !plan.criteria?.firma_papel) pendientes.push('plan');
     const respondio = resultados?.participant_accepted !== null && resultados?.participant_accepted !== undefined;
     if (respondio && cedula && !cedula.data?.firma_candidato_instrumento) pendientes.push('instrumento');
@@ -1122,7 +1149,8 @@ export class StagesService {
       .from('evaluation_plans')
       .update(dto.accepted
         ? { status: 'aprobado', approved_at: now, approved_by: user.id, criteria: { ...(plan.criteria ?? {}), firma_candidato: firmaDe(dto.firma!, origen) } }
-        : { status: 'borrador', observations: [plan.observations, dto.comentarios ? `Comentarios del candidato: ${dto.comentarios}` : 'El candidato pidió cambios.'].filter(Boolean).join('\n') })
+        // Lo que pide el candidato va aparte: las indicaciones del evaluador no se tocan.
+        : { status: 'borrador', criteria: { ...(plan.criteria ?? {}), cambios_solicitados: { comentarios: dto.comentarios?.trim() || null, at: now } } })
       .eq('process_id', processId)
       .select('*')
       .single();
@@ -1220,7 +1248,7 @@ export class StagesService {
       .eq('estandar_id', estandarId).eq('vigente', true).order('orden');
     const productos = (guias ?? []).filter((g: any) => g.tipo === 'lista_cotejo');
     const { data: evidences } = await this.supabase.admin
-      .from('evidences').select('id, guia_id, status, file_name, created_at, uploaded_by').eq('process_id', processId);
+      .from('evidences').select('id, guia_id, status, file_name, created_at, uploaded_by, notes').eq('process_id', processId);
     const evs = (evidences ?? []) as any[];
     return productos.map((g: any) => {
       const mine = evs.filter((e) => e.guia_id === g.id);
@@ -1248,8 +1276,10 @@ export class StagesService {
     this.requireEvaluatorOrAdmin(process, user);
 
     const { data: evidences } = await this.supabase.admin
-      .from('evidences').select('status').eq('process_id', processId);
-    if ((evidences ?? []).some((e: { status: string }) => e.status === 'pendiente')) {
+      .from('evidences').select('status, evidence_type').eq('process_id', processId);
+    // QA-0106: la foto del diagnóstico presencial y los documentos firmados no son productos de esta etapa.
+    if ((evidences ?? []).some((e: { status: string; evidence_type?: string }) =>
+      e.status === 'pendiente' && !NO_PRODUCTO.includes(e.evidence_type ?? ''))) {
       throw new ConflictException('Hay evidencias pendientes de validar.');
     }
 
@@ -1645,8 +1675,10 @@ export class StagesService {
     if (faltantes.length) missing.push(`Faltan productos: ${faltantes.map((p) => p.producto).join(', ')}.`);
 
     const { data: evidences } = await this.supabase.admin
-      .from('evidences').select('status').eq('process_id', processId);
-    if ((evidences ?? []).some((e: { status: string }) => e.status === 'pendiente')) missing.push('Hay evidencias pendientes de validar.');
+      .from('evidences').select('status, evidence_type').eq('process_id', processId);
+    // QA-0153: mismo criterio que completeEvidenceStage (QA-0106) — la foto del diagnóstico no es producto.
+    if ((evidences ?? []).some((e: { status: string; evidence_type?: string }) =>
+      e.status === 'pendiente' && !NO_PRODUCTO.includes(e.evidence_type ?? ''))) missing.push('Hay evidencias pendientes de validar.');
 
     const cedula = await this.computeCedula(processId, process.estandar_id);
     if (!cedula.reactivos_total) missing.push('El estándar no tiene instrumento de evaluación configurado.');
@@ -1810,6 +1842,11 @@ export class StagesService {
       .from('process_precalificaciones').select('id').eq('process_id', processId).maybeSingle();
     if (!precalificacion) throw new ConflictException('Emite primero la pre-calificación.');
 
+    const { data: plan } = await this.supabase.admin
+      .from('evaluation_plans').select('planned_start, criteria').eq('process_id', processId).maybeSingle();
+    const errorFecha = errorJuicioAntesDeEvaluacion((plan?.criteria as any)?.evaluacion?.fecha ?? plan?.planned_start, hoyMexico());
+    if (errorFecha) throw new ConflictException(errorFecha);
+
     // IEC, sección VI: el juicio resulta de la regla, no de una elección libre.
     const calculo = await this.computeCedula(processId, process.estandar_id);
     if (calculo.juicio_sugerido && calculo.juicio_sugerido !== dto.result) {
@@ -1922,6 +1959,10 @@ export class StagesService {
     if (presentation.participant_accepted !== null && presentation.participant_accepted !== undefined) {
       throw new ConflictException('Ya registraste tu conformidad con el juicio.');
     }
+    // QA-0144: la inconformidad necesita motivo; sin él la administración no tiene qué revisar.
+    if (!dto.accepted && (dto.comments?.trim().length ?? 0) < 10) {
+      throw new ConflictException('Explica en qué no estás de acuerdo con el juicio (al menos 10 caracteres).');
+    }
 
     const { data: surveyDef } = await this.supabase.admin
       .from('survey_definitions').select('id, questions').eq('code', 'ENCUESTA_SATISFACCION').maybeSingle();
@@ -1967,7 +2008,12 @@ export class StagesService {
       await this.markStageIfPresent(processId, 'ENCUESTA_SATISFACCION', 'completed', user);
     }
 
-    await this.notifyEvaluator(process, 'Resultados respondidos', `El candidato del expediente ${process.folio} respondió a sus resultados.`, 'PRESENTACION_RESULTADOS');
+    await this.notifyEvaluator(process,
+      dto.accepted ? 'Resultados respondidos' : 'Candidato no conforme con su juicio',
+      dto.accepted
+        ? `El candidato del expediente ${process.folio} respondió a sus resultados.`
+        : `El candidato del expediente ${process.folio} no está de acuerdo con su juicio. La administración lo revisará al ratificar.`,
+      'PRESENTACION_RESULTADOS');
     if (!dto.accepted) {
       await this.notifications.notifyAdmins({
         type: 'JUICIO_NO_CONFORME',

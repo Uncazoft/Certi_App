@@ -340,6 +340,8 @@ export class GruposAdminComponent implements OnInit {
     this.generandoCodigo.set(false);
     if (!r.ok || !r.codigo) { this.ajustesFeedback.set(r.error ?? 'No se pudo generar el código.'); return; }
     this.codigoGrupo.set(r.codigo);
+    // QA-0098: generar el código cambia la versión del grupo; sin esto "Guardar" daba un 409 falso.
+    if (r.version) g.updated_at = r.version;
     this.ajustesFeedback.set('Código listo. Marca "Recibir inscripciones con código" y guarda.');
   }
 
@@ -716,8 +718,8 @@ export class GruposAdminComponent implements OnInit {
       this.coursesSvc.getCourses(),
     ]);
     this.fichasDisponibles.set(disponibles);
-    // Por defecto se seleccionan todos los candidatos disponibles.
-    this.selectedFichaIds.set(new Set(disponibles.map(f => f.id)));
+    // Por defecto se seleccionan los candidatos nuevos; una reevaluación se elige a propósito.
+    this.selectedFichaIds.set(new Set(disponibles.filter(f => !f.reevaluacion).map(f => f.id)));
 
     // El curso de este estándar ya existe si se formó un grupo antes para
     // él — se reutiliza en silencio.
@@ -728,6 +730,10 @@ export class GruposAdminComponent implements OnInit {
     this.evaluatorsLoading.set(true);
     this.qualifiedEvaluators.set(await this.processSvc.getQualifiedEvaluators(estandarId));
     this.evaluatorsLoading.set(false);
+    // Con un solo evaluador calificado no hay nada que elegir.
+    if (!this.chosenEvaluatorId() && this.qualifiedEvaluators().length === 1) {
+      this.chosenEvaluatorId.set(this.qualifiedEvaluators()[0].evaluator_id);
+    }
 
     if (this.presetGroupId && this.gruposDelEstandar().some(g => g.key === this.presetGroupId)) {
       this.destino.set('existente');
@@ -843,17 +849,23 @@ export class GruposAdminComponent implements OnInit {
     return { resultados, creados };
   }
 
+  /** El aviso queda al fondo del diálogo con scroll: se lleva a la vista. */
+  private avisarFormarGrupo(msg: string) {
+    this.formarGrupoFeedback.set(msg);
+    setTimeout(() => document.querySelector('.fg-feedback--formar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
+
   async submitFormarGrupo() {
     const estandarId = this.formarGrupoEstandarId();
     const fichaIds = Array.from(this.selectedFichaIds());
     if (!estandarId || (fichaIds.length === 0 && this.destino() !== 'csv')) {
-      this.formarGrupoFeedback.set('Selecciona al menos un candidato.');
+      this.avisarFormarGrupo('Selecciona al menos un candidato.');
       return;
     }
     if (this.destino() === 'dividir' || this.destino() === 'csv') { await this.submitPlan(estandarId); return; }
-    if (!this.chosenEvaluatorId()) { this.formarGrupoFeedback.set('Selecciona un evaluador calificado.'); return; }
+    if (!this.chosenEvaluatorId()) { this.avisarFormarGrupo('Selecciona un evaluador calificado.'); return; }
     const destino = this.destinoParaEnviar();
-    if (!destino.ok) { this.formarGrupoFeedback.set(destino.error); return; }
+    if (!destino.ok) { this.avisarFormarGrupo(destino.error); return; }
 
     this.formingGroup.set(true);
     this.formarGrupoFeedback.set('');

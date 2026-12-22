@@ -23,7 +23,7 @@
 .sg-info strong::first-letter { text-transform: uppercase; }
 .sg-info span { color: var(--slate-500); }
 .sg-conteo { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.sg-conteo i { font-style: normal; font-size: 0.7rem; font-weight: 800; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--slate-100); color: var(--slate-600, #475569); }
+.sg-conteo i { font-style: normal; font-size: var(--fs-caption); font-weight: 800; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--slate-100); color: var(--slate-600, #475569); }
 .sg-botones { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 
 [data-estado="presente"] { --sg-c: var(--green-700); --sg-f: var(--green-50); }

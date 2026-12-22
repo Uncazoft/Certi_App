@@ -91,14 +91,15 @@
       } @else {
       <div class="udm-doc-list">
         @for (d of documents(); track d.id) {
-        <div class="udm-doc-row">
+        <div class="udm-doc-row" [class.udm-doc-reemplazado]="reemplazado(d)">
           <div class="udm-doc-info">
             <span class="udm-doc-type">{{ docTypeLabel(d.type) }}</span>
             <span class="udm-doc-name">{{ d.file_name }}</span>
             @if (d.status === 'rejected' && d.observaciones) { <span class="udm-doc-name">Observaciones: {{ d.observaciones }}</span> }
+            @if (reemplazado(d)) { <span class="udm-doc-name">Versión anterior: el candidato ya subió otra.</span> }
           </div>
           <span class="udm-status" [attr.data-doc-status]="d.status">{{ docStatusLabel(d.status) }}</span>
-          @if (!locked()) {
+          @if (!locked() && !reemplazado(d)) {
           <div class="udm-doc-actions">
             <button type="button" class="udm-btn ui-btn ui-btn--secondary" (click)="viewDocument(d)">Ver</button>
             @if (d.status !== 'validated') {

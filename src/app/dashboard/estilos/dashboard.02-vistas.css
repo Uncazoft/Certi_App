@@ -174,3 +174,21 @@
   display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.25rem;
 }
 
+
+/* Usuarios: acciones de cada fila en un menú desplegable. */
+.acciones-menu { position: relative; }
+.acciones-menu > summary { list-style: none; cursor: pointer; white-space: nowrap; }
+.acciones-menu > summary::-webkit-details-marker { display: none; }
+.acciones-menu > summary::after { content: '▾'; margin-left: 0.35rem; font-size: 0.75em; }
+.acciones-menu-panel {
+  /* En línea (no flotante): el contenedor de la tabla tiene scroll y recortaba un menú flotante. */
+  display: flex; flex-direction: column; align-items: stretch; gap: 0.35rem; margin-top: 0.4rem; padding: 0.5rem;
+  background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-md);
+}
+.acciones-menu-panel > .ui-btn, .acciones-menu-panel > .role-select { width: 100%; justify-content: flex-start; }
+/* Usuarios: el correo cede espacio al nombre (antes el nombre ocupaba 3 renglones y la tabla se desbordaba). */
+@media (min-width: 761px) {
+  .tabla-usuarios td.c-meta { overflow-wrap: anywhere; max-width: 13rem; font-size: var(--fs-label); }
+  .tabla-usuarios td.c-id { min-width: 11rem; }
+  .tabla-usuarios .institution-input { width: 120px; }
+}

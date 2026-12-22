@@ -105,7 +105,7 @@
           <button type="button" (click)="seleccionado.set(e.fecha); abrir(e)">
             <span class="ca-ficha" aria-hidden="true"><b>{{ diaNum(e.fecha) }}</b><small>{{ mesCorto(e.fecha) }}</small></span>
             <span class="ca-info">
-              <strong>{{ e.titulo }}</strong>
+              <strong [title]="e.titulo">{{ e.titulo }}</strong>
               <span class="ca-prox-fecha">{{ fechaLarga(e.fecha) }}{{ e.horario ? ' · ' + e.horario.slice(0, 5) : '' }}</span>
             </span>
           </button>

@@ -122,7 +122,7 @@
 }
 
 .logo-sub {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: rgba(255, 255, 255, 0.58);
   letter-spacing: 0.02em;
@@ -347,7 +347,7 @@
 
 .cp-tag {
   display: inline-block;
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: var(--teal-400);
   text-transform: uppercase;
@@ -473,7 +473,7 @@
 }
 
 .cat-pill-count {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   background: rgba(148, 163, 184, 0.2);
   border-radius: 999px;
@@ -692,7 +692,7 @@
 }
 
 .cat-card-category {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: var(--cat-accent);
   text-transform: uppercase;

@@ -289,7 +289,9 @@
           <span>{{ e.codigo }}</span>
         </div>
         <div class="ec-card-top-right">
-          @if (fichasByEstandarId().has(e.id)) {
+          @if (fichasByEstandarId().get(e.id)?.status === 'rechazada') {
+          <span class="ec-badge-conocer ec-badge-corregir">Por corregir</span>
+          } @else if (fichasByEstandarId().has(e.id)) {
           <span class="ec-registered-badge">
             <span class="ec-status-live-dot"></span>
             Registrado

@@ -93,7 +93,7 @@ li[data-severidad="info"] .cc-sev { background: var(--teal-50); color: var(--tea
 .cc-barra { height: 100%; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
 .cc-barra-pila { flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-start; border-radius: var(--radius-sm); background: var(--slate-50); overflow: hidden; }
 .cc-barra-pila span { display: block; width: 100%; transition: height 0.4s; }
-.cc-barra-dia { font-size: 0.65rem; color: var(--color-text-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-barra-dia { font-size: var(--fs-caption); color: var(--color-text-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .cc-eventos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 290px; overflow-y: auto; }
 .cc-eventos li { display: flex; align-items: flex-start; gap: var(--space-3); padding: 0.5rem 0; border-top: 1px solid var(--slate-100); }

@@ -1,3 +1,6 @@
 .pw-tramite { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0; margin: 0 0 0.9rem; }
 .pw-tramite li { padding: 0.3rem 0.65rem; border-radius: var(--radius-pill); background: var(--slate-100); color: var(--slate-600); font-size: var(--fs-caption); font-weight: 600; }
 .pw-tramite li.first, .pw-tramite li.done { background: var(--green-100); color: #065f46; }
+/* QA-0185: el folio va con el mismo estilo que la línea de entrega y separado de "Corregir folio". */
+.pw-folio { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.pw-folio strong { color: var(--slate-900); }

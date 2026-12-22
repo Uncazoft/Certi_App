@@ -56,6 +56,8 @@ export interface FichaDisponible {
   estandar_nombre: string;
   submitted_at: string;
   users: { full_name: string; email: string } | null;
+  /** Ya concluyó un proceso "todavía no competente" de este estándar: vuelve a evaluarse. */
+  reevaluacion?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

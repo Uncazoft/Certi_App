@@ -932,7 +932,7 @@
 }
 
 .rp-workload-lbl {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -1033,7 +1033,7 @@
 }
 
 .rp-eval-modal-stat span {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--slate-500);
 }
@@ -1123,7 +1123,7 @@
   gap: 0.35rem;
   padding: 0.16rem 0.55rem;
   border-radius: var(--radius-pill);
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;

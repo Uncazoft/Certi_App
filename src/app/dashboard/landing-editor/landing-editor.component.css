@@ -367,7 +367,7 @@
   border-radius: 50%;
   background: linear-gradient(135deg, var(--teal-600), var(--navy-800));
   color: #ffffff;
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
 }
 

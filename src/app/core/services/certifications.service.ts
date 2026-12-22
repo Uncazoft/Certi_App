@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
+import { apiErrorMessage } from '../utils/api-error';
 
 export type CertificationType = 'EVALUATOR_CREDENTIAL' | 'STANDARD';
 export type CertificationStatus = 'vigente' | 'vencida' | 'revocada' | 'cancelada';
@@ -52,9 +53,9 @@ export class CertificationsService {
     status?: CertificationStatus;
     issued_at?: string;
     expires_at?: string;
-  }): Promise<Certification | null> {
-    try { return await firstValueFrom(this.api.post<Certification>('/certifications', data, this.token())); }
-    catch { return null; }
+  }): Promise<{ ok: true; data: Certification } | { ok: false; error: string }> {
+    try { return { ok: true, data: await firstValueFrom(this.api.post<Certification>('/certifications', data, this.token())) }; }
+    catch (err: unknown) { return { ok: false, error: apiErrorMessage(err) }; }
   }
 
   async remove(id: string): Promise<boolean> {

@@ -145,6 +145,15 @@ export class UserDetailModalComponent implements OnInit {
 
   docTypeLabel(type: string): string { return this.docsSvc.typeLabel(type); }
 
+  /**
+   * Sin validar y ya hay una versión más nueva del mismo tipo: no se debe poder validar por error.
+   * QA-0190: también cubre la versión pendiente que el candidato reemplazó sin que se la rechazaran.
+   */
+  reemplazado(d: CandidateDocument): boolean {
+    return d.status !== 'validated'
+      && this.documents().some((o) => o.id !== d.id && o.type === d.type && o.status !== 'rejected' && o.uploaded_at > d.uploaded_at);
+  }
+
   docStatusLabel(status: string): string {
     const map: Record<string, string> = { pending: 'Pendiente', validated: 'Validado', rejected: 'Rechazado' };
     return map[status] ?? status;

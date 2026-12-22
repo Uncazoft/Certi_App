@@ -867,6 +867,11 @@ textarea.ng-invalid.ng-touched:focus {
   gap: 0.85rem;
   margin-bottom: 1.15rem;
 }
+/* Con 4 tarjetas, auto-fit dejaba 3 + 1 huérfana en anchos medios: 4 en fila o 2×2, nunca 3+1. */
+.adm-subsummary-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  .adm-subsummary-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 .adm-subcard {
   display: flex;

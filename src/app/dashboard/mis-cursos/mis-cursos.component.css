@@ -112,7 +112,7 @@
   border: 1px solid var(--mc-b, var(--slate-200));
   background: var(--mc-f, var(--slate-100));
   color: var(--mc-c, var(--slate-700));
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   letter-spacing: 0.02em;
 }
@@ -125,7 +125,7 @@
   background: var(--green-50);
   border: 1px solid var(--green-100);
   color: var(--green-700);
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
 }
 

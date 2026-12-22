@@ -104,6 +104,8 @@ export interface Dictamen {
 export interface DictamenPendiente {
   id: string; folio: string; status: string;
   participant_accepted: boolean | null; judgment_result: string | null;
+  /** No ratificado: sigue en la bandeja hasta reponerse con otro evaluador. */
+  pendiente_reposicion?: boolean;
   estandares: { codigo: string; nombre: string } | null;
   participants: { full_name: string; email: string } | null;
   users: { full_name: string } | null;
@@ -119,7 +121,7 @@ export interface RequiredProduct {
   entregado: boolean;
   validado: boolean;
   pendiente: boolean;
-  evidencias: { id: string; guia_id: string; status: string; file_name: string; created_at: string; uploaded_by?: string | null }[];
+  evidencias: { id: string; guia_id: string; status: string; file_name: string; created_at: string; uploaded_by?: string | null; notes?: string | null }[];
 }
 
 export interface CedulaReactivo {

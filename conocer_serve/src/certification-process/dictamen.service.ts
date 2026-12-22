@@ -49,16 +49,20 @@ export class DictamenService {
 
     const [{ data: resultados }, { data: dictamenes }, { data: juicios }] = await Promise.all([
       this.supabase.admin.from('results_presentations').select('process_id, participant_accepted').in('process_id', ids),
-      this.supabase.admin.from('process_dictamenes').select('process_id').eq('vigente', true).in('process_id', ids),
+      this.supabase.admin.from('process_dictamenes').select('process_id, decision').eq('vigente', true).in('process_id', ids),
       this.supabase.admin.from('process_judgments').select('process_id, result').in('process_id', ids),
     ]);
     const conformidad = new Map((resultados ?? []).map((r: any) => [r.process_id, r.participant_accepted]));
-    const decididos = new Set((dictamenes ?? []).map((d: any) => d.process_id));
+    const decisionDe = new Map((dictamenes ?? []).map((d: any) => [d.process_id, d.decision]));
     const juicioDe = new Map((juicios ?? []).map((j: any) => [j.process_id, j.result]));
 
+    // QA-0086: los no ratificados siguen aquí (marcados) hasta reponerse; antes desaparecían de toda bandeja.
     return (procesos ?? [])
-      .filter((p: any) => !decididos.has(p.id) && conformidad.get(p.id) !== null && conformidad.get(p.id) !== undefined)
-      .map((p: any) => ({ ...p, participant_accepted: conformidad.get(p.id), judgment_result: juicioDe.get(p.id) ?? null }));
+      .filter((p: any) => decisionDe.get(p.id) !== 'ratificado' && conformidad.get(p.id) !== null && conformidad.get(p.id) !== undefined)
+      .map((p: any) => ({
+        ...p, participant_accepted: conformidad.get(p.id), judgment_result: juicioDe.get(p.id) ?? null,
+        pendiente_reposicion: decisionDe.get(p.id) === 'no_ratificado',
+      }));
   }
 
   /** Dictamen vigente e historial; el candidato solo ve la decisión vigente. */
@@ -94,6 +98,16 @@ export class DictamenService {
     if (vigente?.length) throw new ConflictException('Este expediente ya tiene un dictamen vigente.');
     if (dto.decision === 'no_ratificado' && !dto.notas?.trim()) {
       throw new ConflictException('Indica por qué no se ratifica el juicio.');
+    }
+    // QA-0083: sin otro evaluador calificado la reposición es imposible y el expediente quedaba sin salida.
+    if (dto.decision === 'no_ratificado') {
+      const otros = (await this.certifications.getQualifiedEvaluators(process.estandar_id))
+        .filter((e) => e.evaluator_id !== process.evaluator_id);
+      if (!otros.length) {
+        throw new ConflictException(
+          'No hay otro evaluador calificado en este estándar para reponer el proceso. Acredita a otro evaluador (Usuarios → Certificaciones) antes de no ratificar.',
+        );
+      }
     }
 
     const { data, error } = await this.supabase.admin

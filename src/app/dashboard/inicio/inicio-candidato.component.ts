@@ -13,6 +13,8 @@ export interface DestinoInicio {
   ficha?: string;
   /** Usuarios: abre el detalle de este usuario. */
   usuario?: string;
+  /** Ficha de registro: abre el formulario de este estándar. */
+  estandar?: string;
 }
 
 /** Las 4 fases del expediente, en orden (mismas que el reproductor del expediente). */

@@ -35,6 +35,7 @@ export function detalleAvance(c: AvanceCandidato, code: string, productosRequeri
     case 'PREPARACION_EVALUACION':
       if (c.plan === 'aprobado') return { texto: 'Aceptó el plan de evaluación', tono: 'ok', boton: 'Ver' };
       if (c.plan === 'propuesto') return { texto: 'Plan recibido · falta que lo acepte', tono: 'espera', boton: 'Ver' };
+      if (c.plan_cambios) return { texto: `Pidió cambios al plan${c.plan_cambios.comentarios ? `: «${c.plan_cambios.comentarios}»` : ''}`, tono: 'accion', boton: 'Ver' };
       return { texto: 'Aún no recibe el plan', tono: 'neutro', boton: 'Ver' };
     case 'RECOPILACION_EVIDENCIAS': {
       const e = c.evidencias;

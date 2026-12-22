@@ -33,7 +33,7 @@
       @if (modoGrupo()) {
       <span class="pw-appbar-meta"><span class="pw-codigo">{{ process()!.estandar?.codigo }}</span> · Grupo {{ process()!.group?.name }} · {{ totalGrupo() }} {{ totalGrupo() === 1 ? 'candidato' : 'candidatos' }}</span>
       } @else {
-      <span class="pw-appbar-meta"><span class="pw-codigo">{{ process()!.estandar?.codigo }}</span> · Folio {{ process()!.folio }}</span>
+      <span class="pw-appbar-meta"><span class="pw-codigo">{{ process()!.estandar?.codigo }}</span><span class="pw-meta-pre"> · Folio </span>{{ process()!.folio }}</span>
       }
     </div>
     <div class="pw-appbar-actions">
@@ -358,7 +358,8 @@
           <span>{{ candidateNextStep() }}</span>
         </div>
         }
-        @if (process()!.judgment) {
+        <!-- QA-0080/0111: en la vista de grupo el juicio era de un solo integrante y parecía del grupo. -->
+        @if (process()!.judgment && !modoGrupo()) {
         <div class="pw-alert" [class.ok]="process()!.judgment!.result === 'competente'" [class.bad]="process()!.judgment!.result !== 'competente'">
           <span class="pw-alert-label">Juicio de competencia</span>
           <span><strong>{{ process()!.judgment!.result === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong>
@@ -368,9 +369,11 @@
         @if (myCertificate()) {
         <div class="pw-alert ok">
           <span class="pw-alert-label">🎓 Constancia interna</span>
-          <span>{{ myCertificate()!.status }} — folio <strong>{{ myCertificate()!.folio }}</strong>. El certificado oficial lo emite CONOCER.
-            <a href="/verificar/{{ myCertificate()!.folio }}" target="_blank">Ver verificación pública →</a>
-            @if (myCertificate()!.status === 'vigente') { · <a [href]="certificadoPdfUrl(myCertificate()!.folio)" target="_blank" rel="noopener">Ver PDF ↗</a> }</span>
+          <span><span class="pw-capitalize">{{ myCertificate()!.status }}</span> · Folio <strong>{{ myCertificate()!.folio }}</strong>. El certificado oficial lo emite CONOCER.</span>
+          <span class="pw-alert-action">
+            <a class="ui-btn ui-btn--secondary ui-btn--sm" href="/verificar/{{ myCertificate()!.folio }}" target="_blank">Verificación pública</a>
+            @if (myCertificate()!.status === 'vigente') { <a class="ui-btn ui-btn--secondary ui-btn--sm" [href]="certificadoPdfUrl(myCertificate()!.folio)" target="_blank" rel="noopener">Ver PDF ↗</a> }
+          </span>
         </div>
         }
 
@@ -480,9 +483,10 @@
             @if (isAlwaysVisible(stage)) {
             <span class="pw-access always">👁 Siempre abierta para el grupo</span>
             } @else {
-            <button type="button" class="pw-access pw-access-btn" [class.on]="stage.candidate_access" [disabled]="busy()" (click)="doToggleCandidateAccess(stage)">
-              {{ stage.candidate_access ? '👁 Abierta para todo el grupo · Cerrar' : '🚫 Cerrada · Abrir a todo el grupo' }}
-            </button>
+            <!-- Solo informa; se abre o cierra con el interruptor de la etapa en la lista. -->
+            <span class="pw-access" [class.on]="stage.candidate_access">
+              {{ stage.candidate_access ? '👁 Abierta para el grupo' : '🚫 Cerrada para el grupo' }}
+            </span>
             }
           } @else {
           <span class="pw-chip" [attr.data-state]="stageState(stage)">
@@ -504,16 +508,19 @@
       }
 
       @if (feedback()) {
-      <div class="pw-feedback">{{ feedback() }}</div>
+      <div #pwFeedback class="pw-feedback" role="status" aria-live="polite">{{ feedback() }}</div>
       }
 
       @if (isCandidato() && !stage.candidate_access) {
       <div class="pw-locked">🔒 {{ rutaDe(stage)?.motivo ?? 'Tu evaluador te habilitará esta etapa cuando corresponda.' }}</div>
       } @else {
       @if (modoGrupo() && !stage.candidate_access) {
-      <div class="pw-locked soft">Esta etapa está cerrada para el grupo. Ábrela cuando los candidatos deban realizar su parte.</div>
+      <div class="pw-locked soft">Esta etapa está cerrada para el grupo. Ábrela con su interruptor en la lista de etapas cuando los candidatos deban realizar su parte.</div>
       } @else if (canActEvaluador() && !stage.candidate_access && !modoGrupo()) {
-      <div class="pw-locked soft">El candidato todavía no ve esta etapa.@if (configEnGrupo()) { Se abre desde la vista del grupo. <button type="button" class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" (click)="verGrupo.emit(process()!.group!.id)">Ir a la vista del grupo →</button> } @else { Dale permiso cuando deba realizar su parte. }</div>
+      <div class="pw-locked soft pw-locked-accion">
+        <span>El candidato todavía no ve esta etapa. @if (configEnGrupo()) { Se abre desde la vista del grupo. } @else { Dale permiso cuando deba realizar su parte. }</span>
+        @if (configEnGrupo()) { <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="verGrupo.emit(process()!.group!.id)">Ir a la vista del grupo →</button> }
+      </div>
       }
 
       <!-- ── 1) Derechos y obligaciones ── -->
@@ -599,7 +606,7 @@
                   }
 
                   @if (q.type === 'abierta') {
-                    <textarea rows="3" [ngModel]="diagAnswerDraft()[q.id]?.text ?? ''" (ngModelChange)="setAbierta(q, $event)"></textarea>
+                    <textarea rows="3" [attr.aria-label]="q.prompt" [ngModel]="diagAnswerDraft()[q.id]?.text ?? ''" (ngModelChange)="setAbierta(q, $event)"></textarea>
                   }
 
                   @if (q.type === 'unir_reactivos') {
@@ -625,12 +632,14 @@
                 </div>
               }
 
-              <div class="pw-diag-signature">
+              <div class="pw-enviar-final pw-enviar-final--firma">
                 <app-signature-pad label="Tu firma" (changed)="diagCandidateSignature.set($event)"></app-signature-pad>
+                <div class="pw-actions">
+                  <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="diagSubmittingAnswers()" (click)="doSubmitDiagnosticAnswers()">
+                    {{ diagSubmittingAnswers() ? 'Enviando…' : 'Enviar respuestas' }}
+                  </button>
+                </div>
               </div>
-              <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="diagSubmittingAnswers()" (click)="doSubmitDiagnosticAnswers()">
-                {{ diagSubmittingAnswers() ? 'Enviando…' : 'Enviar respuestas' }}
-              </button>
             } @else if (isCandidato() && diagIsSubmitted() && !diagIsFinalized()) {
               <p class="pw-muted">Ya enviaste tus respuestas. En espera de revisión del evaluador.</p>
             }
@@ -676,8 +685,11 @@
 
           <!-- Cierre del evaluador (ambas modalidades) -->
           @if (canActEvaluador() && diagModality() && !diagIsFinalized() && (diagModality() === 'presencial' ? diagFirmado() : diagIsSubmitted())) {
-            <div class="pw-diag-finalize">
-              <h4 class="pw-subtitle">Cierre del diagnóstico</h4>
+            <section class="pw-paso pw-diag-finalize">
+              <header class="pw-paso-head">
+                <span class="pw-paso-n">✓</span>
+                <div><h4 class="pw-paso-t">Cierre del diagnóstico</h4><p class="pw-paso-d">Registra el resultado y la decisión del candidato, y firma.</p></div>
+              </header>
               <div class="pw-grid2">
               <label class="pw-field">Lugar de aplicación
                 <input type="text" placeholder="Ej. Oficinas CONOCER, CDMX" [ngModel]="diagLugar()" (ngModelChange)="diagLugar.set($event)">
@@ -702,11 +714,13 @@
                   <option value="curso_taller">Atender la recomendación de tomar capacitación o alineación previa</option>
                 </select>
               </label>
-              <app-signature-pad label="Firma del evaluador" [guardada]="true" (changed)="diagEvaluatorSignature.set($event)"></app-signature-pad>
-              <div class="pw-actions pw-actions-end">
-                <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSaveDiagnostic()">Guardar diagnóstico</button>
+              <div class="pw-enviar-final pw-enviar-final--firma">
+                <app-signature-pad label="Firma del evaluador" [guardada]="true" (changed)="diagEvaluatorSignature.set($event)"></app-signature-pad>
+                <div class="pw-actions">
+                  <button type="button" class="pw-btn primary ui-btn ui-btn--primary" [disabled]="busy()" (click)="doSaveDiagnostic()">Guardar diagnóstico</button>
+                </div>
               </div>
-            </div>
+            </section>
           } @else if (diagIsFinalized()) {
             <p class="pw-ok">✓ Resultado: <strong>{{ diagnostic()!['result'] }}</strong></p>
             @if ($any(diagnostic()!['data'])?.decision === 'curso_taller') {
@@ -738,12 +752,33 @@
         @if (!modoGrupo()) { <app-firma-papel documento="plan" /> }
         }
         <app-aviso-borrador [enlace]="planBorrador" />
+        @if (modoGrupo() && cambiosPlanGrupo().length) {
+        <div class="pw-alert bad" role="status">
+          <span class="pw-alert-label">{{ cambiosPlanGrupo().length === 1 ? 'Un candidato pidió cambios' : cambiosPlanGrupo().length + ' candidatos pidieron cambios' }}</span>
+          @for (c of cambiosPlanGrupo(); track c.process_id) {
+          <span><strong>{{ c.nombre }}:</strong> {{ c.plan_cambios?.comentarios || 'No dejó comentarios.' }}</span>
+          }
+          <span class="pw-muted small">Corrige el plan y vuelve a enviarlo; el aviso desaparece al enviarlo.</span>
+        </div>
+        }
+        @if (!modoGrupo() && planCambios(); as cs) {
+        <div class="pw-alert bad" role="status">
+          <span class="pw-alert-label">El candidato pidió cambios</span>
+          <span>{{ cs.comentarios || 'No dejó comentarios.' }}</span>
+          <span class="pw-muted small">Corrige el plan y vuelve a enviarlo; este aviso desaparece al enviarlo.</span>
+        </div>
+        }
         @if (planReprogramando()) {
         <div class="pw-locked soft">Reprogramación: las fechas anteriores quedan en el historial y el candidato deberá aceptar el plan de nuevo.</div>
         }
-        <div class="pw-grid2">
+        <section class="pw-paso pw-paso--first">
+        <header class="pw-paso-head">
+          <span class="pw-paso-n">1</span>
+          <div><h4 class="pw-paso-t">Cuándo y dónde se evalúa</h4><p class="pw-paso-d">Fecha, horario, lugar y lo que el candidato debe saber.</p></div>
+        </header>
+        <div class="pw-grid3">
           <label class="pw-field">Fecha de evaluación <input type="date" [ngModel]="planStart()" (ngModelChange)="planStart.set($event)"></label>
-          <label class="pw-field">Fecha final (la cédula lleva esta fecha) <input type="date" [ngModel]="planEnd()" (ngModelChange)="planEnd.set($event)"></label>
+          <label class="pw-field" title="La cédula de evaluación lleva esta fecha">Fecha final <input type="date" [min]="planStart()" [ngModel]="planEnd()" (ngModelChange)="planEnd.set($event)"></label>
           <label class="pw-field">Horario <input type="text" placeholder="Ej. 10:00 a 13:00" [ngModel]="planHorario()" (ngModelChange)="planHorario.set($event)"></label>
           <label class="pw-field">Lugar <input type="text" placeholder="Ej. Universidad Politécnica, aula 3" [ngModel]="planLocation()" (ngModelChange)="planLocation.set($event)"></label>
           <label class="pw-field">Modalidad
@@ -755,9 +790,14 @@
           </label>
         </div>
         <label class="pw-field">Indicaciones para el candidato <textarea rows="2" placeholder="Qué debe llevar, etc." [ngModel]="planObservations()" (ngModelChange)="planObservations.set($event)"></textarea></label>
+        </section>
 
+        <section class="pw-paso">
         <div class="pw-plan-head">
-          <h4 class="pw-subtitle">Actividades y fechas</h4>
+          <header class="pw-paso-head">
+          <span class="pw-paso-n">2</span>
+          <div><h4 class="pw-paso-t">Actividades y fechas</h4><p class="pw-paso-d">Cada actividad del plan con su fecha.</p></div>
+        </header>
           <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="fillActividadesFecha()">Usar la fecha de evaluación en las vacías</button>
         </div>
         @for (s of actividadSecciones; track s.tipo) {
@@ -772,8 +812,14 @@
           }
         }
 
+        </section>
+
+        <section class="pw-paso">
         <div class="pw-plan-head">
-          <h4 class="pw-subtitle">Requerimientos para la evaluación</h4>
+          <header class="pw-paso-head">
+          <span class="pw-paso-n">3</span>
+          <div><h4 class="pw-paso-t">Requerimientos para la evaluación</h4><p class="pw-paso-d">Material o insumos que se necesitan y quién los provee.</p></div>
+        </header>
           <button type="button" class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" (click)="addRequerimiento()">Agregar</button>
         </div>
         @for (r of planRequerimientos(); track $index; let i = $index) {
@@ -785,14 +831,22 @@
         }
         <label class="pw-field">Responsable de proveer los insumos <input type="text" [ngModel]="planResponsable()" (ngModelChange)="planResponsable.set($event)"></label>
 
-        <h4 class="pw-subtitle">Acuerdo para la presentación de resultados</h4>
-        <p class="pw-muted small">El formato indica que no puede ser mayor a cinco días hábiles posterior a la evaluación.</p>
-        <div class="pw-grid2">
+        </section>
+
+        <section class="pw-paso">
+        <header class="pw-paso-head">
+          <span class="pw-paso-n">4</span>
+          <div><h4 class="pw-paso-t">Presentación de resultados</h4><p class="pw-paso-d">A más tardar cinco días hábiles después de la evaluación.</p></div>
+        </header>
+        <div class="pw-grid3">
           <label class="pw-field">Lugar <input type="text" [ngModel]="presentLugar()" (ngModelChange)="presentLugar.set($event)"></label>
-          <label class="pw-field">Fecha <input type="date" [ngModel]="presentFecha()" (ngModelChange)="presentFecha.set($event)"></label>
+          <label class="pw-field">Fecha <input type="date" [min]="planStart()" [ngModel]="presentFecha()" (ngModelChange)="presentFecha.set($event)"></label>
           <label class="pw-field">Horario <input type="text" [ngModel]="presentHorario()" (ngModelChange)="presentHorario.set($event)"></label>
         </div>
 
+        </section>
+
+        <div class="pw-enviar-final pw-enviar-final--firma">
         <app-signature-pad label="Firma del evaluador" [guardada]="true" (changed)="planEvaluatorSignature.set($event)"></app-signature-pad>
         <div class="pw-actions">
           <button class="pw-btn ui-btn ui-btn--secondary" [disabled]="busy()" (click)="doSavePlan(false)">Guardar borrador</button>
@@ -806,9 +860,11 @@
           } @else if (!etapaCompleta('DIAGNOSTICO') || !etapaCompleta('CARTA_COMPROMISO')) {
           <p class="pw-muted small">Puedes guardar el borrador. Se envía cuando el candidato concluya su diagnóstico y firme su carta de interés.</p>
           }
+        </div>
         } @else if (plan() && (planStatus() !== 'borrador' || !isCandidato())) {
         <div class="pw-plan">
-          <div><span class="pw-meta-label">Fecha</span><span>{{ $any(plan()!['planned_start']) | date:'dd/MM/yyyy' }}</span></div>
+          <div><span class="pw-meta-label">Fecha</span><span>{{ $any(plan()!['planned_start']) | date:'dd/MM/yyyy':'UTC' }}</span></div>
+          <div><span class="pw-meta-label">Horario</span><span>{{ planHorario() || '—' }}</span></div>
           <div><span class="pw-meta-label">Lugar</span><span>{{ plan()!['location'] || '—' }}</span></div>
           <div><span class="pw-meta-label">Modalidad</span><span>{{ plan()!['modality'] || '—' }}</span></div>
           @if (plan()!['observations']) {
@@ -819,7 +875,7 @@
           @if (actividadesDe(s.tipo).length) {
           <p class="pw-plan-section">{{ s.titulo }}</p>
           @for (a of actividadesDe(s.tipo); track $index) {
-          <div class="pw-plan-row"><span>{{ a.descripcion }}</span><span class="pw-muted">{{ a.fecha | date:'dd/MM/yyyy' }}</span></div>
+          <div class="pw-plan-row"><span>{{ a.descripcion }}</span><span class="pw-muted">{{ a.fecha | date:'dd/MM/yyyy':'UTC' }}</span></div>
           }
           }
         }
@@ -834,6 +890,13 @@
         <div class="pw-actions">
           <button class="pw-btn ui-btn ui-btn--secondary" (click)="doViewFormato('plan')">Ver plan (PDF)</button>
         </div>
+        @if (!isCandidato() && planCambios(); as cs) {
+        <div class="pw-alert bad" role="status">
+          <span class="pw-alert-label">El candidato pidió cambios</span>
+          <span>{{ cs.comentarios || 'No dejó comentarios.' }}</span>
+          @if (configEnGrupo()) { <span class="pw-muted small">El plan es del grupo: corrígelo y reenvíalo desde la vista del grupo.</span> }
+        </div>
+        }
         @if (planStatus() === 'aprobado') {
         <p class="pw-ok">✓ Plan acordado: el candidato está de acuerdo.</p>
         @if (isAdmin() && !process()!.judgment) {
@@ -852,7 +915,7 @@
         </div>
         }
         } @else {
-        <p class="pw-muted">@if (isCandidato()) { Tu evaluador aún no define el plan de evaluación. } @else if (configEnGrupo()) { Aún no se envía el plan. Se arma y se envía a todo el grupo desde la vista del grupo. <button type="button" class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" (click)="verGrupo.emit(process()!.group!.id)">Ir a la vista del grupo →</button> } @else { Aún no se define el plan de evaluación. }</p>
+        <p class="pw-muted">@if (isCandidato() && planCambios(); as cs) { Pediste cambios al plan{{ cs.comentarios ? ': «' + cs.comentarios + '»' : '' }}. Tu evaluador lo ajustará y te lo volverá a enviar. } @else if (isCandidato()) { Tu evaluador aún no define el plan de evaluación. } @else if (configEnGrupo()) { Aún no se envía el plan. Se arma y se envía a todo el grupo desde la vista del grupo. <button type="button" class="pw-btn primary xs ui-btn ui-btn--primary ui-btn--sm" (click)="verGrupo.emit(process()!.group!.id)">Ir a la vista del grupo →</button> } @else { Aún no se define el plan de evaluación. }</p>
         }
 
         <!-- Qué se va a evaluar (estructura del IEC) -->
@@ -930,7 +993,7 @@
                 {{ p.validado ? 'Validado' : (p.pendiente ? 'En revisión' : (p.entregado ? 'Entregado' : 'Pendiente')) }}
               </span>
             </div>
-            @if (p.instrucciones) { <p class="pw-muted small">{{ p.instrucciones }}</p> }
+            @if (p.instrucciones && !isCandidato()) { <p class="pw-muted small">{{ p.instrucciones }}</p> }
 
             @for (ev of p.evidencias; track ev.id) {
             <div class="pw-file">
@@ -938,12 +1001,13 @@
               <span class="pw-chip" [attr.data-ev]="ev.status">{{ ev.status }}</span>
               @if (canActEvaluador() && ev.status === 'pendiente') {
               <button class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'validada')">Validar</button>
-              <button class="pw-btn xs danger ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'rechazada')">Rechazar</button>
+              <button class="pw-btn xs danger ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'rechazada', ev.file_name)">Rechazar</button>
               }
               @if (canDeleteEvidence(ev)) {
               <button type="button" class="pw-file-delete" [disabled]="busy()" title="Eliminar archivo" (click)="doDeleteEvidence(ev)">🗑 Eliminar</button>
               }
             </div>
+            @if (ev.notes && ev.status !== 'validada') { <p class="pw-ev-motivo">Motivo del evaluador: {{ ev.notes }}</p> }
             }
 
             @if (isCandidato() && !p.validado && stage.status !== 'completed') {
@@ -967,12 +1031,13 @@
           <span class="pw-chip" [attr.data-ev]="ev.status">{{ ev.status }}</span>
           @if (canActEvaluador() && ev.status === 'pendiente') {
           <button class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'validada')">Validar</button>
-          <button class="pw-btn xs danger ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'rechazada')">Rechazar</button>
+          <button class="pw-btn xs danger ui-btn ui-btn--danger-soft ui-btn--sm" [disabled]="busy()" (click)="doReviewEvidence(ev.id, 'rechazada', ev.file_name)">Rechazar</button>
           }
           @if (canDeleteEvidence(ev)) {
           <button type="button" class="pw-file-delete" [disabled]="busy()" title="Eliminar archivo" (click)="doDeleteEvidence(ev)">🗑 Eliminar</button>
           }
         </div>
+        @if (ev.notes && ev.status !== 'validada') { <p class="pw-ev-motivo">Motivo del evaluador: {{ ev.notes }}</p> }
         }
         }
 

@@ -117,7 +117,10 @@ export class DocumentosPanelComponent {
   reintentar = output<void>();
 
   readonly tipoElegido = signal<string | null>(null);
-  readonly tipo = computed(() => this.tipoElegido() ?? this.tipos()[0]?.value ?? '');
+  // Sin elección explícita: el primer obligatorio que falta (o rechazado); si no hay, el primero.
+  readonly tipo = computed(() => this.tipoElegido()
+    ?? this.tipos().find((t) => t.requirement === 'required' && ['missing', 'rejected'].includes(this.estado(t.value)))?.value
+    ?? this.tipos()[0]?.value ?? '');
   readonly archivo = signal<File | null>(null);
   readonly aviso = signal('');
 
@@ -143,6 +146,7 @@ export class DocumentosPanelComponent {
     if (!archivo) return;
     this.subir.emit({ tipo: this.tipo(), archivo });
     this.archivo.set(null);
+    this.tipoElegido.set(null); // al refrescar la lista pasa solo al siguiente que falta
     entrada.value = '';
   }
 }

@@ -6,6 +6,7 @@ import { SignaturePadComponent } from '../../signature-pad/signature-pad.compone
 import { WorkspaceContext } from '../workspace-context';
 import { borradorDeSenales } from '../../../core/services/borradores.service';
 import { AvisoBorradorComponent } from '../../aviso-borrador/aviso-borrador.component';
+import { ConfirmDialogService } from '../../confirm-dialog/confirm-dialog.service';
 
 /**
  * Etapa 6 "Emisión de juicio": pre-calificación, corrección de reactivos con
@@ -21,6 +22,7 @@ import { AvisoBorradorComponent } from '../../aviso-borrador/aviso-borrador.comp
 export class EtapaJuicioComponent {
   protected readonly ctx = inject(WorkspaceContext);
   private readonly stagesSvc = inject(StagesService);
+  private readonly confirmSvc = inject(ConfirmDialogService);
 
   judgmentResult = signal<'competente' | 'aun_no_competente'>('competente');
   judgmentObservations = signal('');
@@ -79,6 +81,15 @@ export class EtapaJuicioComponent {
 
   async doEmitJudgment() {
     if (!this.judgmentSignature()) { this.ctx.feedback.set('Firma la cédula antes de emitir el juicio.'); return; }
+    // QA-0040: el juicio definitivo no se puede corregir después.
+    const competente = this.judgmentResult() === 'competente';
+    const seguro = await this.confirmSvc.ask({
+      title: 'Emitir juicio definitivo',
+      message: `¿Emitir el juicio ${competente ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE'}?`,
+      detail: 'Se genera la cédula con tu firma. Después ya no podrás corregir reactivos ni cambiar el juicio.',
+      confirmText: 'Sí, emitir juicio',
+    });
+    if (!seguro) return;
     const clave = this.borrador.clave;
     const ok = await this.ctx.run(
       () => this.stagesSvc.emitJudgment(this.ctx.processId(), {

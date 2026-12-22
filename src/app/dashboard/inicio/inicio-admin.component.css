@@ -42,7 +42,7 @@
 
 .ia-kpi-hint {
   margin-top: 0.2rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--slate-400);
 }
@@ -78,6 +78,8 @@
   padding-bottom: 0.85rem;
   border-bottom: 1px solid var(--slate-100);
 }
+/* El título se encoge primero: el contador o la acción se quedan a la derecha, no debajo. */
+.ia-card-head > :first-child { flex: 1 1 220px; min-width: 0; }
 
 .ia-head-title-wrap {
   display: flex;
@@ -121,7 +123,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   background: var(--amber-50);
   color: var(--amber-800);
@@ -283,7 +285,7 @@
 }
 
 .ia-fila-ok {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--teal-700);
   background: #eff6ff;
@@ -359,7 +361,7 @@
 .ia-casos em {
   margin-left: auto;
   font-style: normal;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--slate-500);
   background: var(--slate-50);
@@ -404,7 +406,7 @@
 .ia-fases button {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(115px, 0.9fr) minmax(0, 2fr) auto;
+  grid-template-columns: 11.5em minmax(48px, 1fr) auto;
   align-items: center;
   gap: 0.85rem;
   border: 1px solid var(--slate-100);
@@ -423,6 +425,9 @@
 }
 
 .ia-fase-nombre {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.84rem;
   font-weight: 700;
   color: var(--navy-900);
@@ -466,7 +471,7 @@
 }
 
 .ia-fase-pct {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--slate-400);
   font-variant-numeric: tabular-nums;
@@ -551,6 +556,11 @@
   color: var(--navy-900);
 }
 
+.ia-lista-quien > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ia-lista-quien span {
   font-size: 0.76rem;
   color: var(--slate-500);
@@ -558,7 +568,7 @@
 
 .ia-etapa-tag {
   display: inline-block;
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--teal-700);
   background: #eff6ff;
@@ -570,7 +580,7 @@
 .ia-time-pill {
   flex-shrink: 0;
   font-style: normal;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--slate-500);
   background: var(--slate-50);

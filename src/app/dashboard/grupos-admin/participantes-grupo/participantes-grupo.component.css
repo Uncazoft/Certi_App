@@ -16,7 +16,7 @@
 .pg-quien { display: flex; flex-direction: column; min-width: 0; }
 .pg-quien strong { color: var(--slate-900); }
 .pg-quien small { color: var(--slate-400); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-tag { align-self: flex-start; margin-top: 0.15rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--amber-50); color: var(--amber-800); font-size: 0.7rem; font-weight: 800; font-style: normal; }
+.pg-tag { align-self: flex-start; margin-top: 0.15rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--amber-50); color: var(--amber-800); font-size: var(--fs-caption); font-weight: 800; font-style: normal; }
 .pg-tag--suave { background: var(--slate-100); color: var(--slate-600, #475569); }
 .pg-viejo { color: var(--amber-700); font-weight: 800; }
 .pg-ver { background: none; border: 1px solid var(--slate-200); border-radius: var(--radius-sm); padding: 0.35rem 0.6rem; min-height: 36px; font-weight: 700; font-size: var(--fs-caption); cursor: pointer; white-space: nowrap; }

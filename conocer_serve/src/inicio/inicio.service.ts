@@ -99,7 +99,7 @@ export class InicioService {
     const [procesos, { data: fichas }, { data: certificados }] = await Promise.all([
       participante ? this.procesos((q) => q.eq('participant_id', participante.id)) : Promise.resolve([]),
       this.supabase.admin.from('fichas_registro')
-        .select('id, estandar_codigo, estandar_nombre, status, motivo_rechazo, submitted_at, created_at')
+        .select('id, estandar_id, estandar_codigo, estandar_nombre, status, motivo_rechazo, submitted_at, created_at')
         .eq('user_id', user.id).order('created_at', { ascending: false }),
       participante
         ? this.supabase.admin.from('certificates')
@@ -207,7 +207,7 @@ export class InicioService {
       filaBandeja('fichas', 'Fichas por validar', ((fichas ?? []) as Fila[]).map((f) => ({
         id: f.id, nombre: f.users?.full_name ?? 'Candidato', detalle: f.estandar_codigo, desde: f.submitted_at ?? f.created_at,
       })), 'solicitudes'),
-      filaBandeja('ratificaciones', 'Juicios por ratificar', porEtapa('RATIFICACION_DICTAMEN').map(casoExp), 'dictamen'),
+      filaBandeja('ratificaciones', 'Juicios por ratificar o reponer', porEtapa('RATIFICACION_DICTAMEN').map(casoExp), 'dictamen'),
       filaBandeja('tramites', 'Trámites de certificado', porEtapa('TRAMITE_CERTIFICADO').map(casoExp), 'certificados'),
       filaBandeja('instrumentos', 'Estándares sin instrumento de evaluación', porEtapa('RECOPILACION_EVIDENCIAS').map(casoExp), 'estandares'),
       filaBandeja('documentos', 'Documentos de evaluadores por validar', [...porEvaluador].map(([id, v]) => ({
@@ -587,6 +587,7 @@ export class InicioService {
         resultados: {
           presentados: !!presentacion?.presented_at,
           respondidos: presentacion?.participant_accepted !== null && presentacion?.participant_accepted !== undefined,
+          conforme: presentacion?.participant_accepted ?? null,
         },
         dictamen: dictamen?.decision ?? null,
         tramite: tramite ? {
@@ -614,7 +615,8 @@ export class InicioService {
         misPasos: pasosDe(user.role, turno),
         fase: faseDe(turno.etapaActual),
         avance: { hechas: propias.filter((s) => s.status === 'completed').length, total: propias.length },
-        evaluacion: acordado ? {
+        // QA-0184: con juicio emitido la evaluación ya ocurrió; no se anuncia como próxima.
+        evaluacion: acordado && !datos.juicio ? {
           fecha: plan.criteria?.evaluacion?.fecha ?? plan.planned_start ?? null,
           fin: plan.planned_end ?? null,
           lugar: plan.criteria?.evaluacion?.lugar ?? plan.location ?? null,

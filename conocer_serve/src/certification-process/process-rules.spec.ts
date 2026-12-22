@@ -1,9 +1,19 @@
 import {
-  accesoEtapa, aplicarCorreccion, calcularJuicio, canTransition, errorFirmaEncuesta, esSituacionEmergente, isNextTramite,
+  accesoEtapa, aplicarCorreccion, calcularJuicio, canTransition, errorFechasPlan, errorFirmaEncuesta, errorJuicioAntesDeEvaluacion, esSituacionEmergente, isNextTramite,
   nivelPorCalificacion, nivelPorResultado,
 } from './process-rules';
 
 describe('process-rules', () => {
+  describe('fechas del plan', () => {
+    it('resultados entre la evaluación y 5 días hábiles; final no antes de la evaluación', () => {
+      // 2026-12-18 es viernes: 5 hábiles después = viernes 2026-12-25.
+      expect(errorFechasPlan('2026-12-18', '2026-12-18', '2026-12-25')).toBeNull();
+      expect(errorFechasPlan('2026-12-18', undefined, '2026-12-28')).toMatch(/cinco días/);
+      expect(errorFechasPlan('2026-12-18', undefined, '2026-12-17')).toMatch(/antes de la evaluación/);
+      expect(errorFechasPlan('2026-12-18', '2026-12-17')).toMatch(/fecha final/);
+      expect(errorFechasPlan(undefined, '2026-01-01', '2020-01-01')).toBeNull();
+    });
+  });
   describe('encuestas', () => {
     it('exige firma y rechaza fechas futuras', () => {
       expect(errorFirmaEncuesta(undefined, '2026-10-30', '2026-10-30')).toMatch(/Firma/);
@@ -112,5 +122,14 @@ describe('accesoEtapa (modo grupo)', () => {
   it('sin grupo cuenta el permiso del expediente', () => {
     expect(accesoEtapa('DIAGNOSTICO', false, ['DIAGNOSTICO'], false)).toBe(false);
     expect(accesoEtapa('DIAGNOSTICO', false, [], true)).toBe(true);
+  });
+});
+
+describe('errorJuicioAntesDeEvaluacion (QA-0195)', () => {
+  it('bloquea el juicio antes de la fecha acordada y lo permite ese día o después', () => {
+    expect(errorJuicioAntesDeEvaluacion('2026-12-29', '2026-12-22')).toMatch(/29\/12\/2026/);
+    expect(errorJuicioAntesDeEvaluacion('2026-12-22', '2026-12-22')).toBeNull();
+    expect(errorJuicioAntesDeEvaluacion('2026-12-20T10:00:00Z', '2026-12-22')).toBeNull();
+    expect(errorJuicioAntesDeEvaluacion(null, '2026-12-22')).toBeNull();
   });
 });

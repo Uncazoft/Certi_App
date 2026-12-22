@@ -20,7 +20,7 @@
 
 .qr-promo-badge {
   width: fit-content;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -112,7 +112,7 @@
 
 .qr-eyebrow {
   display: block;
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -326,7 +326,7 @@
 
 .qr-error {
   display: block;
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--red-700);
   margin: 0.15rem 0 0;

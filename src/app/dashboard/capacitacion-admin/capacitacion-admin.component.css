@@ -32,7 +32,7 @@
 .cap-card strong { color: var(--slate-900); }
 .cap-card-ec { font-size: var(--fs-label); font-weight: 800; color: var(--teal-600); }
 .cap-card-meta { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; font-size: var(--fs-caption); color: var(--slate-500); }
-.cap-badge { font-style: normal; padding: 0.08rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: var(--cap-f, var(--teal-50)); color: var(--cap-c, var(--teal-800)); }
+.cap-badge { font-style: normal; padding: 0.08rem 0.5rem; border-radius: 999px; font-size: var(--fs-caption); font-weight: 800; background: var(--cap-f, var(--teal-50)); color: var(--cap-c, var(--teal-800)); }
 .cap-badge--gris { background: var(--slate-100); color: var(--slate-600, #475569); }
 
 .cap-curso { display: flex; flex-direction: column; gap: 0.8rem; }

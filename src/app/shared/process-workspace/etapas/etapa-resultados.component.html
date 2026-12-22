@@ -8,6 +8,12 @@
   }
 } @else {
   @if (ctx.cedula(); as c) {
+  @if (ctx.isCandidato() && ctx.resultsPresentation()!['participant_accepted'] == null) {
+  <header class="pw-paso-head pw-paso-head--first">
+    <span class="pw-paso-n">1</span>
+    <div><h4 class="pw-paso-t">Revisa tu resultado</h4><p class="pw-paso-d">Tu juicio, puntaje y comentarios de tu evaluador.</p></div>
+  </header>
+  }
   <div class="pw-cedula">
     <div class="pw-cedula-stats">
       <div><span class="pw-meta-label">Juicio</span><strong>{{ ctx.process()!.judgment?.result === 'competente' ? 'COMPETENTE' : 'TODAVÍA NO COMPETENTE' }}</strong></div>
@@ -21,6 +27,7 @@
     }
     @if (c.data.recomendaciones) { <p><strong>Recomendaciones:</strong> {{ c.data.recomendaciones }}</p> }
     @if (c.data.incidencias) { <p><strong>Incidencias:</strong> {{ c.data.incidencias }}</p> }
+    @if (mensajeEvaluador()) { <p><strong>Mensaje del evaluador:</strong> {{ mensajeEvaluador() }}</p> }
     <p class="pw-muted small">El juicio de competencia emitido está sujeto a ratificación.</p>
     <div class="pw-actions">
       <button class="pw-btn ui-btn ui-btn--secondary" (click)="ctx.doViewFormato('cedula')">Cédula (PDF)</button>
@@ -31,22 +38,41 @@
   }
 
   @if (ctx.resultsPresentation()!['participant_accepted'] != null) {
-  <p class="pw-ok">✓ El candidato {{ ctx.resultsPresentation()!['participant_accepted'] ? 'está de acuerdo' : 'NO está de acuerdo' }} con el juicio de evaluación.</p>
-  @if (ctx.resultsPresentation()!['observations']) { <p class="pw-muted">{{ ctx.resultsPresentation()!['observations'] }}</p> }
+  @if (ctx.resultsPresentation()!['participant_accepted']) {
+  <p class="pw-ok">✓ El candidato está de acuerdo con el juicio de evaluación.</p>
+  } @else {
+  <p class="pw-readiness-warning"><strong>El candidato NO está de acuerdo con el juicio de evaluación.</strong> La administración revisa su inconformidad antes de ratificar.</p>
+  }
+  @if (comentarioCandidato()) { <p class="pw-muted"><strong>Comentarios del candidato:</strong> {{ comentarioCandidato() }}</p> }
   @if (ctx.evaluacionSurveyRespondida()) {
   <button class="pw-btn ui-btn ui-btn--secondary" (click)="ctx.doViewFormato('encuesta-evaluacion')">Encuesta contestada (PDF)</button>
   }
   } @else if (ctx.isCandidato()) {
+  <section class="pw-paso">
+  <header class="pw-paso-head">
+    <span class="pw-paso-n" [class.ok]="candidateAgrees() !== null">2</span>
+    <div><h4 class="pw-paso-t">Tu conformidad</h4><p class="pw-paso-d">Dinos si estás de acuerdo con el juicio. Puedes dejar un comentario.</p></div>
+  </header>
   <div class="pw-agree">
     <p id="pw-agree-pregunta">¿Estás de acuerdo con el juicio de evaluación y satisfecho con los comentarios recibidos?</p>
     <div class="pw-actions" role="group" aria-labelledby="pw-agree-pregunta">
       <button type="button" class="pw-yn yes" [class.on]="candidateAgrees() === true" [attr.aria-pressed]="candidateAgrees() === true" (click)="candidateAgrees.set(true)">Sí</button>
       <button type="button" class="pw-yn no" [class.on]="candidateAgrees() === false" [attr.aria-pressed]="candidateAgrees() === false" (click)="candidateAgrees.set(false)">No</button>
     </div>
-    <label class="pw-field">Comentarios <textarea rows="2" [ngModel]="candidateComments()" (ngModelChange)="candidateComments.set($event)"></textarea></label>
+    @if (candidateAgrees() === false) {
+    <!-- QA-0144: quien no está de acuerdo sabe qué pasa con su inconformidad. -->
+    <p class="pw-readiness-warning">Tu inconformidad y tus motivos llegan a la administración, que revisa el expediente antes de ratificar el juicio. Si encuentra que la evaluación no se apegó a la norma, el proceso se repone sin costo con otro evaluador.</p>
+    }
+    <label class="pw-field">{{ candidateAgrees() === false ? '¿En qué no estás de acuerdo? (obligatorio)' : 'Comentarios (opcional)' }} <textarea rows="2" [ngModel]="candidateComments()" (ngModelChange)="candidateComments.set($event)"></textarea></label>
   </div>
-  <h4 class="pw-subtitle">Firma tus documentos de evaluación</h4>
-  <p class="pw-muted small">Revisa cada documento y fírmalo por separado.</p>
+  </section>
+
+  <section class="pw-paso">
+  <header class="pw-paso-head">
+    <span class="pw-paso-n" [class.ok]="!!firmaInstrumento() && !!firmaCedula()">3</span>
+    <div><h4 class="pw-paso-t">Firma tus documentos</h4><p class="pw-paso-d">Abre cada documento, revísalo y fírmalo en su recuadro.</p></div>
+  </header>
+  <div class="pw-firmas-grid">
   <div class="pw-firma-doc">
     <div class="pw-firma-doc-head">
       <strong>Instrumento de Evaluación</strong>
@@ -61,9 +87,19 @@
     </div>
     <app-signature-pad label="Tu firma de la Cédula de Evaluación" (changed)="firmaCedula.set($event)"></app-signature-pad>
   </div>
-  <h4 class="pw-subtitle">{{ ctx.survey()?.name ?? 'Encuesta de satisfacción' }}</h4>
+  </div>
+  </section>
+
+  <section class="pw-paso">
+  <header class="pw-paso-head">
+    <span class="pw-paso-n">4</span>
+    <div><h4 class="pw-paso-t">{{ ctx.survey()?.name ?? 'Encuesta de satisfacción' }}</h4><p class="pw-paso-d">Tus respuestas nos ayudan a mejorar. Al terminar, envía todo.</p></div>
+  </header>
   <app-encuesta-form />
-  <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doRespondResults()">Enviar mi respuesta</button>
+  </section>
+  <div class="pw-enviar-final">
+    <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doRespondResults()">Enviar mi respuesta</button>
+  </div>
   } @else {
   <p class="pw-muted">Esperando la conformidad del candidato.</p>
   }

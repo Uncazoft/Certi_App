@@ -18,8 +18,9 @@ export const ECE_NOMBRE = 'ECE065-11 UNIVERSIDAD POLITÉCNICA DE DURANGO';
 /** Fecha larga en español. Una fecha sin hora (YYYY-MM-DD) no se recorre por la zona horaria. */
 export function fechaLarga(value: string | null | undefined): string {
   if (!value) return '';
-  const soloFecha = /^\d{4}-\d{2}-\d{2}$/.test(value);
-  const date = new Date(soloFecha ? `${value}T12:00:00Z` : value);
+  // QA-0031: un timestamp a medianoche UTC (planned_start) también es una fecha sin hora.
+  const soloFecha = /^\d{4}-\d{2}-\d{2}([T ]00:00:00(\.0+)?(Z|\+00(:00)?)?)?$/.test(value);
+  const date = new Date(soloFecha ? `${value.slice(0, 10)}T12:00:00Z` : value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString('es-MX', {
     day: '2-digit', month: 'long', year: 'numeric', timeZone: soloFecha ? 'UTC' : 'America/Mexico_City',

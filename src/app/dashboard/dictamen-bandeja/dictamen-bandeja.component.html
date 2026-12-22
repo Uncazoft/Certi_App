@@ -19,7 +19,7 @@
 
   <div class="adm-subsummary-grid">
     <div class="adm-subcard" [class.adm-subcard--amber]="pendientes().length > 0" [class.adm-subcard--emerald]="pendientes().length === 0">
-      <span class="adm-subcard-lbl">Expedientes pendientes de ratificación</span>
+      <span class="adm-subcard-lbl">Expedientes pendientes (ratificar o reponer)</span>
       <strong class="adm-subcard-val">{{ pendientes().length }}</strong>
     </div>
   </div>
@@ -54,6 +54,9 @@
         <span class="db-chip" [class.ok]="p.judgment_result === 'competente'">
           {{ p.judgment_result === 'competente' ? 'Competente' : 'Todavía no competente' }}
         </span>
+        @if (p.pendiente_reposicion) {
+        <span class="db-chip bad">No ratificado · reponer con otro evaluador</span>
+        }
         @if (p.participant_accepted === false) {
         <span class="db-chip bad">Candidato no conforme</span>
         }

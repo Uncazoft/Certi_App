@@ -4,9 +4,7 @@
   <app-encuesta-form />
   <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doCorrectSurvey()">Guardar corrección</button>
   } @else {
-  <p class="pw-ok">✓ Encuesta respondida
-    @if (ctx.processSurveyResponse()?.fecha_respuesta) { el {{ ctx.processSurveyResponse()!.fecha_respuesta | date:'dd/MM/yyyy' }} }.
-  </p>
+  <p class="pw-ok">✓ Encuesta respondida@if (ctx.processSurveyResponse()?.fecha_respuesta) { el {{ ctx.processSurveyResponse()!.fecha_respuesta | date:'dd/MM/yyyy':'UTC' }}}.</p>
   @if (ctx.processSurveyResponse()) {
   <button class="pw-btn ui-btn ui-btn--secondary" (click)="ctx.doViewFormato('encuesta-certificacion')">Encuesta contestada (PDF)</button>
   }

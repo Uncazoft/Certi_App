@@ -16,10 +16,17 @@ import { DOCUMENT_TYPES, DocumentosRequeridos, DocumentsService } from '../../co
       <div class="ad ad--alto" role="alert">
         <span class="ad-icono" aria-hidden="true">⚠️</span>
         <div class="ad-texto">
-          <strong>Antes de continuar, sube tus documentos obligatorios</strong>
-          <p>Te falta: {{ nombres(d.falta_subir) }}. Sin ellos no puedes enviar tu Ficha de Registro ni avanzar en tu certificación.</p>
+          @if (d.rechazados?.length) {
+            <strong>La administración rechazó {{ d.rechazados!.length === 1 ? 'un documento' : 'documentos' }}: vuelve a subirlo</strong>
+            @for (r of d.rechazados; track r.type) {
+              <p><b>{{ nombres([r.type]) }}:</b> {{ r.motivo || 'Sin motivo indicado.' }}</p>
+            }
+          } @else {
+            <strong>Antes de continuar, sube tus documentos obligatorios</strong>
+            <p>Te falta: {{ nombres(d.falta_subir) }}. {{ contexto() === 'ficha' ? 'Sin ellos no puedes enviar tu Ficha de Registro.' : 'Sin ellos no puedes avanzar en tu certificación.' }}</p>
+          }
         </div>
-        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm ad-btn" (click)="subir.emit()">Subir documentos</button>
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm ad-btn" (click)="subir.emit()">{{ d.rechazados?.length ? 'Volver a subir' : 'Subir documentos' }}</button>
       </div>
       } @else if (d.falta_validar.length && contexto() !== 'ficha') {
       <div class="ad ad--info" role="status">

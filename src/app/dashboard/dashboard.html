@@ -843,7 +843,7 @@
       </div>
 
       <div class="ui-table-wrap">
-        <table class="ui-table ui-table--stack">
+        <table class="ui-table ui-table--stack tabla-usuarios">
           <thead>
             <tr>
               <th scope="col">Nombre</th>
@@ -899,6 +899,10 @@
                     Protegido
                   </span>
                   } @else {
+                  <!-- Las acciones van en un menú por fila: antes eran 6 controles que estiraban la tabla y aplastaban el nombre. -->
+                  <details class="acciones-menu">
+                  <summary class="ui-btn ui-btn--secondary ui-btn--sm">Acciones</summary>
+                  <div class="acciones-menu-panel">
                   <button class="btn-small ui-btn ui-btn--secondary ui-btn--sm" (click)="toggleActive(u.id)">
                     {{ u.is_active ? 'Desactivar' : 'Activar' }}
                   </button>
@@ -917,7 +921,7 @@
                     Restablecer contraseña
                   </button>
                   }
-                  <select class="role-select" [value]="u.role" (change)="changeRole(u.id, $any($event.target).value)">
+                  <select class="role-select" aria-label="Cambiar rol" [value]="u.role" (change)="changeRole(u.id, $any($event.target).value)">
                     <option value="CANDIDATO">Candidato</option>
                     <option value="EVALUADOR">Evaluador</option>
                     @if (auth.isSuperAdmin()) {
@@ -931,6 +935,8 @@
                     Eliminar
                   </button>
                   }
+                  </div>
+                  </details>
                   }
                 </div>
               </td>
@@ -1039,7 +1045,7 @@
             <span class="ui-badge" [class.ui-badge--success]="c.status === 'vigente'" [class.ui-badge--warning]="!(c.status === 'vigente')">
               {{ c.status }}
             </span>
-            @if (c.expires_at) { <span class="cert-expiry">Vence: {{ c.expires_at | date:'dd/MM/yyyy' }}</span> }
+            @if (c.expires_at) { <span class="cert-expiry">Vence: {{ c.expires_at | date:'dd/MM/yyyy':'UTC' }}</span> }
           </div>
           <button class="card-action-btn danger ui-btn ui-btn--danger-soft ui-btn--sm" title="Eliminar" (click)="removeCertification(c.id)">×</button>
         </div>
@@ -1076,8 +1082,11 @@
         <div class="cert-add-row">
           <input type="text" placeholder="Nombre (opcional)" [value]="newCertName()"
             (input)="newCertName.set($any($event.target).value)">
-          <input type="date" [value]="newCertExpires()" (input)="newCertExpires.set($any($event.target).value)">
+          <label class="cert-date-label">Vence el
+            <input type="date" [value]="newCertExpires()" (input)="newCertExpires.set($any($event.target).value)">
+          </label>
         </div>
+        @if (certError()) { <p class="delete-user-error" role="alert">{{ certError() }}</p> }
         <button class="btn-small primary ui-btn ui-btn--primary ui-btn--sm" [disabled]="loadingCerts()" (click)="addCertification()">Agregar</button>
       </div>
     </div>

@@ -140,7 +140,7 @@ describe('Simulación del proceso de certificación', () => {
     await c.certificates.reviewRequest(request.id, { approve: true }, admin);
     await c.certificates.updateTramite(request.id, { estado: 'solicitado_conocer' }, admin);
     await expect(c.certificates.updateTramite(request.id, { estado: 'expedido' }, admin)).rejects.toThrow(/folio/);
-    await c.certificates.updateTramite(request.id, { estado: 'expedido', folio_oficial: 'CON-1' }, admin);
+    await c.certificates.updateTramite(request.id, { estado: 'expedido', folio_oficial: 'CON-0001' }, admin);
     await c.certificates.updateTramite(request.id, { estado: 'entregado' }, admin);
 
     expect(estado(c)).toBe('EMISION');
@@ -375,7 +375,7 @@ describe('Simulación del proceso de certificación', () => {
       const request = await c.certificates.createRequest({ process_id: c.id }, admin);
       await c.certificates.reviewRequest(request.id, { approve: true }, admin);
       await c.certificates.updateTramite(request.id, { estado: 'solicitado_conocer' }, admin);
-      await c.certificates.updateTramite(request.id, { estado: 'expedido', folio_oficial: 'C1' }, admin);
+      await c.certificates.updateTramite(request.id, { estado: 'expedido', folio_oficial: 'C-0001' }, admin);
 
       const realFrom = c.db.admin.from;
       const spy = jest.spyOn(c.db, 'admin', 'get').mockImplementation(() => ({

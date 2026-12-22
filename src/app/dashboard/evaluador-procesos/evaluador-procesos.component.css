@@ -444,10 +444,10 @@
 .ep-filtros { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .ep-filtro { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--slate-200); background: #fff; font-size: var(--fs-caption); font-weight: 700; color: var(--color-text-secondary); cursor: pointer; }
 .ep-filtro.activo { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
-.ep-filtro-n { min-width: 1.2rem; height: 1.2rem; padding: 0 0.3rem; border-radius: 999px; display: inline-grid; place-items: center; background: var(--amber-500); color: #fff; font-size: 0.7rem; }
+.ep-filtro-n { min-width: 1.2rem; height: 1.2rem; padding: 0 0.3rem; border-radius: 999px; display: inline-grid; place-items: center; background: var(--amber-500); color: #fff; font-size: var(--fs-caption); }
 .ep-resultado { margin: -0.5rem 0 0; font-size: var(--fs-body-sm); color: var(--color-text-muted); }
 .ep-resultado button { margin-left: 0.5rem; border: none; background: none; color: var(--teal-700); font-weight: 700; cursor: pointer; text-decoration: underline; }
-.ep-revisar-pill { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 999px; background: var(--amber-50); border: 1px solid var(--amber-300); color: var(--amber-800); font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
+.ep-revisar-pill { display: inline-flex; align-items: center; padding: 0.2rem 0.55rem; border-radius: 999px; background: var(--amber-50); border: 1px solid var(--amber-300); color: var(--amber-800); font-size: var(--fs-caption); font-weight: 800; white-space: nowrap; }
 .ep-roster-status-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; }
 @media (max-width: 600px) { .ep-buscar { min-width: 0; max-width: none; } .ep-roster-status-wrap { align-items: flex-start; } }
 
@@ -475,7 +475,7 @@
 .ep-lote-resultado ul { margin: 0.35rem 0 0; padding-left: 1.1rem; }
 .ep-lote-resultado button { position: absolute; top: 0.45rem; right: 0.5rem; border: none; background: none; cursor: pointer; color: inherit; font-weight: 800; }
 .ep-roster-row.seleccionado { background: var(--teal-50); }
-.ep-plan-pill { display: inline-flex; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: var(--slate-100); color: var(--color-text-secondary); white-space: nowrap; }
+.ep-plan-pill { display: inline-flex; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: var(--fs-caption); font-weight: 800; background: var(--slate-100); color: var(--color-text-secondary); white-space: nowrap; }
 .ep-plan-pill[data-plan="propuesto"] { background: var(--indigo-50, #eef2ff); color: var(--indigo-700, #4338ca); }
 .ep-plan-pill[data-plan="aprobado"] { background: var(--green-50, #f0fdf4); color: var(--green-700); }
 

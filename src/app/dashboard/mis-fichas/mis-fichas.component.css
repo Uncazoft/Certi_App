@@ -47,7 +47,7 @@
 }
 
 .mf-counter-pill {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   background: rgba(255, 255, 255, 0.14);
   color: #e2e8f0;
@@ -187,7 +187,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: var(--slate-500);
   text-transform: uppercase;
@@ -233,7 +233,7 @@
 }
 
 .mf-pill-counter {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   background: color-mix(in srgb, var(--cat-accent) 12%, var(--slate-100));
   color: var(--cat-accent, var(--slate-600));
@@ -749,6 +749,7 @@
   border-radius: var(--radius-xs);
   letter-spacing: 0.02em;
 }
+.ec-badge-corregir { color: var(--color-danger); background: var(--color-danger-bg); border-color: currentColor; }
 
 .ec-registered-badge {
   display: inline-flex;
@@ -933,7 +934,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;

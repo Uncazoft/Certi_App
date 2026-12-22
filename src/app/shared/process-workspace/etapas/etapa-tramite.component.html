@@ -4,7 +4,11 @@
     <li [class.done]="req.status === 'aprobada' && i <= tramitePasoIndex()" [class.first]="i === 0">{{ paso.label }}</li>
     }
   </ol>
-  @if (req.folio_oficial) { <p>Folio del certificado CONOCER: <strong>{{ req.folio_oficial }}</strong></p> }
+  @if (req.folio_oficial) {
+  <p class="pw-muted pw-folio">Folio del certificado CONOCER: <strong>{{ req.folio_oficial }}</strong>
+    @if (ctx.isAdmin()) { <button class="pw-btn xs ui-btn ui-btn--secondary ui-btn--sm" [disabled]="ctx.busy()" (click)="doCorregirFolio(req)">Corregir folio</button> }
+  </p>
+  }
 
   @if (req.tramite_estado !== 'entregado' && (ctx.isCandidato() || ctx.isAdmin())) {
   <h4 class="pw-subtitle">Entrega del certificado</h4>

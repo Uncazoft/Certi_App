@@ -81,6 +81,10 @@ export class DocumentsService {
     if (!file) {
       throw new BadRequestException('Selecciona el archivo que vas a subir.');
     }
+    // QA-0189: la fotografía va impresa en el certificado; un PDF no sirve.
+    if (type === 'FOTOGRAFIA' && !file.mimetype?.startsWith('image/')) {
+      throw new BadRequestException('La fotografía debe ser una imagen JPG, PNG o WEBP, no un PDF.');
+    }
 
     const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storagePath = `${participant.id}/${Date.now()}-${safeName}`;
@@ -161,10 +165,27 @@ export class DocumentsService {
   /** Obligatorios que faltan: por subir (bloquea enviar la ficha) y por validar (bloquea entrar a un grupo). */
   async requeridos(userId: string) {
     const docs = await documentosDeUsuario(this.supabase.admin, userId);
+    const falta_subir = documentosFaltantes(docs, 'subidos');
+    // Por qué falta: si lo último que subió de ese tipo fue rechazado, el motivo del admin.
+    let rechazados: { type: string; motivo: string | null }[] = [];
+    if (falta_subir.length) {
+      const { data: parts } = await this.supabase.admin.from('participants').select('id').eq('user_id', userId);
+      const ids = (parts ?? []).map((p: { id: string }) => p.id);
+      if (ids.length) {
+        const { data } = await this.supabase.admin.from('documents')
+          .select('type, status, observaciones, uploaded_at')
+          .in('participant_id', ids).in('type', falta_subir)
+          .order('uploaded_at', { ascending: false });
+        const ultimo = new Map<string, { status: string; observaciones: string | null }>();
+        for (const d of data ?? []) if (!ultimo.has(d.type)) ultimo.set(d.type, d);
+        rechazados = [...ultimo].filter(([, d]) => d.status === 'rejected').map(([type, d]) => ({ type, motivo: d.observaciones }));
+      }
+    }
     return {
       requeridos: [...DOCUMENTOS_REQUERIDOS],
-      falta_subir: documentosFaltantes(docs, 'subidos'),
+      falta_subir,
       falta_validar: documentosFaltantes(docs, 'validados'),
+      rechazados,
     };
   }
 

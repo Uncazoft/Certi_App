@@ -52,7 +52,7 @@ export interface DatosTurno {
   };
   precalificacion: boolean;
   juicio: 'competente' | 'aun_no_competente' | null;
-  resultados: { presentados: boolean; respondidos: boolean };
+  resultados: { presentados: boolean; respondidos: boolean; /** false = el candidato no está conforme. */ conforme?: boolean | null };
   /** Dictamen vigente. */
   dictamen: 'ratificado' | 'no_ratificado' | null;
   tramite: {
@@ -169,6 +169,10 @@ function pasosDeEtapa(codigo: string, d: DatosTurno): PasoTurno[] {
     case 'RATIFICACION_DICTAMEN':
       if (d.dictamen === 'no_ratificado') {
         return [p('ADMIN', 'Reponer el proceso', 'El juicio no se ratificó: asigna otro evaluador.')];
+      }
+      // QA-0183: la inconformidad del candidato se ve desde la bandeja del inicio.
+      if (d.resultados.conforme === false) {
+        return [p('ADMIN', 'Ratificar el juicio (candidato no conforme)', 'Revisa su inconformidad antes de ratificar.')];
       }
       return [p('ADMIN', 'Ratificar el juicio')];
 

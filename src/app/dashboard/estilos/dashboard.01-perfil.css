@@ -578,7 +578,7 @@
 }
 
 .profile-info-label {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: var(--teal-700);
   text-transform: uppercase;

@@ -441,6 +441,8 @@ textarea.fr-input { resize: vertical; min-height: 80px; }
   .fr-hero-title { font-size: var(--fs-h3); }
   .fr-grid.two,
   .fr-grid.three { flex-direction: column; gap: 0.75rem; }
+  /* En columna, la base de 200/140px se volvía alto fijo por campo. */
+  .fr-grid.two > *, .fr-grid.three > * { flex: none; }
   .fr-field-half { max-width: 100%; }
   .fr-section-header { padding: 0.9rem 1.1rem; }
   .fr-section-body { padding: 1rem 1.1rem 1.25rem; }

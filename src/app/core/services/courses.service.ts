@@ -241,10 +241,10 @@ export class CoursesService {
   }
 
   /** Genera o regenera el código para unirse al grupo (el anterior deja de servir). */
-  async generarCodigo(id: string): Promise<{ ok: boolean; codigo?: string; error?: string }> {
+  async generarCodigo(id: string): Promise<{ ok: boolean; codigo?: string; version?: string; error?: string }> {
     try {
-      const r = await firstValueFrom(this.api.post<{ clave_inscripcion: string }>(`/groups/${id}/codigo`, {}, this.token()));
-      return { ok: true, codigo: r.clave_inscripcion };
+      const r = await firstValueFrom(this.api.post<{ clave_inscripcion: string; updated_at?: string }>(`/groups/${id}/codigo`, {}, this.token()));
+      return { ok: true, codigo: r.clave_inscripcion, version: r.updated_at };
     } catch (e) { return { ok: false, error: apiErrorMessage(e) }; }
   }
 

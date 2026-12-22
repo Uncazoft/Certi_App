@@ -14,6 +14,23 @@ import { UbicacionesService } from '../ubicaciones/ubicaciones.service';
 import { ADMIN_ROLES } from '../common/roles';
 import { exigirDocumentos } from '../documents/documentos-requeridos';
 
+const TIPOS_DISCAPACIDAD = ['discapacidadMotriz', 'discapacidadVisual', 'discapacidadAuditiva',
+  'discapacidadLenguaje', 'discapacidadIntelectual', 'discapacidadOtras'];
+
+/** Reglas que el formulario también aplica; devuelve el mensaje del primer error o null. */
+export function validarFicha(f: Record<string, any>, hoy = new Date().toISOString().slice(0, 10)): string | null {
+  const fecha = String(f['fechaNacimiento'] ?? '');
+  if (fecha && (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha > hoy || fecha < '1900-01-01')) {
+    return 'La fecha de nacimiento no es válida: no puede ser futura. Revisa tu CURP.';
+  }
+  if (f['cuentaCertificacion'] === 'Sí' && !String(f['cualesCertificaciones'] ?? '').trim()) {
+    return 'Escribe cuáles certificaciones tienes.';
+  }
+  if (f['tieneDiscapacidad'] === 'Sí' && !TIPOS_DISCAPACIDAD.some(k => f[k] === true)) {
+    return 'Marca al menos un tipo de discapacidad.';
+  }
+  return null;
+}
 
 @Injectable()
 export class FichaRegistroService {
@@ -31,6 +48,8 @@ export class FichaRegistroService {
 
     // 0. Sin sus documentos obligatorios (INE, CURP y foto) subidos no se envía la ficha.
     await exigirDocumentos(client, userId, 'subidos');
+    const errorFicha = validarFicha(dto.form_data ?? {});
+    if (errorFicha) throw new BadRequestException(errorFicha);
 
     // 1. Verificar que el estándar existe (snapshot de código/nombre para el PDF)
     const { data: estandar, error: estandarErr } = await client

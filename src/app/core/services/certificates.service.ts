@@ -120,6 +120,16 @@ export class CertificatesService {
     }
   }
 
+  /** QA-0145: el administrador corrige un folio CONOCER mal capturado, con motivo. */
+  async corregirFolio(id: string, folio_oficial: string, motivo: string): Promise<{ ok: boolean; error?: string }> {
+    try {
+      await firstValueFrom(this.api.patch(`/certificate-requests/${id}/folio`, { folio_oficial, motivo }, this.token()));
+      return { ok: true };
+    } catch (err: unknown) {
+      return { ok: false, error: this.extractError(err) };
+    }
+  }
+
   /** Aprobar envía el trámite a la ECE/OC; rechazar solo cierra el trámite. */
   async reviewRequest(id: string, approve: boolean, notes?: string): Promise<{ ok: boolean; error?: string }> {
     try {

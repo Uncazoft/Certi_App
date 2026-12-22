@@ -1,3 +1,4 @@
+import { tncConcluidos } from './tnc-concluido';
 import {
   Injectable,
   NotFoundException,
@@ -393,10 +394,13 @@ export class CertificationProcessService {
     }
     const { data: part } = await this.supabase.admin.from('participants').select('id').eq('user_id', user.id).maybeSingle();
     if (part) {
-      const { count } = await this.supabase.admin.from('certification_processes')
-        .select('id', { count: 'exact', head: true })
-        .eq('participant_id', part.id).eq('estandar_id', estandarId).not('status', 'in', '(CANCELADO,CIERRE)');
-      if (count) return { fichaId: null, motivo: `Ya tienes un proceso de ${codigoEc} en curso.` };
+      const { data: abiertos, error } = await this.supabase.admin.from('certification_processes')
+        .select('id, status').eq('participant_id', part.id).eq('estandar_id', estandarId).not('status', 'in', '(CANCELADO,CIERRE)');
+      if (error) throw new ConflictException(error.message);
+      // QA-0188: un "todavía no competente" ratificado ya concluyó; puede volver a evaluarse en otro grupo.
+      const concluidos = await tncConcluidos(this.supabase.admin,
+        (abiertos ?? []).filter((x) => x.status === 'AUN_NO_COMPETENTE').map((x) => x.id as string));
+      if ((abiertos ?? []).some((x) => !concluidos.has(x.id))) return { fichaId: null, motivo: `Ya tienes un proceso de ${codigoEc} en curso.` };
     }
     return { fichaId: validada.id, motivo: null };
   }

@@ -267,7 +267,7 @@ export class CoursesService {
       const codigo = Array.from({ length: 8 }, () => ALFABETO_CODIGO[randomInt(ALFABETO_CODIGO.length)]).join('');
       const { data, error } = await this.supabase.admin
         .from('groups').update({ clave_inscripcion: codigo, updated_at: new Date().toISOString() })
-        .eq('id', id).select('id, clave_inscripcion').maybeSingle();
+        .eq('id', id).select('id, clave_inscripcion, updated_at').maybeSingle();
       if (!error && data) {
         await this.auditLogs.log({ user_id: user.id, action: 'CODIGO_GRUPO_GENERADO', entity: 'groups', entityid: id });
         return data;

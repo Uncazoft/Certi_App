@@ -127,6 +127,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   /** Mensaje de error si la última carga de usuarios falló (null = sin error). */
   usersLoadError = signal<string | null>(null);
   actionSuccess = signal('');
+  /** Error al agregar una certificación; se muestra dentro del modal (antes el 409 se perdía). */
+  certError = signal('');
   mobileMenuOpen = signal(false);
 
   myParticipantRecord = signal<Participant | null>(null);
@@ -499,6 +501,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   onFichaGuardada() {
+    this.pendingEstandarId.set(null);
     this.actionSuccess.set('✅ Ficha de Registro enviada exitosamente.');
     setTimeout(() => this.actionSuccess.set(''), 3000);
   }
@@ -519,6 +522,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.newCertExpires.set('');
     this.newCertEstandar.set(null);
     this.showEstandarPicker.set(false);
+    this.certError.set('');
     this.showCertModal.set(true);
     await this.loadEvaluatorCerts(evaluator.id);
   }
@@ -546,9 +550,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (!evaluator) return;
     const type = this.newCertType();
     const estandar = this.newCertEstandar();
+    this.certError.set('');
     if (type === 'STANDARD' && !estandar) {
-      this.actionSuccess.set('Selecciona el estándar de competencia (ej: EC0217).');
-      setTimeout(() => this.actionSuccess.set(''), 3000);
+      this.certError.set('Selecciona el estándar de competencia (ej: EC0217).');
       return;
     }
     this.loadingCerts.set(true);
@@ -560,7 +564,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       name: this.newCertName().trim() || (type === 'STANDARD' ? estandar!.nombre : undefined),
       expires_at: this.newCertExpires() || undefined,
     });
-    if (result) {
+    if (result.ok) {
       this.newCertCode.set('');
       this.newCertName.set('');
       this.newCertExpires.set('');
@@ -568,6 +572,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.showEstandarPicker.set(false);
       await this.loadEvaluatorCerts(evaluator.id);
     } else {
+      this.certError.set(result.error);
       this.loadingCerts.set(false);
     }
   }
@@ -921,6 +926,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (pestanaOculta(d.tab)) { this.setTab('inicio'); return; }
     if (d.ficha) { this.onOpenSolicitudFromNotification(d.ficha); return; }
     if (d.usuario) { this.setTab(d.tab); void this.openUserDetailById(d.usuario); return; }
+    if (d.estandar) { this.pendingEstandarId.set(d.estandar); this.setTab(d.tab); return; }
     if (!d.exp) { this.setTab(d.tab); return; }
     this.panel.fijarParams({ tab: d.tab === 'inicio' ? null : d.tab, exp: d.exp, etapa: d.etapa ?? null, grupo: null });
     if (this.activeTab() === d.tab) {

@@ -14,7 +14,7 @@ import { CertificationProcessService, JwtUser } from '../certification-process/c
 import { StagesService } from '../certification-process/stages.service';
 import { CreateCertificateRequestDto } from './dto/create-certificate-request.dto';
 import { ReviewCertificateRequestDto } from './dto/review-certificate-request.dto';
-import { PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
+import { CorregirFolioDto, FOLIO_CONOCER, PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
 import { isNextTramite } from '../certification-process/process-rules';
 import { ADMIN_ROLES, requireAdmin } from '../common/roles';
 import { CertificationsService } from '../certifications/certifications.service';
@@ -132,6 +132,12 @@ export class CertificatesService {
 
     const now = new Date().toISOString();
 
+    if (!dto.approve && !dto.notes?.trim()) {
+      throw new ConflictException('Indica el motivo del rechazo.');
+    }
+    if (dto.approve && !request.modalidad_entrega) {
+      throw new ConflictException('Elige y guarda la modalidad de entrega antes de enviar a la ECE/OC.');
+    }
     if (!dto.approve) {
       const { data, error: updErr } = await this.supabase.admin
         .from('certificate_requests')
@@ -182,9 +188,14 @@ export class CertificatesService {
     if (!isNextTramite(request.tramite_estado, dto.estado)) {
       throw new ConflictException(`El trámite no puede pasar de "${request.tramite_estado}" a "${dto.estado}".`);
     }
-    const folioOficial = dto.folio_oficial?.trim() || request.folio_oficial;
+    const folioOficial = dto.folio_oficial?.trim() ? await this.validarFolio(dto.folio_oficial, id) : request.folio_oficial;
     if (dto.estado === 'expedido' && !folioOficial) {
       throw new ConflictException('Captura el folio del certificado emitido por CONOCER.');
+    }
+    // QA-0087: no se registran pasos con fecha futura.
+    const hoy = new Date().toISOString().slice(0, 10);
+    for (const f of [dto.fecha_expedicion, dto.fecha_entrega]) {
+      if (f && f.slice(0, 10) > hoy) throw new ConflictException('La fecha no puede ser futura.');
     }
 
     // Primero la constancia: si falla, el trámite sigue en su paso y se puede reintentar.
@@ -210,6 +221,35 @@ export class CertificatesService {
       await this.stages.enableStageForCandidate(request.process_id, 'ENCUESTA_PROCESO_CERTIFICACION');
     }
     return { request: data, certificate };
+  }
+
+  /** QA-0145: corrige un folio CONOCER mal capturado; queda en bitácora con el motivo. */
+  async corregirFolio(id: string, dto: CorregirFolioDto, user: JwtUser) {
+    requireAdmin(user);
+    const request = await this.getRequest(id);
+    if (!request.folio_oficial) throw new ConflictException('Este trámite todavía no tiene folio CONOCER.');
+    const folio = await this.validarFolio(dto.folio_oficial, id);
+    if (folio === request.folio_oficial) throw new ConflictException('El folio nuevo es igual al actual.');
+    const { data, error } = await this.supabase.admin
+      .from('certificate_requests').update({ folio_oficial: folio }).eq('id', id).select('*').single();
+    if (error) throw new ConflictException(error.message);
+    await this.auditLogs.log({
+      user_id: user.id, action: 'CERTIFICATE_FOLIO_CORRECTED', entity: 'certificate_requests', entityid: id,
+      old_data: { folio_oficial: request.folio_oficial }, metadata: { folio_oficial: folio, motivo: dto.motivo.trim() },
+    });
+    return data;
+  }
+
+  /** QA-0145/QA-0085: formato válido y un folio por certificado. Devuelve el folio normalizado. */
+  private async validarFolio(valor: string, id: string): Promise<string> {
+    const folio = valor.trim().toUpperCase();
+    if (!FOLIO_CONOCER.test(folio)) {
+      throw new ConflictException('El folio CONOCER no es válido: usa de 6 a 40 letras, números, guiones o diagonales, con al menos 4 dígitos.');
+    }
+    const { data: repetido } = await this.supabase.admin.from('certificate_requests')
+      .select('id').eq('folio_oficial', folio).neq('id', id).limit(1);
+    if (repetido?.length) throw new ConflictException(`El folio ${folio} ya está registrado en otro certificado. Revisa el folio.`);
+    return folio;
   }
 
   private async getRequest(id: string) {

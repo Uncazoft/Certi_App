@@ -28,10 +28,10 @@
 .pw-ring-track { stroke: rgba(255, 255, 255, 0.12); }
 .pw-ring-val { stroke: var(--acento); stroke-linecap: round; transition: stroke-dasharray 0.4s ease; }
 .pw-score-ring > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.pw-score-ring small { font-size: 0.65rem; font-weight: 700; opacity: 0.7; margin-left: 1px; }
+.pw-score-ring small { font-size: var(--fs-caption); font-weight: 700; opacity: 0.7; margin-left: 1px; }
 
 .pw-score-body { min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
-.pw-score-eyebrow { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
+.pw-score-eyebrow { font-size: var(--fs-caption); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
 .pw-score-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem 0.6rem; }
 .pw-score-num { font-size: 2rem; line-height: 1; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .pw-score-de { font-size: var(--fs-label); color: rgba(255, 255, 255, 0.6); font-variant-numeric: tabular-nums; }
@@ -47,7 +47,7 @@
 
 .pw-score-kpis { display: grid; grid-auto-flow: column; gap: 0.5rem; margin: 0; }
 .pw-score-kpis > div { min-width: 78px; padding: 0.5rem 0.7rem; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08); }
-.pw-score-kpis dt { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
+.pw-score-kpis dt { font-size: var(--fs-caption); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
 .pw-score-kpis dd { margin: 0.1rem 0 0; font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pw-score-kpis dd small { font-size: 0.75rem; font-weight: 600; color: rgba(255, 255, 255, 0.5); }
 .pw-score-kpis > .bad dd { color: #fca5a5; }
@@ -63,8 +63,8 @@
 }
 .pw-iec-tab:hover { border-color: var(--slate-300); transform: translateY(-1px); box-shadow: inset 0 3px 0 var(--tipo), 0 6px 16px rgba(15, 23, 42, 0.07); }
 .pw-iec-tab.active { border-color: var(--tipo); background: var(--tipo-suave); box-shadow: inset 0 3px 0 var(--tipo), 0 0 0 3px color-mix(in srgb, var(--tipo) 18%, transparent); }
-.pw-iec-tab-tipo { display: flex; align-items: center; gap: 0.4rem; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tipo-texto); }
-.pw-iec-tab-n { width: 18px; height: 18px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--tipo); color: #fff; font-size: 0.66rem; letter-spacing: 0; }
+.pw-iec-tab-tipo { display: flex; align-items: center; gap: 0.4rem; font-size: var(--fs-caption); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tipo-texto); }
+.pw-iec-tab-n { width: 18px; height: 18px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--tipo); color: #fff; font-size: var(--fs-caption); letter-spacing: 0; }
 .pw-iec-tab.complete .pw-iec-tab-n { background: var(--green-500); }
 .pw-iec-tab-titulo { font-size: var(--fs-label); font-weight: 700; color: var(--slate-900); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pw-iec-tab-meta { display: flex; align-items: center; gap: 0.3rem; font-size: var(--fs-caption); color: var(--slate-500); font-variant-numeric: tabular-nums; }
@@ -84,7 +84,7 @@
 }
 .pw-instrument-title { min-width: 0; }
 .pw-instrument-title h5 { margin: 0.35rem 0 0; font-size: var(--fs-body); font-weight: 800; color: var(--slate-900); letter-spacing: -0.01em; }
-.pw-instrument-kind { display: inline-block; padding: 0.15rem 0.55rem; border-radius: var(--radius-pill); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; background: var(--tipo-suave); color: var(--tipo-texto); border: 1px solid color-mix(in srgb, var(--tipo) 25%, transparent); }
+.pw-instrument-kind { display: inline-block; padding: 0.15rem 0.55rem; border-radius: var(--radius-pill); font-size: var(--fs-caption); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; background: var(--tipo-suave); color: var(--tipo-texto); border: 1px solid color-mix(in srgb, var(--tipo) 25%, transparent); }
 .pw-instrument-sub { display: block; margin-top: 0.2rem; font-size: var(--fs-caption); color: var(--slate-500); font-variant-numeric: tabular-nums; }
 .pw-instrument-instr { margin: 0; padding: 0.65rem 1.15rem; font-size: var(--fs-label); color: var(--slate-600); background: var(--slate-50); border-bottom: 1px solid var(--slate-100); }
 
@@ -104,12 +104,12 @@
 .pw-row[data-answer="no"] { background: #fffbfb; }
 .pw-row.ahv { background: #fffdf5; }
 .pw-row-main { display: flex; align-items: center; gap: 0.85rem; }
-.pw-row-n { width: 24px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; background: var(--slate-100); color: var(--slate-500); font-size: 0.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pw-row-n { width: 24px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; background: var(--slate-100); color: var(--slate-500); font-size: var(--fs-caption); font-weight: 800; font-variant-numeric: tabular-nums; }
 .pw-row[data-answer="yes"] .pw-row-n { background: var(--green-50); color: var(--green-700); }
 .pw-row[data-answer="no"] .pw-row-n { background: var(--red-50); color: var(--red-700); }
 .pw-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
 .pw-row-desc { font-size: var(--fs-body-sm); color: var(--slate-900); line-height: 1.45; }
-.pw-row-meta { font-size: 0.72rem; color: var(--slate-400); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.pw-row-meta { font-size: var(--fs-caption); color: var(--slate-400); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .pw-row.ahv .pw-row-meta { color: var(--amber-700); }
 .pw-row-actions { display: flex; align-items: center; gap: 0.45rem; flex-shrink: 0; }
 

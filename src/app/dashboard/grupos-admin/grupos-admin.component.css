@@ -111,6 +111,7 @@
 .fg-candidato-row:last-child, .fg-evaluador-row:last-child { border-bottom: none; }
 .fg-candidato-nombre { font-weight: 700; color: var(--slate-900); }
 .fg-candidato-email { color: var(--slate-400); font-size: var(--fs-caption); }
+.fg-candidato-reeval { margin-left: auto; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--amber-50); color: var(--amber-800); font-size: var(--fs-caption); font-weight: 700; }
 
 .fg-btn {
   background: var(--slate-100); border: 1.5px solid var(--slate-300); border-radius: var(--radius-sm); padding: 0.5rem 0.9rem;
@@ -148,7 +149,7 @@
 }
 
 /* Carga de cada evaluador al formar grupo */
-.fg-carga { margin-left: auto; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--slate-100); color: var(--color-text-secondary); font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
+.fg-carga { margin-left: auto; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--slate-100); color: var(--color-text-secondary); font-size: var(--fs-caption); font-weight: 800; white-space: nowrap; }
 .fg-carga.libre { background: var(--teal-50); color: var(--teal-800); }
 .fg-carga.vence { margin-left: 0.35rem; background: var(--amber-50); color: var(--amber-800); }
 
@@ -158,7 +159,7 @@
 .ga-archivados { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--fs-body-sm); color: var(--slate-700); cursor: pointer; }
 button.ga-group-card { width: 100%; }
 .ga-group-card.archivado { border-left-color: var(--slate-300); opacity: 0.8; }
-.ga-badge { display: inline-block; margin-left: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; vertical-align: middle; background: var(--amber-50); color: var(--amber-800); }
+.ga-badge { display: inline-block; margin-left: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: var(--fs-caption); font-weight: 800; vertical-align: middle; background: var(--amber-50); color: var(--amber-800); }
 .ga-badge--gris { background: var(--slate-100); color: var(--slate-600, #475569); }
 .ga-cupo { display: inline-flex; align-items: center; gap: 0.45rem; font-size: var(--fs-caption); font-weight: 800; color: var(--slate-700); white-space: nowrap; }
 .ga-cupo-barra { width: 64px; height: 6px; border-radius: 999px; background: var(--slate-100); overflow: hidden; }

@@ -36,6 +36,7 @@ export class EtapaEncuestaComponent {
       title: 'Permitir corrección',
       message: '¿Permitir que el candidato corrija esta encuesta?',
       detail: 'El candidato podrá cambiar la fecha y sus respuestas una vez, y deberá volver a firmar. La versión anterior queda guardada.',
+      unPaso: true, confirmText: 'Sí, permitir',
     });
     if (!ok) return;
     await this.ctx.run(() => this.stagesSvc.allowSurveyCorrection(this.ctx.processId()), '✅ El candidato ya puede corregir su encuesta.');
@@ -53,6 +54,7 @@ export class EtapaEncuestaComponent {
       title: 'Cerrar expediente',
       message: '¿Cerrar el expediente sin la encuesta del candidato?',
       detail: 'El candidato ya no podrá responderla.',
+      confirmText: 'Sí, cerrar expediente',
     });
     if (!ok) return;
     await this.ctx.run(() => this.stagesSvc.closeProcess(this.ctx.processId()), '✅ Expediente cerrado.');

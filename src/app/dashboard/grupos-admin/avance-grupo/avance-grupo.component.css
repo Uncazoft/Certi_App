@@ -19,7 +19,7 @@
 .av-tabla thead th { position: sticky; top: 0; z-index: 2; background: var(--slate-50); font-size: var(--fs-caption); font-weight: 800; color: var(--slate-500); }
 .av-tabla .av-nombre { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 700; color: var(--slate-900); max-width: 220px; overflow: hidden; text-overflow: ellipsis; box-shadow: 1px 0 0 var(--slate-100); }
 .av-tabla thead .av-nombre { z-index: 3; }
-.av-nombre small { display: block; font-weight: 700; font-size: 0.68rem; color: var(--amber-800); }
+.av-nombre small { display: block; font-weight: 700; font-size: var(--fs-caption); color: var(--amber-800); }
 .av-tabla tfoot td, .av-tabla tfoot th { font-size: var(--fs-caption); font-weight: 800; color: var(--slate-500); background: var(--slate-50); }
 .av-suspendido { opacity: 0.6; }
 

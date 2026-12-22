@@ -85,7 +85,7 @@
 .pw-step:hover .pw-step-name { color: var(--teal-800); text-decoration: underline; }
 .pw-step-dot {
   position: relative; z-index: 1; width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font-size: 0.65rem; font-weight: 800; background: var(--color-surface); border: 2px solid var(--slate-300); color: var(--teal-800);
+  font-size: var(--fs-caption); font-weight: 800; background: var(--color-surface); border: 2px solid var(--slate-300); color: var(--teal-800);
 }
 .pw-step[data-state="done"] .pw-step-dot { background: var(--teal-600); border-color: var(--teal-600); color: #fff; }
 .pw-step[data-state="current"] .pw-step-dot { border-color: var(--teal-600); box-shadow: inset 0 0 0 4px var(--color-surface); background: var(--teal-600); }
@@ -183,6 +183,8 @@
 .pw-feedback {
   background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; border-radius: var(--radius-md);
   padding: 0.6rem 1rem; font-size: var(--fs-body-sm); margin-bottom: 1rem;
+  /* QA-0026: el componente lo trae a la vista; el margen evita que lo tape la barra fija del móvil. */
+  scroll-margin-top: 80px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
 }
 
 .pw-stages { display: flex; flex-direction: column; gap: 0.6rem; }
@@ -282,6 +284,8 @@
 .pw-chip[data-ev="rechazada"], .pw-chip[data-ev="requiere_correccion"] { background: var(--red-50); color: var(--red-700); }
 .pw-locked { background: var(--slate-50); border: 1px dashed var(--slate-300); border-radius: var(--radius-card); padding: 1rem; color: var(--slate-500); font-weight: 600; text-align: center; }
 .pw-locked.soft { padding: 0.6rem 0.9rem; font-size: var(--fs-label); font-weight: 500; text-align: left; margin-bottom: 0.9rem; }
+/* Aviso con acción: el texto a la izquierda y el botón al final de la fila. */
+.pw-locked-accion { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 
 
 .pw-plan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; background: var(--slate-50); border-radius: var(--radius-card); padding: 0.9rem 1rem; }
@@ -314,8 +318,11 @@
 .pw-step-eye { margin-left: auto; font-size: var(--fs-label); opacity: 0.55; }
 .pw-step-eye.on { opacity: 1; }
 .pw-panel-side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
+/* Las dos insignias del encabezado (avance y acceso) comparten alto y tipografía. */
+.pw-panel-side .pw-chip { margin-left: 0; line-height: 1.5; padding: 0.2rem 0.6rem; border: 1px solid transparent; }
+@media (max-width: 860px) { .pw-panel-side { flex-direction: row; flex-wrap: wrap; align-items: center; } }
 /* Leyenda de visibilidad: solo informa, no es un control. */
-.pw-access { font-size: var(--fs-caption); font-weight: 700; padding: 0.35rem 0.7rem; border-radius: var(--radius-pill); border: 1px solid #fca5a5; background: var(--red-50); color: var(--red-700); cursor: default; white-space: nowrap; }
+.pw-access { font-size: var(--fs-caption); font-weight: 800; line-height: 1.5; padding: 0.2rem 0.6rem; border-radius: var(--radius-pill); border: 1px solid #fca5a5; background: var(--red-50); color: var(--red-700); cursor: default; white-space: nowrap; }
 .pw-access.on { border-color: #6ee7b7; background: var(--green-50); color: var(--green-700); }
 .pw-access.always { border-color: var(--teal-200); background: var(--teal-50); color: var(--teal-600); cursor: default; }
 
@@ -492,9 +499,11 @@
 }
 
 .pw-appbar .pw-appbar-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
+  /* Una sola línea: el folio nunca se parte; si no cabe, termina en "…". */
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.75rem;
   color: rgba(255, 255, 255, 0.65);
 }
@@ -505,11 +514,12 @@
   background: rgba(96, 165, 250, 0.16);
   border: 1px solid rgba(96, 165, 250, 0.35);
   color: var(--teal-300, #93c5fd);
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   padding: 0.1rem 0.5rem;
   border-radius: 6px;
   font-family: 'SF Mono', 'Fira Code', monospace;
+  vertical-align: middle;
 }
 
 .pw-appbar-actions {
@@ -532,7 +542,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem;
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: rgba(255, 255, 255, 0.72);
 }
@@ -929,7 +939,7 @@
 }
 
 .pw-rec-code {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: var(--teal-400);
   background: rgba(96, 165, 250, 0.14);
@@ -940,7 +950,7 @@
 }
 
 .pw-rec-status {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -967,7 +977,7 @@
 }
 
 .pw-rec-folio span {
-  font-size: 0.66rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -984,7 +994,7 @@
 
 .pw-recursos-h {
   margin: 0.35rem 0 0;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -1039,7 +1049,7 @@
 }
 
 .pw-rec-lbl {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--slate-400);
   text-transform: uppercase;
@@ -1080,7 +1090,7 @@
 }
 
 .pw-rec-num small {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--slate-400);
 }
@@ -1142,7 +1152,7 @@
 }
 
 .pw-rec-doc-txt small {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   color: var(--slate-500);
 }
 
@@ -1173,8 +1183,8 @@
 }
 
 /* Ruta del candidato: qué le toca y por qué una etapa sigue cerrada */
-.pw-step-tetoca { display: inline-block; margin-left: 0.3rem; padding: 0 0.4rem; border-radius: 999px; background: var(--amber-50); color: var(--amber-800); font-size: 0.68rem; font-weight: 800; font-style: normal; }
-.pw-step-motivo { display: block; margin-top: 0.1rem; font-size: 0.72rem; color: var(--color-text-muted); font-weight: 500; }
+.pw-step-tetoca { display: inline-block; margin-left: 0.3rem; padding: 0 0.4rem; border-radius: 999px; background: var(--amber-50); color: var(--amber-800); font-size: var(--fs-caption); font-weight: 800; font-style: normal; }
+.pw-step-motivo { display: block; margin-top: 0.1rem; font-size: var(--fs-caption); color: var(--color-text-muted); font-weight: 500; }
 
 /* Lista de acceso abierta desde el engranaje, sin recuadro ni leyenda. */
 .pw-acceso-suelta { margin: 0.5rem var(--space-4, 1rem) 0; padding: 0.25rem 0; border-top: none; }
@@ -1226,14 +1236,12 @@
 .pw-config-sec .ui-btn { align-self: flex-start; }
 
 /* ── Vista del grupo: interruptor por etapa y avance del grupo ── */
-.pw-step-grupo { margin-left: auto; font-size: 0.68rem; font-weight: 700; color: #94a3b8; white-space: nowrap; }
+.pw-step-grupo { margin-left: auto; font-size: var(--fs-caption); font-weight: 700; color: #94a3b8; white-space: nowrap; }
 .pw-step-switch { flex-shrink: 0; width: 32px; height: 18px; border-radius: 999px; background: #cbd5e1; position: relative; cursor: pointer; transition: background 0.2s; margin-left: 0.4rem; }
 .pw-step-switch i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform 0.2s; }
 .pw-step-switch.on { background: #2563eb; }
 .pw-step-switch.on i { transform: translateX(14px); }
 .pw-step-switch.fijo { opacity: 0.6; cursor: default; }
-.pw-access-btn { font: inherit; cursor: pointer; }
-.pw-access-btn:disabled { opacity: 0.6; cursor: default; }
 
 /* ── Vista del grupo: transición direccional limpia entre lista y detalle del candidato ── */
 .pw-flip { margin-top: 1.5rem; overflow-x: clip; }
@@ -1277,7 +1285,7 @@
 .pw-diag-review .pw-diag-question[data-res="ok"] { border-left-color: #10b981; }
 .pw-diag-review .pw-diag-question[data-res="bad"] { border-left-color: #ef4444; }
 .pw-diag-q-head { display: flex; align-items: flex-start; gap: 0.6rem; }
-.pw-diag-q-num { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: #f1f5f9; color: #475569; font-size: 0.72rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.pw-diag-q-num { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: #f1f5f9; color: #475569; font-size: var(--fs-caption); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .pw-diag-review .pw-diag-question-prompt { margin: 0.1rem 0 0; font-weight: 700; color: #0f172a; }
 .pw-diag-review .pw-diag-answer-text { margin: 0.5rem 0 0 2.1rem; padding: 0.55rem 0.75rem; background: #f8fafc; border-radius: 8px; font-size: 0.86rem; color: #334155; }
 .pw-diag-review .pw-diag-answer-result { margin: 0.45rem 0 0 2.1rem; font-size: 0.82rem; font-weight: 700; }
@@ -1303,7 +1311,7 @@
 .pw-substeps li::before { display: none; }
 .pw-substep { display: flex; flex-direction: column; gap: 0.05rem; width: 100%; background: none; border: none; border-left: 2px solid var(--slate-200); padding: 0.35rem 0.6rem; font: inherit; text-align: left; cursor: pointer; border-radius: 0 6px 6px 0; }
 .pw-substep-t { font-size: 0.8rem; font-weight: 600; color: var(--color-text-body); }
-.pw-substep small { font-size: 0.7rem; color: var(--slate-500); line-height: 1.3; }
+.pw-substep small { font-size: var(--fs-caption); color: var(--slate-500); line-height: 1.3; }
 .pw-substep:hover .pw-substep-t { color: var(--teal-800); text-decoration: underline; }
 .pw-substep.selected { border-left-color: var(--teal-600); background: var(--teal-50); }
 .pw-substep.selected .pw-substep-t { color: var(--teal-800); font-weight: 800; }
@@ -1314,3 +1322,16 @@
 .pw-examen-ico { font-size: 1.3rem; }
 .pw-examen-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .pw-examen-txt small { color: var(--slate-500); }
+
+/* Móvil: el folio ya incluye el código del estándar (PROC-EC9001-…); se oculta lo redundante para que el folio quepa completo. */
+@media (max-width: 600px) {
+  .pw-appbar .pw-appbar-meta .pw-codigo,
+  .pw-appbar .pw-appbar-meta .pw-meta-pre { display: none; }
+  .pw-appbar { padding-left: var(--space-3); padding-right: var(--space-3); gap: var(--space-2); }
+}
+
+/* Motivo del rechazo de una evidencia, bajo su archivo. */
+.pw-ev-motivo { margin: calc(-1 * var(--space-1)) 0 var(--space-2); padding: var(--space-2) var(--space-3); border-left: 3px solid var(--red-600); background: var(--red-50); color: var(--red-700); font-size: var(--fs-body-sm); border-radius: var(--radius-xs); }
+
+.pw-capitalize { display: inline-block; }
+.pw-capitalize::first-letter { text-transform: uppercase; }

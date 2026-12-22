@@ -9,7 +9,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateCertificateRequestDto } from './dto/create-certificate-request.dto';
 import { ReviewCertificateRequestDto } from './dto/review-certificate-request.dto';
 import { RevokeCertificateDto } from './dto/revoke-certificate.dto';
-import { PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
+import { CorregirFolioDto, PreferenciasEntregaDto, UpdateTramiteDto } from './dto/update-tramite.dto';
 import { Limitador } from '../common/limitador';
 import { ConfiguracionService } from '../configuracion/configuracion.service';
 import { PdfService } from '../pdf/pdf.service';
@@ -117,5 +117,11 @@ export class CertificatesController {
   @Patch('certificate-requests/:id/tramite')
   updateTramite(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTramiteDto, @Request() req: Req) {
     return this.svc.updateTramite(id, dto, req.user);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('certificate-requests/:id/folio')
+  corregirFolio(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CorregirFolioDto, @Request() req: Req) {
+    return this.svc.corregirFolio(id, dto, req.user);
   }
 }

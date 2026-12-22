@@ -17,6 +17,8 @@ export interface AvanceCandidato {
   diagnostico: { estado: 'pendiente' | 'enviado' | 'calificado'; modalidad: string | null; resultado: string | null };
   carta_firmada: boolean;
   plan: string | null;
+  /** El candidato pidió cambios al plan y el evaluador aún no lo reenvía. */
+  plan_cambios: { comentarios: string | null } | null;
   evidencias: { total: number; pendientes: number; validadas: number; rechazadas: number; productos_entregados: number };
   instrumento: { evaluados: number; total: number };
   juicio: string | null;
@@ -61,7 +63,7 @@ export class GrupoAvanceService {
       enIds('process_rights_obligations', 'process_id, accepted'),
       enIds('diagnostics', 'process_id, result, data'),
       enIds('commitment_letters', 'process_id, signed'),
-      enIds('evaluation_plans', 'process_id, status'),
+      enIds('evaluation_plans', 'process_id, status, criteria'),
       enIds('evidences', 'process_id, status, evidence_type, guia_id'),
       enIds('evaluation_reactivos', 'process_id, respuesta'),
       enIds('process_judgments', 'process_id, result'),
@@ -131,6 +133,7 @@ export class GrupoAvanceService {
         },
         carta_firmada: !!(cartas.get(p.id) as any)?.signed,
         plan: (planes.get(p.id) as any)?.status ?? null,
+        plan_cambios: (planes.get(p.id) as any)?.criteria?.cambios_solicitados ?? null,
         evidencias: {
           total: productosEv.length,
           pendientes: productosEv.filter((e) => e.status === 'pendiente').length,

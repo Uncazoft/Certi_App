@@ -1,5 +1,5 @@
 import { nombrePdf } from '../../core/utils/nombre-pdf';
-import { Component, HostListener, WritableSignal, effect, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, WritableSignal, effect, viewChild, forwardRef, inject, signal, computed, input, output, OnDestroy, OnInit } from '@angular/core';
 import { EvidenciaGrupoService } from '../../core/services/evidencia-grupo.service';
 import { EvidenciaGrupoComponent } from '../evidencia-grupo/evidencia-grupo.component';
 import { CommonModule, DatePipe, NgTemplateOutlet } from '@angular/common';
@@ -174,6 +174,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   configEnGrupo = computed(() => !this.modoGrupo() && !!this.process()?.group);
   /** Avance de cada candidato (solo en la vista del grupo). */
   avanceGrupo = signal<AvanceGrupo | null>(null);
+  /** Vista del grupo: candidatos que pidieron cambios al plan (QA-0181). */
+  cambiosPlanGrupo = computed(() => (this.avanceGrupo()?.candidatos ?? []).filter(c => c.plan_cambios));
   /**
    * Embebido: solo el panel de la etapa, sin barra ni navegación — es la cara
    * de atrás de la tarjeta del candidato en la vista del grupo.
@@ -275,6 +277,14 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   selected = signal<string | null>(null);
   busy = signal(false);
   feedback = signal('');
+  private readonly feedbackEl = viewChild<ElementRef<HTMLElement>>('pwFeedback');
+  // QA-0026: la página se desplaza en la ventana, así que el aviso (arriba del panel) se trae a la vista al aparecer.
+  private readonly mostrarFeedback = effect(() => {
+    const el = this.feedbackEl()?.nativeElement;
+    if (!this.feedback() || !el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 70 || r.bottom > window.innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 
   // 1) Derechos
   rights = signal<DerechosEstado | null>(null);
@@ -628,7 +638,7 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     const faltas: string[] = [];
     const sinEntregar = this.products().filter(p => !p.entregado);
     if (sinEntregar.length) faltas.push(`Faltan productos por entregar: ${sinEntregar.map(p => p.producto).join(', ')}.`);
-    const porValidar = this.evidences().filter(e => e.status === 'pendiente').length;
+    const porValidar = this.evidences().filter(e => e.status === 'pendiente' && !['diagnostico', 'documento_firmado'].includes(e.evidence_type ?? '')).length;
     if (porValidar) faltas.push(`Hay ${porValidar} evidencia(s) pendiente(s) de validar.`);
     return faltas;
   });
@@ -643,6 +653,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     return (data?.['submitted_at'] as string | undefined) ?? (d?.['applied_at'] as string | undefined) ?? null;
   });
   planStatus = computed(() => (this.plan()?.['status'] as string | undefined) ?? null);
+  /** Lo que el candidato pidió cambiar del plan (se borra al reenviarlo). */
+  planCambios = computed(() => (this.plan()?.['criteria'] as { cambios_solicitados?: { comentarios: string | null } } | undefined)?.cambios_solicitados ?? null);
   surveyComplete = computed(() => {
     const def = this.survey();
     return !!def && def.questions.every(q => !!this.surveyAnswers()[q.key]);
@@ -713,6 +725,11 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       // Sin la ruta, el stepper sigue funcionando con el permiso de cada etapa.
       this.inicioSvc.ruta(this.processId()).then(r => this.ruta.set(r.ruta), () => this.ruta.set(null));
       this.stagesSvc.firmasPendientes(this.processId()).then(p => this.firmasPendientes.set(p));
+      // "Tu siguiente paso" lee el plan aunque la etapa abierta en pantalla sea otra (QA-0179).
+      const cur = this.currentStage()?.stage_code;
+      if (cur === 'PREPARACION_EVALUACION' || cur === 'PLAN_EVALUACION') {
+        this.stagesSvc.getPlan(this.processId()).then(p => this.plan.set(p));
+      }
       const mine = await this.certificatesSvc.listMine();
       const match = mine.find(c => c.process_id === this.processId());
       this.myCertificate.set(match ? { folio: match.folio, status: match.status } : null);
@@ -813,9 +830,13 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
   /** Mensaje "¿qué sigue?" para el candidato, según la etapa actual. */
   candidateNextStep = computed<string>(() => {
     const cur = this.currentStage();
+    // Un TNC no tramita certificado: su proceso termina con la ratificación.
+    if (this.process()?.status === 'AUN_NO_COMPETENTE' && (!cur || ['TRAMITE_CERTIFICADO', 'ENCUESTA_PROCESO_CERTIFICACION'].includes(cur.stage_code))) {
+      return 'Tu proceso concluyó como «todavía no competente». Revisa las recomendaciones de tu evaluador; puedes volver a evaluarte con un nuevo grupo.';
+    }
     if (!cur) {
       if (this.myCertificate()) return '¡Felicidades! Tu certificado ya fue entregado.';
-      if (this.stages().some(s => !s.candidate_access)) return 'Tu evaluador te habilitará la siguiente etapa cuando corresponda.';
+      if (this.stages().some(s => !s.candidate_access)) return 'Te avisaremos cuando se habilite la siguiente etapa.';
       return 'Tu proceso está completo.';
     }
     switch (cur.stage_code) {
@@ -828,9 +849,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
         return 'Tu evaluador está revisando tu diagnóstico.';
       case 'CARTA_COMPROMISO': return 'Lee y firma tu carta de solicitud de interés.';
       case 'PREPARACION_EVALUACION':
-        return this.planStatus() === 'propuesto'
-          ? 'Revisa tu plan de evaluación y confirma si estás de acuerdo.'
-          : 'Tu evaluador está preparando tu plan de evaluación.';
+        if (this.planStatus() === 'propuesto') return 'Revisa tu plan de evaluación y confirma si estás de acuerdo.';
+        return this.planCambios() ? 'Pediste cambios a tu plan; tu evaluador lo está ajustando.' : 'Tu evaluador está preparando tu plan de evaluación.';
       case 'RECOPILACION_EVIDENCIAS': {
         const total = this.products().length;
         if (total && this.productsDelivered() < total) return `Sube tus productos: llevas ${this.productsDelivered()} de ${total}.`;
@@ -1000,13 +1020,18 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.busy.set(true);
     this.feedback.set('');
     const res = await action();
-    this.busy.set(false);
     if (res.ok) {
+      // Se recarga antes de avisar: si no, el ✅ convive unos segundos con el estado viejo (QA-0179).
+      try {
+        await this.load();
+        const code = this.selected();
+        if (code) await this.loadPanel(code);
+      } finally {
+        this.busy.set(false);
+      }
       this.feedback.set(typeof successMsg === 'function' ? successMsg(res.data) : successMsg);
-      await this.load();
-      const code = this.selected();
-      if (code) await this.loadPanel(code);
     } else {
+      this.busy.set(false);
       this.feedback.set(res.error ?? 'Ocurrió un error.');
     }
     return res.ok;
@@ -1087,6 +1112,14 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   async doSubmitDiagnosticAnswers() {
     const draft = this.diagAnswerDraft();
+    const faltan = this.diagQuestions().flatMap((q, i) => {
+      const a = draft[q.id] ?? {};
+      const ok = q.type === 'opcion_multiple' ? !!a.selected_option_id
+        : q.type === 'unir_reactivos' ? q.options.every(o => !!a.matchByRight?.[o.id])
+        : !!a.text?.trim();
+      return ok ? [] : [i + 1];
+    });
+    if (faltan.length) { this.feedback.set(`Responde todas las preguntas antes de enviar (${faltan.length === 1 ? 'falta la pregunta' : 'faltan las preguntas'} ${faltan.join(', ')}).`); return; }
     if (!this.diagCandidateSignature()) { this.feedback.set('Dibuja tu firma antes de enviar.'); return; }
 
     const answers: DiagnosticAnswer[] = this.diagQuestions().map(q => {
@@ -1267,6 +1300,21 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       if (this.planActividades().some(a => !a.fecha)) { this.feedback.set('Establece la fecha de cada actividad del plan.'); return; }
       if (!this.planEvaluatorSignature()) { this.feedback.set('Firma el plan antes de enviarlo al candidato.'); return; }
     }
+    // QA-0132: quien ya aceptó conserva el plan anterior; el evaluador debe saberlo antes de reenviar.
+    if (submit && this.modoGrupo()) await this.refrescarAvance();
+    const candidatos = submit && this.modoGrupo() && !this.isAdmin() ? this.avanceGrupo()?.candidatos ?? [] : [];
+    const yaAceptaron = candidatos.filter(c => c.plan === 'aprobado').map(c => c.nombre);
+    if (yaAceptaron.length) {
+      const uno = yaAceptaron.length === 1;
+      const quien = `${yaAceptaron.join(', ')} ya ${uno ? 'aceptó' : 'aceptaron'} el plan anterior y lo ${uno ? 'conservará' : 'conservarán'}.`;
+      const admin = 'Para cambiarle el plan a quien ya aceptó, pídelo a la administración.';
+      if (yaAceptaron.length === candidatos.length) { this.feedback.set(`No se envió: ${quien} ${admin}`); return; }
+      if (!(await this.confirmSvc.ask({
+        title: 'Reenviar plan al grupo',
+        message: `${quien} El cambio solo llegará a los demás, que deberán aceptarlo de nuevo. ${admin}`,
+        confirmText: 'Enviar a los demás', unPaso: true,
+      }))) return;
+    }
     const claveBorrador = this.planBorrador.clave;
     const ok = await this.run(() => this.stagesSvc.savePlan(this.processId(), {
       planned_start: this.planStart() || undefined, planned_end: this.planEnd() || undefined,
@@ -1335,12 +1383,24 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     else this.feedback.set('No se pudo abrir el archivo.');
   }
 
-  async doReviewEvidence(evidenceId: string, status: 'validada' | 'rechazada' | 'requiere_correccion') {
+  async doReviewEvidence(evidenceId: string, status: 'validada' | 'rechazada' | 'requiere_correccion', fileName = '') {
+    let notes: string | undefined;
+    if (status !== 'validada') {
+      // El motivo es lo que el candidato lee para corregir: sin él no se rechaza.
+      const motivo = await this.confirmSvc.pedirTexto({
+        title: 'Rechazar evidencia',
+        message: `El candidato verá este motivo junto a «${fileName || 'su archivo'}» y en su aviso. Dile qué debe corregir.`,
+        placeholder: 'Ej. El documento está incompleto: falta la firma del responsable.',
+        requerido: true, confirmText: 'Rechazar evidencia',
+      });
+      if (!motivo?.trim()) return;
+      notes = motivo.trim();
+    }
     this.busy.set(true);
-    const ok = await this.evidencesSvc.review(this.processId(), evidenceId, status);
+    const r = await this.evidencesSvc.revisar(this.processId(), evidenceId, status, notes);
     this.busy.set(false);
-    if (ok) await this.loadPanel('RECOPILACION_EVIDENCIAS');
-    else this.feedback.set('No se pudo actualizar la evidencia.');
+    if (r.ok) await this.loadPanel('RECOPILACION_EVIDENCIAS');
+    else this.feedback.set(r.error ?? 'No se pudo actualizar la evidencia.');
   }
 
   /** El candidato puede borrar lo que subió mientras no esté validado y la recopilación siga abierta; el admin, siempre. */
@@ -1430,7 +1490,27 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       } else if (this.rowVersions.get(id) === version) {
         this.setRowState([id], 'saved');
       }
+      this.programarResumen();
     });
+  }
+
+  private resumenTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * QA-0076: el resumen del IEC (puntaje y "ya se puede pre-calificar") solo se
+   * cargaba al abrir la etapa; tras calificar seguía en 0/7 hasta recargar.
+   * Se recalcula cuando ya no quedan guardados en curso.
+   */
+  private programarResumen() {
+    if (this.resumenTimer) clearTimeout(this.resumenTimer);
+    this.resumenTimer = setTimeout(async () => {
+      this.resumenTimer = null;
+      if (this.saveQueue.size || !this.canActEvaluador()) return;
+      const id = this.processId();
+      const [preview, readiness] = await Promise.all([this.stagesSvc.previewCedula(id), this.stagesSvc.checkReadiness(id)]);
+      if (id !== this.processId()) return;
+      this.cedulaPreview.set(preview);
+      this.readiness.set(readiness);
+    }, 400);
   }
 
   setReactivoRespuesta(row: ReactivoRow, value: boolean) {
@@ -1474,6 +1554,12 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       detail: 'Si sales ahora perderás esas calificaciones. Revisa tu conexión y reinténtalo para conservarlas.',
       confirmText: 'Sí, salir',
     });
+  }
+
+  /** En móvil la lista de etapas es un cajón sobre el contenido: Escape lo cierra, como el velo. */
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (this.navOpen() && typeof window !== 'undefined' && window.innerWidth <= 860) this.navOpen.set(false);
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -1615,7 +1701,12 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   // ─── Encuesta (la usan Resultados y la Encuesta del proceso) ──────────────
   surveyReady(): boolean {
-    if (!this.surveyComplete()) { this.feedback.set('Responde todas las preguntas de la encuesta.'); return false; }
+    if (!this.surveyComplete()) {
+      // QA-0186: decir cuáles faltan, igual que en el diagnóstico (QA-0178).
+      const faltan = (this.survey()?.questions ?? []).flatMap((q, i) => this.surveyAnswers()[q.key] ? [] : [i + 1]);
+      this.feedback.set(`Responde todas las preguntas de la encuesta (${faltan.length === 1 ? 'falta la pregunta' : 'faltan las preguntas'} ${faltan.join(', ')}).`);
+      return false;
+    }
     if (!this.surveyFecha()) { this.feedback.set('Indica la fecha de la encuesta.'); return false; }
     if (!this.surveyFirma()) { this.feedback.set('Firma la encuesta antes de enviarla.'); return false; }
     return true;

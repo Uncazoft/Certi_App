@@ -84,7 +84,7 @@
 }
 
 .fa-cat-count {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   background: color-mix(in srgb, var(--cat-accent) 12%, var(--slate-100));
   color: var(--cat-accent);
@@ -127,7 +127,7 @@
 .fa-std-cat-code {
   display: inline-flex;
   align-items: center;
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   letter-spacing: 0.03em;
   padding: 0.2rem 0.6rem;
@@ -141,7 +141,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.28rem;
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;

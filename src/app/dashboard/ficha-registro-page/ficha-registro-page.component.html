@@ -107,7 +107,9 @@
               <div class="fr-field" [class.has-error]="invalid('fechaNacimiento')">
                 <label class="fr-label">Fecha de Nacimiento <span class="req">*</span></label>
                 <input class="fr-input" type="date" formControlName="fechaNacimiento">
-                @if (invalid('fechaNacimiento')) { <span class="fr-error">Campo obligatorio</span> }
+                @if (invalid('fechaNacimiento')) {
+                  <span class="fr-error">{{ f('fechaNacimiento')?.hasError('fechaInvalida') ? 'La fecha no puede ser futura. Revisa tu CURP: el carácter 17 es un número si naciste antes del 2000.' : 'Campo obligatorio' }}</span>
+                }
               </div>
             </div>
             <div class="fr-field" [class.has-error]="invalid('genero')">
@@ -346,9 +348,10 @@
                 @if (invalid('cuentaCertificacion')) { <span class="fr-error">Selecciona una opción</span> }
               </div>
               @if (f('cuentaCertificacion')?.value === 'Sí') {
-                <div class="fr-field">
-                  <label class="fr-label">¿Cuáles certificaciones?</label>
+                <div class="fr-field" [class.has-error]="form.hasError('faltaCertificaciones') && f('cualesCertificaciones')?.touched">
+                  <label class="fr-label">¿Cuáles certificaciones? <span class="req">*</span></label>
                   <input class="fr-input" type="text" formControlName="cualesCertificaciones">
+                  @if (form.hasError('faltaCertificaciones') && f('cualesCertificaciones')?.touched) { <span class="fr-error">Escribe cuáles certificaciones tienes</span> }
                 </div>
               }
             </div>
@@ -366,8 +369,8 @@
               @if (invalid('tieneDiscapacidad')) { <span class="fr-error">Selecciona una opción</span> }
             </div>
             @if (f('tieneDiscapacidad')?.value === 'Sí') {
-              <div class="fr-field">
-                <label class="fr-label">Tipo de discapacidad</label>
+              <div class="fr-field" [class.has-error]="form.hasError('faltaTipoDiscapacidad') && f('discapacidadOtras')?.touched">
+                <label class="fr-label">Tipo de discapacidad <span class="req">*</span></label>
                 <div class="fr-check-group">
                   <label class="fr-check-opt"><input type="checkbox" formControlName="discapacidadMotriz"> Motriz</label>
                   <label class="fr-check-opt"><input type="checkbox" formControlName="discapacidadVisual"> Visual</label>
@@ -376,6 +379,7 @@
                   <label class="fr-check-opt"><input type="checkbox" formControlName="discapacidadIntelectual"> Intelectual</label>
                   <label class="fr-check-opt"><input type="checkbox" formControlName="discapacidadOtras"> Otras</label>
                 </div>
+                @if (form.hasError('faltaTipoDiscapacidad') && f('discapacidadOtras')?.touched) { <span class="fr-error">Marca al menos un tipo</span> }
               </div>
             }
 

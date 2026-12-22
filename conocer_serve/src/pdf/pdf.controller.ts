@@ -412,7 +412,8 @@ export class PdfController {
       recomendaciones: d.recomendaciones ?? null,
       incidencias: d.incidencias ?? null,
       aceptado: results?.participant_accepted ?? null,
-      comentarios: results?.observations ?? null,
+      // QA-0044/0082: solo lo que escribió el candidato; antes se imprimía también el mensaje del evaluador.
+      comentarios: results?.observations?.split('Comentarios del candidato:')[1]?.trim() || null,
       firmaEvaluador: d.evaluator_signature ?? null,
       firmaCandidato: trazoDe(d.firma_candidato_cedula),
     }), 'Cédula de Evaluación', process);
