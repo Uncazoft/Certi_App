@@ -341,8 +341,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   /** Documentos que el candidato aún no firma con su propio trazo (cada uno se firma aparte). */
   firmasPendientes = signal<DocumentoFirmaPropia[]>([]);
-  firmaPendiente: Partial<Record<DocumentoFirmaPropia, string | null>> = {};
-  readonly nombreDocumento: Record<DocumentoFirmaPropia, string> = { carta_diagnostico: 'Carta de diagnóstico', plan: 'Plan de evaluación', instrumento: 'Instrumento de Evaluación', cedula: 'Cédula de Evaluación' };
   /** Un administrador reabre un plan ya acordado para cambiar sus fechas. */
   planReprogramando = signal(false);
   readonly actividadSecciones: { tipo: PlanActividad['tipo']; titulo: string }[] = [
@@ -1349,12 +1347,6 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
       accepted ? '✅ Plan de evaluación acordado.' : 'Tu evaluador recibirá tus comentarios.');
   }
 
-  async doFirmarPendiente(doc: DocumentoFirmaPropia) {
-    const firma = this.firmaPendiente[doc];
-    if (!firma) { this.feedback.set(`Dibuja tu firma del ${this.nombreDocumento[doc].toLowerCase()}.`); return; }
-    const ok = await this.run(() => this.stagesSvc.firmarDocumento(this.processId(), doc, firma), `✅ ${this.nombreDocumento[doc]} firmado.`);
-    if (ok) { delete this.firmaPendiente[doc]; this.firmasPendientes.set(await this.stagesSvc.firmasPendientes(this.processId())); }
-  }
 
   // ─── 5) Recopilación de evidencias: productos ────────────────────────────
   onProductFileSelected(guiaId: string, e: Event) {

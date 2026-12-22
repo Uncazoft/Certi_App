@@ -17,7 +17,10 @@
   <!-- El backend no deja firmar si en el diagnóstico se eligió el curso-taller. -->
   <p class="pw-muted">En tu diagnóstico elegiste tomar un curso-taller. Tu evaluador debe actualizar esa decisión antes de que firmes esta carta.</p>
   } @else if (ctx.firmasPendientes().includes('carta_diagnostico')) {
-  <p class="pw-muted">Antes de esta carta, firma tu <strong>Carta de diagnóstico</strong> en el recuadro de arriba.</p>
+  <p class="pw-muted">Antes de esta carta, firma tu <strong>Carta de diagnóstico</strong>.</p>
+  <button type="button" class="pw-btn ui-btn ui-btn--secondary ui-btn--sm" (click)="ctx.doViewFormato('carta-diagnostico')">Ver carta de diagnóstico (PDF)</button>
+  <app-signature-pad label="Tu firma — Carta de diagnóstico" (changed)="cartaDiagSignature.set($event)"></app-signature-pad>
+  <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doFirmarCartaDiagnostico()">Firmar carta de diagnóstico</button>
   } @else {
   <app-signature-pad label="Tu firma (sin salir del recuadro)" (changed)="cartaSignature.set($event)"></app-signature-pad>
   <button class="pw-btn primary ui-btn ui-btn--primary" [disabled]="ctx.busy()" (click)="doSignCommitment()">Firmar carta</button>

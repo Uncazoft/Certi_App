@@ -18,6 +18,13 @@ export class EtapaCartaComponent {
   private readonly stagesSvc = inject(StagesService);
 
   cartaSignature = signal<string | null>(null);
+  cartaDiagSignature = signal<string | null>(null);
+
+  async doFirmarCartaDiagnostico() {
+    const firma = this.cartaDiagSignature();
+    if (!firma) { this.ctx.feedback.set('Dibuja tu firma de la carta de diagnóstico.'); return; }
+    await this.ctx.run(() => this.stagesSvc.firmarDocumento(this.ctx.processId(), 'carta_diagnostico', firma), '✅ Carta de diagnóstico firmada.');
+  }
 
   async doSignCommitment() {
     if (!this.cartaSignature()) { this.ctx.feedback.set('Dibuja tu firma sin salir del recuadro.'); return; }
