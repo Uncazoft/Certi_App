@@ -284,6 +284,38 @@
         t.label }}</button>
       }
     </div>
+    @if (cuestionarios().length) {
+    <div class="est-liga">
+      <div class="est-liga-head">
+        <button type="button" class="pw-switch est-switch" role="switch" [attr.aria-checked]="ligaActiva()"
+          aria-labelledby="est-liga-titulo" aria-describedby="est-liga-ayuda" [disabled]="guardandoLiga()"
+          (click)="alternarLiga()"><span></span></button>
+        <div>
+          <strong id="est-liga-titulo">Cuestionario en línea</strong>
+          <small id="est-liga-ayuda">Actívalo si la evaluación no es presencial: el candidato abre la liga desde su
+            expediente y contesta ahí.</small>
+        </div>
+      </div>
+      @if (ligaActiva()) {
+      <form class="est-liga-campos" (submit)="$event.preventDefault(); guardarLiga()" novalidate>
+        <div class="est-form-group">
+          <label for="est-liga-url">Liga del cuestionario</label>
+          <input id="est-liga-url" type="url" inputmode="url" maxlength="500" [value]="liga()"
+            (input)="ligaEscrita.set($any($event.target).value)" [attr.aria-invalid]="!ligaValida()"
+            placeholder="https://forms.gle/… o https://forms.office.com/…">
+          @if (!ligaValida()) {
+          <small class="est-form-error">Escribe la dirección completa, empezando con https://</small>
+          }
+          @if (ligaGuardada()) {
+          <a class="est-liga-abrir" [href]="ligaGuardada()" target="_blank" rel="noopener">Abrir la liga guardada ↗</a>
+          }
+        </div>
+        <button type="submit" class="btn-est-primary ui-btn ui-btn--primary"
+          [disabled]="guardandoLiga() || !ligaPorGuardar()">{{ guardandoLiga() ? 'Guardando…' : 'Guardar' }}</button>
+      </form>
+      }
+    </div>
+    }
   </div>
 
   @if (!est.guias || est.guias.length === 0) {
@@ -308,8 +340,6 @@
         <h4>{{ g.titulo }}</h4>
         @if (g.tipo === 'lista_cotejo' && g.producto) { <p class="est-guia-producto">📄 Producto que entrega el
           candidato: <strong>{{ g.producto }}</strong></p> }
-        @if (g.tipo === 'cuestionario' && g.url_formulario) { <p class="est-guia-producto">🔗 Cuestionario en línea:
-          <a [href]="g.url_formulario" target="_blank" rel="noopener">abrir formulario ↗</a></p> }
         @if (g.instrucciones) { <p class="est-guia-instrucciones">{{ g.instrucciones }}</p> }
       </div>
       <div class="est-row-actions">
@@ -680,18 +710,6 @@
         <div class="est-form-group">
           <label>Producto que entrega el candidato *</label>
           <input type="text" formControlName="producto" placeholder="Ej: Registro de atención al usuario">
-        </div>
-        }
-        @if (guiaForm.value.tipo === 'cuestionario') {
-        <div class="est-form-group">
-          <label for="est-url-form">Liga del cuestionario en línea (opcional)</label>
-          <input id="est-url-form" type="url" formControlName="url_formulario" inputmode="url"
-            placeholder="https://forms.gle/… o https://forms.office.com/…">
-          <small class="est-form-hint">Para cuando la evaluación no es presencial: el candidato abre esta liga desde su
-            expediente y contesta en línea. Déjala vacía si el cuestionario se aplica en presencial.</small>
-          @if (guiaForm.controls.url_formulario.invalid && guiaForm.controls.url_formulario.touched) {
-          <small class="est-form-error">Escribe la dirección completa, empezando con https://</small>
-          }
         </div>
         }
         <div class="est-form-group">

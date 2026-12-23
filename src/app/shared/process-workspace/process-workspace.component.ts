@@ -1007,8 +1007,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
     this.guias.set(full?.guias ?? []);
   }
 
-  /** 5.1 Examen: cuestionarios con liga a su formulario en línea. */
-  examenesEnLinea = computed(() => this.guiasDeTipo('cuestionario').filter(g => !!g.url_formulario));
+  /** 5.1 Examen: una sola liga por estándar, aunque tenga varios cuestionarios. */
+  examenEnLinea = computed(() => this.guiasDeTipo('cuestionario').find(g => !!g.url_formulario)?.url_formulario ?? null);
 
   guiasDeTipo(tipo: InstrumentoTipo): GuiaObservacion[] {
     return this.guias().filter(g => (g.tipo ?? 'guia_observacion') === tipo);

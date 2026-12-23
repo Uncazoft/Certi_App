@@ -95,10 +95,22 @@ export class EstandaresComponent implements OnInit {
     tipo:          ['guia_observacion' as InstrumentoTipo],
     producto:      [''],
     elemento:      [null as number | null],
-    /** Cuestionario: liga de Google Forms (u otro) para contestarlo en línea. */
-    url_formulario: ['', [Validators.pattern(/^\s*(https:\/\/\S+)?\s*$/), Validators.maxLength(500)]],
   });
   readonly instrumentoTipos = INSTRUMENTO_TIPOS;
+
+  // ─── Cuestionario en línea (liga de Google Forms u otro) ───────────────────
+  // Una sola liga por estándar aunque tenga varios cuestionarios: se guarda igual en todos.
+  /** Interruptor de la barra del instrumento: muestra el campo de la liga. */
+  ligaActiva = signal(false);
+  /** Lo escrito en el campo; null = sin tocar, se muestra la guardada. */
+  ligaEscrita = signal<string | null>(null);
+  guardandoLiga = signal(false);
+  cuestionarios = computed(() => (this.selectedEstandar()?.guias ?? []).filter(g => g.tipo === 'cuestionario'));
+  ligaGuardada = computed(() => this.cuestionarios().find(g => !!g.url_formulario)?.url_formulario ?? '');
+  liga = computed(() => this.ligaEscrita() ?? this.ligaGuardada());
+  /** Vacía no marca error, pero no se puede guardar: para quitarla se apaga el interruptor. */
+  ligaValida = computed(() => /^(https:\/\/\S+)?$/.test(this.liga().trim()));
+  ligaPorGuardar = computed(() => !!this.liga().trim() && this.liga().trim() !== this.ligaGuardada());
 
   // ─── Ficha técnica del EC (la diapositiva del estándar) ────────────────────
   editingFicha = signal(false);
@@ -176,6 +188,8 @@ export class EstandaresComponent implements OnInit {
     this.selectedEstandar.set(full);
     this.view.set('detail');
     this.loading.set(false);
+    this.ligaEscrita.set(null);
+    this.ligaActiva.set(!!this.ligaGuardada());
     if (full) await this.loadDiagQuestions(full.id);
   }
 
@@ -426,6 +440,7 @@ export class EstandaresComponent implements OnInit {
     const est = this.selectedEstandar();
     const preview = this.iecPreview();
     if (!est || !preview) return;
+    const liga = this.ligaGuardada();
     this.iecImporting.set(true);
     const res = await this.svc.importIec(est.id, {
       replace: this.iecReplace(),
@@ -439,6 +454,8 @@ export class EstandaresComponent implements OnInit {
       this.showToast(`Instrumento importado: ${res.data?.guias} instrumentos, ${res.data?.reactivos} reactivos.`);
       this.iecPreview.set(null);
       await this.refreshSelected();
+      // Los cuestionarios importados llegan sin liga: conservan la del estándar.
+      if (liga) await this.ponerLiga(liga);
     } else {
       this.showToast(res.error ?? 'No se pudo importar el instrumento.');
     }
@@ -504,7 +521,7 @@ export class EstandaresComponent implements OnInit {
     const delTipo = guias.filter(g => (g.tipo ?? 'guia_observacion') === tipo).length + 1;
     this.guiaForm.reset({
       titulo: `${this.tipoLabel(tipo)} ${delTipo}`, instrucciones: '', orden: nextOrden,
-      tipo, producto: '', elemento: null, url_formulario: '',
+      tipo, producto: '', elemento: null,
     });
     this.showGuiaModal.set(true);
   }
@@ -514,7 +531,6 @@ export class EstandaresComponent implements OnInit {
     this.guiaForm.reset({
       titulo: g.titulo, instrucciones: g.instrucciones ?? '', orden: g.orden,
       tipo: g.tipo ?? 'guia_observacion', producto: g.producto ?? '', elemento: g.elemento ?? null,
-      url_formulario: g.url_formulario ?? '',
     });
     this.showGuiaModal.set(true);
   }
@@ -522,7 +538,6 @@ export class EstandaresComponent implements OnInit {
   async saveGuia() {
     if (this.guiaForm.invalid) {
       this.guiaForm.markAllAsTouched();
-      if (this.guiaForm.controls.url_formulario.invalid) this.showToast('La liga del cuestionario debe empezar con https://');
       return;
     }
     const estandar = this.selectedEstandar();
@@ -542,8 +557,8 @@ export class EstandaresComponent implements OnInit {
       tipo,
       producto: tipo === 'lista_cotejo' ? val.producto!.trim() : null,
       elemento: val.elemento ? Number(val.elemento) : null,
-      // Vacío = quitar la liga; solo aplica a cuestionarios.
-      url_formulario: tipo === 'cuestionario' ? (val.url_formulario?.trim() || null) : null,
+      // La liga es del estándar: un cuestionario nuevo toma la que ya está guardada.
+      ...(tipo === 'cuestionario' && this.ligaGuardada() ? { url_formulario: this.ligaGuardada() } : {}),
     };
     const editing = this.editingGuia();
     const result = editing
@@ -571,6 +586,53 @@ export class EstandaresComponent implements OnInit {
       this.showToast('Guía eliminada.');
       await this.refreshSelected();
     }
+  }
+
+  // ─── Cuestionario en línea ─────────────────────────────────────────────────
+  /** Apagar el interruptor quita la liga guardada (con confirmación). */
+  async alternarLiga() {
+    if (!this.ligaActiva()) {
+      this.ligaActiva.set(true);
+      return;
+    }
+    if (this.ligaGuardada()) {
+      const ok = await this.confirmSvc.ask({
+        title: 'Desactivar cuestionario en línea',
+        message: '¿Quitar la liga del cuestionario?',
+        detail: 'Los candidatos dejarán de ver el examen en línea. Para activarlo de nuevo tendrás que volver a escribir la liga.',
+        confirmText: 'Desactivar',
+      });
+      if (!ok || !(await this.ponerLiga(null))) return;
+      this.showToast('Cuestionario en línea desactivado.');
+    }
+    this.ligaEscrita.set(null);
+    this.ligaActiva.set(false);
+  }
+
+  async guardarLiga() {
+    if (!this.ligaPorGuardar()) return;
+    if (!this.ligaValida()) {
+      this.showToast('La liga del cuestionario debe empezar con https://');
+      return;
+    }
+    if (await this.ponerLiga(this.liga().trim())) {
+      this.ligaEscrita.set(null);
+      this.showToast('Liga guardada.');
+    }
+  }
+
+  /** Deja la misma liga en todos los cuestionarios del estándar; si algo falla avisa y conserva lo escrito. */
+  private async ponerLiga(url: string | null): Promise<boolean> {
+    this.guardandoLiga.set(true);
+    let ok = true;
+    for (const g of this.cuestionarios()) {
+      if ((g.url_formulario ?? null) === url) continue;
+      if (!(await this.svc.updateGuia(g.id, { url_formulario: url }))) ok = false;
+    }
+    await this.refreshSelected();
+    this.guardandoLiga.set(false);
+    if (!ok) this.showToast('No se pudo guardar la liga. Revisa que la dirección esté completa.');
+    return ok;
   }
 
   // ─── Reactivo CRUD ─────────────────────────────────────────────────────────

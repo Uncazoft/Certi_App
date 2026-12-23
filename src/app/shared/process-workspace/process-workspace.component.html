@@ -924,37 +924,34 @@
             <span class="pw-eval-kind">🧠 Conocimientos</span>
             @for (g of guiasDeTipo('cuestionario'); track g.id) {
             <span>{{ g.titulo }}</span>
-            @if (g.url_formulario) {
+            }
+            @empty { <span class="pw-muted">—</span> }
+            @if (examenEnLinea(); as url) {
               <!-- El candidato lo contesta en línea cuando ya acordó su plan de evaluación. -->
               @if (!isCandidato() || planStatus() === 'aprobado') {
-              <a class="pw-cuestionario-link" [href]="g.url_formulario" target="_blank" rel="noopener">
+              <a class="pw-cuestionario-link" [href]="url" target="_blank" rel="noopener">
                 {{ isCandidato() ? 'Contestar cuestionario en línea ↗' : 'Ver cuestionario en línea ↗' }}</a>
               } @else {
               <small class="pw-muted">Se habilita en línea cuando aceptes tu plan de evaluación.</small>
               }
             }
-            }
-            @empty { <span class="pw-muted">—</span> }
           </div>
         </div>
       }
 
       <!-- ── 5) Examen y evidencias ── -->
       @if (!modoGrupo() && (stage.stage_code === 'RECOPILACION_EVIDENCIAS' || stage.stage_code === 'INSTRUMENTO_EVALUACION')) {
-        <!-- 5.1 Examen: solo ligas a los formularios en línea que el administrador registra en cada cuestionario del estándar. -->
+        <!-- 5.1 Examen: una sola liga por estándar, la que el administrador registra en Estándares → Cuestionario en línea. -->
         <h4 class="pw-subtitle pw-sec" id="pw-sec-examen">{{ numeroDe(stage) }}.1 Examen</h4>
         <div class="pw-examenes">
-          @for (g of guiasDeTipo('cuestionario'); track g.id) {
-            @if (g.url_formulario) {
-            <a class="pw-examen" [href]="g.url_formulario" target="_blank" rel="noopener">
-              <span class="pw-examen-ico" aria-hidden="true">🧠</span>
-              <span class="pw-examen-txt"><strong>{{ g.titulo }}</strong><small>{{ isCandidato() ? 'Contestar examen' : 'Ver examen' }} · se abre en otra pestaña</small></span>
-              <span aria-hidden="true">↗</span>
-            </a>
-            }
-          }
-          @if (!examenesEnLinea().length) {
-          <p class="pw-muted">{{ isCandidato() ? 'Tu examen todavía no está disponible en línea. Tu evaluador te indicará cómo presentarlo.' : 'El estándar no tiene examen en línea: el administrador agrega la liga en cada cuestionario (Estándares → instrumentos).' }}</p>
+          @if (examenEnLinea(); as url) {
+          <a class="pw-examen" [href]="url" target="_blank" rel="noopener">
+            <span class="pw-examen-ico" aria-hidden="true">🧠</span>
+            <span class="pw-examen-txt"><strong>Cuestionario en línea</strong><small>{{ isCandidato() ? 'Contestar examen' : 'Ver examen' }} · se abre en otra pestaña</small></span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          } @else {
+          <p class="pw-muted">{{ isCandidato() ? 'Tu examen todavía no está disponible en línea. Tu evaluador te indicará cómo presentarlo.' : 'El estándar no tiene examen en línea: el administrador lo activa en Estándares → Cuestionario en línea.' }}</p>
           }
         </div>
 
@@ -1236,14 +1233,14 @@
       @if (modoGrupo() && stage.stage_code === 'RECOPILACION_EVIDENCIAS' && !candidatoFlip()) {
         <h4 class="pw-subtitle pw-sec" id="pw-sec-examen">{{ numeroDe(stage) }}.1 Examen</h4>
         <div class="pw-examenes">
-          @for (g of examenesEnLinea(); track g.id) {
-          <a class="pw-examen" [href]="g.url_formulario" target="_blank" rel="noopener">
+          @if (examenEnLinea(); as url) {
+          <a class="pw-examen" [href]="url" target="_blank" rel="noopener">
             <span class="pw-examen-ico" aria-hidden="true">🧠</span>
-            <span class="pw-examen-txt"><strong>{{ g.titulo }}</strong><small>Ver examen · se abre en otra pestaña</small></span>
+            <span class="pw-examen-txt"><strong>Cuestionario en línea</strong><small>Ver examen · se abre en otra pestaña</small></span>
             <span aria-hidden="true">↗</span>
           </a>
-          } @empty {
-          <p class="pw-muted">El estándar no tiene examen en línea: el administrador agrega la liga en cada cuestionario (Estándares → instrumentos).</p>
+          } @else {
+          <p class="pw-muted">El estándar no tiene examen en línea: el administrador lo activa en Estándares → Cuestionario en línea.</p>
           }
         </div>
         <h4 class="pw-subtitle pw-sec" id="pw-sec-evidencias">{{ numeroDe(stage) }}.2 Subir evidencias</h4>
