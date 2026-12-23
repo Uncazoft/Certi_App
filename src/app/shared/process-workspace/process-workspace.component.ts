@@ -881,6 +881,8 @@ export class ProcessWorkspaceComponent implements OnInit, OnDestroy, WorkspaceCo
 
   private async loadPanel(stageCode: string) {
     // Vista del grupo: solo se configura el diagnóstico y el plan; lo demás es de cada candidato.
+    // La etapa 5 del grupo muestra la liga del examen (5.1), que viene en los instrumentos del estándar.
+    if (this.modoGrupo() && stageCode === 'RECOPILACION_EVIDENCIAS') return this.loadGuias();
     if (this.modoGrupo() && !['DIAGNOSTICO', 'PREPARACION_EVALUACION', 'PLAN_EVALUACION'].includes(stageCode)) return;
     const id = this.processId();
     switch (stageCode) {
